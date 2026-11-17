@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { ServiceWorker } from "@/components/pwa/ServiceWorker";
+import { RemoveServiceWorker } from "@/components/pwa/RemoveServiceWorker";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -18,8 +18,6 @@ export const metadata: Metadata = {
   },
   description: site.description,
   applicationName: site.name,
-  // Opened from the iPhone home screen: full screen, with Rezlify's name under the icon.
-  appleWebApp: { capable: true, title: site.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
   openGraph: {
     type: "website",
@@ -50,7 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${jakarta.variable} light`} data-theme="light">
       <body className="min-h-dvh antialiased">
         {children}
-        <ServiceWorker />
+        <RemoveServiceWorker />
       </body>
     </html>
   );

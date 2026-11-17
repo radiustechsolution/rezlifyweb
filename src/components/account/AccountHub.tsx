@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
-import { InstallRow } from "@/components/pwa/InstallApp";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
 import { signOut, useSession, useSessionStatus } from "@/lib/session";
@@ -114,7 +113,6 @@ export function AccountHub() {
             </Link>
           </div>
         </section>
-        <InstallRow />
         {helpGroup}
         {legal}
       </div>
@@ -179,8 +177,6 @@ export function AccountHub() {
         <Row href="/account/settings" label="Settings" hint="Profile, photo, password, emails" ico={icon.settings} />
         {user.isStaff ? <Row href="/admin/listings" label="Moderation" ico={icon.shield} /> : null}
       </Group>
-
-      <InstallRow />
 
       {helpGroup}
 
