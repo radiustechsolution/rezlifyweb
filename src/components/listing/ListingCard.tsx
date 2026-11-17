@@ -44,12 +44,13 @@ export function ListingCard({ listing, priority = false, className }: { listing:
   return (
     <article
       className={cn(
-        "group relative flex flex-col rounded-[var(--radius-card)] border border-line bg-card p-2.5 shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]",
+        "group relative flex flex-col rounded-xl border border-line bg-card p-1.5 shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-200 sm:rounded-[var(--radius-card)] sm:p-2.5 sm:hover:-translate-y-0.5 sm:hover:shadow-[var(--shadow-lift)]",
         className,
       )}
     >
       {/* Photo */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-sand">
+      {/* Square on phones (two per row), wider on bigger screens */}
+      <div className="relative aspect-square overflow-hidden rounded-lg bg-sand sm:aspect-[4/3] sm:rounded-xl">
         {listing.photo ? (
           <Image
             src={listing.photo.url}
@@ -57,7 +58,7 @@ export function ListingCard({ listing, priority = false, className }: { listing:
             fill
             priority={priority}
             unoptimized={/^(blob|data):/.test(listing.photo.url)}
-            sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
@@ -65,13 +66,13 @@ export function ListingCard({ listing, priority = false, className }: { listing:
         )}
 
         {seller.isVerified || listing.isBoosted ? (
-          <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
+          <div className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1 sm:left-2 sm:top-2">
             {seller.isVerified ? (
               <span
                 title="Verified seller"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-500 text-white shadow-[0_2px_8px_-2px_rgb(0_0_0/0.4)] ring-2 ring-white/90"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-white shadow-[0_2px_8px_-2px_rgb(0_0_0/0.4)] ring-2 ring-white/90 sm:h-8 sm:w-8"
               >
-                <ShieldCheck className="h-[18px] w-[18px]" tick="var(--color-brand-500)" />
+                <ShieldCheck className="h-3.5 w-3.5 sm:h-[18px] sm:w-[18px]" tick="var(--color-brand-500)" />
                 <span className="sr-only">Verified seller</span>
               </span>
             ) : null}
@@ -83,13 +84,13 @@ export function ListingCard({ listing, priority = false, className }: { listing:
           </div>
         ) : null}
 
-        <div className="absolute inset-x-2 bottom-2 flex items-end justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+        <div className="absolute inset-x-1.5 bottom-1.5 flex items-end justify-between gap-2 sm:inset-x-2 sm:bottom-2">
+          <span className="hidden items-center gap-1 rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm sm:inline-flex">
             <CameraIcon />
             {listing.photoCount}
           </span>
           {listing.canBuyNow ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold text-ink">
+            <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-ink sm:text-[11px]">
               <ShieldCheck className="h-3 w-3" />
               Buy now
             </span>
@@ -98,22 +99,22 @@ export function ListingCard({ listing, priority = false, className }: { listing:
       </div>
 
       {/* Save sits above the stretched link so it stays clickable */}
-      <SaveButton listingId={listing.id} initialSaved={listing.isSaved} className="absolute right-4 top-4 z-10" />
+      <SaveButton listingId={listing.id} initialSaved={listing.isSaved} className="absolute right-3 top-3 z-10 h-8 w-8 sm:right-4 sm:top-4 sm:h-9 sm:w-9" />
 
       {/* Details */}
-      <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
+      <div className="flex flex-1 flex-col px-0.5 pb-0.5 pt-2 sm:px-1 sm:pb-1 sm:pt-3">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-lg font-extrabold tracking-[-0.01em]">{formatNaira(listing.price)}</span>
-          {listing.isNegotiable ? <span className="text-xs font-medium text-subtle">Negotiable</span> : null}
+          <span className="text-[15px] font-extrabold tracking-[-0.01em] sm:text-lg">{formatNaira(listing.price)}</span>
+          {listing.isNegotiable ? <span className="hidden text-xs font-medium text-subtle sm:inline">Negotiable</span> : null}
         </div>
 
-        <h3 className="mt-1 line-clamp-2 text-[15px] font-medium leading-snug text-ink-3">
+        <h3 className="mt-0.5 line-clamp-2 text-[13px] font-medium leading-snug text-ink-3 sm:mt-1 sm:text-[15px]">
           <Link href={listingHref(listing)} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none">
             {listing.title}
           </Link>
         </h3>
 
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-2 hidden flex-wrap items-center gap-1.5 sm:flex">
           <ConditionBadge condition={listing.condition} />
           {listing.highlights.slice(0, 2).map((h) => (
             <span key={h} className="rounded-md bg-sand px-2 py-0.5 text-xs text-muted">
@@ -122,14 +123,15 @@ export function ListingCard({ listing, priority = false, className }: { listing:
           ))}
         </div>
 
-        <div className="mt-auto pt-3">
-          <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5 text-xs text-muted">
+        <div className="mt-auto pt-1.5 sm:pt-3">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted sm:border-t sm:border-line sm:pt-2.5 sm:text-xs">
             <span className="truncate">
-              {listing.location.city}, {listing.location.state}
+              {listing.location.city}
+              <span className="hidden sm:inline">, {listing.location.state}</span>
             </span>
-            <span className="shrink-0">{timeAgo(listing.publishedAt)}</span>
+            <span className="hidden shrink-0 sm:inline">{timeAgo(listing.publishedAt)}</span>
           </div>
-          <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+          <div className="mt-1.5 hidden items-center justify-between gap-2 text-xs sm:flex">
             <span className="flex min-w-0 items-center gap-1 font-medium text-ink-3">
               {/* Above the card's own link, so tapping the name opens the seller instead of the ad. */}
               <Link href={`/u/${seller.id}`} className="relative z-10 truncate underline-offset-2 hover:text-ink hover:underline">
@@ -160,8 +162,8 @@ export function ListingCard({ listing, priority = false, className }: { listing:
 
 export function ListingCardSkeleton() {
   return (
-    <div className="rounded-[var(--radius-card)] border border-line bg-card p-2.5" aria-hidden>
-      <div className="skeleton aspect-[4/3] rounded-xl" />
+    <div className="rounded-xl border border-line bg-card p-1.5 sm:rounded-[var(--radius-card)] sm:p-2.5" aria-hidden>
+      <div className="skeleton aspect-square rounded-lg sm:aspect-[4/3] sm:rounded-xl" />
       <div className="px-1 pt-3">
         <div className="skeleton h-5 w-2/5 rounded-md" />
         <div className="skeleton mt-2 h-4 w-full rounded-md" />
@@ -174,7 +176,7 @@ export function ListingCardSkeleton() {
 
 export function ListingGrid({ listings, className }: { listings: ListingSummary[]; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4", className)}>
+    <div className={cn("grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4", className)}>
       {listings.map((l, i) => (
         <ListingCard key={l.id} listing={l} priority={i < 4} />
       ))}
@@ -184,7 +186,7 @@ export function ListingGrid({ listings, className }: { listings: ListingSummary[
 
 export function ListingGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
         <ListingCardSkeleton key={i} />
       ))}

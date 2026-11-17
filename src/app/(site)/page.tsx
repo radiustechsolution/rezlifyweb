@@ -11,11 +11,11 @@ export default async function HomePage() {
     <>
       <Discover />
 
-      <section className="container-x pb-12 pt-10 sm:pb-16 sm:pt-12">
+      <section className="container-x pb-8 pt-6 sm:pb-16 sm:pt-12">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Fresh listings</h2>
-            <p className="mt-1 text-sm text-muted">Just posted by sellers across Nigeria.</p>
+            <h2 className="text-xl font-extrabold tracking-[-0.02em] sm:text-3xl">Fresh listings</h2>
+            <p className="mt-1 hidden text-sm text-muted sm:block">Just posted by sellers across Nigeria.</p>
           </div>
           <Link href="/search" className="shrink-0 text-sm font-semibold text-ink underline-offset-4 hover:underline">
             See all
@@ -27,7 +27,7 @@ export default async function HomePage() {
             <LoadError title="We couldn't load fresh listings" retryHref="/" />
           </div>
         ) : listings.length ? (
-          <ListingGrid listings={listings} className="mt-6" />
+          <ListingGrid listings={listings} className="mt-4 sm:mt-6" />
         ) : (
           <div className="mt-6 rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-14 text-center">
             <h3 className="text-lg font-extrabold tracking-[-0.01em]">No ads yet</h3>

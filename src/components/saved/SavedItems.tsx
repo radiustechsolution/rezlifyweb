@@ -98,7 +98,7 @@ export function SavedItems() {
       ) : null}
 
       {available.length ? (
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {available.map((l, i) => (
             <ListingCard key={l.id} listing={l} priority={i < 4} />
           ))}
@@ -108,7 +108,7 @@ export function SavedItems() {
       {gone.length ? (
         <section className="mt-10">
           <h2 className="text-sm font-bold text-muted">No longer available</h2>
-          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {gone.map((l) => (
               <div key={l.id} className="relative">
                 <div className="pointer-events-none opacity-50 grayscale">

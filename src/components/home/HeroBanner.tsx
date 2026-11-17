@@ -3,14 +3,7 @@ import { HeroSearch } from "./HeroSearch";
 import { ParticleField } from "./ParticleField";
 import { site } from "@/lib/site";
 
-const popular = [
-  "iPhone",
-  "Laptop",
-  "Inverter",
-  "PS5",
-  "Textbooks",
-  "Generator",
-];
+const popular = ["iPhone", "Laptop", "Inverter", "PS5", "Textbooks", "Generator"];
 
 /** Light banner with the headline, search and the interactive particle field. */
 export function HeroBanner() {
@@ -25,32 +18,30 @@ export function HeroBanner() {
         <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--color-card)_0%,color-mix(in_oklab,var(--color-card)_75%,transparent)_40%,transparent_72%)]" />
       </div>
 
-      <div className="relative px-5 py-7 sm:px-10 sm:py-10 lg:py-12">
-        <h1 className="animate-fade-up text-[36px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl lg:text-[56px]">
+      <div className="relative px-4 py-5 sm:px-10 sm:py-10 lg:py-12">
+        <h1 className="animate-fade-up text-[30px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl lg:text-[56px]">
           {site.headline.lead}{" "}
           <span className="text-primary">{site.headline.accent}</span>
         </h1>
 
         <p
-          className="animate-fade-up mt-3 max-w-lg text-sm leading-relaxed text-muted sm:text-base"
+          className="animate-fade-up mt-2 max-w-lg text-[13px] leading-relaxed text-muted sm:mt-3 sm:text-base"
           style={{ animationDelay: "80ms" }}
         >
           Phones, laptops, books, generators and more. Pay on {site.name} and
           <i className="text-primary"> your money is held until you confirm.</i>
         </p>
 
-        <div
-          className="animate-fade-up mt-6 max-w-lg"
-          style={{ animationDelay: "160ms" }}
-        >
+        <div className="animate-fade-up mt-4 max-w-lg sm:mt-6" style={{ animationDelay: "160ms" }}>
           <HeroSearch />
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-subtle">Popular:</span>
+          {/* One swipeable row on phones; wraps on bigger screens */}
+          <div className="no-scrollbar -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:mt-3.5 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <span className="shrink-0 text-sm text-subtle">Popular:</span>
             {popular.map((term) => (
               <Link
                 key={term}
                 href={`/search?q=${encodeURIComponent(term)}`}
-                className="rounded-full border border-line bg-card/80 px-3 py-1 text-sm text-ink-3 backdrop-blur-sm transition-colors hover:border-ink/30 hover:text-ink"
+                className="shrink-0 rounded-full border border-line bg-card/80 px-3 py-1 text-sm text-ink-3 backdrop-blur-sm transition-colors hover:border-ink/30 hover:text-ink"
               >
                 {term}
               </Link>

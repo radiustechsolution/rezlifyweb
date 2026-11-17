@@ -12,10 +12,10 @@ export async function Discover() {
   const shelfData = await homepageShelves();
 
   return (
-    <section className="container-x pt-4 sm:pt-6">
-      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <section className="container-x pt-3 sm:pt-6">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <CategorySidebar />
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
           <HeroBanner />
           {shelfData ? <ProductShelves data={shelfData} /> : null}
         </div>
