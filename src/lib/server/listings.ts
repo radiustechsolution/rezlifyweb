@@ -83,11 +83,14 @@ export async function homeFeed(): Promise<HomeFeed | null> {
 
   try {
     const res = await laravel(`/listings/feed?${params}`, { token: jar.get(TOKEN_COOKIE)?.value ?? null });
-    if (!res.ok) return null;
-    return (await res.json()) as HomeFeed;
+    if (res.ok) return (await res.json()) as HomeFeed;
   } catch {
-    return null;
+    // fall through to the plain list below
   }
+
+  // The personal list isn't available (API being updated, or an older API): show the newest ads instead.
+  const result = await searchListings({ sort: "newest" });
+  return result ? { forYou: [], fresh: result.results } : null;
 }
 
 /** Newest live ads for the homepage. */
