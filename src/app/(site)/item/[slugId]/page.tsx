@@ -248,11 +248,15 @@ export default async function ItemPage({ params }: Props) {
                 </ol>
               </div>
             ) : (
-              <div className="mt-5 rounded-2xl border border-amber-500/30 bg-amber-500/8 p-4 text-sm leading-relaxed text-ink-3">
-                <p className="font-bold text-ink">Buy now isn&apos;t available for this seller</p>
-                <p className="mt-1 text-xs text-muted">
-                  They haven&apos;t verified their ID yet. Chat first, meet in a public place, and never pay before you
-                  see the item.
+              <div className="mt-5 rounded-2xl border border-line bg-paper p-4">
+                <p className="flex items-center gap-2 text-sm font-bold">
+                  <span className="text-brand-500">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  Meet before you pay
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                  Chat with the seller, meet in a busy public place and check the item well. Only pay once it&apos;s in your hands.
                 </p>
               </div>
             )}

@@ -54,7 +54,7 @@ export function SellerCard({ seller }: { seller: ListingDetail["seller"] }) {
         </p>
       ) : (
         <p className="mt-4 rounded-xl bg-sand px-3 py-2.5 text-xs leading-relaxed text-muted">
-          This seller hasn&apos;t verified their ID yet.
+          Tip: meet the seller in person and check the item before you pay.
         </p>
       )}
 

@@ -134,7 +134,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
               </p>
             ) : (
               <p className="mt-4 rounded-xl bg-sand px-3 py-2.5 text-xs leading-relaxed text-muted">
-                This seller hasn&apos;t verified their ID yet. Meet in a public place and check the item before paying.
+                Tip: meet in a busy public place and check the item before you pay.
               </p>
             )}
           </section>
