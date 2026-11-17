@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { INTERESTS_COOKIE, parseInterests } from "@/lib/interests-shared";
 import type { SearchFilters } from "@/lib/search-params";
 import type { ListingDetail, ListingSummary } from "@/lib/types";
 import { TOKEN_COOKIE, laravel } from "./laravel";
@@ -61,6 +62,29 @@ export async function homepageShelves(): Promise<Record<string, ListingSummary[]
     if (!res.ok) return null;
     const body = (await res.json()) as { data: Record<string, ListingSummary[]> };
     return body.data;
+  } catch {
+    return null;
+  }
+}
+
+export type HomeFeed = { forYou: ListingSummary[]; fresh: ListingSummary[] };
+
+/**
+ * The homepage list: up to 30 ads picked from what this visitor has been searching for
+ * (remembered in a cookie on their device), then the newest ads, 50 in all.
+ */
+export async function homeFeed(): Promise<HomeFeed | null> {
+  const jar = await cookies();
+  const { terms, categories } = parseInterests(jar.get(INTERESTS_COOKIE)?.value);
+
+  const params = new URLSearchParams();
+  terms.forEach((t) => params.append("terms[]", t));
+  categories.forEach((c) => params.append("categories[]", c));
+
+  try {
+    const res = await laravel(`/listings/feed?${params}`, { token: jar.get(TOKEN_COOKIE)?.value ?? null });
+    if (!res.ok) return null;
+    return (await res.json()) as HomeFeed;
   } catch {
     return null;
   }

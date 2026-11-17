@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TrackInterest } from "@/components/home/TrackInterest";
 import { ListingGrid } from "@/components/listing/ListingCard";
 import { FiltersPanel } from "@/components/search/FiltersPanel";
 import { MobileFilters } from "@/components/search/MobileFilters";
@@ -116,6 +117,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <div className="container-x py-6 sm:py-8">
+      <TrackInterest search={filters.q} category={filters.category} />
       <div className="grid gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-8">
         {/* Desktop filters */}
         <aside className="hidden lg:block">

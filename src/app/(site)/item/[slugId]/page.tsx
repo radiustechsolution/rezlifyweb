@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Gallery } from "@/components/item/Gallery";
+import { TrackInterest } from "@/components/home/TrackInterest";
 import { ItemActions } from "@/components/item/ItemActions";
 import { SellerCard } from "@/components/item/SellerCard";
 import { ListingGrid } from "@/components/listing/ListingCard";
@@ -141,6 +142,7 @@ export default async function ItemPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(listing)).replace(/</g, "\\u003c") }}
         />
       ) : null}
+      {!isOwner ? <TrackInterest category={listing.category.slug} view={listing.id} /> : null}
       {statusNote ? (
         <div className="mb-4 rounded-2xl border border-line bg-sand px-4 py-3 text-sm font-medium text-ink-3">{statusNote}</div>
       ) : null}
