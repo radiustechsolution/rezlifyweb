@@ -45,7 +45,7 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
   const sub = root?.children.find((c) => c.slug === form.category);
   const state = states.find((s) => s.slug === form.state);
   const fields = categoryFields[form.category] ?? [];
-  const priceKobo = Number(form.price || 0) * 100;
+  const priceKobo = form.free ? 0 : Number(form.price || 0) * 100;
 
   const highlights = fields
     .map((f) => form.specs[f.key])
@@ -57,7 +57,8 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
     slug: "preview",
     title: form.title || "Your item title",
     price: priceKobo,
-    isNegotiable: form.negotiable,
+    isNegotiable: form.negotiable && !form.free,
+    isFree: form.free,
     condition: (form.condition || "brand_new") as ListingCondition,
     brand: form.specs.brand ?? null,
     highlights,
@@ -102,7 +103,7 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
           </Block>
 
           <Block title="Price and location" step={3} onEdit={onEdit}>
-            <Row label="Price" value={priceKobo ? `${formatNaira(priceKobo)}${form.negotiable ? " (negotiable)" : ""}` : ""} />
+            <Row label="Price" value={form.free ? "Free (giving it away)" : priceKobo ? `${formatNaira(priceKobo)}${form.negotiable ? " (negotiable)" : ""}` : ""} />
             <Row label="Quantity" value={form.quantity} />
             <Row label="Location" value={[form.city, state?.name].filter(Boolean).join(", ")} />
             <Row

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
-import { formatNaira, memberSince, timeAgo } from "@/lib/format";
+import { formatPrice, memberSince, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import {
   deleteListing,
@@ -94,7 +94,7 @@ function AdRow({
           <Link href={listingHref(ad)} className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-snug hover:underline">
             {ad.title}
           </Link>
-          <p className="mt-1 text-base font-extrabold">{formatNaira(ad.price)}</p>
+          <p className="mt-1 text-base font-extrabold">{formatPrice(ad.price)}</p>
           <p className="mt-auto pt-1 text-xs text-muted">
             {ad.location.city}, {ad.location.state} · posted {timeAgo(ad.createdAt)} · {ad.viewsCount} view
             {ad.viewsCount === 1 ? "" : "s"}

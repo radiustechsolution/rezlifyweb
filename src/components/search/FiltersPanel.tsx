@@ -183,6 +183,14 @@ export function FiltersPanel({ className }: { className?: string }) {
       </Section>
 
       <Section title="Price">
+        <div className="mb-3">
+          <Toggle
+            label="Free items only"
+            hint="Things people are giving away"
+            checked={current.free === "1"}
+            onChange={(v) => update({ free: v ? "1" : undefined })}
+          />
+        </div>
         <PriceRange
           key={`${current.min_price ?? ""}-${current.max_price ?? ""}`}
           min={current.min_price}

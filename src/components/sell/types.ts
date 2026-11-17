@@ -9,6 +9,8 @@ export type SellForm = {
   condition: string;
   specs: Record<string, string>;
   description: string;
+  /** Giving it away: no price, no Buy now, people chat to arrange pickup. */
+  free: boolean;
   price: string; // digits only, naira
   negotiable: boolean;
   quantity: string;
@@ -25,6 +27,7 @@ export const emptyForm: SellForm = {
   condition: "",
   specs: {},
   description: "",
+  free: false,
   price: "",
   negotiable: true,
   quantity: "1",

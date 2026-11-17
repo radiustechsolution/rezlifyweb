@@ -9,6 +9,11 @@ export function formatNaira(kobo: number): string {
   return naira.format(Math.round(kobo / 100));
 }
 
+/** A listing's price: "Free" for items being given away, otherwise naira. */
+export function formatPrice(kobo: number): string {
+  return kobo === 0 ? "Free" : formatNaira(kobo);
+}
+
 /** Short form for tight spaces. 250000000 -> "₦2.5M" */
 export function formatNairaShort(kobo: number): string {
   const value = kobo / 100;

@@ -38,6 +38,18 @@ export function CategoryStrip() {
     <nav aria-label="Categories" className="border-t border-line lg:hidden">
       <div className="container-x">
         <ul className="no-scrollbar -mx-1 flex snap-x gap-1 overflow-x-auto py-2">
+          <li className="snap-start">
+            <Link
+              href="/search?free=1"
+              className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-primary-soft px-3.5 text-sm font-semibold text-brand-700"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <rect x="3.5" y="9" width="17" height="11" rx="1.5" />
+                <path d="M12 9v11M3.5 13h17M12 9c-1.5-3.5-6-4-6-1.5S10 9 12 9Zm0 0c1.5-3.5 6-4 6-1.5S14 9 12 9Z" />
+              </svg>
+              Free stuff
+            </Link>
+          </li>
           {rootCategories.map((c) => {
             const active = path === `/c/${c.slug}` || c.children.some((s) => path === `/c/${s.slug}`);
             return (

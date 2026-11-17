@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
-import { formatNaira, timeAgo } from "@/lib/format";
+import { formatPrice, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -104,7 +104,7 @@ export function ListingCard({ listing, priority = false, className }: { listing:
       {/* Details */}
       <div className="flex flex-1 flex-col px-0.5 pb-0.5 pt-2 sm:px-1 sm:pb-1 sm:pt-3">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-[15px] font-extrabold tracking-[-0.01em] sm:text-lg">{formatNaira(listing.price)}</span>
+          <span className="text-[15px] font-extrabold tracking-[-0.01em] sm:text-lg">{formatPrice(listing.price)}</span>
           {listing.isNegotiable ? <span className="hidden text-xs font-medium text-subtle sm:inline">Negotiable</span> : null}
         </div>
 

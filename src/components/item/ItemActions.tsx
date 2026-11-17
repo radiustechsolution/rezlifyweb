@@ -7,7 +7,7 @@ import { StartChatSheet } from "@/components/chat/StartChatSheet";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { toggleSaved, useIsSaved } from "@/lib/saved";
 import { useSessionStatus } from "@/lib/session";
-import { formatNaira } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -81,7 +81,7 @@ export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, 
 
   const sheet = <StartChatSheet listingId={listingId} title={title} open={chatOpen} onClose={() => setChatOpen(false)} />;
 
-  const shareText = `${title} for ${formatNaira(price)} on Rezlify`;
+  const shareText = price === 0 ? `Free on Rezlify: ${title}` : `${title} for ${formatPrice(price)} on Rezlify`;
 
   async function share() {
     const url = window.location.href;

@@ -23,6 +23,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 function headingFor(filters: SearchFilters) {
   if (filters.q) return `Results for “${filters.q}”`;
+  if (filters.free === "1" && !filters.category) return "Free items";
   return findCategory(filters.category)?.name ?? "All items";
 }
 

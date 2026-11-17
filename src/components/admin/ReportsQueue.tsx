@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, ShieldCheck } from "@/components/ui/Badge";
-import { formatNaira, timeAgo } from "@/lib/format";
+import { formatPrice, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import { cn } from "@/lib/utils";
 
@@ -338,7 +338,7 @@ function TargetView({ type, id, target }: { type: TargetType; id: string; target
           <Link href={listingHref({ slug: target.slug, id })} target="_blank" className="line-clamp-2 text-sm font-semibold hover:underline">
             {target.title}
           </Link>
-          <p className="mt-0.5 text-sm font-extrabold">{formatNaira(target.price)}</p>
+          <p className="mt-0.5 text-sm font-extrabold">{formatPrice(target.price)}</p>
           <p className="mt-0.5 text-xs text-muted">Status: {target.status.replace("_", " ")}</p>
           {target.owner ? <PersonLine label="Seller" p={target.owner} /> : null}
           {target.description ? <p className="mt-1.5 line-clamp-3 text-xs text-ink-3">{target.description}</p> : null}

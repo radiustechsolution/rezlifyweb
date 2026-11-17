@@ -44,7 +44,7 @@ function validate(step: number, form: SellForm): Errors {
     if (form.description.trim().length < DESCRIPTION_MIN) e.description = `Write at least ${DESCRIPTION_MIN} characters so buyers know what they're getting.`;
   }
   if (step === 3) {
-    if (!form.price || Number(form.price) < 100) e.price = "Enter a price of at least ₦100.";
+    if (!form.free && (!form.price || Number(form.price) < 100)) e.price = "Enter a price of at least ₦100, or choose Give it away.";
     if (!form.quantity || Number(form.quantity) < 1) e.quantity = "At least 1.";
     if (!form.state) e.state = "Choose your state.";
     if (!form.city) e.city = "Choose your city or area.";
