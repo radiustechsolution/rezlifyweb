@@ -22,22 +22,16 @@ export default function Image() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 18,
-              background: "#054f31",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#fff",
-              fontSize: 38,
-              fontWeight: 800,
-            }}
-          >
-            R
-          </div>
+          <svg width="64" height="64" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="7.5" fill="#054f31" />
+            <g transform="translate(16 16.6) scale(0.8) translate(-15.2 -15.5)">
+              <circle cx="17.6" cy="7" r="3.6" fill="#f5b52e" />
+              <circle cx="17.6" cy="7" r="2.1" fill="none" stroke="#c98a0e" strokeWidth="1.1" />
+              <path d="M3.5 6.5h3.2l2.7 12.3a2 2 0 0 0 1.96 1.57h10.4a2 2 0 0 0 1.94-1.5L26.8 11H8" fill="none" stroke="#ffffff" strokeWidth="2.9" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="12.6" cy="25.4" r="2.4" fill="#ffffff" />
+              <circle cx="22.2" cy="25.4" r="2.4" fill="#ffffff" />
+            </g>
+          </svg>
           <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>{site.wordmark}</div>
         </div>
 
