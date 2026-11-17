@@ -117,13 +117,22 @@ export default async function ItemPage({ params }: Props) {
     );
   }
 
-  const { listing, similar, isOwner } = page;
+  const { listing, similar, isOwner, isStaffPreview } = page;
 
   // Old or shortened links go to the proper address (e.g. after the seller edits the title).
   if (`${listing.slug}-${listing.id}` !== slugId) permanentRedirect(listingHref(listing));
 
+  const staffStatus: Record<string, string> = {
+    pending_review: "waiting for review",
+    rejected: "rejected",
+    paused: "paused by the seller",
+    removed: "taken down",
+  };
+
   const statusNote =
-    listing.status === "sold"
+    isStaffPreview
+      ? `Moderator preview: this ad is ${staffStatus[listing.status] ?? listing.status.replace(/_/g, " ")}. Buyers can't see it.`
+      : listing.status === "sold"
       ? "This item has been sold."
       : isOwner && listing.status === "pending_review"
         ? "Only you can see this ad. It goes live once our team reviews it, usually within a few hours."
@@ -205,13 +214,22 @@ export default async function ItemPage({ params }: Props) {
               ))}
             </div>
 
-            {listing.status === "active" ? (
+            {listing.status === "active" && !isStaffPreview ? (
               <div className="mt-4 lg:hidden">
                 <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="share" />
               </div>
             ) : null}
 
-            <div className="mt-5 hidden lg:block">
+            {isStaffPreview ? (
+              <Link
+                href="/admin/listings"
+                className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3"
+              >
+                Back to Review ads
+              </Link>
+            ) : null}
+
+            <div className={isStaffPreview ? "hidden" : "mt-5 hidden lg:block"}>
               <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} />
             </div>
 
@@ -302,17 +320,19 @@ export default async function ItemPage({ params }: Props) {
       ) : null}
 
       {/* Mobile action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 backdrop-blur-sm lg:hidden">
-        <div className="mx-auto flex max-w-xl items-center gap-3">
-          <div className="max-w-[38%] shrink-0">
-            <p className="text-[11px] leading-tight text-muted">{listing.isNegotiable ? "Negotiable" : "Price"}</p>
-            <p className="truncate text-[15px] font-extrabold leading-tight tabular-nums sm:text-base">{formatNaira(listing.price)}</p>
-          </div>
-          <div className="min-w-0 flex-1">
-            <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="bar" />
+      {!isStaffPreview ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <div className="max-w-[38%] shrink-0">
+              <p className="text-[11px] leading-tight text-muted">{listing.isNegotiable ? "Negotiable" : "Price"}</p>
+              <p className="truncate text-[15px] font-extrabold leading-tight tabular-nums sm:text-base">{formatNaira(listing.price)}</p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="bar" />
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

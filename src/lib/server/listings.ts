@@ -22,6 +22,8 @@ export type ListingPage = {
   listing: ListingDetail;
   similar: ListingSummary[];
   isOwner: boolean;
+  /** A moderator looking at an ad the public can't see yet. */
+  isStaffPreview: boolean;
 };
 
 type Paginated<T> = {
@@ -111,8 +113,8 @@ export const getListing = cache(async (id: string): Promise<ListingPage | "missi
     const res = await laravel(`/listings/${id}`, { token: await token() });
     if (res.status === 404) return "missing";
     if (!res.ok) return null;
-    const body = (await res.json()) as { data: ListingDetail; similar: ListingSummary[]; isOwner: boolean };
-    return { listing: body.data, similar: body.similar, isOwner: body.isOwner };
+    const body = (await res.json()) as { data: ListingDetail; similar: ListingSummary[]; isOwner: boolean; isStaffPreview?: boolean };
+    return { listing: body.data, similar: body.similar, isOwner: body.isOwner, isStaffPreview: body.isStaffPreview === true };
   } catch {
     return null;
   }
