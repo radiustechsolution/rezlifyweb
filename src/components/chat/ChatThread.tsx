@@ -23,7 +23,7 @@ import {
 } from "@/lib/chat";
 import { callsAvailable, startCall, useCall } from "@/lib/calls";
 import { usePrivateChannel, useLiveConnected } from "@/lib/echo";
-import { formatPrice } from "@/lib/format";
+import { formatNaira } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import { useSession } from "@/lib/session";
 import { site } from "@/lib/site";
@@ -698,7 +698,7 @@ export function ChatThread({ id }: { id: number }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{listing.title}</span>
               <span className="text-xs text-muted">
-                {formatPrice(listing.price)}
+                {formatNaira(listing.price)}
                 {!listing.isAvailable ? <span className="ml-2 font-semibold text-danger-600">{listing.status === "sold" ? "Sold" : "No longer available"}</span> : null}
               </span>
             </span>

@@ -125,9 +125,8 @@ function baseForm(form: SellForm): FormData {
   data.set("title", form.title.trim());
   data.set("description", form.description.trim());
   data.set("condition", form.condition);
-  data.set("free", form.free ? "1" : "0");
-  data.set("price", form.free ? "0" : form.price);
-  data.set("negotiable", form.negotiable && !form.free ? "1" : "0");
+  data.set("price", form.price);
+  data.set("negotiable", form.negotiable ? "1" : "0");
   data.set("quantity", form.quantity || "1");
   data.set("state", form.state);
   data.set("city", form.city);

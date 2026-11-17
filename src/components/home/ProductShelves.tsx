@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FilterSelect } from "@/components/ui/FilterSelect";
-import { formatPrice } from "@/lib/format";
+import { formatNaira } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import { states } from "@/lib/mock/locations";
 import { detectNearState, popularStates, setNearState, stateName, useNearState } from "@/lib/near-you";
@@ -28,7 +28,7 @@ function ShelfCard({ l }: { l: ListingSummary }) {
             />
           ) : null}
         </div>
-        <p className="mt-1.5 text-sm font-extrabold">{formatPrice(l.price)}</p>
+        <p className="mt-1.5 text-sm font-extrabold">{formatNaira(l.price)}</p>
         <p className="truncate text-xs text-muted group-hover:text-ink">{l.title}</p>
       </Link>
     </li>

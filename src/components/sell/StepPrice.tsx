@@ -49,55 +49,27 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
 
   return (
     <div className="space-y-6">
-      <StepHeading
-        title="Price and location"
-        hint={form.free ? "Someone nearby will be glad to have it." : "Set a fair price. Check similar items if you're not sure."}
-      />
+      <StepHeading title="Price and location" hint="Set a fair price. Check similar items if you're not sure." />
 
-      {/* Sell it, or give it away for free */}
-      <div role="radiogroup" aria-label="Sell or give away" className="grid grid-cols-2 gap-2 rounded-2xl bg-sand p-1">
-        {[
-          { free: false, label: "Sell it", hint: "Set a price" },
-          { free: true, label: "Give it away", hint: "Free to a good home" },
-        ].map((o) => (
-          <button
-            key={o.label}
-            type="button"
-            role="radio"
-            aria-checked={form.free === o.free}
-            onClick={() => set("free", o.free)}
-            className={cn(
-              "rounded-xl px-3 py-2.5 text-left transition-colors",
-              form.free === o.free ? "bg-card shadow-[var(--shadow-card)]" : "text-ink-3 hover:bg-card/60",
-            )}
-          >
-            <span className="block text-sm font-bold">{o.label}</span>
-            <span className="block text-xs text-muted">{o.hint}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className={cn("grid gap-4", !form.free && "sm:grid-cols-[1fr_140px]")}>
-        {!form.free ? (
-          <div>
-            <label htmlFor="sell-price" className={labelClass}>
-              Price
-            </label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-muted">₦</span>
-              <input
-                id="sell-price"
-                inputMode="numeric"
-                value={form.price ? grouped.format(Number(form.price)) : ""}
-                onChange={(e) => set("price", e.target.value.replace(/\D/g, "").slice(0, 12))}
-                placeholder="0"
-                className={`${fieldClass} pl-8 text-base font-semibold`}
-              />
-            </div>
-            <FieldError message={errors.price} />
+      <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+        <div>
+          <label htmlFor="sell-price" className={labelClass}>
+            Price
+          </label>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-muted">₦</span>
+            <input
+              id="sell-price"
+              inputMode="numeric"
+              value={form.price ? grouped.format(Number(form.price)) : ""}
+              onChange={(e) => set("price", e.target.value.replace(/\D/g, "").slice(0, 12))}
+              placeholder="0"
+              className={`${fieldClass} pl-8 text-base font-semibold`}
+            />
           </div>
-        ) : null}
-        <div className={form.free ? "max-w-[140px]" : undefined}>
+          <FieldError message={errors.price} />
+        </div>
+        <div>
           <label htmlFor="sell-qty" className={labelClass}>
             Quantity
           </label>
@@ -112,13 +84,7 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
         </div>
       </div>
 
-      {form.free ? (
-        <p className="rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">
-          People will chat with you to arrange pickup. Never ask for money for a free item, not even for delivery.
-        </p>
-      ) : (
-        <Switch label="Price is negotiable" hint="Buyers can send you offers in chat." checked={form.negotiable} onChange={(v) => set("negotiable", v)} />
-      )}
+      <Switch label="Price is negotiable" hint="Buyers can send you offers in chat." checked={form.negotiable} onChange={(v) => set("negotiable", v)} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -168,7 +134,7 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
         <FieldError message={errors.delivery} />
       </div>
 
-      {form.free ? null : isVerified ? (
+      {isVerified ? (
         <p className="flex items-start gap-2 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-brand-700">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
           You&apos;re verified, so buyers will see a Buy now button and can pay safely.

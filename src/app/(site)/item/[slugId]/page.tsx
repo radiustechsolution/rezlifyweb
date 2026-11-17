@@ -8,7 +8,7 @@ import { SellerCard } from "@/components/item/SellerCard";
 import { ListingGrid } from "@/components/listing/ListingCard";
 import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
 import { LoadError } from "@/components/ui/LoadError";
-import { formatPrice, timeAgo } from "@/lib/format";
+import { formatNaira, timeAgo } from "@/lib/format";
 import { idFromSlugId, listingHref } from "@/lib/listing-url";
 import { getListing } from "@/lib/server/listings";
 import { site } from "@/lib/site";
@@ -23,13 +23,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!page) return { title: "Item" };
   const { listing } = page;
 
-  const price = formatPrice(listing.price);
+  const price = formatNaira(listing.price);
   const description = `${price} · ${listing.location.city}, ${listing.location.state}. ${listing.description.slice(0, 140)}`;
   // A JPEG made by the API: WhatsApp, Facebook and X can't show WebP previews.
   const shareImage = { url: `${site.apiUrl}/listings/${listing.id}/share.jpg`, width: 1200, height: 630, alt: listing.title };
   const shareTitle = `${listing.title} · ${price}`;
   return {
-    title: listing.price === 0 ? `Free: ${listing.title}` : `${listing.title} for ${price}`,
+    title: `${listing.title} for ${price}`,
     description,
     alternates: { canonical: listingHref(listing) },
     robots: listing.status === "active" ? undefined : { index: false, follow: false },
@@ -198,7 +198,7 @@ export default async function ItemPage({ params }: Props) {
             <h1 className="mt-3 text-xl font-bold leading-snug tracking-[-0.01em] sm:text-2xl">{listing.title}</h1>
 
             <div className="mt-3 flex flex-wrap items-baseline gap-x-2.5">
-              <span className="text-3xl font-extrabold tracking-[-0.02em]">{formatPrice(listing.price)}</span>
+              <span className="text-3xl font-extrabold tracking-[-0.02em]">{formatNaira(listing.price)}</span>
               {listing.isNegotiable ? <span className="text-sm font-medium text-subtle">Negotiable</span> : null}
             </div>
 
@@ -246,18 +246,6 @@ export default async function ItemPage({ params }: Props) {
                   <Step n={2} title="Seller delivers" body="Check the item properly." />
                   <Step n={3} title="You confirm, seller gets paid" body="Something wrong? Open a dispute and we step in." />
                 </ol>
-              </div>
-            ) : listing.price === 0 ? (
-              <div className="mt-5 rounded-2xl border border-line bg-paper p-4">
-                <p className="flex items-center gap-2 text-sm font-bold">
-                  <span className="text-brand-500">
-                    <ShieldCheck className="h-4 w-4" />
-                  </span>
-                  Free to a good home
-                </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Chat with the giver to arrange pickup. A free item is free: never pay a delivery, &ldquo;processing&rdquo; or any other fee for it.
-                </p>
               </div>
             ) : (
               <div className="mt-5 rounded-2xl border border-line bg-paper p-4">
@@ -343,8 +331,8 @@ export default async function ItemPage({ params }: Props) {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 backdrop-blur-sm lg:hidden">
           <div className="mx-auto flex max-w-xl items-center gap-3">
             <div className="max-w-[38%] shrink-0">
-              <p className="text-[11px] leading-tight text-muted">{listing.price === 0 ? "Giveaway" : listing.isNegotiable ? "Negotiable" : "Price"}</p>
-              <p className="truncate text-[15px] font-extrabold leading-tight tabular-nums sm:text-base">{formatPrice(listing.price)}</p>
+              <p className="text-[11px] leading-tight text-muted">{listing.isNegotiable ? "Negotiable" : "Price"}</p>
+              <p className="truncate text-[15px] font-extrabold leading-tight tabular-nums sm:text-base">{formatNaira(listing.price)}</p>
             </div>
             <div className="min-w-0 flex-1">
               <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="bar" />

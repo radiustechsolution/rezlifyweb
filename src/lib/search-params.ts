@@ -13,7 +13,6 @@ export type SearchFilters = {
   state?: string;
   verified?: string; // "1"
   buy_now?: string; // "1"
-  free?: string; // "1": only items being given away
   sort?: string; // newest | hot | popular | price_asc | price_desc
 };
 
@@ -27,7 +26,6 @@ export const FILTER_KEYS: (keyof SearchFilters)[] = [
   "state",
   "verified",
   "buy_now",
-  "free",
   "sort",
 ];
 
@@ -92,8 +90,6 @@ export function filterLabel(key: keyof SearchFilters, value: string): string {
       return "Verified sellers";
     case "buy_now":
       return "Buy now available";
-    case "free":
-      return "Free items";
     default:
       return value;
   }

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { createPortal } from "react-dom";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { Badge, ShieldCheck } from "@/components/ui/Badge";
-import { formatNaira, formatPrice, timeAgo } from "@/lib/format";
+import { formatNaira, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import { cn } from "@/lib/utils";
 
@@ -405,7 +405,7 @@ function UserDetail({ id, isAdmin, onChanged }: { id: string; isAdmin: boolean; 
                   </span>
                   <span className="mt-1.5 block truncate text-xs font-semibold">{a.title}</span>
                   <span className="block text-xs text-muted">
-                    {formatPrice(a.price)} · {a.status.replace("_", " ")}
+                    {formatNaira(a.price)} · {a.status.replace("_", " ")}
                   </span>
                 </Link>
               </li>

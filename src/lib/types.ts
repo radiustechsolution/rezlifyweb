@@ -30,7 +30,6 @@ export type ListingSummary = {
   title: string;
   price: number; // kobo
   isNegotiable: boolean;
-  isFree?: boolean; // given away: price is 0, no Buy now
   condition: ListingCondition;
   brand: string | null; // from the seller's form, e.g. "Apple"
   highlights: string[]; // 2-3 key specs chosen by the API, e.g. ["256GB", "Battery 88%"]

@@ -12,7 +12,6 @@ export const shelves: Shelf[] = [
   { id: "new", label: "Just listed", filters: { sort: "newest" } },
   { id: "protected", label: "Buy now", filters: { buy_now: "1" } },
   { id: "bargains", label: "Under ₦50k", filters: { max_price: "50000", sort: "newest" } },
-  { id: "free", label: "Free", filters: { free: "1", sort: "newest" } },
   { id: "verified", label: "Verified sellers", filters: { verified: "1" } },
 ];
 

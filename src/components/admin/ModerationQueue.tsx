@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
-import { formatPrice, memberSince, timeAgo } from "@/lib/format";
+import { formatNaira, memberSince, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import type { ListingStatus, ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -284,7 +284,7 @@ function ListingReview({
             </Link>
           </h2>
           <p className="mt-1 text-xl font-extrabold">
-            {formatPrice(item.price)} {item.isNegotiable ? <span className="text-sm font-medium text-subtle">Negotiable</span> : null}
+            {formatNaira(item.price)} {item.isNegotiable ? <span className="text-sm font-medium text-subtle">Negotiable</span> : null}
           </p>
 
           <p className={cn("mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-3", !expanded && longText && "line-clamp-4")}>
