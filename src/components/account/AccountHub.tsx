@@ -166,7 +166,12 @@ export function AccountHub() {
             badge={<span className="rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-700">Verified</span>}
           />
         ) : (
-          <Row href="/verify" label="Get verified" hint="Take Buy now payments and get the green badge" ico={icon.verify} />
+          <Row
+            href="/verify"
+            label="Get verified"
+            hint="Take Buy now payments and get the green badge"
+            ico={icon.verify}
+          />
         )}
       </Group>
 
