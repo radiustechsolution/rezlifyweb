@@ -290,28 +290,31 @@ export default async function ItemPage({ params }: Props) {
             </section>
           ) : null}
 
-          <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
-            <h2 className="text-lg font-extrabold tracking-[-0.01em]">Stay safe</h2>
-            <ul className="mt-3 space-y-2.5">
-              {safetyTips.map((tip) => (
-                <li key={tip} className="flex gap-2.5 text-sm leading-relaxed text-ink-3">
-                  <span className="mt-0.5 shrink-0 text-brand-500">
-                    <ShieldCheck className="h-4 w-4" />
-                  </span>
-                  {tip}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href={`/report?listing=${listing.id}`}
-              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-danger-600 underline-offset-4 hover:underline"
-            >
-              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M4.5 17.5v-14M4.5 3.5h9l-1.75 3.5 1.75 3.5h-9" />
-              </svg>
-              Report this listing
-            </Link>
-          </section>
+          {/* Safety tips and reporting are for buyers, not the seller looking at their own ad. */}
+          {!isOwner ? (
+            <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
+              <h2 className="text-lg font-extrabold tracking-[-0.01em]">Stay safe</h2>
+              <ul className="mt-3 space-y-2.5">
+                {safetyTips.map((tip) => (
+                  <li key={tip} className="flex gap-2.5 text-sm leading-relaxed text-ink-3">
+                    <span className="mt-0.5 shrink-0 text-brand-500">
+                      <ShieldCheck className="h-4 w-4" />
+                    </span>
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={`/report?listing=${listing.id}`}
+                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-danger-600 underline-offset-4 hover:underline"
+              >
+                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4.5 17.5v-14M4.5 3.5h9l-1.75 3.5 1.75 3.5h-9" />
+                </svg>
+                Report this listing
+              </Link>
+            </section>
+          ) : null}
         </div>
       </div>
 
