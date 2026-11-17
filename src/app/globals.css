@@ -281,3 +281,13 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Page-loading layer on phones (see NavLoader) */
+@keyframes nav-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
