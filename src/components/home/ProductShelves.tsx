@@ -41,29 +41,27 @@ type NearData = Record<string, ListingSummary[] | "error">;
 
 /**
  * Homepage shelves: small tabs, one row of small cards.
- * "Near you" comes first: ads in the visitor's state (they pick it once; it's remembered on the device).
+ * "Near you" is the first tab (ads in the visitor's state, guessed or picked, remembered on the device),
+ * but the shelf opens on the first normal tab.
  * Other tabs with too few items are left out.
  */
 export function ProductShelves({ data }: { data: Record<string, ListingSummary[]> }) {
   const available = shelves.filter((s) => (data[s.id]?.length ?? 0) >= MIN_SHELF_ITEMS);
   const nearState = useNearState();
   const near = nearState?.slug ?? null;
+  // Opens on the first normal shelf; "Near you" only if there's nothing else to show.
   const [activeId, setActiveId] = useState<string | undefined>(available[0]?.id ?? NEAR);
   const [picking, setPicking] = useState(false);
   const [nearData, setNearData] = useState<NearData>({});
-  const touched = useRef(false);
   const rowRef = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
 
-  // First visit: guess their state from their connection (once per device).
+  // Guess their state from their connection (once per device), so "Near you" is ready when they tap it.
+  // The shelf itself always opens on the first normal tab (In demand), never on "Near you".
   useEffect(() => {
     void detectNearState();
   }, []);
 
-  // Once we know their state (picked or guessed), start on "Near you", unless they've tapped another tab.
-  useEffect(() => {
-    if (near && !touched.current) setActiveId(NEAR);
-  }, [near]);
 
   // Load ads for their state once per state.
   useEffect(() => {
@@ -84,7 +82,6 @@ export function ProductShelves({ data }: { data: Record<string, ListingSummary[]
   const items: ListingSummary[] = onNear ? (Array.isArray(nearItems) ? nearItems : []) : active ? data[active.id] : [];
 
   function choose(id: string) {
-    touched.current = true;
     setActiveId(id);
     setPicking(false);
   }
