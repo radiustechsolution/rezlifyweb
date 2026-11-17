@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -6,8 +6,8 @@ type Props = {
 };
 
 /**
- * For now, category links open the search page filtered to that category.
- * Later this becomes a proper category page for Google.
+ * Category links open the search page filtered to that category.
+ * The redirect is permanent, so Google treats /search?category=… as the real address.
  */
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
@@ -16,5 +16,5 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const qs = new URLSearchParams({ category: slug });
   if (typeof brand === "string" && brand) qs.set("brand", brand);
 
-  redirect(`/search?${qs.toString()}`);
+  permanentRedirect(`/search?${qs.toString()}`);
 }

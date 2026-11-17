@@ -15,6 +15,7 @@ import {
   toQueryString,
   type SearchFilters,
 } from "@/lib/search-params";
+import { site } from "@/lib/site";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -24,10 +25,28 @@ function headingFor(filters: SearchFilters) {
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const filters = parseFilters(await searchParams);
+  const raw = await searchParams;
+  const filters = parseFilters(raw);
+  const category = findCategory(filters.category);
+
+  // A plain category page (optionally paged) is a real page Google may index.
+  // Any other filter combination isn't, so Google doesn't crawl millions of near-copies.
+  const onlyCategory = Boolean(category) && FILTER_KEYS.every((k) => k === "category" || !filters[k]);
+  if (category && onlyCategory) {
+    const pageNo = Number(typeof raw.page === "string" ? raw.page : "1") || 1;
+    const title = `${category.name} for sale in Nigeria`;
+    const description = `Buy and sell ${category.name.toLowerCase()} across Nigeria on ${site.name}. Verified sellers, and with Buy now your money is held until you confirm the item.`;
+    const canonical = `/search?category=${category.slug}${pageNo > 1 ? `&page=${pageNo}` : ""}`;
+    return {
+      title: pageNo > 1 ? `${title} (page ${pageNo})` : title,
+      description,
+      alternates: { canonical },
+      openGraph: { title, description, url: canonical },
+    };
+  }
+
   return {
-    title: filters.q ? `${filters.q} for sale` : (findCategory(filters.category)?.name ?? "Search"),
-    // Filter combinations shouldn't be indexed; category pages will be.
+    title: filters.q ? `${filters.q} for sale` : (category?.name ?? "Search"),
     robots: { index: false, follow: true },
   };
 }

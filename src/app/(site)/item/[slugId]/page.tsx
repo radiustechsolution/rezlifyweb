@@ -11,6 +11,7 @@ import { formatNaira, timeAgo } from "@/lib/format";
 import { idFromSlugId, listingHref } from "@/lib/listing-url";
 import { getListing } from "@/lib/server/listings";
 import { site } from "@/lib/site";
+import type { ListingCondition, ListingDetail } from "@/lib/types";
 
 type Props = { params: Promise<{ slugId: string }> };
 
@@ -21,17 +22,62 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!page) return { title: "Item" };
   const { listing } = page;
 
-  const description = `${formatNaira(listing.price)} · ${listing.location.city}, ${listing.location.state}. ${listing.description.slice(0, 140)}`;
+  const price = formatNaira(listing.price);
+  const description = `${price} · ${listing.location.city}, ${listing.location.state}. ${listing.description.slice(0, 140)}`;
+  // A JPEG made by the API: WhatsApp, Facebook and X can't show WebP previews.
+  const shareImage = { url: `${site.apiUrl}/listings/${listing.id}/share.jpg`, width: 1200, height: 630, alt: listing.title };
+  const shareTitle = `${listing.title} · ${price}`;
   return {
-    title: listing.title,
+    title: `${listing.title} for ${price}`,
     description,
     alternates: { canonical: listingHref(listing) },
     robots: listing.status === "active" ? undefined : { index: false, follow: false },
     openGraph: {
-      title: `${listing.title} · ${formatNaira(listing.price)}`,
+      title: shareTitle,
       description,
       type: "website",
-      images: listing.photos[0] ? [{ url: listing.photos[0].url }] : undefined,
+      url: listingHref(listing),
+      siteName: site.name,
+      images: listing.photos[0] ? [shareImage] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: shareTitle,
+      description,
+      images: listing.photos[0] ? [shareImage.url] : undefined,
+    },
+  };
+}
+
+const schemaCondition: Record<ListingCondition, string> = {
+  brand_new: "https://schema.org/NewCondition",
+  refurbished: "https://schema.org/RefurbishedCondition",
+  foreign_used: "https://schema.org/UsedCondition",
+  nigerian_used: "https://schema.org/UsedCondition",
+  faulty: "https://schema.org/DamagedCondition",
+};
+
+/** Google product data, so ads can show price and availability in search results. */
+function productJsonLd(listing: ListingDetail) {
+  const url = `${site.url.replace(/\/$/, "")}${listingHref(listing)}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: listing.title,
+    description: listing.description.slice(0, 5000),
+    image: listing.photos.map((p) => p.url),
+    sku: listing.id,
+    category: listing.category.name,
+    ...(listing.brand ? { brand: { "@type": "Brand", name: listing.brand } } : {}),
+    offers: {
+      "@type": "Offer",
+      url,
+      price: (listing.price / 100).toFixed(2),
+      priceCurrency: "NGN",
+      itemCondition: schemaCondition[listing.condition],
+      availability: listing.status === "sold" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+      areaServed: { "@type": "State", name: listing.location.state },
+      seller: { "@type": "Person", name: listing.seller.name, url: `${site.url.replace(/\/$/, "")}/u/${listing.seller.id}` },
     },
   };
 }
@@ -88,6 +134,13 @@ export default async function ItemPage({ params }: Props) {
 
   return (
     <div className="container-x pb-28 pt-5 sm:pt-6 lg:pb-12">
+      {listing.status === "active" || listing.status === "sold" ? (
+        <script
+          type="application/ld+json"
+          // "<" is escaped so nothing in a seller's text can break out of the script tag.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(listing)).replace(/</g, "\\u003c") }}
+        />
+      ) : null}
       {statusNote ? (
         <div className="mb-4 rounded-2xl border border-line bg-sand px-4 py-3 text-sm font-medium text-ink-3">{statusNote}</div>
       ) : null}
@@ -150,8 +203,14 @@ export default async function ItemPage({ params }: Props) {
               ))}
             </div>
 
+            {listing.status === "active" ? (
+              <div className="mt-4 lg:hidden">
+                <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="share" />
+              </div>
+            ) : null}
+
             <div className="mt-5 hidden lg:block">
-              <ItemActions listingId={listing.id} title={listing.title} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} />
+              <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} />
             </div>
 
             {listing.canBuyNow ? (
@@ -248,7 +307,7 @@ export default async function ItemPage({ params }: Props) {
             <p className="truncate text-[15px] font-extrabold leading-tight tabular-nums sm:text-base">{formatNaira(listing.price)}</p>
           </div>
           <div className="min-w-0 flex-1">
-            <ItemActions listingId={listing.id} title={listing.title} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="bar" />
+            <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="bar" />
           </div>
         </div>
       </div>

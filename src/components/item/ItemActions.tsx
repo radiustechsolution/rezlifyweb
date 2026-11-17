@@ -7,17 +7,23 @@ import { StartChatSheet } from "@/components/chat/StartChatSheet";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { toggleSaved, useIsSaved } from "@/lib/saved";
 import { useSessionStatus } from "@/lib/session";
+import { formatNaira } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Props = {
   listingId: string;
   title: string;
+  /** Price in kobo, used in the share message. */
+  price: number;
   canBuyNow: boolean;
   initialSaved: boolean;
   /** The signed-in user posted this ad: show "manage" instead of chat and buy. */
   isOwner?: boolean;
-  /** "panel" for the desktop/side panel, "bar" for the sticky mobile bar. */
-  variant?: "panel" | "bar";
+  /**
+   * "panel" for the desktop side panel, "bar" for the sticky mobile bar,
+   * "share" for the row of save and share buttons on mobile.
+   */
+  variant?: "panel" | "bar" | "share";
 };
 
 function HeartIcon({ filled }: { filled: boolean }) {
@@ -37,6 +43,14 @@ function ShareIcon() {
   );
 }
 
+function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5Zm0 17.3a7.8 7.8 0 0 1-4-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A7.8 7.8 0 1 1 12 19.8Zm4.3-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.4 6.4 0 0 1-3.2-2.8c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.7 2.7 0 0 0-.8 2c0 1.2.9 2.3 1 2.5.1.2 1.7 2.6 4.1 3.6 1.5.7 2.1.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.3-.2Z" />
+    </svg>
+  );
+}
+
 const buyClass =
   "inline-flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-amber-500 px-5 text-[15px] font-bold text-ink transition-colors hover:bg-amber-400";
 const chatClass =
@@ -50,7 +64,7 @@ const barChatClass =
 const iconBtn =
   "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-line-strong bg-card text-ink-3 transition-colors hover:border-ink/30 hover:text-ink";
 
-export function ItemActions({ listingId, title, canBuyNow, initialSaved, isOwner = false, variant = "panel" }: Props) {
+export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, isOwner = false, variant = "panel" }: Props) {
   const saved = useIsSaved(listingId, initialSaved);
   const [shared, setShared] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -67,11 +81,13 @@ export function ItemActions({ listingId, title, canBuyNow, initialSaved, isOwner
 
   const sheet = <StartChatSheet listingId={listingId} title={title} open={chatOpen} onClose={() => setChatOpen(false)} />;
 
+  const shareText = `${title} for ${formatNaira(price)} on Rezlify`;
+
   async function share() {
     const url = window.location.href;
     try {
       if (navigator.share) {
-        await navigator.share({ title, url });
+        await navigator.share({ title, text: shareText, url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -80,6 +96,42 @@ export function ItemActions({ listingId, title, canBuyNow, initialSaved, isOwner
     } catch {
       /* user cancelled */
     }
+  }
+
+  function shareOnWhatsApp() {
+    const url = window.location.href;
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${url}`)}`, "_blank", "noopener,noreferrer");
+  }
+
+  const whatsappBtn = (
+    <button
+      type="button"
+      onClick={shareOnWhatsApp}
+      className="inline-flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold text-ink-3 transition-colors hover:border-ink/30 hover:text-ink"
+    >
+      <WhatsAppIcon className="h-[18px] w-[18px]" />
+      Share on WhatsApp
+    </button>
+  );
+
+  // Mobile row under the price: save, WhatsApp, and the phone's share sheet.
+  if (variant === "share") {
+    return (
+      <div>
+        <div className="flex gap-2">
+          {whatsappBtn}
+          {!isOwner ? (
+            <button type="button" aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save"} onClick={() => void toggleSaved(listingId, saved)} className={cn(iconBtn, "h-11 w-11")}>
+              <HeartIcon filled={saved} />
+            </button>
+          ) : null}
+          <button type="button" aria-label="More ways to share" onClick={share} className={cn(iconBtn, "h-11 w-11")}>
+            <ShareIcon />
+          </button>
+        </div>
+        {shared ? <p className="mt-2 text-center text-xs font-medium text-muted">Link copied</p> : null}
+      </div>
+    );
   }
 
   const buyHref = `/checkout/${listingId}`;
@@ -101,6 +153,7 @@ export function ItemActions({ listingId, title, canBuyNow, initialSaved, isOwner
             Messages
           </Link>
         </div>
+        <div className="mt-2 flex">{whatsappBtn}</div>
       </div>
     );
   }
@@ -141,6 +194,7 @@ export function ItemActions({ listingId, title, canBuyNow, initialSaved, isOwner
           <ShareIcon />
         </button>
       </div>
+      <div className="flex">{whatsappBtn}</div>
       {shared ? <p className="text-center text-xs font-medium text-muted">Link copied</p> : null}
       {sheet}
     </div>
