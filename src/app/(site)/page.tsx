@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Discover } from "@/components/home/Discover";
+import { InstallBanner } from "@/components/pwa/InstallApp";
 import { ListingGrid } from "@/components/listing/ListingCard";
 import { LoadError } from "@/components/ui/LoadError";
 import { freshListings } from "@/lib/server/listings";
@@ -9,6 +10,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <InstallBanner />
       <Discover />
 
       <section className="container-x pb-8 pt-6 sm:pb-16 sm:pt-12">
