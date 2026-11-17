@@ -6,14 +6,14 @@ import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { HeaderAccount, type HeaderUser } from "./HeaderAccount";
 import { HeaderSearch } from "./HeaderSearch";
-import { CategoryStrip, MobileSearchRow } from "./MobileHeaderBits";
+import { CategoryStrip, MobileHeaderActions, MobileSearchRow } from "./MobileHeaderBits";
 import { SearchBar } from "./SearchBar";
 
 export type { HeaderUser } from "./HeaderAccount";
 
 /**
- * Phones: a slim bar with the logo and search. Account, Messages and Sell live in the
- * bottom tab bar instead, like an app.
+ * Phones: a slim bar with the logo, Saved and Messages, and search underneath.
+ * Account and Sell live in the bottom tab bar, like an app.
  * Tablets and computers: logo, search, account icons and Sell in one row.
  */
 export function Header({ user, className }: { user?: HeaderUser | null; className?: string }) {
@@ -34,6 +34,8 @@ export function Header({ user, className }: { user?: HeaderUser | null; classNam
           <Suspense fallback={<SearchBar className="hidden max-w-2xl flex-1 md:block" />}>
             <HeaderSearch className="hidden max-w-2xl flex-1 md:block" />
           </Suspense>
+
+          <MobileHeaderActions />
 
           <div className="ml-auto hidden shrink-0 items-center gap-1.5 md:flex">
             <HeaderAccount user={user} />

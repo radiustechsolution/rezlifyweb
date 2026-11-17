@@ -7,7 +7,8 @@ import { MobileFilters } from "@/components/search/MobileFilters";
 import { Pagination } from "@/components/search/Pagination";
 import { SortSelect } from "@/components/search/SortSelect";
 import { LoadError } from "@/components/ui/LoadError";
-import { searchListings } from "@/lib/server/listings";
+import { homeFeed, searchListings } from "@/lib/server/listings";
+import type { ListingSummary } from "@/lib/types";
 import {
   FILTER_KEYS,
   filterLabel,
@@ -56,16 +57,20 @@ const popular = ["iPhone", "Laptop", "Inverter", "PS5", "Textbooks", "Generator"
 
 function EmptyState({ hasFilters, q }: { hasFilters: boolean; q?: string }) {
   return (
-    <div className="flex flex-col items-center rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-16 text-center">
+    <div className="flex flex-col items-center rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-10 text-center sm:py-12">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sand text-subtle">
         <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
           <circle cx="10.5" cy="10.5" r="6.5" />
           <path d="m15.5 15.5 5 5M8 10.5h5" />
         </svg>
       </span>
-      <h2 className="mt-5 text-lg font-extrabold tracking-[-0.01em]">Nothing matches yet</h2>
+      <h2 className="mt-5 text-lg font-extrabold tracking-[-0.01em]">
+        {q && !hasFilters ? <>No &ldquo;{q}&rdquo; on {site.name} yet</> : "Nothing matches yet"}
+      </h2>
       <p className="mt-1.5 max-w-sm text-sm text-muted">
-        {hasFilters ? "Try removing a filter or widening your price range." : "Try a different word or check the spelling."}
+        {hasFilters
+          ? "Try removing a filter or widening your price range."
+          : "Nobody is selling this right now. Check the spelling, try a shorter word, or look at what's available below."}
       </p>
       {hasFilters ? (
         <Link
@@ -90,6 +95,46 @@ function EmptyState({ hasFilters, q }: { hasFilters: boolean; q?: string }) {
   );
 }
 
+/**
+ * When a search finds nothing, something to look at instead, closest match first:
+ *   1. the same words without the filters
+ *   2. one of the words on its own ("iphone 17 pro max" → "iphone")
+ *   3. the same category with no other filters
+ *   4. ads picked from this visitor's interests, then the newest
+ */
+async function alternativesFor(filters: SearchFilters): Promise<{ title: string; href: string; listings: ListingSummary[] } | null> {
+  const LIMIT = 12;
+  const q = filters.q?.trim();
+  const hasOtherFilters = FILTER_KEYS.some((k) => k !== "q" && k !== "sort" && filters[k]);
+
+  if (q && hasOtherFilters) {
+    const r = await searchListings({ q });
+    if (r?.results.length) return { title: `“${q}” without your filters`, href: `/search${toQueryString({ q })}`, listings: r.results.slice(0, LIMIT) };
+  }
+
+  if (q) {
+    const words = [...new Set(q.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !/^\d+$/.test(w)))]
+      .sort((a, b) => b.length - a.length)
+      .slice(0, 3);
+    if (words.length > 1 || (words.length === 1 && words[0] !== q.toLowerCase())) {
+      for (const word of words) {
+        const r = await searchListings({ q: word });
+        if (r?.results.length) return { title: `Related to “${word}”`, href: `/search${toQueryString({ q: word })}`, listings: r.results.slice(0, LIMIT) };
+      }
+    }
+  }
+
+  const category = findCategory(filters.category);
+  if (category) {
+    const r = await searchListings({ category: category.slug });
+    if (r?.results.length) return { title: `More in ${category.name}`, href: `/search${toQueryString({ category: category.slug })}`, listings: r.results.slice(0, LIMIT) };
+  }
+
+  const feed = await homeFeed();
+  const picks = feed ? [...feed.forYou, ...feed.fresh].slice(0, LIMIT) : [];
+  return picks.length ? { title: "Available on Rezlify right now", href: "/search", listings: picks } : null;
+}
+
 function pageFrom(raw: string | string[] | undefined) {
   const n = Number(Array.isArray(raw) ? raw[0] : raw);
   return Number.isInteger(n) && n > 1 ? n : 1;
@@ -101,6 +146,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const data = await searchListings(filters, pageFrom(raw.page));
   const results = data?.results ?? [];
   const total = data?.total ?? 0;
+  // Nothing found: show other available ads under the message.
+  const alternatives = data && results.length === 0 ? await alternativesFor(filters) : null;
 
   const pageHref = (n: number) => {
     const qs = toQueryString(filters);
@@ -181,7 +228,23 @@ export default async function SearchPage({ searchParams }: Props) {
                 <Pagination page={data.page} lastPage={data.lastPage} hrefFor={pageHref} className="mt-8" />
               </>
             ) : (
-              <EmptyState hasFilters={active.some((k) => k !== "q")} q={filters.q} />
+              <>
+                <EmptyState hasFilters={active.some((k) => k !== "q")} q={filters.q} />
+                {alternatives ? (
+                  <section className="mt-8">
+                    <div className="flex items-end justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">You might like</p>
+                        <h2 className="mt-1 truncate text-xl font-extrabold tracking-[-0.02em]">{alternatives.title}</h2>
+                      </div>
+                      <Link href={alternatives.href} className="shrink-0 text-sm font-semibold text-ink underline-offset-4 hover:underline">
+                        See all
+                      </Link>
+                    </div>
+                    <ListingGrid listings={alternatives.listings} className="mt-4 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3" />
+                  </section>
+                ) : null}
+              </>
             )}
           </div>
         </div>
