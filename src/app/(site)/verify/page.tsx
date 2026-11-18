@@ -2,24 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { VerifyFlow } from "@/components/verify/VerifyFlow";
-import { laravel } from "@/lib/server/laravel";
+import { getFeatures } from "@/lib/server/features";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Get verified",
   robots: { index: false, follow: false },
 };
-
-/** Admins open or pause verification in Admin → Settings. If we can't ask the API, treat it as paused. */
-async function verificationOpen(): Promise<boolean> {
-  try {
-    const res = await laravel("/features");
-    if (!res.ok) return false;
-    return ((await res.json()) as { verification?: boolean }).verification === true;
-  } catch {
-    return false;
-  }
-}
 
 /** Shown while seller verification is paused. */
 function ComingSoon() {
@@ -49,7 +38,7 @@ function ComingSoon() {
 }
 
 export default async function VerifyPage() {
-  const open = await verificationOpen();
+  const open = (await getFeatures()).verification;
 
   return (
     <div className="container-x py-6 sm:py-10">

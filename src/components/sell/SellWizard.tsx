@@ -10,6 +10,7 @@ import { StepDetails } from "./StepDetails";
 import { StepPhotos } from "./StepPhotos";
 import { StepPrice } from "./StepPrice";
 import { StepReview } from "./StepReview";
+import { type AdDraft, PhotoFill } from "./PhotoFill";
 import { PostError, publishListing, setPendingPost, takePendingPost, updateListing } from "./publish";
 import { DESCRIPTION_MIN, emptyForm, type Errors, type SellForm } from "./types";
 
@@ -82,7 +83,7 @@ function clearDraft() {
 /** When editing an existing ad: its id and the form filled in from it. */
 export type EditTarget = { id: string; initial: SellForm };
 
-export function SellWizard({ edit }: { edit?: EditTarget } = {}) {
+export function SellWizard({ edit, photoFill = false }: { edit?: EditTarget; photoFill?: boolean } = {}) {
   const editing = Boolean(edit);
   // Editing opens on the summary, where each section has its own Edit link.
   const [step, setStep] = useState(edit ? 4 : 0);
@@ -90,6 +91,7 @@ export function SellWizard({ edit }: { edit?: EditTarget } = {}) {
   const [errors, setErrors] = useState<Errors>({});
   const [restored, setRestored] = useState(false);
   const [posting, setPosting] = useState(false);
+  const [filledFromPhoto, setFilledFromPhoto] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const resumed = useSearchParams().get("resume") === "1";
@@ -129,6 +131,25 @@ export function SellWizard({ edit }: { edit?: EditTarget } = {}) {
     setStep(next);
     setErrors({});
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /** "Fill in from a photo" came back: use its photos and draft, then let the seller check the details. */
+  function applyDraft(files: File[], draft: AdDraft) {
+    setForm((f) => ({
+      ...f,
+      rootCategory: draft.rootCategory,
+      category: draft.category,
+      title: draft.title || f.title,
+      description: draft.description || f.description,
+      condition: draft.condition ?? f.condition,
+      specs: draft.specs,
+      photos: [
+        ...files.map((file) => ({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, url: URL.createObjectURL(file) })),
+        ...f.photos,
+      ].slice(0, 10),
+    }));
+    setFilledFromPhoto(true);
+    goTo(2);
   }
 
   function next() {
@@ -235,8 +256,15 @@ export function SellWizard({ edit }: { edit?: EditTarget } = {}) {
         </p>
       ) : null}
 
+      {filledFromPhoto && step === 2 ? (
+        <p className="mb-6 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-brand-700">
+          We filled this in from your photo. Please check every detail and fix anything that&apos;s wrong before you continue.
+        </p>
+      ) : null}
+
       {/* Step */}
       <div key={step} className="animate-fade-up">
+        {step === 0 && !editing && photoFill ? <PhotoFill onFilled={applyDraft} /> : null}
         {step === 0 ? (
           <StepCategory
             form={form}
