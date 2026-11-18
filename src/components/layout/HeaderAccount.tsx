@@ -239,6 +239,10 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
             ) : null}
           </div>
           <div className="mt-1 border-t border-line pt-1.5">
+            <Link href="/account/business" role="menuitem" className={item}>
+              <Svg className="h-5 w-5 text-subtle">{Icon.ads}</Svg>
+              Business account
+            </Link>
             <Link href="/account/settings" role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.settings}</Svg>
               Settings
