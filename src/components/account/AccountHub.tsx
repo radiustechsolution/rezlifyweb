@@ -174,6 +174,7 @@ export function AccountHub() {
       </Group>
 
       <Group title="Account">
+        <Row href="/account/business" label="Business account" hint="Get a business page for your shop" ico={icon.ads} />
         <Row href="/account/settings" label="Settings" hint="Profile, photo, password, emails" ico={icon.settings} />
         {user.isStaff ? <Row href="/admin/listings" label="Moderation" ico={icon.shield} /> : null}
       </Group>
