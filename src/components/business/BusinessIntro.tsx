@@ -264,7 +264,7 @@ function Collage() {
       {/* Tall photo */}
       <div className="overflow-hidden rounded-2xl bg-ink-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo(30020992, 900)} alt="A Nigerian shopkeeper inside his store" loading="lazy" className="h-full w-full object-cover" />
+        <img src={photo(38909252, 900)} alt="A trader at a busy market in Lagos" loading="lazy" className="h-full w-full object-cover" />
       </div>
 
       <div className="relative">
@@ -288,7 +288,7 @@ function Collage() {
           style={{ clipPath: "polygon(0 28%, 100% 0, 100% 100%, 0 100%)" }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo(33203798, 900)} alt="A smiling trader at her stall" loading="lazy" className="h-full w-full object-cover" />
+          <img src={photo(30019730, 900)} alt="A young shopkeeper at his counter in Abuja" loading="lazy" className="h-full w-full object-cover" />
         </div>
       </div>
 
@@ -312,7 +312,7 @@ function Team({ onStart }: { onStart: () => void }) {
             <div>
               <h2 className="text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">A real team behind your shop</h2>
               <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-white/70">
-                Our team in Akure checks every business by hand and helps you get set up. Not sure which photos to use, or how to describe your shop? Just
+                Our team checks every business by hand and helps you get set up. Not sure which photos to use, or how to describe your shop? Just
                 ask.
               </p>
               <ul className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-x-6">
