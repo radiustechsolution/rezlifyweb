@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { FilterSelect } from "@/components/ui/FilterSelect";
+import { TownPicker } from "@/components/ui/TownPicker";
 import { states } from "@/lib/mock/locations";
 import { refreshSession, signOut, useSession, useSessionStatus, type SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -137,8 +138,6 @@ function ProfileSection({ user }: { user: SessionUser }) {
   const [error, setError] = useState("");
   const [photoError, setPhotoError] = useState("");
 
-  const cities = states.find((s) => s.slug === state)?.cities ?? [];
-
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -240,15 +239,7 @@ function ProfileSection({ user }: { user: SessionUser }) {
             }}
             options={states.map((s) => ({ id: s.slug, label: s.name }))}
           />
-          <FilterSelect
-            label="City / area"
-            name="city"
-            placeholder={state ? "Choose city" : "Choose a state first"}
-            value={city}
-            onChange={setCity}
-            options={cities.map((c) => ({ id: c, label: c }))}
-            isDisabled={!state}
-          />
+          <TownPicker state={state} value={city} onChange={setCity} />
         </div>
 
         <label className="block">

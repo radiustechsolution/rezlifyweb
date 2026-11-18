@@ -10,6 +10,7 @@ const tabs = [
   { href: "/admin/reports", label: "Reports", adminOnly: false },
   { href: "/admin/users", label: "Users", adminOnly: false },
   { href: "/admin/businesses", label: "Businesses", adminOnly: false },
+  { href: "/admin/towns", label: "Towns", adminOnly: false },
   { href: "/admin/settings", label: "Settings", adminOnly: true },
 ];
 

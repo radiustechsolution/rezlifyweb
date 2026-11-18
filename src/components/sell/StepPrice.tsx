@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { FilterSelect } from "@/components/ui/FilterSelect";
+import { TownPicker } from "@/components/ui/TownPicker";
 import { states } from "@/lib/mock/locations";
 import { cn } from "@/lib/utils";
 import { FieldError, StepHeading, Switch } from "./Fields";
@@ -45,8 +46,6 @@ function Check({ checked, onChange, label, hint }: { checked: boolean; onChange:
 }
 
 export function StepPrice({ form, errors, set, isVerified }: Props) {
-  const cities = states.find((s) => s.slug === form.state)?.cities ?? [];
-
   return (
     <div className="space-y-6">
       <StepHeading title="Price and location" hint="Set a fair price. Check similar items if you're not sure." />
@@ -102,15 +101,7 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
           <FieldError message={errors.state} />
         </div>
         <div>
-          <FilterSelect
-            label="City / area"
-            name="city"
-            placeholder={form.state ? "Choose city" : "Choose a state first"}
-            value={form.city}
-            onChange={(v) => set("city", v)}
-            options={cities.map((c) => ({ id: c, label: c }))}
-            isDisabled={!form.state}
-          />
+          <TownPicker state={form.state} value={form.city} onChange={(v) => set("city", v)} />
           <FieldError message={errors.city} />
         </div>
       </div>

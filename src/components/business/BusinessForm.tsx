@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ChoiceChip, FieldError } from "@/components/sell/Fields";
 import { fieldClass, labelClass } from "@/components/sell/types";
 import { FilterSelect } from "@/components/ui/FilterSelect";
+import { TownPicker } from "@/components/ui/TownPicker";
 import { inNigeria, mapsLink, parseLocation, type MyShop } from "@/lib/business";
 import { rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
@@ -60,8 +61,6 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const topRef = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
-
-  const cities = states.find((s) => s.slug === state)?.cities ?? [];
 
   function addPhotos(list: FileList | null) {
     const files = Array.from(list ?? []).filter((f) => f.type.startsWith("image/") && f.size <= MAX_MB * 1024 * 1024);
@@ -434,15 +433,7 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
                   <FieldError message={errors.state} />
                 </div>
                 <div {...err("city")}>
-                  <FilterSelect
-                    label="City / area"
-                    name="city"
-                    placeholder={state ? "Choose city" : "Choose a state first"}
-                    value={city}
-                    onChange={setCity}
-                    options={cities.map((c) => ({ id: c, label: c }))}
-                    isDisabled={!state}
-                  />
+                  <TownPicker state={state} value={city} onChange={setCity} />
                   <FieldError message={errors.city} />
                 </div>
               </div>
