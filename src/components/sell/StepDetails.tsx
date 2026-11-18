@@ -1,6 +1,8 @@
 "use client";
 
 import { FilterSelect } from "@/components/ui/FilterSelect";
+import { SizeSelect } from "@/components/ui/SizeSelect";
+import { chartFor } from "@/lib/sizes";
 import { cleanSpecs, conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { ChoiceChip, FieldError, StepHeading, Switch } from "./Fields";
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX, fieldClass, labelClass, type Errors, type SellForm } from "./types";
@@ -64,6 +66,16 @@ export function StepDetails({ form, errors, set }: Props) {
               const label = `${f.label}${f.required ? " *" : ""}`;
               const value = form.specs[f.key] ?? "";
               const error = errors[`spec_${f.key}`];
+
+              const chart = chartFor(form.category, f.key);
+              if (chart) {
+                return (
+                  <div key={f.key}>
+                    <SizeSelect chart={chart} label={label} name={`spec_${f.key}`} value={value} onChange={(v) => setSpec(f.key, v)} />
+                    <FieldError message={error} />
+                  </div>
+                );
+              }
 
               if (f.type === "select") {
                 return (

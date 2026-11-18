@@ -1,4 +1,5 @@
 import { rangeLabel } from "@/lib/search-params";
+import { chartFor, sizeLabel, sizeValues } from "@/lib/sizes";
 import { rootCategories } from "./categories";
 
 /**
@@ -53,9 +54,10 @@ const LAPTOP_STORAGE = ["128GB", "256GB", "512GB", "1TB", "2TB"];
 const COLOURS = ["Black", "White", "Grey", "Silver", "Gold", "Rose gold", "Blue", "Navy", "Green", "Red", "Pink", "Purple", "Yellow", "Orange", "Brown", "Beige / Cream", "Multicolour", "Other"];
 const SCREEN = ["No scratches", "Light scratches", "Cracked"];
 const MEN_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL and above"];
-const WOMEN_SIZES = ["UK 6 (XS)", "UK 8 (S)", "UK 10 (M)", "UK 12 (L)", "UK 14 (XL)", "UK 16 (XXL)", "UK 18", "UK 20", "UK 22 and above"];
-const MEN_SHOES = ["EU 38", "EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44", "EU 45", "EU 46", "EU 47+"];
-const WOMEN_SHOES = ["EU 35", "EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41", "EU 42", "EU 43+"];
+// Sizes are stored one way and shown in each person's chosen sizing (see lib/sizes.ts).
+const WOMEN_SIZES = sizeValues.women_clothing;
+const MEN_SHOES = sizeValues.men_shoes;
+const WOMEN_SHOES = sizeValues.women_shoes;
 const FABRICS = ["Cotton", "Linen", "Denim", "Wool", "Polyester", "Ankara / Wax print", "Lace", "Aso-oke", "Silk / Satin", "Chiffon", "Leather", "Other"];
 const KID_AGES = ["0-6 months", "6-12 months", "1-2 years", "3-4 years", "5-6 years", "7-9 years", "10-12 years", "13+ years"];
 const COMPUTER = ["Desktop", "All-in-one", "Mac mini / Mac Studio"];
@@ -257,7 +259,7 @@ export const categoryFields: Record<string, CategoryField[]> = {
     sel("type", "Type", ["Clothing", "Shoes", "Toys", "School items"], req),
     sel("gender", "For", ["Boy", "Girl", "Any"], { when: { type: ["Clothing", "Shoes"] } }),
     sel("age_range", "Age", KID_AGES, req),
-    txt("shoe_size", "Shoe size", { when: { type: ["Shoes"] } }),
+    sel("shoe_size", "Shoe size", sizeValues.kids_shoes, { when: { type: ["Shoes"] } }),
     sel("colour", "Colour", COLOURS, { when: { type: ["Clothing", "Shoes"] } }),
   ],
 };
@@ -345,6 +347,8 @@ export function specFilterLabel(category: string | undefined, key: string, value
   const field = (categoryFields[category ?? ""] ?? []).find((f) => f.key === key);
   const name = (field?.label ?? key).replace(/\s*\(.*\)$/, "");
   if (field?.type === "boolean") return name;
+  const chart = chartFor(category, key);
+  if (chart) return `${name}: ${sizeLabel(chart, value, "ng")}`;
   return `${name}: ${field?.type === "number" ? rangeLabel(value) : value}`;
 }
 

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { FilterSelect } from "@/components/ui/FilterSelect";
+import { SizeSelect } from "@/components/ui/SizeSelect";
+import { chartFor } from "@/lib/sizes";
 import { filterFields, type CategoryField } from "@/lib/mock/category-fields";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +31,14 @@ export function DetailFilters({
   return (
     <div className="grid gap-3">
       {fields.map((f) => (
-        <DetailFilter key={`${category}-${f.key}`} field={f} value={values[f.key] ?? ""} onChange={(v) => onChange(f.key, v || undefined)} size={size} />
+        <DetailFilter
+          key={`${category}-${f.key}`}
+          category={category}
+          field={f}
+          value={values[f.key] ?? ""}
+          onChange={(v) => onChange(f.key, v || undefined)}
+          size={size}
+        />
       ))}
     </div>
   );
@@ -44,8 +53,36 @@ const inputClass = (size: "md" | "lg") =>
 const cleanLabel = (label: string) => label.replace(/\s*\(.*\)$/, "");
 const nameFor = (key: string) => (key === "brand" ? "brand" : `f_${key}`);
 
-function DetailFilter({ field, value, onChange, size }: { field: CategoryField; value: string; onChange: (v: string) => void; size: "md" | "lg" }) {
+function DetailFilter({
+  category,
+  field,
+  value,
+  onChange,
+  size,
+}: {
+  category: string | undefined;
+  field: CategoryField;
+  value: string;
+  onChange: (v: string) => void;
+  size: "md" | "lg";
+}) {
   const label = cleanLabel(field.label);
+
+  // Shoe and dress sizes: the buyer picks Nigeria / UK / US sizing.
+  const chart = chartFor(category, field.key);
+  if (chart) {
+    return (
+      <SizeSelect
+        chart={chart}
+        label={label}
+        name={nameFor(field.key)}
+        value={value}
+        onChange={onChange}
+        placeholder={`Any ${label.toLowerCase()}`}
+        anyOption={`Any ${label.toLowerCase()}`}
+      />
+    );
+  }
 
   if (field.type === "select") {
     return (

@@ -3,6 +3,7 @@
 import { ListingCard } from "@/components/listing/ListingCard";
 import { formatNaira } from "@/lib/format";
 import { conditionsFor, visibleFields } from "@/lib/mock/category-fields";
+import { chartFor, sizeLabel } from "@/lib/sizes";
 import { rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
 import type { ListingCondition, ListingSummary } from "@/lib/types";
@@ -37,6 +38,15 @@ function Block({ title, step, onEdit, children }: { title: string; step: number;
       <dl className="mt-2">{children}</dl>
     </section>
   );
+}
+
+/** "Yes" for switches; sizes in every system, e.g. "43 · UK 9 · US 10". */
+function specText(category: string, key: string, value: string): string {
+  if (value === "yes") return "Yes";
+  const chart = chartFor(category, key);
+  if (!chart) return value;
+  const systems = chart === "women_clothing" ? (["ng", "us", "eu"] as const) : (["ng", "uk", "us"] as const);
+  return systems.map((s) => sizeLabel(chart, value, s)).join(" · ");
 }
 
 export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
@@ -98,7 +108,7 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
             {fields
               .filter((f) => form.specs[f.key])
               .map((f) => (
-                <Row key={f.key} label={f.label.replace(/\s*\(.*\)$/, "")} value={form.specs[f.key] === "yes" ? "Yes" : form.specs[f.key]} />
+                <Row key={f.key} label={f.label.replace(/\s*\(.*\)$/, "")} value={specText(form.category, f.key, form.specs[f.key])} />
               ))}
           </Block>
 
