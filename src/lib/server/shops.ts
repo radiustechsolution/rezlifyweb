@@ -37,8 +37,17 @@ export type ShopProfile = {
   };
 };
 
+export type OwnerNotice = {
+  adsHidden: boolean;
+  state: "active" | "ending" | "grace" | "lapsed" | null;
+  endsAt: string | null;
+};
+
 export type ShopPage = {
   shop: ShopProfile;
+  /** The signed-in person owns this business. */
+  isOwner: boolean;
+  ownerNotice: OwnerNotice | null;
   listings: ListingSummary[];
   page: number;
   lastPage: number;
@@ -60,9 +69,11 @@ export const getShopPage = cache(async (slug: string, page = 1, sort = "newest")
     const body = (await res.json()) as {
       data: ListingSummary[];
       shop: ShopProfile;
+      isOwner?: boolean;
+      ownerNotice?: OwnerNotice | null;
       meta: { current_page: number; last_page: number; total: number };
     };
-    return { shop: body.shop, listings: body.data, page: body.meta.current_page, lastPage: body.meta.last_page, total: body.meta.total };
+    return { shop: body.shop, isOwner: Boolean(body.isOwner), ownerNotice: body.ownerNotice ?? null, listings: body.data, page: body.meta.current_page, lastPage: body.meta.last_page, total: body.meta.total };
   } catch {
     return null;
   }

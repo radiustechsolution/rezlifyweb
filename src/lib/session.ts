@@ -31,7 +31,23 @@ export type SessionUser = {
   ratingAvg: number;
   ratingCount: number;
   createdAt: string; // ISO
+  /** Their business account, if they've applied for one. */
+  business?: {
+    slug: string;
+    status: "pending" | "active" | "rejected" | "suspended";
+    adsHidden: boolean;
+  } | null;
 };
+
+/** An approved business account: "Profile" opens the business page instead of My ads. */
+export function isBusiness(user: Pick<SessionUser, "business"> | null | undefined): boolean {
+  return user?.business?.status === "active";
+}
+
+/** Where "Profile" goes: the business page for a business, otherwise their ads. */
+export function profileHref(user: Pick<SessionUser, "business"> | null | undefined): string {
+  return user?.business?.status === "active" ? `/shops/${user.business.slug}` : "/account/ads";
+}
 
 export type SessionStatus = "loading" | "authenticated" | "guest";
 

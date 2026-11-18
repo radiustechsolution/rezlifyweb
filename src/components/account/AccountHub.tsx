@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
-import { signOut, useSession, useSessionStatus } from "@/lib/session";
+import { isBusiness, signOut, useSession, useSessionStatus } from "@/lib/session";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -122,7 +122,10 @@ export function AccountHub() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       {/* Me */}
-      <Link href={`/u/${user.id}`} className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 active:bg-sand sm:hover:bg-paper">
+      <Link
+        href={isBusiness(user) && user.business ? `/shops/${user.business.slug}` : `/u/${user.id}`}
+        className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 active:bg-sand sm:hover:bg-paper"
+      >
         <ChatAvatar name={user.name} url={user.avatarUrl} className="h-14 w-14 text-base" />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
@@ -130,7 +133,9 @@ export function AccountHub() {
             {user.isVerified ? <ShieldCheck className="h-4 w-4 shrink-0 text-brand-500" /> : null}
           </span>
           <span className="block truncate text-sm text-muted">{user.email}</span>
-          <span className="mt-0.5 block text-xs font-semibold text-ink underline underline-offset-2">View your public profile</span>
+          <span className="mt-0.5 block text-xs font-semibold text-ink underline underline-offset-2">
+            {isBusiness(user) ? "View your business page" : "View your public profile"}
+          </span>
         </span>
       </Link>
 
@@ -174,7 +179,7 @@ export function AccountHub() {
       </Group>
 
       <Group title="Account">
-        <Row href="/account/business" label="Business account" hint="Get a business page for your shop" ico={icon.ads} />
+        {!isBusiness(user) ? <Row href="/account/business" label="Business account" hint="Get a business page for your shop" ico={icon.ads} /> : null}
         <Row href="/account/settings" label="Settings" hint="Profile, photo, password, emails" ico={icon.settings} />
         {user.isStaff ? <Row href="/admin/listings" label="Moderation" ico={icon.shield} /> : null}
       </Group>

@@ -369,6 +369,35 @@ export function MyAds() {
             </div>
           )}
 
+          {/* Business account: invite individuals to upgrade */}
+          {user.business?.status === "active" ? (
+            <Link
+              href={`/shops/${user.business.slug}`}
+              className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3.5 py-3 text-sm font-semibold hover:bg-sand"
+            >
+              View your business page
+              <span aria-hidden>→</span>
+            </Link>
+          ) : user.business?.status === "pending" ? (
+            <Link href="/account/business" className="mt-4 block rounded-xl border border-line bg-paper p-3.5 hover:bg-sand">
+              <p className="text-sm font-bold">We&apos;re checking your business</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">We&apos;ll email you as soon as it&apos;s approved.</p>
+            </Link>
+          ) : user.business?.status !== "suspended" ? (
+            <div className="mt-4 overflow-hidden rounded-xl bg-ink p-4 text-white">
+              <p className="text-sm font-bold">Have a shop?</p>
+              <p className="mt-1 text-xs leading-relaxed text-white/70">
+                Upgrade to a business account: your own shop page, a business badge on every ad, and directions to your door.
+              </p>
+              <Link
+                href="/account/business"
+                className="mt-3 inline-flex h-9 items-center rounded-[10px] bg-white px-3.5 text-xs font-bold text-ink hover:bg-brand-50"
+              >
+                Upgrade to a business
+              </Link>
+            </div>
+          ) : null}
+
           <div className="mt-4 space-y-1 border-t border-line pt-4 text-sm">
             <p className="truncate text-muted">{user.email}</p>
             <button

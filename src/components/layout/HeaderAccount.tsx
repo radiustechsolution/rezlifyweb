@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
-import { signOut, useSession, useSessionStatus } from "@/lib/session";
+import { isBusiness, profileHref, signOut, useSession, useSessionStatus, type SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export type HeaderUser = {
@@ -15,6 +15,7 @@ export type HeaderUser = {
   unreadMessages?: number;
   isStaff?: boolean;
   isVerified?: boolean;
+  business?: SessionUser["business"];
 };
 
 function initials(name: string) {
@@ -198,9 +199,9 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
             </div>
           </div>
           <div className="border-t border-line pt-1.5">
-            <Link href="/account/ads" role="menuitem" className={item}>
+            <Link href={profileHref(user)} role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.ads}</Svg>
-              My ads
+              Profile
             </Link>
             <Link href="/account/orders" role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.orders}</Svg>
@@ -239,10 +240,13 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
             ) : null}
           </div>
           <div className="mt-1 border-t border-line pt-1.5">
-            <Link href="/account/business" role="menuitem" className={item}>
-              <Svg className="h-5 w-5 text-subtle">{Icon.ads}</Svg>
-              Business account
-            </Link>
+            {/* Once approved, the business is reached through Profile instead. */}
+            {!isBusiness(user) ? (
+              <Link href="/account/business" role="menuitem" className={item}>
+                <Svg className="h-5 w-5 text-subtle">{Icon.ads}</Svg>
+                Business account
+              </Link>
+            ) : null}
             <Link href="/account/settings" role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.settings}</Svg>
               Settings
@@ -291,6 +295,7 @@ export function HeaderAccount({ user: preview }: { user?: HeaderUser | null }) {
           unreadMessages: unread,
           isStaff: session.isStaff,
           isVerified: session.isVerified,
+          business: session.business ?? null,
         }
       : null);
 
