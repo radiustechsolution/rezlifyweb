@@ -10,7 +10,13 @@ import { ShopGallery } from "@/components/shop/ShopGallery";
 import { ShopShare } from "@/components/shop/ShopShare";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { LoadError } from "@/components/ui/LoadError";
-import { coverOf, directionsLink, getShopPage, type ShopPage, type ShopProfile } from "@/lib/server/shops";
+import {
+  coverOf,
+  directionsLink,
+  getShopPage,
+  type ShopPage,
+  type ShopProfile,
+} from "@/lib/server/shops";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -26,11 +32,16 @@ const SORTS = [
   { id: "popular", label: "Most viewed" },
 ] as const;
 
-const monthYear = new Intl.DateTimeFormat("en-NG", { month: "long", year: "numeric" });
+const monthYear = new Intl.DateTimeFormat("en-NG", {
+  month: "long",
+  year: "numeric",
+});
 
 function readQuery(sp: { page?: string; sort?: string }) {
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
-  const sort = SORTS.some((s) => s.id === sp.sort) ? (sp.sort as string) : "newest";
+  const sort = SORTS.some((s) => s.id === sp.sort)
+    ? (sp.sort as string)
+    : "newest";
   return { page, sort };
 }
 
@@ -38,7 +49,10 @@ function where(shop: ShopProfile) {
   return [shop.city, shop.state].filter(Boolean).join(", ");
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Props): Promise<Metadata> {
   const { slug } = await params;
   const { page, sort } = readQuery(await searchParams);
   const data = await getShopPage(slug, page, sort);
@@ -49,7 +63,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const cover = coverOf(shop);
   const place = where(shop);
   const description =
-    shop.description?.slice(0, 155) ?? `${shop.name}${place ? ` in ${place}` : ""}. ${shop.activeListings} items for sale on ${site.name}.`;
+    shop.description?.slice(0, 155) ??
+    `${shop.name}${place ? ` in ${place}` : ""}. ${shop.activeListings} items for sale on ${site.name}.`;
 
   return {
     title: `${shop.name}${place ? ` · ${place}` : ""}`,
@@ -64,9 +79,24 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-function Icon({ children, className }: { children: React.ReactNode; className?: string }) {
+function Icon({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className={cn("h-5 w-5", className)} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      className={cn("h-5 w-5", className)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       {children}
     </svg>
   );
@@ -80,7 +110,15 @@ const pinPath = (
 );
 
 /** A small OpenStreetMap view around the pin (free, no key needed). */
-function MapPreview({ lat, lng, name }: { lat: number; lng: number; name: string }) {
+function MapPreview({
+  lat,
+  lng,
+  name,
+}: {
+  lat: number;
+  lng: number;
+  name: string;
+}) {
   const dLng = 0.006;
   const dLat = 0.004;
   const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - dLng},${lat - dLat},${lng + dLng},${lat + dLat}&layer=mapnik&marker=${lat},${lng}`;
@@ -95,29 +133,55 @@ function MapPreview({ lat, lng, name }: { lat: number; lng: number; name: string
   );
 }
 
-const dayMonth = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" });
+const dayMonth = new Intl.DateTimeFormat("en-NG", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 
 function OwnerBar({ notice }: { notice: ShopPage["ownerNotice"] }) {
   const warn = notice?.adsHidden
-    ? { tone: "border-danger-500/30 bg-danger-50", text: "Buyers can't see this page or your ads right now. Renew your business account to show them again." }
+    ? {
+        tone: "border-danger-500/30 bg-danger-50",
+        text: "Buyers can't see this page or your ads right now. Renew your business account to show them again.",
+      }
     : notice?.state === "grace"
-      ? { tone: "border-amber-500/40 bg-amber-500/10", text: "Your business account has ended. Renew soon, or your ads will be hidden from buyers." }
+      ? {
+          tone: "border-amber-500/40 bg-amber-500/10",
+          text: "Your business account has ended. Renew soon, or your ads will be hidden from buyers.",
+        }
       : notice?.state === "ending" && notice.endsAt
-        ? { tone: "border-amber-500/40 bg-amber-500/10", text: `Your business account ends on ${dayMonth.format(new Date(notice.endsAt))}. Renew to keep it going.` }
+        ? {
+            tone: "border-amber-500/40 bg-amber-500/10",
+            text: `Your business account ends on ${dayMonth.format(new Date(notice.endsAt))}. Renew to keep it going.`,
+          }
         : null;
 
   return (
     <div className="mt-4">
-      <div className={cn("flex flex-col gap-3 rounded-2xl border px-4 py-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between", warn?.tone ?? "border-line bg-card")}>
+      <div
+        className={cn(
+          "flex flex-col gap-3 rounded-2xl border px-4 py-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between",
+          warn?.tone ?? "border-line bg-card",
+        )}
+      >
         <p className="text-sm">
           <span className="font-bold">This is your business page.</span>{" "}
-          <span className="text-ink-3">{warn ? warn.text : "This is what buyers see."}</span>
+          <span className="text-ink-3">
+            {warn ? warn.text : "This is what buyers see."}
+          </span>
         </p>
         <div className="flex shrink-0 gap-2">
-          <Link href="/account/ads" className="inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3.5 text-xs font-semibold hover:bg-sand">
+          <Link
+            href="/account/ads"
+            className="inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3.5 text-xs font-semibold hover:bg-sand"
+          >
             Manage your ads
           </Link>
-          <Link href="/account/business" className="inline-flex h-9 items-center rounded-[10px] bg-ink px-3.5 text-xs font-semibold text-white hover:bg-ink-3">
+          <Link
+            href="/account/business"
+            className="inline-flex h-9 items-center rounded-[10px] bg-ink px-3.5 text-xs font-semibold text-white hover:bg-ink-3"
+          >
             {warn ? "Renew" : "Business account"}
           </Link>
         </div>
@@ -135,7 +199,10 @@ export default async function ShopPageView({ params, searchParams }: Props) {
   if (!data) {
     return (
       <div className="container-x py-10">
-        <LoadError title="We couldn't load this business" retryHref={`/shops/${slug}`} />
+        <LoadError
+          title="We couldn't load this business"
+          retryHref={`/shops/${slug}`}
+        />
       </div>
     );
   }
@@ -171,18 +238,41 @@ export default async function ShopPageView({ params, searchParams }: Props) {
       addressRegion: shop.state ?? undefined,
       addressCountry: "NG",
     },
-    geo: hasPin ? { "@type": "GeoCoordinates", latitude: shop.latitude, longitude: shop.longitude } : undefined,
+    geo: hasPin
+      ? {
+          "@type": "GeoCoordinates",
+          latitude: shop.latitude,
+          longitude: shop.longitude,
+        }
+      : undefined,
     openingHours: shop.openingHours ?? undefined,
   };
 
   return (
     <div className="pb-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
 
       {/* Cover: the shop's own photo, edge to edge */}
       <div className="relative h-[200px] overflow-hidden bg-ink sm:h-[300px] lg:h-[360px]">
-        {cover ? <Image src={cover.url} alt={`${shop.name}`} fill priority sizes="100vw" className="object-cover" /> : null}
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+        {cover ? (
+          <Image
+            src={cover.url}
+            alt={`${shop.name}`}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+        ) : null}
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+        />
       </div>
 
       <div className="container-x">
@@ -192,13 +282,23 @@ export default async function ShopPageView({ params, searchParams }: Props) {
             <div className="flex min-w-0 items-start gap-4 sm:gap-5">
               <div className="relative -mt-12 h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-sand ring-4 ring-card sm:-mt-16 sm:h-28 sm:w-28">
                 {storefront ? (
-                  <Image src={storefront.url} alt="" fill sizes="112px" className="object-cover" />
+                  <Image
+                    src={storefront.url}
+                    alt=""
+                    fill
+                    sizes="112px"
+                    className="object-cover"
+                  />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-2xl font-extrabold text-ink-3">{shop.name.slice(0, 1)}</span>
+                  <span className="flex h-full w-full items-center justify-center text-2xl font-extrabold text-ink-3">
+                    {shop.name.slice(0, 1)}
+                  </span>
                 )}
               </div>
               <div className="min-w-0">
-                <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em] sm:text-[32px]">{shop.name}</h1>
+                <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em] sm:text-[32px]">
+                  {shop.name}
+                </h1>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <BusinessBadge />
                   {shop.isCacVerified ? <CacBadge /> : null}
@@ -210,9 +310,15 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                       {place}
                     </span>
                   ) : null}
-                  {shop.businessSince ? <span>· On {site.name} since {monthYear.format(new Date(shop.businessSince))}</span> : null}
+                  {shop.businessSince ? (
+                    <span>
+                      · On {site.name} since{" "}
+                      {monthYear.format(new Date(shop.businessSince))}
+                    </span>
+                  ) : null}
                   <span>
-                    · {shop.activeListings} item{shop.activeListings === 1 ? "" : "s"} for sale
+                    · {shop.activeListings} item
+                    {shop.activeListings === 1 ? "" : "s"} for sale
                   </span>
                 </p>
               </div>
@@ -258,7 +364,9 @@ export default async function ShopPageView({ params, searchParams }: Props) {
             {shop.description ? (
               <section>
                 <h2 className="text-lg font-extrabold">About {shop.name}</h2>
-                <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">{shop.description}</p>
+                <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
+                  {shop.description}
+                </p>
               </section>
             ) : null}
 
@@ -279,7 +387,10 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                   {data.total} item{data.total === 1 ? "" : "s"} for sale
                 </h2>
                 {data.total > 1 ? (
-                  <nav className="flex gap-1.5 overflow-x-auto" aria-label="Sort">
+                  <nav
+                    className="flex gap-1.5 overflow-x-auto"
+                    aria-label="Sort"
+                  >
                     {SORTS.map((s) => (
                       <Link
                         key={s.id}
@@ -288,7 +399,9 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                         aria-current={sort === s.id ? "true" : undefined}
                         className={cn(
                           "inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold transition-colors",
-                          sort === s.id ? "bg-ink text-white" : "bg-card text-ink-3 ring-1 ring-line hover:text-ink",
+                          sort === s.id
+                            ? "bg-ink text-white"
+                            : "bg-card text-ink-3 ring-1 ring-line hover:text-ink",
                         )}
                       >
                         {s.label}
@@ -299,31 +412,51 @@ export default async function ShopPageView({ params, searchParams }: Props) {
               </div>
 
               {listings.length ? (
-                <ListingGrid listings={listings} className="mt-4 lg:grid-cols-3" />
+                <ListingGrid
+                  listings={listings}
+                  className="mt-4 lg:grid-cols-3"
+                />
               ) : (
                 <div className="mt-4 rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center">
                   <p className="font-bold">No items for sale right now</p>
-                  <p className="mt-1 text-sm text-muted">Check back soon, or visit the shop.</p>
+                  <p className="mt-1 text-sm text-muted">
+                    Check back soon, or visit the shop.
+                  </p>
                 </div>
               )}
-              <Pagination page={data.page} lastPage={data.lastPage} hrefFor={(p) => hrefFor(p)} className="mt-8" />
+              <Pagination
+                page={data.page}
+                lastPage={data.lastPage}
+                hrefFor={(p) => hrefFor(p)}
+                className="mt-8"
+              />
             </section>
           </div>
 
           {/* Visit and contact */}
           <aside className="space-y-4 lg:sticky lg:top-24">
             <section className="overflow-hidden rounded-[20px] border border-line bg-card shadow-[var(--shadow-card)]">
-              {hasPin ? <MapPreview lat={shop.latitude as number} lng={shop.longitude as number} name={shop.name} /> : null}
+              {hasPin ? (
+                <MapPreview
+                  lat={shop.latitude as number}
+                  lng={shop.longitude as number}
+                  name={shop.name}
+                />
+              ) : null}
               <div className="p-5">
                 <h2 className="font-extrabold">Visit the shop</h2>
                 <dl className="mt-3 space-y-3 text-sm">
                   {shop.address ? (
                     <div className="flex gap-3">
                       <dt className="sr-only">Address</dt>
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted">{pinPath}</Icon>
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted">
+                        {pinPath}
+                      </Icon>
                       <dd className="text-ink-3">
                         {shop.address}
-                        {place ? <span className="block text-muted">{place}</span> : null}
+                        {place ? (
+                          <span className="block text-muted">{place}</span>
+                        ) : null}
                       </dd>
                     </div>
                   ) : null}
@@ -343,7 +476,9 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                         <circle cx="12" cy="12" r="8.5" />
                         <path d="M12 7.5V12l3 2" />
                       </Icon>
-                      <dd className="whitespace-pre-line text-ink-3">{shop.openingHours}</dd>
+                      <dd className="whitespace-pre-line text-ink-3">
+                        {shop.openingHours}
+                      </dd>
                     </div>
                   ) : null}
                 </dl>
@@ -359,34 +494,51 @@ export default async function ShopPageView({ params, searchParams }: Props) {
             </section>
 
             <section className="rounded-[20px] border border-line bg-card p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">Run by</p>
-              <Link href={`/u/${shop.owner.id}`} className="group mt-3 flex items-center gap-3">
-                <ChatAvatar name={shop.owner.name} url={shop.owner.avatarUrl} className="h-11 w-11 text-sm" />
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">
+                Run by
+              </p>
+              <Link
+                href={`/u/${shop.owner.id}`}
+                className="group mt-3 flex items-center gap-3"
+              >
+                <ChatAvatar
+                  name={shop.owner.name}
+                  url={shop.owner.avatarUrl}
+                  className="h-11 w-11 text-sm"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-bold underline-offset-2 group-hover:underline">
                     <span className="truncate">{shop.owner.name}</span>
-                    {shop.owner.isVerified ? <ShieldCheck className="h-4 w-4 shrink-0 text-brand-500" /> : null}
+                    {shop.owner.isVerified ? (
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-brand-500" />
+                    ) : null}
                   </span>
                   <span className="block text-xs text-muted">
-                    {shop.owner.ratingCount > 0 ? `★ ${shop.owner.ratingAvg.toFixed(1)} from ${shop.owner.ratingCount} review${shop.owner.ratingCount === 1 ? "" : "s"}` : "No reviews yet"}
+                    {shop.owner.ratingCount > 0
+                      ? `★ ${shop.owner.ratingAvg.toFixed(1)} from ${shop.owner.ratingCount} review${shop.owner.ratingCount === 1 ? "" : "s"}`
+                      : "No reviews yet"}
                   </span>
                 </span>
               </Link>
               <p className="mt-4 flex items-start gap-2 rounded-xl bg-brand-50 px-3 py-2.5 text-xs leading-relaxed text-brand-700">
                 <ShieldCheck className="mt-px h-4 w-4 shrink-0" />
-                This business was checked by the {site.name} team. Still, check items before you pay.
+                This business was checked by the {site.name} team. Still, check
+                items before you pay.
               </p>
             </section>
 
-            <Link
-              href={`/report?user=${shop.owner.id}`}
-              className="inline-flex items-center gap-2 px-1 text-sm font-semibold text-danger-600 underline-offset-4 hover:underline"
-            >
-              <Icon className="h-4 w-4">
-                <path d="M4.5 20v-16M4.5 4h11l-2 4 2 4h-11" />
-              </Icon>
-              Report this business
-            </Link>
+            {/* Owners can't report their own business. */}
+            {data.isOwner ? null : (
+              <Link
+                href={`/report?user=${shop.owner.id}`}
+                className="inline-flex items-center gap-2 px-1 text-sm font-semibold text-danger-600 underline-offset-4 hover:underline"
+              >
+                <Icon className="h-4 w-4">
+                  <path d="M4.5 20v-16M4.5 4h11l-2 4 2 4h-11" />
+                </Icon>
+                Report this business
+              </Link>
+            )}
           </aside>
         </div>
       </div>
