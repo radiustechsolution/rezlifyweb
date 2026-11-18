@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ListingGrid } from "@/components/listing/ListingCard";
 import { AllReviewsButton } from "@/components/reviews/AllReviewsButton";
 import { SellerRating } from "@/components/reviews/SellerRating";
@@ -32,6 +31,15 @@ const lastActiveText = {
   this_week: "Active this week",
   a_while_ago: "Not active recently",
 } as const;
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
 
 function readQuery(sp: { page?: string; sort?: string }) {
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
@@ -86,7 +94,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
           <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)]">
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
-                <ChatAvatar name={seller.name} url={seller.avatarUrl} className="h-16 w-16 text-lg" />
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-ink text-lg font-bold text-white">{initials(seller.name)}</span>
                 {seller.isVerified ? (
                   <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-white ring-2 ring-card" title="Verified seller">
                     <ShieldCheck className="h-3.5 w-3.5" tick="var(--color-brand-500)" />
@@ -134,20 +142,10 @@ export default async function SellerPage({ params, searchParams }: Props) {
               </p>
             ) : (
               <p className="mt-4 rounded-xl bg-sand px-3 py-2.5 text-xs leading-relaxed text-muted">
-                Tip: meet in a busy public place and check the item before you pay.
+                This seller hasn&apos;t verified their ID yet. Meet in a public place and check the item before paying.
               </p>
             )}
           </section>
-
-          <Link
-            href={`/report?user=${seller.id}`}
-            className="inline-flex items-center gap-2 px-1 text-sm font-semibold text-danger-600 underline-offset-4 hover:underline"
-          >
-            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M4.5 17.5v-14M4.5 3.5h9l-1.75 3.5 1.75 3.5h-9" />
-            </svg>
-            Report this seller
-          </Link>
 
           {reviews.length ? (
             <section className="rounded-[20px] border border-line bg-card p-5">
