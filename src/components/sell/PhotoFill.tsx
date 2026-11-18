@@ -15,7 +15,7 @@ export type AdDraft = {
 };
 
 /** Shrinks a photo in the browser before upload, so it's quick even on mobile data. */
-async function shrink(file: File, max = 1280): Promise<Blob> {
+export async function shrink(file: File, max = 1280): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));

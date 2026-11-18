@@ -3,6 +3,7 @@
 import Form from "next/form";
 import { useCallback, useEffect, useState } from "react";
 import { site } from "@/lib/site";
+import { PhotoSearchButton } from "@/components/search/PhotoSearchButton";
 import { FilterSheet } from "./FilterSheet";
 
 const examples = [
@@ -77,6 +78,7 @@ export function HeroSearch() {
           ) : null}
         </div>
 
+        <PhotoSearchButton className="h-10 w-10 sm:h-11 sm:w-11" />
         <button
           type="button"
           onClick={() => setFiltersOpen(true)}

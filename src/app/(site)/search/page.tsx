@@ -197,6 +197,19 @@ export default async function SearchPage({ searchParams }: Props) {
             </div>
           </div>
 
+          {/* Came from a photo search: say what we looked for */}
+          {typeof raw.photo === "string" && raw.photo ? (
+            <p className="mt-4 flex items-center gap-2 rounded-2xl bg-sand px-4 py-3 text-sm text-ink-3">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-8Z" />
+                <circle cx="12" cy="12.5" r="3.5" />
+              </svg>
+              <span>
+                From your photo: <span className="font-semibold text-ink">{raw.photo.slice(0, 60)}</span>. Change the filters to see more.
+              </span>
+            </p>
+          ) : null}
+
           {/* Active filters */}
           {active.length || Object.keys(specs).length ? (
             <div className="mt-4 flex flex-wrap items-center gap-2">
