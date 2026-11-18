@@ -5,6 +5,7 @@
  * Being rebuilt one section at a time, starting with the hero.
  */
 
+import Link from "next/link";
 import { Reveal } from "./motion";
 import { useState } from "react";
 import { ApprovedArt, FormArt, PhotosArt, ShopLinkArt, TrustArt, WalkInArt } from "./ReasonArt";
@@ -216,12 +217,69 @@ function HowToBegin() {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Support: you won't have to do it alone                              */
+/* ------------------------------------------------------------------ */
+
+function SupportPhoto({ id, alt, className, tone }: { id: number; alt: string; className?: string; tone: string }) {
+  return (
+    <div className={`relative ${className ?? ""}`}>
+      {/* Soft colour block behind the photo */}
+      <div aria-hidden className={`absolute -inset-3 translate-x-4 translate-y-4 rounded-[28px] sm:-inset-4 sm:translate-x-6 sm:translate-y-6 ${tone}`} />
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[24px] bg-sand shadow-[0_24px_50px_-28px_rgb(11_15_14/0.45)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={photo(id, 800)}
+          srcSet={`${photo(id, 500)} 500w, ${photo(id, 800)} 800w, ${photo(id, 1100)} 1100w`}
+          sizes="(min-width: 1024px) 25vw, 45vw"
+          alt={alt}
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    </div>
+  );
+}
+
+function Support() {
+  return (
+    <section className="overflow-hidden py-16 sm:py-24">
+      <div className="container-x grid items-center gap-12 lg:grid-cols-[1fr_1.35fr_1fr] lg:gap-10">
+        <Reveal className="hidden lg:block">
+          <SupportPhoto id={30020992} alt="A Nigerian shopkeeper inside his grocery store in Abuja" tone="bg-[#e3f0e7]" className="mr-6 translate-y-10" />
+        </Reveal>
+
+        <Reveal className="text-center" delay={100}>
+          {/* Phones: both photos side by side above the text */}
+          <div className="mx-auto mb-12 grid max-w-sm grid-cols-2 gap-6 lg:hidden">
+            <SupportPhoto id={30020992} alt="A Nigerian shopkeeper inside his grocery store in Abuja" tone="bg-[#e3f0e7]" />
+            <SupportPhoto id={33203798} alt="A smiling trader at her market stall" tone="bg-[#f4eddc]" className="translate-y-6" />
+          </div>
+          <h2 className="text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[42px]">You won&apos;t have to do it alone</h2>
+          <p className="mx-auto mt-5 max-w-lg text-[17px] leading-relaxed text-ink-3">
+            Our team in Akure checks every business by hand and is here to help if you get stuck. Not sure which photos to use, or how to describe your
+            shop? <span className="font-semibold text-ink">Just ask.</span> We&apos;ll help you get your shop page right the first time.
+          </p>
+          <Link href="/contact" className="mt-7 inline-block text-[15px] font-bold text-brand-600 underline underline-offset-4 hover:text-brand-500">
+            Have a question before you start? Talk to us.
+          </Link>
+        </Reveal>
+
+        <Reveal className="hidden lg:block" delay={200}>
+          <SupportPhoto id={33203798} alt="A smiling trader at her market stall" tone="bg-[#f4eddc]" className="ml-6 -translate-y-10" />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 export function BusinessIntro({ onStart }: { onStart: () => void }) {
   return (
     <div className="bg-card">
       <Hero onStart={onStart} />
       <Reasons />
       <HowToBegin />
+      <Support />
     </div>
   );
 }
