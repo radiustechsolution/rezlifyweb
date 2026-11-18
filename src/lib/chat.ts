@@ -55,6 +55,8 @@ export type ChatMessage = {
   senderId: string;
   isMine: boolean;
   flagged: boolean;
+  /** Why it was flagged (pay_first, outside_payment…); null means a general warning. */
+  safety?: string | null;
   createdAt: string;
 };
 

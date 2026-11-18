@@ -45,6 +45,21 @@ type Pending = {
 const timeFmt = new Intl.DateTimeFormat("en-NG", { hour: "numeric", minute: "2-digit" });
 const dayFmt = new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long" });
 
+
+/** What to tell the person who received a flagged message. The AI only picks the reason; these words are ours. */
+const safetyTips: Record<string, string> = {
+  pay_first: "Don't pay before you see the item. Meet in a public place, check it well, then pay.",
+  outside_payment: `Paying straight into someone's account gives you no protection. Use Buy now where available, or pay only once the item is in your hands.`,
+  third_party_account: "Being asked to pay into someone else's account is a common scam sign. Don't send money until you have the item.",
+  upfront_fee: "Be careful with delivery, customs or other fees asked for upfront. This is a common scam.",
+  fake_payment_proof: "Payment screenshots and alerts can be faked. Check your own bank app to confirm the money arrived before you hand anything over.",
+  off_platform_contact: `Keep the chat on ${site.name}. If anything goes wrong, we can only help with what was said here.`,
+};
+
+function safetyTip(code?: string | null): string {
+  return (code && safetyTips[code]) || "This message may ask you to pay or talk outside " + site.name + ". Never send money before you see the item.";
+}
+
 function dayLabel(iso: string) {
   const d = new Date(iso);
   const today = new Date();
@@ -244,9 +259,14 @@ function Bubble({
         {m.isMine && isLastMine && !m.deleted ? (seen ? " · Seen" : " · Sent") : null}
       </span>
       {m.flagged && !m.isMine && !m.deleted ? (
-        <p className="mt-1 max-w-[82%] rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-ink-3 sm:max-w-[70%]">
-          <span className="font-bold text-ink">Be careful.</span> This message may ask you to pay or talk outside {site.name}.
-          Never send money before you see the item. Use Buy now where available so your money is protected.
+        <p role="note" className="mt-1 flex max-w-[82%] gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-ink-3 sm:max-w-[70%]">
+          <svg viewBox="0 0 20 20" className="mt-px h-4 w-4 shrink-0 text-amber-600" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M10 2.5 18 17H2L10 2.5Z" />
+            <path d="M10 8v4M10 14.5v.2" />
+          </svg>
+          <span>
+            <span className="font-bold text-ink">Safety tip.</span> {safetyTip(m.safety)}
+          </span>
         </p>
       ) : null}
     </div>
@@ -388,6 +408,9 @@ export function ChatThread({ id }: { id: number }) {
         setConversation((c) => (c ? { ...c, theirLastReadId: e.lastReadId } : c));
       },
       "message.deleted": (e: { messageId: number }) => markDeleted(e.messageId),
+      // A background check spotted a scam warning sign: show the tip under that message.
+      "message.flagged": (e: { messageId: number; safety: string | null }) =>
+        setMessages((current) => current.map((m) => (m.id === e.messageId ? { ...m, flagged: true, safety: e.safety } : m))),
     },
     {
       typing: () => {
