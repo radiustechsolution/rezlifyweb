@@ -218,57 +218,134 @@ function HowToBegin() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Support: you won't have to do it alone                              */
+/* Team: a dark banner with a photo collage                            */
 /* ------------------------------------------------------------------ */
 
-function SupportPhoto({ id, alt, className, tone }: { id: number; alt: string; className?: string; tone: string }) {
+const teamPoints = [
+  {
+    lead: "Checked",
+    rest: "by a real person",
+    tone: "bg-brand-200 text-brand-700",
+    icon: (
+      <>
+        <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z" />
+        <path d="m8.8 12 2.2 2.2 4.2-4.4" />
+      </>
+    ),
+  },
+  {
+    lead: "Help",
+    rest: "with your shop page",
+    tone: "bg-[#f4e3bd] text-[#7a5a12]",
+    icon: (
+      <>
+        <rect x="3.5" y="4" width="17" height="16" rx="3" />
+        <path d="M3.5 9h17M8 13.5h4M8 16.5h8" />
+      </>
+    ),
+  },
+  {
+    lead: "Clear answers",
+    rest: "if anything needs fixing",
+    tone: "bg-[#d5e6f0] text-[#1f4f6b]",
+    icon: <path d="M4 5.5h16v10H9l-5 4v-14Z" />,
+  },
+  {
+    lead: "Keep selling",
+    rest: "while you wait",
+    tone: "bg-brand-100 text-brand-700",
+    icon: <path d="M5 12.5 9.5 17 19 7.5" />,
+  },
+];
+
+function Collage() {
   return (
-    <div className={`relative ${className ?? ""}`}>
-      {/* Soft colour block behind the photo */}
-      <div aria-hidden className={`absolute -inset-3 translate-x-4 translate-y-4 rounded-[28px] sm:-inset-4 sm:translate-x-6 sm:translate-y-6 ${tone}`} />
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[24px] bg-sand shadow-[0_24px_50px_-28px_rgb(11_15_14/0.45)]">
+    <div className="relative grid h-[380px] grid-cols-[1fr_1.15fr] gap-3 sm:h-[460px] sm:gap-4 lg:h-[520px]">
+      {/* Tall photo */}
+      <div className="overflow-hidden rounded-2xl bg-ink-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={photo(id, 800)}
-          srcSet={`${photo(id, 500)} 500w, ${photo(id, 800)} 800w, ${photo(id, 1100)} 1100w`}
-          sizes="(min-width: 1024px) 25vw, 45vw"
-          alt={alt}
-          loading="lazy"
-          className="h-full w-full object-cover"
-        />
+        <img src={photo(30020992, 900)} alt="A Nigerian shopkeeper inside his store" loading="lazy" className="h-full w-full object-cover" />
+      </div>
+
+      <div className="relative">
+        {/* Top tile: soft green with a chat from the team */}
+        <div
+          className="absolute inset-x-0 top-0 h-[58%] rounded-2xl bg-brand-50"
+          style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 72%)" }}
+        >
+          <div className="p-4 sm:p-5">
+            <div className="max-w-[190px] rounded-2xl rounded-bl-md bg-card px-3.5 py-2.5 text-[13px] font-semibold leading-snug text-ink shadow-[var(--shadow-card)]">
+              Hi! Let&apos;s get your shop page set up.
+            </div>
+            <div className="ml-auto mt-2 max-w-[150px] rounded-2xl rounded-br-md bg-ink px-3.5 py-2.5 text-[13px] font-semibold leading-snug text-white">
+              Thank you!
+            </div>
+          </div>
+        </div>
+        {/* Bottom tile: photo with a slanted top */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-[58%] overflow-hidden rounded-2xl bg-ink-3"
+          style={{ clipPath: "polygon(0 28%, 100% 0, 100% 100%, 0 100%)" }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo(33203798, 900)} alt="A smiling trader at her stall" loading="lazy" className="h-full w-full object-cover" />
+        </div>
+      </div>
+
+      {/* Floating badge tile */}
+      <div className="absolute -right-2 top-[50%] flex h-16 w-16 sm:top-[30%] sm:h-20 sm:w-20 rotate-[8deg] items-center justify-center rounded-[20px] bg-gradient-to-br from-brand-300 to-brand-500 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6),inset_0_2px_0_rgb(255_255_255/0.35)] sm:-right-5 lg:h-24 lg:w-24">
+        <svg viewBox="0 0 24 24" className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12" fill="none" aria-hidden>
+          <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z" fill="#fff" />
+          <path d="m8.8 12 2.2 2.2 4.2-4.4" stroke="#054f31" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </div>
     </div>
   );
 }
 
-function Support() {
+function Team({ onStart }: { onStart: () => void }) {
   return (
-    <section className="overflow-hidden py-16 sm:py-24">
-      <div className="container-x grid items-center gap-12 lg:grid-cols-[1fr_1.35fr_1fr] lg:gap-10">
-        <Reveal className="hidden lg:block">
-          <SupportPhoto id={30020992} alt="A Nigerian shopkeeper inside his grocery store in Abuja" tone="bg-[#e3f0e7]" className="mr-6 translate-y-10" />
-        </Reveal>
-
-        <Reveal className="text-center" delay={100}>
-          {/* Phones: both photos side by side above the text */}
-          <div className="mx-auto mb-12 grid max-w-sm grid-cols-2 gap-6 lg:hidden">
-            <SupportPhoto id={30020992} alt="A Nigerian shopkeeper inside his grocery store in Abuja" tone="bg-[#e3f0e7]" />
-            <SupportPhoto id={33203798} alt="A smiling trader at her market stall" tone="bg-[#f4eddc]" className="translate-y-6" />
+    <section className="container-x py-16 sm:py-24">
+      <Reveal>
+        <div className="overflow-hidden rounded-[28px] bg-ink px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-16 lg:py-16">
+          <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+            <div>
+              <h2 className="text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">A real team behind your shop</h2>
+              <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-white/70">
+                Our team in Akure checks every business by hand and helps you get set up. Not sure which photos to use, or how to describe your shop? Just
+                ask.
+              </p>
+              <ul className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+                {teamPoints.map((p) => (
+                  <li key={p.lead} className="flex items-center gap-3 text-[16px]">
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${p.tone}`}>
+                      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        {p.icon}
+                      </svg>
+                    </span>
+                    <span>
+                      <span className="font-semibold text-white">{p.lead}</span> <span className="text-white/70">{p.rest}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  onClick={onStart}
+                  className="inline-flex h-12 items-center justify-center rounded-[10px] bg-white px-7 text-[15px] font-bold text-ink transition-colors hover:bg-brand-50"
+                >
+                  Upgrade to a business
+                </button>
+                <Link href="/contact" className="inline-flex h-12 items-center justify-center rounded-[10px] border border-white/20 px-7 text-[15px] font-bold text-white hover:bg-white/5">
+                  Talk to our team
+                </Link>
+              </div>
+            </div>
+            <Collage />
           </div>
-          <h2 className="text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[42px]">You won&apos;t have to do it alone</h2>
-          <p className="mx-auto mt-5 max-w-lg text-[17px] leading-relaxed text-ink-3">
-            Our team in Akure checks every business by hand and is here to help if you get stuck. Not sure which photos to use, or how to describe your
-            shop? <span className="font-semibold text-ink">Just ask.</span> We&apos;ll help you get your shop page right the first time.
-          </p>
-          <Link href="/contact" className="mt-7 inline-block text-[15px] font-bold text-brand-600 underline underline-offset-4 hover:text-brand-500">
-            Have a question before you start? Talk to us.
-          </Link>
-        </Reveal>
-
-        <Reveal className="hidden lg:block" delay={200}>
-          <SupportPhoto id={33203798} alt="A smiling trader at her market stall" tone="bg-[#f4eddc]" className="ml-6 -translate-y-10" />
-        </Reveal>
-      </div>
+        </div>
+      </Reveal>
     </section>
   );
 }
@@ -279,7 +356,7 @@ export function BusinessIntro({ onStart }: { onStart: () => void }) {
       <Hero onStart={onStart} />
       <Reasons />
       <HowToBegin />
-      <Support />
+      <Team onStart={onStart} />
     </div>
   );
 }
