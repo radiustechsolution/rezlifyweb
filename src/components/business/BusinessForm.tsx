@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ChoiceChip, FieldError } from "@/components/sell/Fields";
 import { fieldClass, labelClass } from "@/components/sell/types";
 import { FilterSelect } from "@/components/ui/FilterSelect";
-import { mapsLink, type MyShop } from "@/lib/business";
+import { inNigeria, mapsLink, parseLocation, type MyShop } from "@/lib/business";
 import { rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,10 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
   );
   const [pinning, setPinning] = useState(false);
   const [pinError, setPinError] = useState("");
+  const [pinAccuracy, setPinAccuracy] = useState<number | null>(null);
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const pinRequest = useRef(0);
   const [showCac, setShowCac] = useState(Boolean(previous?.cacNumber));
   const [cacNumber, setCacNumber] = useState(previous?.cacNumber ?? "");
   const [cacFile, setCacFile] = useState<File | null>(null);
@@ -83,27 +87,78 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
 
   function pinShop() {
     if (!("geolocation" in navigator)) {
-      setPinError("Your browser can't share your location. You can skip this; your address is enough.");
+      setPinError("Your browser can't share your location. Paste your shop's Google Maps location instead.");
       return;
     }
+    const id = ++pinRequest.current;
     setPinning(true);
     setPinError("");
+
+    const done = (pos: GeolocationPosition) => {
+      if (id !== pinRequest.current) return; // an older request finishing late
+      const lat = Number(pos.coords.latitude.toFixed(7));
+      const lng = Number(pos.coords.longitude.toFixed(7));
+      setPinning(false);
+      if (!inNigeria(lat, lng)) {
+        setPinError("That location isn't in Nigeria. Paste your shop's Google Maps location instead.");
+        return;
+      }
+      setPin({ lat, lng });
+      setPinAccuracy(Math.round(pos.coords.accuracy));
+      setPinError("");
+    };
+    const failed = (err: GeolocationPositionError) => {
+      if (id !== pinRequest.current) return;
+      setPinning(false);
+      setPinError(
+        err.code === err.PERMISSION_DENIED
+          ? "Location is blocked for this site. Allow it in your browser settings, or paste your shop's Google Maps location."
+          : "We couldn't get your location. Try again near a window, or paste your shop's Google Maps location.",
+      );
+    };
+
+    // Try the precise reading first. Laptops have no GPS and often time out,
+    // so fall back to a quicker, rougher reading before giving up.
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPin({ lat: Number(pos.coords.latitude.toFixed(7)), lng: Number(pos.coords.longitude.toFixed(7)) });
-        setPinning(false);
-      },
+      done,
       (err) => {
-        setPinning(false);
-        setPinError(
-          err.code === err.PERMISSION_DENIED
-            ? "Location is blocked for this site. Allow it in your browser settings, or skip this step."
-            : "We couldn't get your location. Step outside or near a window and try again.",
-        );
+        if (id !== pinRequest.current) return;
+        if (err.code === err.PERMISSION_DENIED) return failed(err);
+        navigator.geolocation.getCurrentPosition(done, failed, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
       },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
     );
   }
+
+  function usePasted() {
+    const place = parseLocation(pasted);
+    if (!place) {
+      setPinError(
+        /goo\.gl|maps\.app/i.test(pasted)
+          ? "Short links can't be read. In Google Maps, tap your shop's pin and copy the numbers (like 7.255235, 5.216691)."
+          : "We couldn't read that. Copy the numbers from Google Maps, like 7.255235, 5.216691.",
+      );
+      return;
+    }
+    if (!inNigeria(place.lat, place.lng)) {
+      setPinError("That location isn't in Nigeria. Check the numbers and try again.");
+      return;
+    }
+    pinRequest.current++;
+    setPin(place);
+    setPinAccuracy(null);
+    setPinError("");
+    setPasting(false);
+    setPasted("");
+  }
+
+  function removePin() {
+    pinRequest.current++;
+    setPin(null);
+    setPinAccuracy(null);
+    setPinError("");
+  }
+
 
   /** Problems on one step (0 About, 1 Photos, 2 Location, 3 CAC + review). */
   function check(which: number): Errors {
@@ -411,26 +466,73 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
                 <p className="text-sm font-bold">Pin your shop on the map</p>
                 <p className="mt-0.5 text-xs text-muted">Do this while you&apos;re standing in your shop, so buyers get directions straight to your door.</p>
                 {pin ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                    <span className="font-semibold text-brand-700">Pinned</span>
-                    <a href={mapsLink(pin.lat, pin.lng)} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
-                      Check it in Google Maps
-                    </a>
-                    <button type="button" onClick={() => setPin(null)} className="text-muted underline underline-offset-4">
-                      Remove pin
-                    </button>
+                  <div className="mt-3">
+                    <div className="flex flex-wrap items-center gap-3 text-sm">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-brand-700">
+                        <span className="h-2 w-2 rounded-full bg-brand-500" />
+                        Pinned
+                      </span>
+                      <a href={mapsLink(pin.lat, pin.lng)} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+                        Check it in Google Maps
+                      </a>
+                      <button type="button" onClick={removePin} className="text-muted underline underline-offset-4">
+                        Remove pin
+                      </button>
+                    </div>
+                    <p className="mt-1.5 text-xs text-muted">
+                      {pin.lat}, {pin.lng}
+                      {pinAccuracy !== null ? ` · accurate to about ${pinAccuracy} m` : ""}
+                    </p>
+                    {pinAccuracy !== null && pinAccuracy > 150 ? (
+                      <p className="mt-1.5 text-xs text-ink-3">
+                        This reading is rough. If the pin isn&apos;t on your shop, pin again from your phone inside the shop, or paste the exact location
+                        from Google Maps.
+                      </p>
+                    ) : null}
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={pinShop}
-                    disabled={pinning}
-                    className="mt-3 inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60"
-                  >
-                    {pinning ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
-                    {pinning ? "Finding you…" : "I'm at my shop: pin it"}
-                  </button>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={pinShop}
+                      disabled={pinning}
+                      className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                      {pinning ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
+                      {pinning ? "Finding you…" : "I'm at my shop: pin it"}
+                    </button>
+                    {!pasting ? (
+                      <button type="button" onClick={() => setPasting(true)} className="text-sm font-semibold underline underline-offset-4">
+                        Paste from Google Maps
+                      </button>
+                    ) : null}
+                  </div>
                 )}
+                {!pin && pasting ? (
+                  <div className="mt-3">
+                    <label htmlFor="biz-pin-paste" className="text-xs font-semibold">
+                      In Google Maps, tap your shop and copy its location
+                    </label>
+                    <div className="mt-1.5 flex gap-2">
+                      <input
+                        id="biz-pin-paste"
+                        value={pasted}
+                        onChange={(e) => setPasted(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            usePasted();
+                          }
+                        }}
+                        placeholder="e.g. 7.255235, 5.216691"
+                        className={cn(fieldClass, "h-10 flex-1")}
+                      />
+                      <button type="button" onClick={usePasted} className="h-10 shrink-0 rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold">
+                        Use it
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 {pinError ? <p className="mt-2 text-xs text-danger-600">{pinError}</p> : null}
               </div>
             </Section>

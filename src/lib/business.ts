@@ -29,6 +29,36 @@ export type BusinessPricing = { trialMonths: number; periodMonths: number; feeNa
 export type MyBusiness = { shop: MyShop | null; pricing: BusinessPricing };
 
 /** Google Maps directions for a pinned shop (no API key needed). */
+/** Rough box around Nigeria, so a pasted pin in the wrong country is caught early. */
+export function inNigeria(lat: number, lng: number): boolean {
+  return lat >= 4 && lat <= 14 && lng >= 2.6 && lng <= 14.7;
+}
+
+/**
+ * Reads a location people paste from Google Maps:
+ * "7.255235, 5.216691", 7°15'18.9"N 5°13'00.1"E, or a link with @lat,lng / q=lat,lng / !3dlat!4dlng.
+ * Short links (maps.app.goo.gl) can't be read without opening them, so they return null.
+ */
+export function parseLocation(input: string): { lat: number; lng: number } | null {
+  const text = decodeURIComponent(input.trim());
+  if (!text) return null;
+
+  const dms = text.match(/(\d+(?:\.\d+)?)°\s*(\d+(?:\.\d+)?)['′]\s*(\d+(?:\.\d+)?)?["″]?\s*([NS])[\s,]+(\d+(?:\.\d+)?)°\s*(\d+(?:\.\d+)?)['′]\s*(\d+(?:\.\d+)?)?["″]?\s*([EW])/i);
+  if (dms) {
+    const part = (d: string, m: string, s?: string) => Number(d) + Number(m) / 60 + Number(s ?? 0) / 3600;
+    const lat = part(dms[1], dms[2], dms[3]) * (dms[4].toUpperCase() === "S" ? -1 : 1);
+    const lng = part(dms[5], dms[6], dms[7]) * (dms[8].toUpperCase() === "W" ? -1 : 1);
+    return { lat: Number(lat.toFixed(7)), lng: Number(lng.toFixed(7)) };
+  }
+
+  const patterns = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /@(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/];
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m) return { lat: Number(Number(m[1]).toFixed(7)), lng: Number(Number(m[2]).toFixed(7)) };
+  }
+  return null;
+}
+
 export function mapsLink(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
