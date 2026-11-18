@@ -6,7 +6,8 @@
  */
 
 import { Reveal } from "./motion";
-import { ShopLinkArt, TrustArt, WalkInArt } from "./ReasonArt";
+import { useState } from "react";
+import { ApprovedArt, FormArt, PhotosArt, ShopLinkArt, TrustArt, WalkInArt } from "./ReasonArt";
 
 const photo = (id: number, width = 1920) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
 
@@ -115,11 +116,112 @@ function Reasons() {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* How to begin: three tabs, one per step                              */
+/* ------------------------------------------------------------------ */
+
+const steps = [
+  {
+    tab: "About your shop",
+    Art: FormArt,
+    bg: "bg-[#e3f0e7]",
+    body: [
+      "Start with the basics: your business name, what you sell and when you're open.",
+      "Use the name buyers already know you by, so they recognise you on Rezlify.",
+    ],
+    help: "The form takes you one step at a time and tells you straight away if anything is missing.",
+  },
+  {
+    tab: "Photos and location",
+    Art: PhotosArt,
+    bg: "bg-[#f4eddc]",
+    body: [
+      "Add 3 to 10 clear photos of your shop, including one of the front so buyers recognise it when they arrive.",
+      "Then add your address and a landmark, and pin your shop on the map.",
+    ],
+    help: "Pin your shop with one tap while you're there, or paste its location from Google Maps.",
+  },
+  {
+    tab: "Checked and live",
+    Art: ApprovedArt,
+    bg: "bg-[#e7ece2]",
+    body: [
+      "Our team checks every business by hand, usually within 1–2 working days.",
+      "Once you're approved, your business page and badge go up straight away, and your ads show your business name.",
+    ],
+    help: "We'll email you as soon as it's done, and you can keep selling as normal while you wait. If something needs fixing, we'll tell you exactly what to change.",
+  },
+];
+
+function HowToBegin() {
+  const [active, setActive] = useState(0);
+  const step = steps[active];
+
+  return (
+    <section className="container-x py-16 sm:py-24">
+      <Reveal>
+        <h2 className="text-center text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[42px]">How to begin</h2>
+      </Reveal>
+
+      {/* Tabs */}
+      <div className="mx-auto mt-8 max-w-3xl overflow-x-auto sm:mt-10">
+        <div role="tablist" aria-label="Steps" className="flex min-w-max border-b border-line sm:min-w-0 sm:justify-center">
+          {steps.map((s, i) => (
+            <button
+              key={s.tab}
+              type="button"
+              role="tab"
+              id={`begin-tab-${i}`}
+              aria-selected={active === i}
+              aria-controls="begin-panel"
+              onClick={() => setActive(i)}
+              className={`relative whitespace-nowrap px-4 pb-3.5 pt-1 text-[15px] font-bold transition-colors sm:px-6 sm:text-lg ${active === i ? "text-ink" : "text-subtle hover:text-muted"}`}
+            >
+              {s.tab}
+              <span className={`absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-ink transition-opacity ${active === i ? "opacity-100" : "opacity-0"}`} />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Panel */}
+      <div
+        key={active}
+        id="begin-panel"
+        role="tabpanel"
+        aria-labelledby={`begin-tab-${active}`}
+        className="mx-auto mt-10 grid max-w-5xl animate-fade-up items-center gap-8 motion-reduce:animate-none sm:mt-14 md:grid-cols-2 md:gap-14"
+      >
+        <div className="order-2 md:order-1">
+          {step.body.map((p) => (
+            <p key={p} className="mt-3 text-[17px] leading-relaxed text-ink-3 first:mt-0">
+              {p}
+            </p>
+          ))}
+          <p className="mt-7 text-base font-bold">How we help you</p>
+          <p className="mt-2 text-[17px] leading-relaxed text-ink-3">{step.help}</p>
+          <div className="mt-7 flex items-center gap-3">
+            {active < steps.length - 1 ? (
+              <button type="button" onClick={() => setActive(active + 1)} className="text-[15px] font-bold underline underline-offset-4">
+                Next: {steps[active + 1].tab}
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <div className={`order-1 aspect-[4/3] overflow-hidden rounded-2xl p-5 md:order-2 sm:p-8 ${step.bg}`}>
+          <step.Art />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function BusinessIntro({ onStart }: { onStart: () => void }) {
   return (
     <div className="bg-card">
       <Hero onStart={onStart} />
       <Reasons />
+      <HowToBegin />
     </div>
   );
 }
