@@ -555,59 +555,114 @@ function Story() {
 /* Personal vs business                                                */
 /* ------------------------------------------------------------------ */
 
-const compare: [string, boolean][] = [
-  ["Post ads and chat with buyers", true],
-  ["Your own business page", false],
-  ["Shop photos and storefront", false],
-  ["Address, map pin and directions", false],
-  ["Business name and badge on every ad", false],
-  ["CAC registered badge", false],
+const wins = [
+  {
+    title: "Get seen more",
+    body: "One shop link for WhatsApp, Instagram and your flyers. Every ad you post leads buyers back to your shop page.",
+    icon: icons.search,
+  },
+  {
+    title: "Get trusted faster",
+    body: "Buyers see a business our team has checked, with a real address and photos of the shop, not a stranger.",
+    icon: icons.shield,
+  },
+  {
+    title: "Get more walk-ins",
+    body: "Your map pin and one-tap directions turn people scrolling on their phones into customers at your door.",
+    icon: icons.pin,
+  },
+  {
+    title: "Look like a brand",
+    body: "Your storefront as your cover, your name on every ad, and a CAC badge if you're registered.",
+    icon: icons.badge,
+  },
 ];
+
+/** The same ad, shown the way a buyer sees it as a person and as a business. */
+function AdPreview({ business }: { business?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl bg-card transition-transform duration-700",
+        business ? "shadow-[0_30px_60px_-24px_rgb(5_79_49/0.45)] ring-2 ring-brand-500" : "opacity-80 ring-1 ring-line",
+      )}
+    >
+      <GoodsTile kind={0} className={cn("aspect-[4/3] rounded-none", !business && "grayscale")} />
+      <div className="p-3 sm:p-4">
+        <p className="text-sm font-extrabold sm:text-base">₦485,000</p>
+        <p className="truncate text-xs text-muted sm:text-sm">iPhone 13, 128GB, clean</p>
+        <div className="mt-3 border-t border-line pt-3">
+          {business ? (
+            <>
+              <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold sm:text-sm">
+                Ade Gadgets <BusinessBadge small />
+              </p>
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-brand-600 sm:text-xs">
+                <Icon className="h-3.5 w-3.5">{icons.pin}</Icon>
+                Visit the shop · Akure
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-bold text-muted sm:text-sm">Tunde A.</p>
+              <p className="mt-1 text-[11px] text-subtle sm:text-xs">Akure</p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Compare({ onStart }: { onStart: () => void }) {
   return (
     <section className="py-16 sm:py-24">
-      <SectionHead eyebrow="Upgrade" title="Selling as a person vs. as a business." center />
-      <div className="mx-auto mt-12 grid max-w-4xl gap-4 md:grid-cols-2">
-        <Reveal>
-          <div className="h-full rounded-[24px] border border-line bg-card p-6 sm:p-8">
-            <p className="text-sm font-bold text-muted">Personal seller</p>
-            <p className="mt-1 text-2xl font-extrabold">What you have now</p>
-            <ul className="mt-6 space-y-3.5">
-              {compare.map(([t, has]) => (
-                <li key={t} className={cn("flex items-center gap-3 text-[15px]", has ? "text-ink" : "text-subtle")}>
-                  <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", has ? "bg-brand-50 text-brand-500" : "bg-sand text-subtle")}>
-                    <Icon className="h-3.5 w-3.5">{has ? icons.check : icons.cross}</Icon>
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
-        <Reveal delay={120}>
-          <div className="relative h-full overflow-hidden rounded-[24px] border-2 border-brand-500 bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8">
-            <GridGlow />
-            <div className="relative">
-              <p className="flex items-center gap-2 text-sm font-bold text-brand-500">
-                Business account <BusinessBadge small />
-              </p>
-              <p className="mt-1 text-2xl font-extrabold">Everything, plus your shop</p>
-              <ul className="mt-6 space-y-3.5">
-                {compare.map(([t]) => (
-                  <li key={t} className="flex items-center gap-3 text-[15px]">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
-                      <Icon className="h-3.5 w-3.5">{icons.check}</Icon>
-                    </span>
-                    {t}
-                  </li>
-                ))}
-              </ul>
-              <StartButton onStart={onStart} className="mt-8 w-full" />
+      <SectionHead eyebrow="Why shops upgrade" title={<>Same ad. <span className="text-brand-500">More buyers.</span></>} body="This is what a buyer sees. Which one would you message?" center />
+
+      {/* Side by side */}
+      <Reveal className="mx-auto mt-12 max-w-3xl">
+        <div className="relative grid grid-cols-2 items-center gap-3 sm:gap-8">
+          <div>
+            <p className="mb-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-subtle">As a person</p>
+            <div className="sm:scale-[0.94]">
+              <AdPreview />
             </div>
           </div>
-        </Reveal>
+          <div className="relative">
+            <p className="mb-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-brand-500">As a business</p>
+            <AdPreview business />
+            <span className="absolute -right-2 top-10 rotate-6 rounded-full bg-ink px-2.5 py-1 text-[10px] font-bold text-white shadow-lg sm:-right-6 sm:text-xs">
+              Checked business
+            </span>
+          </div>
+          <span className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-card shadow-[var(--shadow-lift)] sm:h-12 sm:w-12">
+            <Icon className="h-5 w-5 text-brand-500">{icons.arrow}</Icon>
+          </span>
+        </div>
+      </Reveal>
+
+      {/* What changes */}
+      <div className="mx-auto mt-14 grid max-w-5xl gap-4 sm:grid-cols-2">
+        {wins.map((w, i) => (
+          <Reveal key={w.title} delay={(i % 2) * 100}>
+            <GlowCard className="h-full">
+              <div className="flex gap-4 p-6 sm:p-7">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
+                  <Icon className="h-6 w-6">{w.icon}</Icon>
+                </span>
+                <div>
+                  <h3 className="text-xl font-extrabold tracking-[-0.02em]">{w.title}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{w.body}</p>
+                </div>
+              </div>
+            </GlowCard>
+          </Reveal>
+        ))}
       </div>
+
+      <Reveal className="mt-10 text-center">
+        <StartButton onStart={onStart} />
+      </Reveal>
     </section>
   );
 }
