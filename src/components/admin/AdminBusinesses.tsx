@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
-import { mapsLink } from "@/lib/business";
+import { mapsLink, type BusinessSubscription } from "@/lib/business";
 import { rootCategories } from "@/lib/mock/categories";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Status = "pending" | "active" | "rejected" | "suspended";
+type Tab = Status | "renewals";
 
 type Business = {
   id: number;
@@ -31,10 +32,12 @@ type Business = {
   submittedAt: string | null;
   approvedAt: string | null;
   subscriptionEndsAt: string | null;
+  subscription: BusinessSubscription | null;
 };
 
-const tabs: { id: Status; label: string }[] = [
+const tabs: { id: Tab; label: string }[] = [
   { id: "pending", label: "Waiting" },
+  { id: "renewals", label: "Payments to confirm" },
   { id: "active", label: "Approved" },
   { id: "rejected", label: "Rejected" },
   { id: "suspended", label: "Suspended" },
@@ -64,11 +67,11 @@ async function act(id: number, action: string, body: object = {}) {
 
 /** Staff: check business account requests (photos, address, CAC) and approve or reject them. */
 export function AdminBusinesses() {
-  const [status, setStatus] = useState<Status>("pending");
+  const [status, setStatus] = useState<Tab>("pending");
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState<Business[] | null>(null);
-  const [counts, setCounts] = useState<Record<Status, number>>({ pending: 0, active: 0, rejected: 0, suspended: 0 });
+  const [counts, setCounts] = useState<Record<Tab, number>>({ pending: 0, renewals: 0, active: 0, rejected: 0, suspended: 0 });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -80,7 +83,7 @@ export function AdminBusinesses() {
       if (term) params.set("q", term);
       const res = await fetch(`/api/admin/businesses?${params}`, { headers: { Accept: "application/json" }, cache: "no-store" });
       if (!res.ok) throw new Error();
-      const body = (await res.json()) as { data: Business[]; meta: { counts: Record<Status, number> } };
+      const body = (await res.json()) as { data: Business[]; meta: { counts: Record<Tab, number> } };
       setRows(body.data);
       setCounts(body.meta.counts);
     } catch {
@@ -110,7 +113,9 @@ export function AdminBusinesses() {
             className={cn("relative -mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold", status === t.id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink")}
           >
             {t.label}
-            <span className={cn("rounded-full px-1.5 text-xs", t.id === "pending" && counts.pending ? "bg-amber-500 text-ink" : "text-subtle")}>{counts[t.id]}</span>
+            <span className={cn("rounded-full px-1.5 text-xs", (t.id === "pending" || t.id === "renewals") && counts[t.id] ? "bg-amber-500 text-ink" : "text-subtle")}>
+              {counts[t.id] ?? 0}
+            </span>
           </button>
         ))}
       </div>
@@ -141,7 +146,7 @@ export function AdminBusinesses() {
           <span className="skeleton block h-64 rounded-[20px]" />
         ) : rows.length === 0 ? (
           <p className="rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center text-sm text-muted">
-            {status === "pending" ? "No requests waiting. All caught up." : "Nothing here."}
+            {status === "pending" || status === "renewals" ? "Nothing waiting. All caught up." : "Nothing here."}
           </p>
         ) : (
           rows.map((b) => <BusinessCard key={b.id} b={b} onDone={done} />)
@@ -151,8 +156,43 @@ export function AdminBusinesses() {
   );
 }
 
+const stateLabel: Record<BusinessSubscription["state"], { text: string; tone: string }> = {
+  active: { text: "Up to date", tone: "bg-primary-soft text-brand-700" },
+  ending: { text: "Ending soon", tone: "bg-amber-500/15 text-ink" },
+  grace: { text: "Ended, in grace days", tone: "bg-amber-500/25 text-ink" },
+  lapsed: { text: "Ads hidden", tone: "bg-danger-50 text-danger-600" },
+};
+
+/** Where an approved business is with its paid time, and any payment it says it made. */
+function SubscriptionBox({ s }: { s: BusinessSubscription }) {
+  const label = stateLabel[s.state];
+  return (
+    <div className="space-y-2 rounded-2xl border border-line p-4 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", label.tone)}>{label.text}</span>
+        <span className="text-xs text-muted">{s.isFreePeriod ? "Free period" : "Paid"}</span>
+      </div>
+      <p className="text-muted">
+        {s.daysLeft >= 0 ? "Ends" : "Ended"} <b className="text-ink">{dateFmt.format(new Date(s.endsAt))}</b>
+        {s.state === "grace" ? ` · ads hidden from ${dateFmt.format(new Date(s.graceEndsAt))}` : ""}
+      </p>
+      <p className="text-xs text-muted">
+        Reference <span className="font-mono font-semibold text-ink">{s.renewal.reference}</span>
+      </p>
+      {s.pendingRequest ? (
+        <div className="rounded-xl bg-amber-500/10 px-3 py-2.5">
+          <p className="font-bold">Says they paid ₦{s.pendingRequest.amountNaira.toLocaleString("en-NG")}</p>
+          <p className="text-xs text-muted">{timeAgo(s.pendingRequest.requestedAt)}</p>
+          {s.pendingRequest.payerName ? <p className="mt-1 text-xs">From: {s.pendingRequest.payerName}</p> : null}
+          {s.pendingRequest.note ? <p className="mt-1 text-xs text-ink-3">&ldquo;{s.pendingRequest.note}&rdquo;</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) => void }) {
-  const [mode, setMode] = useState<"idle" | "reject" | "suspend">("idle");
+  const [mode, setMode] = useState<"idle" | "reject" | "suspend" | "decline-renewal">("idle");
   const [reason, setReason] = useState("");
   const [cacOk, setCacOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -280,8 +320,31 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
               <span className="font-bold">{b.status === "rejected" ? "Rejected" : "Suspended"}:</span> {b.reason}
             </p>
           ) : null}
-          {b.status === "active" && b.subscriptionEndsAt ? (
-            <p className="text-sm text-muted">Active until {dateFmt.format(new Date(b.subscriptionEndsAt))}</p>
+          {b.status === "active" && b.subscription ? <SubscriptionBox s={b.subscription} /> : null}
+
+          {/* Payments: renew when the money is in the bank */}
+          {b.status === "active" && b.subscription && mode === "idle" ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const s = b.subscription!;
+                  const ok = window.confirm(
+                    `Confirm you've received ₦${s.renewal.feeNaira.toLocaleString("en-NG")} from ${b.name}? This adds ${s.renewal.periodMonths} months.`,
+                  );
+                  if (ok) void run("renew");
+                }}
+                className="h-11 w-full rounded-[10px] bg-ink text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {b.subscription.pendingRequest ? "Payment received: renew" : "Renew (payment received)"}
+              </button>
+              {b.subscription.pendingRequest ? (
+                <button type="button" disabled={busy} onClick={() => setMode("decline-renewal")} className="h-11 w-full rounded-[10px] border border-line-strong text-sm font-semibold text-danger-600">
+                  Can&apos;t find the payment
+                </button>
+              ) : null}
+            </div>
           ) : null}
 
           {/* Actions */}
@@ -326,7 +389,9 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
 
           {mode !== "idle" ? (
             <div className="space-y-2">
-              <p className="text-sm font-bold">{mode === "reject" ? "Why can't we approve it?" : "Why suspend this business?"}</p>
+              <p className="text-sm font-bold">
+                {mode === "reject" ? "Why can't we approve it?" : mode === "suspend" ? "Why suspend this business?" : "Why can't we confirm the payment?"}
+              </p>
               {mode === "reject" ? (
                 <div className="flex flex-col gap-1.5">
                   {quickReasons.map((r) => (
@@ -353,7 +418,7 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
                   onClick={() => void run(mode, { reason })}
                   className="h-10 flex-1 rounded-[10px] bg-danger-600 text-sm font-semibold text-white disabled:opacity-60"
                 >
-                  {mode === "reject" ? "Reject" : "Suspend"}
+                  {mode === "reject" ? "Reject" : mode === "suspend" ? "Suspend" : "Decline payment"}
                 </button>
               </div>
             </div>

@@ -22,6 +22,27 @@ export type MyShop = {
   submittedAt: string | null;
   approvedAt: string | null;
   subscriptionEndsAt: string | null;
+  subscription: BusinessSubscription | null;
+};
+
+/** Where an approved business is with its paid time. */
+export type BusinessSubscription = {
+  /** active: more than 14 days left; ending: 14 or fewer; grace: ended, ads still up; lapsed: ads hidden */
+  state: "active" | "ending" | "grace" | "lapsed";
+  endsAt: string;
+  graceEndsAt: string;
+  daysLeft: number;
+  adsHidden: boolean;
+  isFreePeriod: boolean;
+  renewal: {
+    feeNaira: number;
+    periodMonths: number;
+    reference: string;
+    bank: { name: string; accountNumber: string; accountName: string } | null;
+  };
+  pendingRequest: { requestedAt: string; payerName: string | null; amountNaira: number; note: string | null } | null;
+  lastDeclined: { at: string | null; reason: string | null } | null;
+  history: { paidAt: string | null; amountNaira: number; months: number; periodEndsAt: string | null }[];
 };
 
 export type BusinessPricing = { trialMonths: number; periodMonths: number; feeNaira: number };

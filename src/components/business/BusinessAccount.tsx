@@ -8,6 +8,7 @@ import type { MyBusiness } from "@/lib/business";
 import { useSessionStatus } from "@/lib/session";
 import { BusinessForm } from "./BusinessForm";
 import { BusinessIntro } from "./BusinessIntro";
+import { SubscriptionPanel } from "./SubscriptionPanel";
 
 const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" });
 /** Account → Business account: apply, see the review status, or (once approved) manage it. */
@@ -99,20 +100,25 @@ export function BusinessAccount() {
         {heading}
         <section className="rounded-[20px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
           <p className="flex items-center gap-2 font-bold text-brand-700">
-            <ShieldCheck className="h-5 w-5" /> Your business account is active
+            <ShieldCheck className="h-5 w-5" />
+            {shop.subscription?.adsHidden ? "Your business account needs renewing" : "Your business account is active"}
           </p>
-          {shop.subscriptionEndsAt ? (
-            <p className="mt-2 text-sm text-muted">Active until {dateFmt.format(new Date(shop.subscriptionEndsAt))}.</p>
-          ) : null}
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <Link href={`/shops/${shop.slug}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
-              View your business page
-            </Link>
+            {!shop.subscription?.adsHidden ? (
+              <Link href={`/shops/${shop.slug}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
+                View your business page
+              </Link>
+            ) : null}
             <Link href="/sell" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold">
               Post an ad
             </Link>
           </div>
         </section>
+        {shop.subscription ? (
+          <div className="mt-4">
+            <SubscriptionPanel sub={shop.subscription} onChanged={load} />
+          </div>
+        ) : null}
       </div>
     );
   }

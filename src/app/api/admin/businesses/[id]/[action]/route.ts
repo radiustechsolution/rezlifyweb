@@ -3,11 +3,20 @@ import { forwardToLaravel } from "@/lib/server/proxy";
 
 type Ctx = { params: Promise<{ id: string; action: string }> };
 
-const ACTIONS = new Set(["approve", "reject", "suspend", "reinstate", "cac"]);
+// Our action name → the API path after /admin/businesses/{id}/
+const ACTIONS: Record<string, string> = {
+  approve: "approve",
+  reject: "reject",
+  suspend: "suspend",
+  reinstate: "reinstate",
+  cac: "cac",
+  renew: "renew",
+  "decline-renewal": "renewal/decline",
+};
 
-/** POST /api/admin/businesses/{id}/approve | reject | suspend | reinstate | cac */
+/** POST /api/admin/businesses/{id}/approve | reject | suspend | reinstate | cac | renew | decline-renewal */
 export async function POST(request: NextRequest, { params }: Ctx) {
   const { id, action } = await params;
-  if (!/^\d+$/.test(id) || !ACTIONS.has(action)) return NextResponse.json({ message: "Not found." }, { status: 404 });
-  return forwardToLaravel(request, `/admin/businesses/${id}/${action}`, { method: "POST", body: await request.text() });
+  if (!/^\d+$/.test(id) || !Object.hasOwn(ACTIONS, action)) return NextResponse.json({ message: "Not found." }, { status: 404 });
+  return forwardToLaravel(request, `/admin/businesses/${id}/${ACTIONS[action]}`, { method: "POST", body: await request.text() });
 }
