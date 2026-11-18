@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { GlowCard, Reveal } from "./motion";
+import { ShopTypes } from "./ShopTypes";
 import { Store3D } from "./Store3D";
 
 /* ------------------------------------------------------------------ */
@@ -203,49 +204,6 @@ function Hero({ onStart }: { onStart: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Marquee of business types                                           */
-/* ------------------------------------------------------------------ */
-
-const kinds = [
-  "Phone and gadget shops",
-  "Fashion boutiques",
-  "Furniture makers",
-  "Auto parts dealers",
-  "Supermarkets",
-  "Beauty and cosmetics",
-  "Electronics stores",
-  "Building materials",
-  "Bookshops",
-  "Shoe stores",
-  "Kitchen and home",
-  "Baby shops",
-];
-
-function Marquee() {
-  const row = (hidden?: boolean) => (
-    <ul className="flex shrink-0 items-center gap-10 pr-10" aria-hidden={hidden}>
-      {kinds.map((k) => (
-        <li key={k} className="flex items-center gap-10 whitespace-nowrap text-lg font-bold text-ink/70 sm:text-xl">
-          {k}
-          <span className="h-2 w-2 rotate-45 bg-brand-400" />
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <section className="py-10 sm:py-14">
-      <p className="text-center text-sm font-semibold text-muted">Made for every kind of shop</p>
-      <div className="group relative mt-6 flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-        <div className="flex animate-[marquee_40s_linear_infinite] group-hover:[animation-play-state:paused] motion-reduce:animate-none">
-          {row()}
-          {row(true)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* What you get (bento)                                                */
 /* ------------------------------------------------------------------ */
 
@@ -394,133 +352,6 @@ function Bento() {
           </GlowCard>
         </Reveal>
 
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Stacked cards: each one slides up over the last as you scroll       */
-/* ------------------------------------------------------------------ */
-
-type Note = { letter: string; title: string; sub: string; value?: string; bar?: number };
-
-const stack: { title: string; body: string; tags: string[]; notes: Note[] }[] = [
-  {
-    title: "Your real shop",
-    body: "Your storefront becomes the cover of your page, with up to 10 photos of the inside. Buyers know you're real before they visit.",
-    tags: ["Storefront", "Shop photos", "Opening hours"],
-    notes: [
-      { letter: "A", title: "Cover photo set", sub: "Ade Gadgets storefront" },
-      { letter: "P", title: "8 shop photos", sub: "Shelves, counter, display" },
-      { letter: "H", title: "Open now", sub: "Mon – Sat, 8am – 7pm", value: "Open" },
-    ],
-  },
-  {
-    title: "Buyers at your door",
-    body: "Your address, a landmark and a pin on the map. One tap, and buyers have directions straight to your shop.",
-    tags: ["Address", "Map pin", "Directions"],
-    notes: [
-      { letter: "D", title: "Directions opened", sub: "Buyer in Alagbaka", value: "1.2 km" },
-      { letter: "T", title: "Tobi is on the way", sub: "Arriving in 10 mins" },
-      { letter: "L", title: "Landmark", sub: "Opposite the bank, Oba Adesida Rd" },
-    ],
-  },
-  {
-    title: "Trusted on sight",
-    body: "A business badge on your page and every ad. Add your CAC certificate and get an extra badge buyers look for.",
-    tags: ["Business badge", "CAC badge", "Checked by our team"],
-    notes: [
-      { letter: "R", title: "Business checked", sub: "By the Rezlify team", value: "Verified" },
-      { letter: "K", title: "New message", sub: "Kemi: Is it still available?" },
-      { letter: "C", title: "CAC registered", sub: "Badge added to your page", bar: 100 },
-    ],
-  },
-];
-
-function NoteCard({ note, className, delay }: { note: Note; className?: string; delay: number }) {
-  return (
-    <div className={cn("absolute", className)}>
-      <div className="animate-float motion-reduce:animate-none" style={{ animationDelay: `${delay}s` }}>
-        <div className="w-[250px] rounded-2xl border border-line bg-card p-3.5 shadow-[var(--shadow-lift)] sm:w-[280px]">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-600">{note.letter}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-ink">{note.title}</span>
-              <span className="block truncate text-xs text-muted">{note.sub}</span>
-            </span>
-            {note.value ? <span className="shrink-0 text-xs font-bold text-brand-500">{note.value}</span> : null}
-          </div>
-          {note.bar ? (
-            <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-sand">
-              <span className="block h-full rounded-full bg-brand-500" style={{ width: `${note.bar}%` }} />
-            </span>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function StackCard({ item, index, onStart }: { item: (typeof stack)[number]; index: number; onStart: () => void }) {
-  return (
-    <div className="sticky" style={{ top: `calc(5.5rem + ${index * 18}px)` }}>
-      <article className="grid overflow-hidden rounded-[28px] border border-line bg-card shadow-[0_30px_60px_-30px_rgb(11_15_14/0.25)] md:min-h-[520px] md:grid-cols-[1.05fr_1fr]">
-        <div className="flex flex-col p-7 sm:p-10">
-          <p className="font-mono text-xs text-subtle">0{index + 1} / 0{stack.length}</p>
-          <h3 className="mt-4 text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-5xl">{item.title}</h3>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-muted sm:text-lg">{item.body}</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {item.tags.map((t) => (
-              <span key={t} className="rounded-md border border-line px-2.5 py-1 font-mono text-xs text-ink-3">
-                {t}
-              </span>
-            ))}
-          </div>
-          <div className="mt-8 md:mt-auto md:pt-10">
-            <StartButton onStart={onStart} className="h-12 px-6 text-[15px]" />
-          </div>
-        </div>
-        <div className="relative h-[300px] overflow-hidden border-t border-line bg-paper md:h-auto md:border-l md:border-t-0">
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{
-              backgroundImage: "linear-gradient(rgb(11 15 14 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(11 15 14 / 0.05) 1px, transparent 1px)",
-              backgroundSize: "44px 44px",
-            }}
-          />
-          <div aria-hidden className="absolute -right-20 top-1/3 h-72 w-72 rounded-full bg-brand-100/70 blur-[90px]" />
-          <NoteCard note={item.notes[0]} className="left-[12%] top-[14%] sm:top-[22%]" delay={0} />
-          <NoteCard note={item.notes[1]} className="left-[22%] top-[40%] sm:top-[43%]" delay={1.4} />
-          <NoteCard note={item.notes[2]} className="left-[6%] top-[66%] sm:top-[64%]" delay={2.8} />
-        </div>
-      </article>
-    </div>
-  );
-}
-
-function Story({ onStart }: { onStart: () => void }) {
-  return (
-    <section className="py-16 sm:py-24">
-      <div className="grid gap-10 lg:grid-cols-[0.75fr_1.6fr] lg:gap-14">
-        <div>
-          <div className="lg:sticky lg:top-[calc(50vh-120px)]">
-            <Reveal>
-              <h2 className="text-[42px] font-extrabold leading-[1] tracking-[-0.04em] sm:text-6xl">
-                Built for
-                <br />
-                your <span className="font-serif font-normal italic tracking-[-0.02em] text-brand-500">shop</span>
-              </h2>
-              <p className="mt-5 max-w-xs text-lg leading-relaxed text-muted">What buyers see when you sell as a business.</p>
-            </Reveal>
-          </div>
-        </div>
-        <div className="space-y-[18vh] pb-[6vh]">
-          {stack.map((item, i) => (
-            <StackCard key={item.title} item={item} index={i} onStart={onStart} />
-          ))}
-        </div>
       </div>
     </section>
   );
@@ -711,10 +542,9 @@ export function BusinessIntro({ onStart }: { onStart: () => void }) {
     <div className="relative overflow-x-clip bg-card">
       <PageBackdrop />
       <Hero onStart={onStart} />
+      <ShopTypes />
       <div className="container-x relative pb-16">
-        <Marquee />
         <Bento />
-        <Story onStart={onStart} />
         <Compare onStart={onStart} />
         <Faq />
         <FinalCta onStart={onStart} />
