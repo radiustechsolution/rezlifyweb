@@ -148,15 +148,34 @@ function GridGlow({ className }: { className?: string }) {
   );
 }
 
+/** The grid and soft green glows behind the whole page, top to bottom. */
+function PageBackdrop() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        className="absolute inset-0 [mask-image:linear-gradient(to_bottom,#000,#000_92%,transparent)]"
+        style={{
+          backgroundImage: "linear-gradient(rgb(11 15 14 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(11 15 14 / 0.05) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+        }}
+      />
+      <div className="absolute -right-32 top-[-120px] h-[560px] w-[560px] rounded-full bg-brand-100/70 blur-[120px]" />
+      <div className="absolute -left-40 top-[12%] h-[460px] w-[460px] rounded-full bg-brand-50 blur-[110px]" />
+      <div className="absolute -right-40 top-[34%] h-[520px] w-[520px] rounded-full bg-brand-100/50 blur-[120px]" />
+      <div className="absolute -left-40 top-[58%] h-[480px] w-[480px] rounded-full bg-brand-100/50 blur-[120px]" />
+      <div className="absolute -right-32 top-[80%] h-[480px] w-[480px] rounded-full bg-brand-50 blur-[110px]" />
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Hero                                                                */
 /* ------------------------------------------------------------------ */
 
 function Hero({ onStart }: { onStart: () => void }) {
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-line bg-card sm:rounded-[36px]">
-      <GridGlow />
-      <div className="relative grid items-center gap-2 px-6 pb-4 pt-10 sm:px-10 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-6 lg:px-14 lg:py-16">
+    <section className="relative">
+      <div className="container-x relative grid items-center gap-2 pb-4 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-6 lg:py-20">
         <div className="relative z-10 min-w-0">
           <div className="animate-fade-up motion-reduce:animate-none">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-600 backdrop-blur">
@@ -489,7 +508,7 @@ function Phone({ step, className }: { step: number; className?: string }) {
 function Story() {
   const { active, refs } = useActiveIndex(story.length);
   return (
-    <section className="relative rounded-[28px] bg-sand px-6 py-14 sm:rounded-[36px] sm:px-10 sm:py-20 lg:px-14">
+    <section className="relative rounded-[28px] border border-line bg-card/70 px-6 backdrop-blur-sm py-14 sm:rounded-[36px] sm:px-10 sm:py-20 lg:px-14">
       <div>
         <SectionHead eyebrow="Your business page" title="Watch your shop come to life." body="Scroll to see how buyers will see you." />
 
@@ -694,8 +713,7 @@ function Faq() {
 
 function FinalCta({ onStart }: { onStart: () => void }) {
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-line bg-card px-6 py-16 text-center sm:rounded-[36px] sm:py-24">
-      <GridGlow />
+    <section className="relative overflow-hidden rounded-[28px] border border-line bg-card/70 px-6 py-16 text-center backdrop-blur-sm sm:rounded-[36px] sm:py-24">
       <Reveal className="relative">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-card shadow-[var(--shadow-card)]">
           <LogoMark className="h-10 w-10" />
@@ -713,14 +731,17 @@ function FinalCta({ onStart }: { onStart: () => void }) {
 /** The page shown before someone applies for a business account. */
 export function BusinessIntro({ onStart }: { onStart: () => void }) {
   return (
-    <div className="overflow-x-clip">
+    <div className="relative overflow-x-clip bg-card">
+      <PageBackdrop />
       <Hero onStart={onStart} />
-      <Marquee />
-      <Bento />
-      <Story />
-      <Compare onStart={onStart} />
-      <Faq />
-      <FinalCta onStart={onStart} />
+      <div className="container-x relative pb-16">
+        <Marquee />
+        <Bento />
+        <Story />
+        <Compare onStart={onStart} />
+        <Faq />
+        <FinalCta onStart={onStart} />
+      </div>
     </div>
   );
 }
