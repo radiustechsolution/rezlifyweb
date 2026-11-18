@@ -3,14 +3,34 @@ import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { SellerRating } from "@/components/reviews/SellerRating";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { memberSince } from "@/lib/format";
-import type { ListingDetail } from "@/lib/types";
+import { BusinessBadge, CacBadge } from "@/components/shop/BusinessBadge";
+import type { ListingDetail, ShopBadge } from "@/lib/types";
 import { site } from "@/lib/site";
 
-export function SellerCard({ seller }: { seller: ListingDetail["seller"] }) {
+export function SellerCard({ seller, shop = null }: { seller: ListingDetail["seller"]; shop?: ShopBadge | null }) {
   const profileHref = `/u/${seller.id}`;
 
   return (
     <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)]">
+      {/* Sold by an approved business: lead with the shop */}
+      {shop ? (
+        <Link href={`/shops/${shop.slug}`} className="group mb-4 block rounded-2xl bg-sand p-4 transition-colors hover:bg-line/60">
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-subtle">Sold by</p>
+          <p className="mt-1 flex items-center gap-2">
+            <span className="truncate text-base font-extrabold underline-offset-2 group-hover:underline">{shop.name}</span>
+          </p>
+          <span className="mt-2 flex flex-wrap gap-1.5">
+            <BusinessBadge />
+            {shop.isCacVerified ? <CacBadge /> : null}
+          </span>
+          <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-ink">
+            Visit the shop
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+              <path d="m6 3.5 4.5 4.5L6 12.5" />
+            </svg>
+          </span>
+        </Link>
+      ) : null}
       {/* Name and photo open the seller's profile, with all their ads. */}
       <Link href={profileHref} className="group flex items-center gap-3">
         <div className="relative">

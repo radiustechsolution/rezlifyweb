@@ -9,6 +9,7 @@ export const revalidate = 3600;
 type ApiSitemap = {
   listings: { id: string; slug: string; updatedAt: string | null }[];
   sellers: { id: string; updatedAt: string | null }[];
+  shops?: { slug: string; updatedAt: string | null }[];
 };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -50,5 +51,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.3,
   }));
 
-  return [...pages, ...categories, ...ads, ...sellers];
+  const shops: MetadataRoute.Sitemap = (data.shops ?? []).map((s) => ({
+    url: `${base}/shops/${s.slug}`,
+    lastModified: s.updatedAt ? new Date(s.updatedAt) : undefined,
+    changeFrequency: "weekly",
+    priority: 0.5,
+  }));
+
+  return [...pages, ...categories, ...ads, ...shops, ...sellers];
 }

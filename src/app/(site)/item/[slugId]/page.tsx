@@ -262,7 +262,7 @@ export default async function ItemPage({ params }: Props) {
             )}
           </section>
 
-          <SellerCard seller={listing.seller} />
+          <SellerCard seller={listing.seller} shop={listing.shop} />
         </aside>
 
         {/* Details */}

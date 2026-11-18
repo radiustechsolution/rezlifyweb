@@ -5,6 +5,7 @@ import { formatNaira, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BusinessBadge } from "@/components/shop/BusinessBadge";
 import { SaveButton } from "./SaveButton";
 
 export { listingHref };
@@ -40,6 +41,7 @@ function Star() {
 
 export function ListingCard({ listing, priority = false, className }: { listing: ListingSummary; priority?: boolean; className?: string }) {
   const { seller } = listing;
+  const shop = listing.shop ?? null;
 
   return (
     <article
@@ -65,7 +67,7 @@ export function ListingCard({ listing, priority = false, className }: { listing:
           <PhotoPlaceholder />
         )}
 
-        {seller.isVerified || listing.isBoosted ? (
+        {seller.isVerified || listing.isBoosted || shop ? (
           <div className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1 sm:left-2 sm:top-2">
             {seller.isVerified ? (
               <span
@@ -76,6 +78,7 @@ export function ListingCard({ listing, priority = false, className }: { listing:
                 <span className="sr-only">Verified seller</span>
               </span>
             ) : null}
+            {shop ? <BusinessBadge size="sm" className="shadow-[0_2px_8px_-2px_rgb(0_0_0/0.4)] ring-2 ring-white/90 sm:px-2 sm:py-0.5 sm:text-[11px]" /> : null}
             {listing.isBoosted ? (
               <span className="rounded-md bg-ink/85 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
                 Boosted
@@ -134,8 +137,11 @@ export function ListingCard({ listing, priority = false, className }: { listing:
           <div className="mt-1.5 hidden items-center justify-between gap-2 text-xs sm:flex">
             <span className="flex min-w-0 items-center gap-1 font-medium text-ink-3">
               {/* Above the card's own link, so tapping the name opens the seller instead of the ad. */}
-              <Link href={`/u/${seller.id}`} className="relative z-10 truncate underline-offset-2 hover:text-ink hover:underline">
-                {seller.name}
+              <Link
+                href={shop ? `/shops/${shop.slug}` : `/u/${seller.id}`}
+                className="relative z-10 truncate underline-offset-2 hover:text-ink hover:underline"
+              >
+                {shop ? shop.name : seller.name}
               </Link>
               {seller.isVerified ? (
                 <span className="shrink-0 text-brand-500" title="Verified seller">

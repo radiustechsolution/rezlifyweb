@@ -1,0 +1,83 @@
+import { cookies } from "next/headers";
+import { cache } from "react";
+import type { ListingSummary } from "@/lib/types";
+import { TOKEN_COOKIE, laravel } from "./laravel";
+
+export type ShopPhoto = {
+  url: string;
+  width: number | null;
+  height: number | null;
+  isCover: boolean;
+  isStorefront: boolean;
+};
+
+export type ShopProfile = {
+  slug: string;
+  name: string;
+  description: string | null;
+  categories: { slug: string; name: string }[];
+  photos: ShopPhoto[];
+  address: string | null;
+  landmark: string | null;
+  city: string | null;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  openingHours: string | null;
+  isCacVerified: boolean;
+  businessSince: string | null;
+  activeListings: number;
+  owner: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    isVerified: boolean;
+    ratingAvg: number;
+    ratingCount: number;
+  };
+};
+
+export type ShopPage = {
+  shop: ShopProfile;
+  listings: ListingSummary[];
+  page: number;
+  lastPage: number;
+  total: number;
+};
+
+/** A business's public page. "missing" if there's no approved business with that name, null if the API is down. */
+export const getShopPage = cache(async (slug: string, page = 1, sort = "newest"): Promise<ShopPage | "missing" | null> => {
+  if (!/^[a-z0-9-]{1,120}$/.test(slug)) return "missing";
+  const token = (await cookies()).get(TOKEN_COOKIE)?.value ?? null;
+  const params = new URLSearchParams();
+  if (page > 1) params.set("page", String(page));
+  if (sort !== "newest") params.set("sort", sort);
+
+  try {
+    const res = await laravel(`/shops/${slug}?${params}`, { token });
+    if (res.status === 404) return "missing";
+    if (!res.ok) return null;
+    const body = (await res.json()) as {
+      data: ListingSummary[];
+      shop: ShopProfile;
+      meta: { current_page: number; last_page: number; total: number };
+    };
+    return { shop: body.shop, listings: body.data, page: body.meta.current_page, lastPage: body.meta.last_page, total: body.meta.total };
+  } catch {
+    return null;
+  }
+});
+
+/** The shop's best photo for the top of the page: the cover, else the storefront, else the first. */
+export function coverOf(shop: ShopProfile): ShopPhoto | null {
+  return shop.photos.find((p) => p.isCover) ?? shop.photos.find((p) => p.isStorefront) ?? shop.photos[0] ?? null;
+}
+
+/** Google Maps directions to the shop: the pin if there is one, else the written address. */
+export function directionsLink(shop: ShopProfile): string {
+  if (shop.latitude !== null && shop.longitude !== null) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${shop.latitude},${shop.longitude}`;
+  }
+  const where = [shop.address, shop.city, shop.state, "Nigeria"].filter(Boolean).join(", ");
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`;
+}

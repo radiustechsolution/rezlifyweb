@@ -23,6 +23,13 @@ export type SellerSummary = {
   ratingCount: number;
 };
 
+/** An approved business an ad belongs to. Null for personal sellers. */
+export type ShopBadge = {
+  name: string;
+  slug: string;
+  isCacVerified: boolean;
+};
+
 /** What a listing card needs. The full product page gets more. */
 export type ListingSummary = {
   id: string;
@@ -44,6 +51,7 @@ export type ListingSummary = {
   isSaved: boolean;
   publishedAt: string; // ISO
   seller: SellerSummary;
+  shop?: ShopBadge | null;
 };
 
 export type SpecRow = { label: string; value: string };
