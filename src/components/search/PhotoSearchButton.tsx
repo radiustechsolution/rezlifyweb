@@ -57,7 +57,6 @@ export function PhotoSearchButton({ className }: { className?: string }) {
         type="button"
         onClick={() => inputRef.current?.click()}
         aria-label="Search with a photo"
-        title="Search with a photo"
         className={cn("inline-flex shrink-0 items-center justify-center rounded-[10px] text-ink-3 transition-colors hover:bg-sand hover:text-ink", className)}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
