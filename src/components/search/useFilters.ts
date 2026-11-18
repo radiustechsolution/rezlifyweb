@@ -2,9 +2,13 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import { FILTER_KEYS, toQueryString, type SearchFilters } from "@/lib/search-params";
+import { FILTER_KEYS, parseSpecFilters, toQueryString, type SearchFilters, type SpecFilters } from "@/lib/search-params";
+import { cleanSpecs } from "@/lib/mock/category-fields";
 
-/** Read the current filters from the URL and update them (instantly, without scrolling to the top). */
+/**
+ * Read the current filters from the URL and update them (instantly, without scrolling to the top).
+ * `specs` are the category's own details (Type, Shoe size, Storage…).
+ */
 export function useFilters() {
   const router = useRouter();
   const pathname = usePathname();
@@ -19,23 +23,38 @@ export function useFilters() {
     return out;
   }, [params]);
 
+  const specs = useMemo(() => parseSpecFilters(params), [params]);
+
+  const go = useCallback(
+    (filters: SearchFilters, nextSpecs: SpecFilters) => router.push(`${pathname}${toQueryString(filters, nextSpecs)}`, { scroll: false }),
+    [pathname, router],
+  );
+
   const update = useCallback(
     (patch: Partial<SearchFilters>) => {
       const next: SearchFilters = { ...current, ...patch };
-      // A new category means the old brand may not apply any more.
-      if ("category" in patch && patch.category !== current.category && !("brand" in patch)) {
-        delete next.brand;
-      }
-      router.push(`${pathname}${toQueryString(next)}`, { scroll: false });
+      const categoryChanged = "category" in patch && patch.category !== current.category;
+      // A new category means the old brand, condition and details may not apply any more.
+      if (categoryChanged && !("brand" in patch)) delete next.brand;
+      go(next, categoryChanged ? {} : specs);
     },
-    [current, pathname, router],
+    [current, specs, go],
   );
 
-  const clearAll = useCallback(() => {
-    router.push(`${pathname}${toQueryString({ q: current.q })}`, { scroll: false });
-  }, [current.q, pathname, router]);
+  /** Set or clear one detail. Details that depend on it (shoe size on Type) are cleared when they stop applying. */
+  const updateSpec = useCallback(
+    (key: string, value: string | undefined) => {
+      const raw = { ...specs, [key]: value ?? "" };
+      const kept = current.category ? cleanSpecs(current.category, raw) : {};
+      // cleanSpecs keeps only details shown in the sell form; filters use the same rules.
+      go(current, kept);
+    },
+    [current, specs, go],
+  );
 
-  const activeCount = FILTER_KEYS.filter((k) => k !== "q" && k !== "sort" && current[k]).length;
+  const clearAll = useCallback(() => go({ q: current.q }, {}), [current.q, go]);
 
-  return { current, update, clearAll, activeCount };
+  const activeCount = FILTER_KEYS.filter((k) => k !== "q" && k !== "sort" && current[k]).length + Object.keys(specs).length;
+
+  return { current, specs, update, updateSpec, clearAll, activeCount };
 }

@@ -15,6 +15,11 @@ export async function GET(request: NextRequest) {
     const value = request.nextUrl.searchParams.get(key);
     if (value) params.set(key, value.slice(0, 100));
   }
+  // Category details: f_type=Shoes becomes f[type]=Shoes for the API.
+  for (const [name, value] of request.nextUrl.searchParams) {
+    const key = name.startsWith("f_") ? name.slice(2) : "";
+    if (/^[a-z0-9_]{1,40}$/.test(key) && value) params.set(`f[${key}]`, value.slice(0, 60));
+  }
 
   const token = (await cookies()).get(TOKEN_COOKIE)?.value ?? null;
   try {

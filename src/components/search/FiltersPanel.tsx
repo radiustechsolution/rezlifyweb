@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { FilterSelect, type SelectGroup, type SelectOption } from "@/components/ui/FilterSelect";
 import { rootCategories } from "@/lib/mock/categories";
-import { brandsBySubcategory, conditions, pricePresets } from "@/lib/mock/filters";
+import { conditionsForAny, filterFields } from "@/lib/mock/category-fields";
+import { pricePresets } from "@/lib/mock/filters";
 import { states } from "@/lib/mock/locations";
 import { cn } from "@/lib/utils";
+import { DetailFilters } from "./DetailFilters";
 import { useFilters } from "./useFilters";
 
 const categoryGroups: SelectGroup[] = rootCategories.map((root) => ({
@@ -142,8 +144,12 @@ function PriceRange({ min, max, onApply }: { min?: string; max?: string; onApply
 }
 
 export function FiltersPanel({ className }: { className?: string }) {
-  const { current, update, clearAll, activeCount } = useFilters();
-  const brands = brandsBySubcategory[current.category ?? ""] ?? [];
+  const { current, specs, update, updateSpec, clearAll, activeCount } = useFilters();
+  // The category's own details as filters; Brand keeps its own `brand` filter.
+  const detailValues = { ...specs, ...(current.brand ? { brand: current.brand } : {}) };
+  const hasDetails = filterFields(current.category, detailValues).length > 0;
+  const root = rootCategories.find((c) => c.slug === current.category);
+  const conditions = conditionsForAny(current.category);
 
   return (
     <div className={cn("space-y-5", className)}>
@@ -167,20 +173,32 @@ export function FiltersPanel({ className }: { className?: string }) {
           onChange={(v) => update({ category: v || undefined })}
           groups={categoryGroups}
         />
-        {brands.length ? (
-          <FilterSelect
-            className="mt-3"
-            label="Brand"
-            hideLabel
-            name="brand"
-            placeholder="Any brand"
-            anyOption="Any brand"
-            value={current.brand ?? ""}
-            onChange={(v) => update({ brand: v || undefined })}
-            options={brands.map((b) => ({ id: b, label: b }))}
-          />
+        {root ? (
+          // A whole top category: offer its sub-categories, which unlock the detailed filters.
+          <div className="mt-3">
+            <p className="mb-2 text-xs text-muted">Pick one for more filters, like size and colour.</p>
+            <div className="flex flex-wrap gap-2">
+              {root.children.map((sub) => (
+                <Chip key={sub.slug} active={false} onClick={() => update({ category: sub.slug })}>
+                  {sub.name}
+                </Chip>
+              ))}
+            </div>
+          </div>
         ) : null}
       </Section>
+
+      {hasDetails ? (
+        <Section title="Details">
+          <DetailFilters
+            // Start fresh when the category changes, so number boxes don't keep old values.
+            key={`${current.category}-${JSON.stringify(detailValues)}`}
+            category={current.category}
+            values={detailValues}
+            onChange={(key, value) => (key === "brand" ? update({ brand: value }) : updateSpec(key, value))}
+          />
+        </Section>
+      ) : null}
 
       <Section title="Price">
         <PriceRange

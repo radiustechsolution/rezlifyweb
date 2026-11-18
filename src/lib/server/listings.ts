@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { INTERESTS_COOKIE, parseInterests } from "@/lib/interests-shared";
-import type { SearchFilters } from "@/lib/search-params";
+import type { SearchFilters, SpecFilters } from "@/lib/search-params";
 import type { ListingDetail, ListingSummary } from "@/lib/types";
 import { TOKEN_COOKIE, laravel } from "./laravel";
 
@@ -35,10 +35,14 @@ async function token() {
   return (await cookies()).get(TOKEN_COOKIE)?.value ?? null;
 }
 
-export async function searchListings(filters: SearchFilters, page = 1): Promise<SearchResult | null> {
+export async function searchListings(filters: SearchFilters, page = 1, specs: SpecFilters = {}): Promise<SearchResult | null> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value) params.set(key, value);
+  }
+  // A category's own details (only used by the API when a category is chosen).
+  for (const [key, value] of Object.entries(specs)) {
+    if (value) params.set(`f[${key}]`, value);
   }
   if (page > 1) params.set("page", String(page));
 

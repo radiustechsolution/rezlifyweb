@@ -48,14 +48,46 @@ export function parseFilters(raw: Record<string, string | string[] | undefined>)
   return out;
 }
 
-export function toQueryString(filters: SearchFilters): string {
+/**
+ * A category's own details used as filters, e.g. { type: "Shoes", shoe_size: "EU 43" }.
+ * In the address bar they're f_type=Shoes&f_shoe_size=EU+43. Numbers are "min-max".
+ * (Brand keeps its own `brand` filter.)
+ */
+export type SpecFilters = Record<string, string>;
+
+const SPEC_PREFIX = "f_";
+
+export function parseSpecFilters(raw: Record<string, string | string[] | undefined> | URLSearchParams): SpecFilters {
+  const out: SpecFilters = {};
+  const entries: [string, string | string[] | undefined][] = raw instanceof URLSearchParams ? [...raw.entries()] : Object.entries(raw);
+  for (const [name, v] of entries) {
+    if (!name.startsWith(SPEC_PREFIX)) continue;
+    const key = name.slice(SPEC_PREFIX.length);
+    const value = (Array.isArray(v) ? v[0] : v)?.trim();
+    if (/^[a-z0-9_]{1,40}$/.test(key) && value) out[key] = value.slice(0, 60);
+  }
+  return out;
+}
+
+export function toQueryString(filters: SearchFilters, specs: SpecFilters = {}): string {
   const params = new URLSearchParams();
   for (const key of FILTER_KEYS) {
     const v = filters[key];
     if (v) params.set(key, v);
   }
+  for (const [key, v] of Object.entries(specs)) {
+    if (v) params.set(`${SPEC_PREFIX}${key}`, v);
+  }
   const qs = params.toString();
   return qs ? `?${qs}` : "";
+}
+
+/** "40-" -> "From 40", "-40" -> "Up to 40", "40-60" -> "40 to 60" */
+export function rangeLabel(value: string): string {
+  const [min, max] = value.split("-");
+  if (min && max) return `${min} to ${max}`;
+  if (min) return `From ${min}`;
+  return `Up to ${max ?? ""}`;
 }
 
 /** Find a category (root or sub) by slug. */

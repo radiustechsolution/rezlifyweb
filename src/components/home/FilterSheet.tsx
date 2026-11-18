@@ -5,7 +5,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { FilterSelect, type SelectGroup, type SelectOption } from "@/components/ui/FilterSelect";
 import { rootCategories } from "@/lib/mock/categories";
-import { brandsBySubcategory, conditions, pricePresets } from "@/lib/mock/filters";
+import { DetailFilters } from "@/components/search/DetailFilters";
+import { cleanSpecs, conditionsForAny } from "@/lib/mock/category-fields";
+import { pricePresets } from "@/lib/mock/filters";
 import { states } from "@/lib/mock/locations";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +15,6 @@ const categoryGroups: SelectGroup[] = rootCategories.map((root) => ({
   label: root.name,
   options: root.children.map((sub) => ({ id: sub.slug, label: sub.name })),
 }));
-const conditionOptions: SelectOption[] = conditions.map((c) => ({ id: c.value, label: c.label }));
 const stateOptions: SelectOption[] = states.map((s) => ({ id: s.slug, label: s.name }));
 
 const field =
@@ -28,16 +29,16 @@ const noop = () => () => {};
  */
 export function FilterSheet({ open, onClose, query }: { open: boolean; onClose: () => void; query: string }) {
   const [category, setCategory] = useState("");
-  const [brand, setBrand] = useState("");
+  // The category's own details (Type, Shoe size, Storage…), including Brand.
+  const [details, setDetails] = useState<Record<string, string>>({});
   const [condition, setCondition] = useState("");
   const [state, setState] = useState("");
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
 
-  const brands = brandsBySubcategory[category] ?? [];
-  const brandOptions: SelectOption[] = brands.map((b) => ({ id: b, label: b }));
+  const conditionOptions: SelectOption[] = conditionsForAny(category || undefined).map((c) => ({ id: c.value, label: c.label }));
   const activePreset = pricePresets.findIndex((p) => String(p.min ?? "") === min && String(p.max ?? "") === max);
-  const chosen = [category, brand, condition, state, min, max].filter(Boolean).length;
+  const chosen = [category, condition, state, min, max].filter(Boolean).length + Object.keys(details).length;
   // Only after the page has loaded in the browser (portals need document.body).
   const mounted = useSyncExternalStore(noop, () => true, () => false);
 
@@ -54,7 +55,7 @@ export function FilterSheet({ open, onClose, query }: { open: boolean; onClose: 
 
   function reset() {
     setCategory("");
-    setBrand("");
+    setDetails({});
     setCondition("");
     setState("");
     setMin("");
@@ -125,21 +126,28 @@ export function FilterSheet({ open, onClose, query }: { open: boolean; onClose: 
               value={category}
               onChange={(v) => {
                 setCategory(v);
-                setBrand("");
+                setDetails({});
+                setCondition("");
               }}
               groups={categoryGroups}
             />
 
-            <FilterSelect
-              label="Brand"
-              name="brand"
-              placeholder={brands.length ? "Any brand" : "Pick a category first"}
-              anyOption={brands.length ? "Any brand" : undefined}
-              value={brand}
-              onChange={setBrand}
-              options={brandOptions}
-              isDisabled={brands.length === 0}
-            />
+            {category ? (
+              <DetailFilters
+                key={category}
+                size="lg"
+                category={category}
+                values={details}
+                onChange={(key, value) => {
+                  const next = { ...details, [key]: value ?? "" };
+                  // Drop details that stop applying (shoe size once Type isn't Shoes); Brand is kept as it is.
+                  const kept = cleanSpecs(category, next);
+                  setDetails(next.brand && !kept.brand ? { ...kept, brand: next.brand } : kept);
+                }}
+              />
+            ) : (
+              <p className="-mt-1 text-xs text-muted">Pick a category to filter by size, storage, colour and more.</p>
+            )}
 
             <div>
               <span className="mb-1.5 block text-xs font-semibold text-muted">Price (₦)</span>

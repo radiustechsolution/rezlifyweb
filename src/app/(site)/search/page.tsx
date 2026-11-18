@@ -14,10 +14,12 @@ import {
   filterLabel,
   findCategory,
   parseFilters,
+  parseSpecFilters,
   toQueryString,
   type SearchFilters,
 } from "@/lib/search-params";
 import { site } from "@/lib/site";
+import { specFilterLabel } from "@/lib/mock/category-fields";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -33,7 +35,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
   // A plain category page (optionally paged) is a real page Google may index.
   // Any other filter combination isn't, so Google doesn't crawl millions of near-copies.
-  const onlyCategory = Boolean(category) && FILTER_KEYS.every((k) => k === "category" || !filters[k]);
+  const onlyCategory =
+    Boolean(category) && FILTER_KEYS.every((k) => k === "category" || !filters[k]) && Object.keys(parseSpecFilters(raw)).length === 0;
   if (category && onlyCategory) {
     const pageNo = Number(typeof raw.page === "string" ? raw.page : "1") || 1;
     const title = `${category.name} for sale in Nigeria`;
@@ -102,10 +105,10 @@ function EmptyState({ hasFilters, q }: { hasFilters: boolean; q?: string }) {
  *   3. the same category with no other filters
  *   4. ads picked from this visitor's interests, then the newest
  */
-async function alternativesFor(filters: SearchFilters): Promise<{ title: string; href: string; listings: ListingSummary[] } | null> {
+async function alternativesFor(filters: SearchFilters, hadDetails = false): Promise<{ title: string; href: string; listings: ListingSummary[] } | null> {
   const LIMIT = 12;
   const q = filters.q?.trim();
-  const hasOtherFilters = FILTER_KEYS.some((k) => k !== "q" && k !== "sort" && filters[k]);
+  const hasOtherFilters = hadDetails || FILTER_KEYS.some((k) => k !== "q" && k !== "sort" && filters[k]);
 
   if (q && hasOtherFilters) {
     const r = await searchListings({ q });
@@ -143,14 +146,15 @@ function pageFrom(raw: string | string[] | undefined) {
 export default async function SearchPage({ searchParams }: Props) {
   const raw = await searchParams;
   const filters = parseFilters(raw);
-  const data = await searchListings(filters, pageFrom(raw.page));
+  const specs = parseSpecFilters(raw);
+  const data = await searchListings(filters, pageFrom(raw.page), specs);
   const results = data?.results ?? [];
   const total = data?.total ?? 0;
   // Nothing found: show other available ads under the message.
-  const alternatives = data && results.length === 0 ? await alternativesFor(filters) : null;
+  const alternatives = data && results.length === 0 ? await alternativesFor(filters, Object.keys(specs).length > 0) : null;
 
   const pageHref = (n: number) => {
-    const qs = toQueryString(filters);
+    const qs = toQueryString(filters, specs);
     if (n <= 1) return `/search${qs}`;
     return `/search${qs ? `${qs}&` : "?"}page=${n}`;
   };
@@ -159,7 +163,12 @@ export default async function SearchPage({ searchParams }: Props) {
   const removeHref = (key: keyof SearchFilters) => {
     const next: SearchFilters = { ...filters, [key]: undefined };
     if (key === "category") next.brand = undefined;
-    return `/search${toQueryString(next)}`;
+    // Details belong to the category, so they go with it.
+    return `/search${toQueryString(next, key === "category" ? {} : specs)}`;
+  };
+  const removeSpecHref = (key: string) => {
+    const rest = Object.fromEntries(Object.entries(specs).filter(([k]) => k !== key));
+    return `/search${toQueryString(filters, rest)}`;
   };
 
   return (
@@ -189,7 +198,7 @@ export default async function SearchPage({ searchParams }: Props) {
           </div>
 
           {/* Active filters */}
-          {active.length ? (
+          {active.length || Object.keys(specs).length ? (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {active.map((key) => (
                 <Link
@@ -207,7 +216,23 @@ export default async function SearchPage({ searchParams }: Props) {
                   </span>
                 </Link>
               ))}
-              {active.length > 1 ? (
+              {Object.entries(specs).map(([key, value]) => (
+                <Link
+                  key={`f_${key}`}
+                  href={removeSpecHref(key)}
+                  scroll={false}
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-line bg-card py-1 pl-3 pr-2 text-sm text-ink-3 transition-colors hover:border-ink/30"
+                >
+                  {specFilterLabel(filters.category, key, value)}
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full text-subtle transition-colors group-hover:bg-sand group-hover:text-ink">
+                    <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <path d="m4 4 8 8M12 4l-8 8" />
+                    </svg>
+                    <span className="sr-only">Remove filter</span>
+                  </span>
+                </Link>
+              ))}
+              {active.length + Object.keys(specs).length > 1 ? (
                 <Link
                   href={`/search${toQueryString({ q: filters.q })}`}
                   scroll={false}
@@ -229,7 +254,7 @@ export default async function SearchPage({ searchParams }: Props) {
               </>
             ) : (
               <>
-                <EmptyState hasFilters={active.some((k) => k !== "q")} q={filters.q} />
+                <EmptyState hasFilters={active.some((k) => k !== "q") || Object.keys(specs).length > 0} q={filters.q} />
                 {alternatives ? (
                   <section className="mt-8">
                     <div className="flex items-end justify-between gap-4">

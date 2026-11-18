@@ -1,3 +1,6 @@
+import { rangeLabel } from "@/lib/search-params";
+import { rootCategories } from "./categories";
+
 /**
  * The details sellers fill per sub-category, and which conditions fit each one.
  * Mirrors the Laravel CategorySeeder exactly; keep the two in sync.
@@ -316,6 +319,33 @@ const conditionsByCategory: Record<string, ConditionOption[]> = {
 /** The conditions a seller can pick for this sub-category, with this category's wording. */
 export function conditionsFor(category: string): ConditionOption[] {
   return conditionsByCategory[category] ?? STANDARD;
+}
+
+/**
+ * Conditions to offer in search filters: a sub-category's own list, or for a whole
+ * top category every condition its sub-categories use (first wording wins).
+ */
+export function conditionsForAny(slug?: string): ConditionOption[] {
+  if (!slug) return STANDARD;
+  const root = rootCategories.find((c) => c.slug === slug);
+  if (!root) return conditionsFor(slug);
+  const seen = new Map<string, ConditionOption>();
+  for (const child of root.children) for (const c of conditionsFor(child.slug)) if (!seen.has(c.value)) seen.set(c.value, c);
+  return STANDARD.filter((c) => seen.has(c.value)).map((c) => seen.get(c.value)!);
+}
+
+/** Details buyers can filter by in this sub-category, given the filters already chosen. */
+export function filterFields(category: string | undefined, chosen: Record<string, string>): CategoryField[] {
+  if (!category) return [];
+  return (categoryFields[category] ?? []).filter((f) => f.filterable && fieldApplies(f, chosen));
+}
+
+/** Chip text for an active detail filter, e.g. "Shoe size: EU 43", "Screen size: From 40", "Smart TV". */
+export function specFilterLabel(category: string | undefined, key: string, value: string): string {
+  const field = (categoryFields[category ?? ""] ?? []).find((f) => f.key === key);
+  const name = (field?.label ?? key).replace(/\s*\(.*\)$/, "");
+  if (field?.type === "boolean") return name;
+  return `${name}: ${field?.type === "number" ? rangeLabel(value) : value}`;
 }
 
 /* -------------------------------- helpers --------------------------------- */
