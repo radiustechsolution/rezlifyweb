@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
-import { GlowCard, Reveal, useActiveIndex } from "./motion";
+import { GlowCard, Reveal } from "./motion";
 import { Store3D } from "./Store3D";
 
 /* ------------------------------------------------------------------ */
@@ -400,149 +400,126 @@ function Bento() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Scroll story: a phone that builds the business page                */
+/* Stacked cards: each one slides up over the last as you scroll       */
 /* ------------------------------------------------------------------ */
 
-const story = [
+type Note = { letter: string; title: string; sub: string; value?: string; bar?: number };
+
+const stack: { title: string; body: string; tags: string[]; notes: Note[] }[] = [
   {
-    title: "Show your real shop",
-    body: "Your storefront becomes the cover of your page, with up to 10 photos of your shop inside. Buyers know you're real before they even visit.",
+    title: "Your real shop",
+    body: "Your storefront becomes the cover of your page, with up to 10 photos of the inside. Buyers know you're real before they visit.",
+    tags: ["Storefront", "Shop photos", "Opening hours"],
+    notes: [
+      { letter: "A", title: "Cover photo set", sub: "Ade Gadgets storefront" },
+      { letter: "P", title: "8 shop photos", sub: "Shelves, counter, display" },
+      { letter: "H", title: "Open now", sub: "Mon – Sat, 8am – 7pm", value: "Open" },
+    ],
   },
   {
-    title: "Bring buyers to your door",
-    body: "Your address, landmark and a pin on the map. One tap, and buyers have directions straight to you.",
+    title: "Buyers at your door",
+    body: "Your address, a landmark and a pin on the map. One tap, and buyers have directions straight to your shop.",
+    tags: ["Address", "Map pin", "Directions"],
+    notes: [
+      { letter: "D", title: "Directions opened", sub: "Buyer in Alagbaka", value: "1.2 km" },
+      { letter: "T", title: "Tobi is on the way", sub: "Arriving in 10 mins" },
+      { letter: "L", title: "Landmark", sub: "Opposite the bank, Oba Adesida Rd" },
+    ],
   },
   {
-    title: "Win their trust",
-    body: "A business badge on your page and every ad. Add your CAC certificate for an extra badge.",
+    title: "Trusted on sight",
+    body: "A business badge on your page and every ad. Add your CAC certificate and get an extra badge buyers look for.",
+    tags: ["Business badge", "CAC badge", "Checked by our team"],
+    notes: [
+      { letter: "R", title: "Business checked", sub: "By the Rezlify team", value: "Verified" },
+      { letter: "K", title: "New message", sub: "Kemi: Is it still available?" },
+      { letter: "C", title: "CAC registered", sub: "Badge added to your page", bar: 100 },
+    ],
   },
 ];
 
-function PhoneScreen({ step }: { step: number }) {
+function NoteCard({ note, className, delay }: { note: Note; className?: string; delay: number }) {
   return (
-    <div className="relative h-full overflow-hidden bg-paper">
-      {/* Cover: the storefront */}
-      <div className="relative h-36 overflow-hidden bg-[#f7f1e6]">
-        <div className="absolute inset-x-0 top-0 h-6 bg-brand-500" />
-        <div className="absolute inset-x-0 top-6 h-5 bg-[repeating-linear-gradient(90deg,#054f31_0_16px,#fbf8f1_16px_32px)]" />
-        <div className="absolute bottom-0 left-4 top-14 w-[46%] rounded-t-md border-4 border-[#e0d4bd] bg-gradient-to-br from-brand-50 to-brand-100" />
-        <div className="absolute bottom-0 right-5 top-12 w-[26%] rounded-t-md border-4 border-b-0 border-[#e0d4bd] bg-brand-600" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-      </div>
-      <div className="px-4">
-        <div className="relative -mt-7 flex items-end justify-between">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-paper bg-card shadow">
-            <LogoMark className="h-8 w-8" />
-          </span>
-          <span className={cn("transition-all duration-700", step >= 2 ? "scale-100 opacity-100" : "scale-75 opacity-0")}>
-            <BusinessBadge />
-          </span>
-        </div>
-        <p className="mt-2 text-base font-extrabold">Ade Gadgets</p>
-        <p className="text-xs text-muted">Phones, laptops and accessories</p>
-
-        <div className="relative mt-4 h-[300px]">
-          {/* 0: photos */}
-          <div className={cn("absolute inset-0 transition-all duration-700", step === 0 ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0")}>
-            <p className="text-xs font-bold">Shop photos</p>
-            <div className="mt-2 grid grid-cols-3 gap-1.5">
-              {[0, 1, 2, 3, 1, 2].map((k, i) => (
-                <GoodsTile key={i} kind={k} className="aspect-square" />
-              ))}
-            </div>
-            <p className="mt-4 text-xs font-bold">Opening hours</p>
-            <p className="mt-1 text-xs text-muted">Mon – Sat, 8am – 7pm</p>
+    <div className={cn("absolute", className)}>
+      <div className="animate-float motion-reduce:animate-none" style={{ animationDelay: `${delay}s` }}>
+        <div className="w-[250px] rounded-2xl border border-line bg-card p-3.5 shadow-[var(--shadow-lift)] sm:w-[280px]">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-600">{note.letter}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-ink">{note.title}</span>
+              <span className="block truncate text-xs text-muted">{note.sub}</span>
+            </span>
+            {note.value ? <span className="shrink-0 text-xs font-bold text-brand-500">{note.value}</span> : null}
           </div>
-          {/* 1: location */}
-          <div className={cn("absolute inset-0 transition-all duration-700", step === 1 ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0")}>
-            <div className="relative h-36 overflow-hidden rounded-2xl bg-[#eef1ea]">
-              <span className="absolute left-[-10%] top-[45%] h-3 w-[120%] -rotate-6 bg-white" />
-              <span className="absolute left-[40%] top-[-10%] h-[120%] w-3 rotate-6 bg-white" />
-              <span className="absolute left-[46%] top-[30%]">
-                <span className="absolute left-1/2 top-[100%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500/40 motion-safe:animate-[pin-pulse_2s_ease-out_infinite]" />
-                <svg viewBox="0 0 48 60" className="relative h-9 w-7 -translate-y-1/2" aria-hidden>
-                  <path d="M24 58S4 38 4 22a20 20 0 0 1 40 0c0 16-20 36-20 36Z" fill="#054f31" />
-                  <circle cx="24" cy="22" r="7" fill="#fff" />
-                </svg>
+          {note.bar ? (
+            <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-sand">
+              <span className="block h-full rounded-full bg-brand-500" style={{ width: `${note.bar}%` }} />
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StackCard({ item, index, onStart }: { item: (typeof stack)[number]; index: number; onStart: () => void }) {
+  return (
+    <div className="sticky" style={{ top: `calc(5.5rem + ${index * 18}px)` }}>
+      <article className="grid overflow-hidden rounded-[28px] border border-line bg-card shadow-[0_30px_60px_-30px_rgb(11_15_14/0.25)] md:min-h-[520px] md:grid-cols-[1.05fr_1fr]">
+        <div className="flex flex-col p-7 sm:p-10">
+          <p className="font-mono text-xs text-subtle">0{index + 1} / 0{stack.length}</p>
+          <h3 className="mt-4 text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-5xl">{item.title}</h3>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-muted sm:text-lg">{item.body}</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {item.tags.map((t) => (
+              <span key={t} className="rounded-md border border-line px-2.5 py-1 font-mono text-xs text-ink-3">
+                {t}
               </span>
-            </div>
-            <p className="mt-3 text-xs font-bold">Oba Adesida Road, Akure</p>
-            <p className="text-xs text-muted">Opposite the bank, first floor</p>
-            <span className="mt-3 flex h-10 items-center justify-center rounded-xl bg-ink text-xs font-bold text-white">Get directions</span>
-          </div>
-          {/* 2: trust */}
-          <div className={cn("absolute inset-0 transition-all duration-700", step === 2 ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0")}>
-            <div className="space-y-2">
-              {["Business checked by Rezlify", "CAC registered", "Real shop you can visit"].map((t) => (
-                <div key={t} className="flex items-center gap-2.5 rounded-xl bg-card px-3 py-2.5 text-xs font-semibold shadow-sm">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-white">
-                    <Icon className="h-3.5 w-3.5">{icons.check}</Icon>
-                  </span>
-                  {t}
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-xs font-bold">Ads from this shop</p>
-            <div className="mt-2 grid grid-cols-2 gap-1.5">
-              <GoodsTile kind={0} className="aspect-[4/3]" />
-              <GoodsTile kind={2} className="aspect-[4/3]" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Phone({ step, className }: { step: number; className?: string }) {
-  return (
-    <div className={cn("relative mx-auto w-[290px] rounded-[44px] bg-ink p-3 shadow-[0_40px_80px_-30px_rgb(5_79_49/0.55),0_0_0_1px_rgb(255_255_255/0.06)_inset]", className)}>
-      <span className="absolute left-1/2 top-5 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-ink" />
-      <div className="h-[580px] overflow-hidden rounded-[34px]">
-        <PhoneScreen step={step} />
-      </div>
-    </div>
-  );
-}
-
-function Story() {
-  const { active, refs } = useActiveIndex(story.length);
-  return (
-    <section className="relative rounded-[28px] border border-line bg-card/70 px-6 backdrop-blur-sm py-14 sm:rounded-[36px] sm:px-10 sm:py-20 lg:px-14">
-      <div>
-        <SectionHead eyebrow="Your business page" title="Watch your shop come to life." body="Scroll to see how buyers will see you." />
-
-        <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:gap-16">
-          <div>
-            {story.map((s, i) => (
-              <div
-                key={s.title}
-                data-index={i}
-                ref={(el) => {
-                  refs.current[i] = el;
-                }}
-                className="flex flex-col justify-center py-6 lg:min-h-[70vh] lg:py-0"
-              >
-                <div className={cn("transition-all duration-500", active === i ? "opacity-100" : "lg:opacity-35")}>
-                  <span className={cn("flex h-11 w-11 items-center justify-center rounded-full text-base font-extrabold transition-colors duration-500", active === i ? "bg-ink text-white" : "bg-card text-ink")}>
-                    {i + 1}
-                  </span>
-                  <h3 className="mt-5 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">{s.title}</h3>
-                  <p className="mt-3 max-w-md text-base leading-relaxed text-muted sm:text-lg">{s.body}</p>
-                </div>
-                {/* On phones, each step shows its own screen */}
-                <div className="mt-8 lg:hidden">
-                  <Phone step={i} className="scale-90" />
-                </div>
-              </div>
             ))}
           </div>
-          <div className="hidden lg:block">
-            <div className="sticky top-[max(5.5rem,calc(50vh-302px))]">
-              <div aria-hidden className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-300/30 blur-[90px]" />
-              <Phone step={active} className="relative" />
-            </div>
+          <div className="mt-8 md:mt-auto md:pt-10">
+            <StartButton onStart={onStart} className="h-12 px-6 text-[15px]" />
           </div>
+        </div>
+        <div className="relative h-[300px] overflow-hidden border-t border-line bg-paper md:h-auto md:border-l md:border-t-0">
+          <div
+            aria-hidden
+            className="absolute inset-0"
+            style={{
+              backgroundImage: "linear-gradient(rgb(11 15 14 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(11 15 14 / 0.05) 1px, transparent 1px)",
+              backgroundSize: "44px 44px",
+            }}
+          />
+          <div aria-hidden className="absolute -right-20 top-1/3 h-72 w-72 rounded-full bg-brand-100/70 blur-[90px]" />
+          <NoteCard note={item.notes[0]} className="left-[12%] top-[14%] sm:top-[22%]" delay={0} />
+          <NoteCard note={item.notes[1]} className="left-[22%] top-[40%] sm:top-[43%]" delay={1.4} />
+          <NoteCard note={item.notes[2]} className="left-[6%] top-[66%] sm:top-[64%]" delay={2.8} />
+        </div>
+      </article>
+    </div>
+  );
+}
+
+function Story({ onStart }: { onStart: () => void }) {
+  return (
+    <section className="py-16 sm:py-24">
+      <div className="grid gap-10 lg:grid-cols-[0.75fr_1.6fr] lg:gap-14">
+        <div>
+          <div className="lg:sticky lg:top-[calc(50vh-120px)]">
+            <Reveal>
+              <h2 className="text-[42px] font-extrabold leading-[1] tracking-[-0.04em] sm:text-6xl">
+                Built for
+                <br />
+                your <span className="font-serif font-normal italic tracking-[-0.02em] text-brand-500">shop</span>
+              </h2>
+              <p className="mt-5 max-w-xs text-lg leading-relaxed text-muted">What buyers see when you sell as a business.</p>
+            </Reveal>
+          </div>
+        </div>
+        <div className="space-y-[18vh] pb-[6vh]">
+          {stack.map((item, i) => (
+            <StackCard key={item.title} item={item} index={i} onStart={onStart} />
+          ))}
         </div>
       </div>
     </section>
@@ -737,7 +714,7 @@ export function BusinessIntro({ onStart }: { onStart: () => void }) {
       <div className="container-x relative pb-16">
         <Marquee />
         <Bento />
-        <Story />
+        <Story onStart={onStart} />
         <Compare onStart={onStart} />
         <Faq />
         <FinalCta onStart={onStart} />
