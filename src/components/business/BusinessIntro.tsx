@@ -375,27 +375,6 @@ function Bento() {
           </GlowCard>
         </Reveal>
 
-        {/* CAC */}
-        <Reveal className="md:col-span-6">
-          <GlowCard className="h-full">
-            <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
-                <Icon className="h-7 w-7">{icons.doc}</Icon>
-              </span>
-              <div className="flex-1">
-                <h3 className="text-xl font-extrabold tracking-[-0.02em]">Registered with CAC? Show it off.</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">It&apos;s optional. Add your certificate and, once we check it, a CAC badge shows on your page.</p>
-              </div>
-              <div className="flex gap-2">
-                <BusinessBadge />
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-600">
-                  <Icon className="h-3 w-3">{icons.check}</Icon>
-                  CAC registered
-                </span>
-              </div>
-            </div>
-          </GlowCard>
-        </Reveal>
       </div>
     </section>
   );
@@ -668,42 +647,6 @@ function Compare({ onStart }: { onStart: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* How it works                                                        */
-/* ------------------------------------------------------------------ */
-
-const steps = [
-  { title: "Tell us about your shop", body: "Name, what you sell and opening hours." },
-  { title: "Add photos and location", body: "3 to 10 photos, including the front of your shop." },
-  { title: "We check it", body: "Usually within 1–2 working days. We'll email you." },
-  { title: "Go live", body: "Your business page and badge go up straight away." },
-];
-
-function HowItWorks() {
-  return (
-    <section className="relative overflow-hidden rounded-[28px] border border-line bg-card px-6 py-14 sm:rounded-[36px] sm:px-10 sm:py-20 lg:px-14">
-      <GridGlow />
-      <div className="relative">
-        <SectionHead eyebrow="How it works" title="Four steps. About five minutes." />
-        <div className="relative mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-          <span aria-hidden className="absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-brand-300 via-line to-transparent lg:block" />
-          {steps.map((s, i) => (
-            <Reveal key={s.title} delay={i * 120}>
-              <div className="relative">
-                <span className="relative flex h-12 w-12 items-center justify-center rounded-full border border-line bg-card text-lg font-extrabold text-brand-500 shadow-[var(--shadow-card)]">
-                  {i + 1}
-                </span>
-                <p className="mt-5 text-lg font-bold">{s.title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.body}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Questions                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -776,7 +719,6 @@ export function BusinessIntro({ onStart }: { onStart: () => void }) {
       <Bento />
       <Story />
       <Compare onStart={onStart} />
-      <HowItWorks />
       <Faq />
       <FinalCta onStart={onStart} />
     </div>
