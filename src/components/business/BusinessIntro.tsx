@@ -350,6 +350,94 @@ function Team({ onStart }: { onStart: () => void }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Questions                                                           */
+/* ------------------------------------------------------------------ */
+
+const faqs = [
+  { q: "Who can upgrade to a business account?", a: "Anyone with a real shop, office or workshop that buyers can visit, from a small kiosk to a big store." },
+  {
+    q: "Do I need a CAC certificate?",
+    a: "No, it's optional. If you're registered, add your certificate and, once our team checks it, a CAC registered badge shows on your page.",
+  },
+  {
+    q: "What photos do I need?",
+    a: "3 to 10 clear photos of your shop. One must show the front, so buyers recognise it when they arrive. Photos taken in daylight work best.",
+  },
+  {
+    q: "How long does the check take?",
+    a: "Usually 1–2 working days. We'll email you as soon as it's done, and you can keep selling as normal while you wait.",
+  },
+  {
+    q: "What happens to the ads I already have?",
+    a: "Once you're approved, they move under your business, show your business name and badge, and appear on your shop page.",
+  },
+  {
+    q: "What if my request isn't approved?",
+    a: "We'll tell you exactly why. Fix what's needed, such as a clearer storefront photo or a fuller address, and send it again.",
+  },
+];
+
+function Questions() {
+  const [open, setOpen] = useState(0);
+  return (
+    <section className="container-x pb-20 pt-4 sm:pb-28">
+      <Reveal>
+        <h2 className="text-center text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[42px]">Questions shops ask</h2>
+      </Reveal>
+      <div className="mx-auto mt-10 max-w-3xl border-t border-line sm:mt-12">
+        {faqs.map((f, i) => {
+          const isOpen = open === i;
+          return (
+            <div key={f.q} className="border-b border-line">
+              <h3>
+                <button
+                  type="button"
+                  id={`faq-q-${i}`}
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-a-${i}`}
+                  onClick={() => setOpen(isOpen ? -1 : i)}
+                  className="flex w-full items-center justify-between gap-6 py-5 text-left sm:py-6"
+                >
+                  <span className="text-base font-bold sm:text-lg">{f.q}</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`h-5 w-5 shrink-0 text-ink transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </h3>
+              <div
+                id={`faq-a-${i}`}
+                role="region"
+                aria-labelledby={`faq-q-${i}`}
+                className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+              >
+                <div className="overflow-hidden">
+                  <p className="pb-6 pr-10 text-[16px] leading-relaxed text-ink-3">{f.a}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-8 text-center text-[15px] text-muted">
+        Still have a question?{" "}
+        <Link href="/contact" className="font-bold text-ink underline underline-offset-4">
+          Talk to our team
+        </Link>
+      </p>
+    </section>
+  );
+}
+
 export function BusinessIntro({ onStart }: { onStart: () => void }) {
   return (
     <div className="bg-card">
@@ -357,6 +445,7 @@ export function BusinessIntro({ onStart }: { onStart: () => void }) {
       <Reasons />
       <HowToBegin />
       <Team onStart={onStart} />
+      <Questions />
     </div>
   );
 }
