@@ -7,24 +7,9 @@ import { ShieldCheck } from "@/components/ui/Badge";
 import type { MyBusiness } from "@/lib/business";
 import { useSessionStatus } from "@/lib/session";
 import { BusinessForm } from "./BusinessForm";
+import { BusinessIntro } from "./BusinessIntro";
 
 const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" });
-const naira = new Intl.NumberFormat("en-NG");
-
-function Perk({ title, body }: { title: string; body: string }) {
-  return (
-    <li className="flex gap-3">
-      <span className="mt-0.5 text-brand-500">
-        <ShieldCheck className="h-4 w-4" />
-      </span>
-      <span className="text-sm">
-        <span className="font-semibold text-ink">{title}</span>
-        <span className="block text-muted">{body}</span>
-      </span>
-    </li>
-  );
-}
-
 /** Account → Business account: apply, see the review status, or (once approved) manage it. */
 export function BusinessAccount() {
   const status = useSessionStatus();
@@ -65,7 +50,7 @@ export function BusinessAccount() {
   }
   if (!data) return <span className="skeleton block h-72 rounded-2xl" />;
 
-  const { shop, pricing } = data;
+  const { shop } = data;
   const heading = (
     <div className="mb-6">
       <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">Business account</p>
@@ -158,35 +143,11 @@ export function BusinessAccount() {
   }
 
   return (
-    <div>
-      {heading}
-      <section className="rounded-[20px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
-        <p className="text-[15px] text-ink-3">
-          Have a shop or business? Get a business page on Rezlify with your shop photos, address and a map, and show buyers you&apos;re a real business.
-        </p>
-        <ul className="mt-5 space-y-3">
-          <Perk title="Your own business page" body="Shop photos, opening hours, directions and all your ads in one place." />
-          <Perk title="A business badge on your ads" body="Buyers see your business name on every ad." />
-          <Perk title="Checked by our team" body="Every business is checked by hand, so buyers trust you more." />
-        </ul>
-        <div className="mt-5 rounded-2xl bg-sand px-4 py-3 text-sm">
-          <span className="font-bold">
-            {pricing.trialMonths > 0 ? `Free for ${pricing.trialMonths} months` : "Paid plan"}
-          </span>
-          {pricing.feeNaira > 0 ? (
-            <span className="text-muted">
-              {" "}
-              {pricing.trialMonths > 0 ? "after approval, then" : ""} ₦{naira.format(pricing.feeNaira)} every {pricing.periodMonths} months.
-            </span>
-          ) : null}
-        </div>
-        <p className="mt-4 text-sm text-muted">
-          You&apos;ll need 3 to 10 photos of your shop (including the front), your address, and your CAC certificate if you have one.
-        </p>
-        <button type="button" onClick={() => setApplying(true)} className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-[10px] bg-ink text-[15px] font-semibold text-white">
-          Start
-        </button>
-      </section>
-    </div>
+    <BusinessIntro
+      onStart={() => {
+        setApplying(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+    />
   );
 }

@@ -52,6 +52,9 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
   const [storefront, setStorefront] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
+  const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
+  const topRef = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
 
   const cities = states.find((s) => s.slug === state)?.cities ?? [];
@@ -102,25 +105,54 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
     );
   }
 
-  function check(): Errors {
+  /** Problems on one step (0 About, 1 Photos, 2 Location, 3 CAC + review). */
+  function check(which: number): Errors {
     const e: Errors = {};
-    if (name.trim().length < 3) e.name = "Enter your business name.";
-    if (description.trim().length < 30) e.description = "Tell buyers a little more about your business (at least 30 characters).";
-    if (!categories.length) e.categories = "Pick what your business mainly sells.";
-    if (!state) e.state = "Choose your state.";
-    if (!city) e.city = "Choose your city or area.";
-    if (address.trim().length < 5) e.address = "Enter your shop address.";
-    if (photos.length < MIN_PHOTOS) e.photos = `Add at least ${MIN_PHOTOS} photos of your shop, including the storefront.`;
-    if (showCac && cacNumber.trim() && !cacFile && !previous?.hasCacDocument) e.cac_document = "Add a photo or PDF of your CAC certificate.";
+    if (which === 0) {
+      if (name.trim().length < 3) e.name = "Enter your business name.";
+      if (description.trim().length < 30) e.description = "Tell buyers a little more about your business (at least 30 characters).";
+      if (!categories.length) e.categories = "Pick what your business mainly sells.";
+    }
+    if (which === 1 && photos.length < MIN_PHOTOS) e.photos = `Add at least ${MIN_PHOTOS} photos of your shop, including the storefront.`;
+    if (which === 2) {
+      if (!state) e.state = "Choose your state.";
+      if (!city) e.city = "Choose your city or area.";
+      if (address.trim().length < 5) e.address = "Enter your shop address.";
+    }
+    if (which === 3 && showCac && cacNumber.trim() && !cacFile && !previous?.hasCacDocument) e.cac_document = "Add a photo or PDF of your CAC certificate.";
     return e;
   }
 
-  async function submit() {
-    const e = check();
+  function goTo(next: number) {
+    setDirection(next > step ? "forward" : "back");
+    setStep(next);
+    setErrors({});
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function next() {
+    const e = check(step);
     setErrors(e);
-    if (Object.keys(e).length) {
-      document.querySelector("[data-error='true']")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
+    if (Object.keys(e).length) return;
+    goTo(step + 1);
+  }
+
+  /** Which step a server error belongs to, so we can take them back there. */
+  function stepFor(key: string): number {
+    if (["name", "description", "categories", "opening_hours"].includes(key)) return 0;
+    if (["photos", "cover", "storefront"].includes(key)) return 1;
+    if (["state", "city", "address", "landmark", "latitude", "longitude"].includes(key)) return 2;
+    return 3;
+  }
+
+  async function submit() {
+    for (let i = 0; i <= 3; i++) {
+      const e = check(i);
+      if (Object.keys(e).length) {
+        goTo(i);
+        setErrors(e);
+        return;
+      }
     }
 
     const data = new FormData();
@@ -152,6 +184,8 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
         const next: Errors = {};
         for (const [k, v] of Object.entries(body.errors ?? {})) next[k.split(".")[0]] = v[0];
         if (!Object.keys(next).length) next.form = body.message ?? "We couldn't send your request. Please try again.";
+        const first = Object.keys(next).find((k) => k !== "form");
+        if (first) goTo(stepFor(first));
         setErrors(next);
         return;
       }
@@ -164,254 +198,342 @@ export function BusinessForm({ previous, onDone }: { previous: MyShop | null; on
   }
 
   const err = (k: string) => (errors[k] ? { "data-error": "true" } : {});
+  const STEPS = ["About", "Photos", "Location", "Finish"];
+  const last = step === STEPS.length - 1;
+  const coverUrl = photos.find((p) => p.id === cover)?.url ?? photos[0]?.url;
 
   return (
-    <div className="space-y-5">
-      <Section title="About your business" hint="This is what buyers see on your business page.">
-        <div {...err("name")}>
-          <label htmlFor="biz-name" className={labelClass}>
-            Business name
-          </label>
-          <input id="biz-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mama Tee Fabrics" className={fieldClass} />
-          <FieldError message={errors.name} />
+    <div ref={topRef} className="scroll-mt-24">
+      {/* Progress */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between text-sm">
+          <p className="font-semibold">
+            Step {step + 1} of {STEPS.length} · <span className="text-muted">{STEPS[step]}</span>
+          </p>
+          <p className="text-xs text-subtle">{Math.round(((step + 1) / STEPS.length) * 100)}%</p>
         </div>
-
-        <div {...err("description")}>
-          <label htmlFor="biz-about" className={labelClass}>
-            What do you sell?
-          </label>
-          <textarea
-            id="biz-about"
-            rows={4}
-            value={description}
-            maxLength={1000}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. Quality Ankara, lace and aso-oke at good prices. We also sew to order and deliver within Akure."
-            className={`${fieldClass} h-auto resize-y py-3 leading-relaxed`}
-          />
-          <FieldError message={errors.description} />
-        </div>
-
-        <div {...err("categories")}>
-          <p className={labelClass}>Main categories (up to 3)</p>
-          <div className="flex flex-wrap gap-2">
-            {rootCategories.map((c) => {
-              const on = categories.includes(c.slug);
-              return (
-                <ChoiceChip
-                  key={c.slug}
-                  active={on}
-                  onClick={() => setCategories(on ? categories.filter((x) => x !== c.slug) : categories.length < 3 ? [...categories, c.slug] : categories)}
-                >
-                  {c.name}
-                </ChoiceChip>
-              );
-            })}
-          </div>
-          <FieldError message={errors.categories} />
-        </div>
-
-        <div>
-          <label htmlFor="biz-hours" className={labelClass}>
-            Opening hours <span className="font-normal text-muted">(optional)</span>
-          </label>
-          <input id="biz-hours" value={hours} maxLength={120} onChange={(e) => setHours(e.target.value)} placeholder="e.g. Mon–Sat, 8am–7pm" className={fieldClass} />
-        </div>
-      </Section>
-
-      <Section
-        title="Photos of your shop"
-        hint={`Add ${MIN_PHOTOS} to ${MAX_PHOTOS} real photos: the front of the shop (storefront), inside, and your goods. Tap a photo to choose the cover and the storefront.`}
-      >
-        <div {...err("photos")}>
-          <input ref={photoInput} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addPhotos(e.target.files)} />
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {photos.map((p) => (
-              <div key={p.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-sand">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" className="h-full w-full object-cover" />
-                <div className="absolute inset-x-1 top-1 flex flex-wrap gap-1">
-                  {cover === p.id ? <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold text-white">Cover</span> : null}
-                  {storefront === p.id ? <span className="rounded-md bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold text-white">Storefront</span> : null}
-                </div>
-                <div className="absolute inset-x-1 bottom-1 flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCover(p.id)}
-                    className={cn("flex-1 rounded-md px-1 py-1 text-[10px] font-semibold", cover === p.id ? "bg-ink text-white" : "bg-card/90 text-ink")}
-                  >
-                    Cover
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStorefront(p.id)}
-                    className={cn("flex-1 rounded-md px-1 py-1 text-[10px] font-semibold", storefront === p.id ? "bg-brand-500 text-white" : "bg-card/90 text-ink")}
-                  >
-                    Front
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removePhoto(p.id)}
-                  aria-label="Remove photo"
-                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink/70 text-white"
-                >
-                  <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-                    <path d="m4 4 8 8M12 4l-8 8" />
-                  </svg>
-                </button>
-              </div>
-            ))}
-            {photos.length < MAX_PHOTOS ? (
+        <ol className="mt-3 grid grid-cols-4 gap-1.5">
+          {STEPS.map((label, i) => (
+            <li key={label}>
               <button
                 type="button"
-                onClick={() => photoInput.current?.click()}
-                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong bg-paper text-sm font-semibold text-ink-3 hover:border-ink/30"
-              >
-                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                Add photos
-              </button>
-            ) : null}
-          </div>
-          <p className="mt-2 text-xs text-muted">
-            {photos.length} of {MAX_PHOTOS} added{photos.length < MIN_PHOTOS ? `, ${MIN_PHOTOS - photos.length} more needed` : ""}.{" "}
-            {previous ? "Please add your photos again." : ""}
-          </p>
-          <FieldError message={errors.photos ?? errors.cover ?? errors.storefront} />
-        </div>
-      </Section>
-
-      <Section title="Where is your shop?" hint="Buyers use this to find you.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div {...err("state")}>
-            <FilterSelect
-              label="State"
-              name="state"
-              placeholder="Choose state"
-              value={state}
-              onChange={(v) => {
-                setState(v);
-                setCity("");
-              }}
-              options={states.map((s) => ({ id: s.slug, label: s.name }))}
-            />
-            <FieldError message={errors.state} />
-          </div>
-          <div {...err("city")}>
-            <FilterSelect
-              label="City / area"
-              name="city"
-              placeholder={state ? "Choose city" : "Choose a state first"}
-              value={city}
-              onChange={setCity}
-              options={cities.map((c) => ({ id: c, label: c }))}
-              isDisabled={!state}
-            />
-            <FieldError message={errors.city} />
-          </div>
-        </div>
-
-        <div {...err("address")}>
-          <label htmlFor="biz-address" className={labelClass}>
-            Shop address
-          </label>
-          <input id="biz-address" value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} placeholder="e.g. 12 Oba Adesida Road" className={fieldClass} />
-          <FieldError message={errors.address} />
-        </div>
-
-        <div>
-          <label htmlFor="biz-landmark" className={labelClass}>
-            Landmark <span className="font-normal text-muted">(optional)</span>
-          </label>
-          <input id="biz-landmark" value={landmark} maxLength={120} onChange={(e) => setLandmark(e.target.value)} placeholder="e.g. Opposite First Bank" className={fieldClass} />
-        </div>
-
-        <div className="rounded-2xl border border-line bg-paper p-4">
-          <p className="text-sm font-bold">Pin your shop on the map</p>
-          <p className="mt-0.5 text-xs text-muted">Do this while you&apos;re standing in your shop, so buyers get directions straight to your door.</p>
-          {pin ? (
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-              <span className="font-semibold text-brand-700">Pinned</span>
-              <a href={mapsLink(pin.lat, pin.lng)} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
-                Check it in Google Maps
-              </a>
-              <button type="button" onClick={() => setPin(null)} className="text-muted underline underline-offset-4">
-                Remove pin
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={pinShop}
-              disabled={pinning}
-              className="mt-3 inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {pinning ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
-              {pinning ? "Finding you…" : "I'm at my shop: pin it"}
-            </button>
-          )}
-          {pinError ? <p className="mt-2 text-xs text-danger-600">{pinError}</p> : null}
-        </div>
-      </Section>
-
-      <Section title="CAC registration" hint="Optional. Registered businesses get a 'CAC registered' badge once we've checked the certificate.">
-        {!showCac ? (
-          <button type="button" onClick={() => setShowCac(true)} className="text-sm font-semibold underline underline-offset-4">
-            Add CAC details
-          </button>
-        ) : (
-          <>
-            <div {...err("cac_number")}>
-              <label htmlFor="biz-cac" className={labelClass}>
-                CAC number
-              </label>
-              <input id="biz-cac" value={cacNumber} maxLength={20} onChange={(e) => setCacNumber(e.target.value)} placeholder="e.g. RC 1234567 or BN 1234567" className={fieldClass} />
-              <FieldError message={errors.cac_number} />
-            </div>
-            <div {...err("cac_document")}>
-              <p className={labelClass}>Certificate (photo or PDF)</p>
-              <input
-                type="file"
-                accept="image/*,application/pdf"
-                onChange={(e) => setCacFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-sm file:mr-3 file:h-10 file:rounded-[10px] file:border-0 file:bg-ink file:px-4 file:text-sm file:font-semibold file:text-white"
+                aria-label={`Go to ${label}`}
+                disabled={i > step}
+                onClick={() => goTo(i)}
+                className={cn("h-1.5 w-full rounded-full transition-colors duration-500", i <= step ? "bg-brand-500" : "bg-line")}
               />
-              <p className="mt-1.5 text-xs text-muted">Only our team can see this document.{previous?.hasCacDocument && !cacFile ? " Your earlier upload will be kept." : ""}</p>
-              <FieldError message={errors.cac_document} />
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCac(false);
-                setCacNumber("");
-                setCacFile(null);
-              }}
-              className="text-sm text-muted underline underline-offset-4"
-            >
-              Skip CAC
-            </button>
+              <span className={cn("mt-2 hidden text-xs sm:block", i === step ? "font-semibold text-ink" : "text-subtle")}>{label}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {/* The current step slides in */}
+      <div
+        key={step}
+        className="space-y-5"
+        style={{ animation: `${direction === "forward" ? "slide-from-right" : "slide-from-left"} 0.4s cubic-bezier(0.22, 1, 0.36, 1) both` }}
+      >
+        {step === 0 ? (
+          <>
+            <Section title="About your business" hint="This is what buyers see on your business page.">
+              <div {...err("name")}>
+                <label htmlFor="biz-name" className={labelClass}>
+                  Business name
+                </label>
+                <input id="biz-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mama Tee Fabrics" className={fieldClass} />
+                <FieldError message={errors.name} />
+              </div>
+
+              <div {...err("description")}>
+                <label htmlFor="biz-about" className={labelClass}>
+                  What do you sell?
+                </label>
+                <textarea
+                  id="biz-about"
+                  rows={4}
+                  value={description}
+                  maxLength={1000}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="e.g. Quality Ankara, lace and aso-oke at good prices. We also sew to order and deliver within Akure."
+                  className={`${fieldClass} h-auto resize-y py-3 leading-relaxed`}
+                />
+                <FieldError message={errors.description} />
+              </div>
+
+              <div {...err("categories")}>
+                <p className={labelClass}>Main categories (up to 3)</p>
+                <div className="flex flex-wrap gap-2">
+                  {rootCategories.map((c) => {
+                    const on = categories.includes(c.slug);
+                    return (
+                      <ChoiceChip
+                        key={c.slug}
+                        active={on}
+                        onClick={() => setCategories(on ? categories.filter((x) => x !== c.slug) : categories.length < 3 ? [...categories, c.slug] : categories)}
+                      >
+                        {c.name}
+                      </ChoiceChip>
+                    );
+                  })}
+                </div>
+                <FieldError message={errors.categories} />
+              </div>
+
+              <div>
+                <label htmlFor="biz-hours" className={labelClass}>
+                  Opening hours <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input id="biz-hours" value={hours} maxLength={120} onChange={(e) => setHours(e.target.value)} placeholder="e.g. Mon–Sat, 8am–7pm" className={fieldClass} />
+              </div>
+            </Section>
+
           </>
-        )}
-      </Section>
+        ) : null}
+
+        {step === 1 ? (
+          <>
+            <Section
+              title="Photos of your shop"
+              hint={`Add ${MIN_PHOTOS} to ${MAX_PHOTOS} real photos: the front of the shop (storefront), inside, and your goods. Tap a photo to choose the cover and the storefront.`}
+            >
+              <div {...err("photos")}>
+                <input ref={photoInput} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addPhotos(e.target.files)} />
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {photos.map((p) => (
+                    <div key={p.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-sand">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.url} alt="" className="h-full w-full object-cover" />
+                      <div className="absolute inset-x-1 top-1 flex flex-wrap gap-1">
+                        {cover === p.id ? <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold text-white">Cover</span> : null}
+                        {storefront === p.id ? <span className="rounded-md bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold text-white">Storefront</span> : null}
+                      </div>
+                      <div className="absolute inset-x-1 bottom-1 flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setCover(p.id)}
+                          className={cn("flex-1 rounded-md px-1 py-1 text-[10px] font-semibold", cover === p.id ? "bg-ink text-white" : "bg-card/90 text-ink")}
+                        >
+                          Cover
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStorefront(p.id)}
+                          className={cn("flex-1 rounded-md px-1 py-1 text-[10px] font-semibold", storefront === p.id ? "bg-brand-500 text-white" : "bg-card/90 text-ink")}
+                        >
+                          Front
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(p.id)}
+                        aria-label="Remove photo"
+                        className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink/70 text-white"
+                      >
+                        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                          <path d="m4 4 8 8M12 4l-8 8" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
+                  {photos.length < MAX_PHOTOS ? (
+                    <button
+                      type="button"
+                      onClick={() => photoInput.current?.click()}
+                      className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong bg-paper text-sm font-semibold text-ink-3 hover:border-ink/30"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                      Add photos
+                    </button>
+                  ) : null}
+                </div>
+                <p className="mt-2 text-xs text-muted">
+                  {photos.length} of {MAX_PHOTOS} added{photos.length < MIN_PHOTOS ? `, ${MIN_PHOTOS - photos.length} more needed` : ""}.{" "}
+                  {previous ? "Please add your photos again." : ""}
+                </p>
+                <FieldError message={errors.photos ?? errors.cover ?? errors.storefront} />
+              </div>
+            </Section>
+
+          </>
+        ) : null}
+
+        {step === 2 ? (
+          <>
+            <Section title="Where is your shop?" hint="Buyers use this to find you.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div {...err("state")}>
+                  <FilterSelect
+                    label="State"
+                    name="state"
+                    placeholder="Choose state"
+                    value={state}
+                    onChange={(v) => {
+                      setState(v);
+                      setCity("");
+                    }}
+                    options={states.map((s) => ({ id: s.slug, label: s.name }))}
+                  />
+                  <FieldError message={errors.state} />
+                </div>
+                <div {...err("city")}>
+                  <FilterSelect
+                    label="City / area"
+                    name="city"
+                    placeholder={state ? "Choose city" : "Choose a state first"}
+                    value={city}
+                    onChange={setCity}
+                    options={cities.map((c) => ({ id: c, label: c }))}
+                    isDisabled={!state}
+                  />
+                  <FieldError message={errors.city} />
+                </div>
+              </div>
+
+              <div {...err("address")}>
+                <label htmlFor="biz-address" className={labelClass}>
+                  Shop address
+                </label>
+                <input id="biz-address" value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} placeholder="e.g. 12 Oba Adesida Road" className={fieldClass} />
+                <FieldError message={errors.address} />
+              </div>
+
+              <div>
+                <label htmlFor="biz-landmark" className={labelClass}>
+                  Landmark <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input id="biz-landmark" value={landmark} maxLength={120} onChange={(e) => setLandmark(e.target.value)} placeholder="e.g. Opposite First Bank" className={fieldClass} />
+              </div>
+
+              <div className="rounded-2xl border border-line bg-paper p-4">
+                <p className="text-sm font-bold">Pin your shop on the map</p>
+                <p className="mt-0.5 text-xs text-muted">Do this while you&apos;re standing in your shop, so buyers get directions straight to your door.</p>
+                {pin ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                    <span className="font-semibold text-brand-700">Pinned</span>
+                    <a href={mapsLink(pin.lat, pin.lng)} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+                      Check it in Google Maps
+                    </a>
+                    <button type="button" onClick={() => setPin(null)} className="text-muted underline underline-offset-4">
+                      Remove pin
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={pinShop}
+                    disabled={pinning}
+                    className="mt-3 inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {pinning ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
+                    {pinning ? "Finding you…" : "I'm at my shop: pin it"}
+                  </button>
+                )}
+                {pinError ? <p className="mt-2 text-xs text-danger-600">{pinError}</p> : null}
+              </div>
+            </Section>
+
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <Section title="CAC registration" hint="Optional. Registered businesses get a 'CAC registered' badge once we've checked the certificate.">
+              {!showCac ? (
+                <button type="button" onClick={() => setShowCac(true)} className="text-sm font-semibold underline underline-offset-4">
+                  Add CAC details
+                </button>
+              ) : (
+                <>
+                  <div {...err("cac_number")}>
+                    <label htmlFor="biz-cac" className={labelClass}>
+                      CAC number
+                    </label>
+                    <input id="biz-cac" value={cacNumber} maxLength={20} onChange={(e) => setCacNumber(e.target.value)} placeholder="e.g. RC 1234567 or BN 1234567" className={fieldClass} />
+                    <FieldError message={errors.cac_number} />
+                  </div>
+                  <div {...err("cac_document")}>
+                    <p className={labelClass}>Certificate (photo or PDF)</p>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      onChange={(e) => setCacFile(e.target.files?.[0] ?? null)}
+                      className="block w-full text-sm file:mr-3 file:h-10 file:rounded-[10px] file:border-0 file:bg-ink file:px-4 file:text-sm file:font-semibold file:text-white"
+                    />
+                    <p className="mt-1.5 text-xs text-muted">Only our team can see this document.{previous?.hasCacDocument && !cacFile ? " Your earlier upload will be kept." : ""}</p>
+                    <FieldError message={errors.cac_document} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCac(false);
+                      setCacNumber("");
+                      setCacFile(null);
+                    }}
+                    className="text-sm text-muted underline underline-offset-4"
+                  >
+                    Skip CAC
+                  </button>
+                </>
+              )}
+            </Section>
+
+
+            {/* Review */}
+            <Section title="Check and send" hint="This is how your business will look.">
+              <div className="overflow-hidden rounded-2xl border border-line">
+                {coverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={coverUrl} alt="" className="h-36 w-full object-cover" />
+                ) : null}
+                <div className="space-y-1 p-4 text-sm">
+                  <p className="text-base font-extrabold">{name || "Your business"}</p>
+                  <p className="text-muted">
+                    {[address, city, states.find((x) => x.slug === state)?.name].filter(Boolean).join(", ")}
+                  </p>
+                  <p className="text-muted">
+                    {photos.length} photos · {categories.map((c) => rootCategories.find((r) => r.slug === c)?.name).filter(Boolean).join(", ")}
+                    {pin ? " · pinned on the map" : ""}
+                  </p>
+                </div>
+              </div>
+            </Section>
+          </>
+        ) : null}
+      </div>
 
       {errors.form ? (
-        <p role="alert" className="rounded-2xl bg-danger-50 px-4 py-3 text-sm font-medium text-danger-600">
+        <p role="alert" className="mt-5 rounded-2xl bg-danger-50 px-4 py-3 text-sm font-medium text-danger-600">
           {errors.form}
         </p>
       ) : null}
 
-      <button
-        type="button"
-        onClick={() => void submit()}
-        disabled={sending}
-        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-60"
-      >
-        {sending ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
-        {sending ? "Sending…" : previous ? "Send again for review" : "Send for review"}
-      </button>
-      <p className="text-center text-xs text-muted">Our team checks every business by hand, usually within 1–2 working days.</p>
+      {/* Navigation: sticky at the bottom on phones */}
+      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+        <div className="flex items-center gap-3">
+          {step > 0 ? (
+            <button
+              type="button"
+              onClick={() => goTo(step - 1)}
+              className="inline-flex h-12 items-center justify-center rounded-[10px] border border-line-strong bg-card px-5 text-[15px] font-semibold hover:bg-sand"
+            >
+              Back
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => (last ? void submit() : next())}
+            disabled={sending}
+            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-60 sm:ml-auto sm:flex-none sm:px-10"
+          >
+            {sending ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
+            {last ? (sending ? "Sending…" : previous ? "Send again for review" : "Send for review") : "Continue"}
+          </button>
+        </div>
+        {last ? <p className="mt-2 text-center text-xs text-muted sm:text-right">Our team checks every business by hand, usually within 1–2 working days.</p> : null}
+      </div>
     </div>
   );
 }
