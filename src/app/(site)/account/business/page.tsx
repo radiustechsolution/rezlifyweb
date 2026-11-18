@@ -8,8 +8,6 @@ export const metadata: Metadata = {
 
 export default function BusinessPage() {
   return (
-    <div className="container-x py-6 sm:py-10">
-      <BusinessAccount />
-    </div>
+    <BusinessAccount />
   );
 }
