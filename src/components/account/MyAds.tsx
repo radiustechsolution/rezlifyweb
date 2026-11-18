@@ -89,7 +89,7 @@ function AdRow({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-bold ring-1 ring-inset", status.className)}>{status.label}</span>
-            <ConditionBadge condition={ad.condition} className="text-[11px]" />
+            <ConditionBadge condition={ad.condition} label={ad.conditionLabel} className="text-[11px]" />
           </div>
           <Link href={listingHref(ad)} className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-snug hover:underline">
             {ad.title}

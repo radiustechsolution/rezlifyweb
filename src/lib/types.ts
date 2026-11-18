@@ -31,6 +31,8 @@ export type ListingSummary = {
   price: number; // kobo
   isNegotiable: boolean;
   condition: ListingCondition;
+  /** What this category calls the condition, e.g. "Thrift / okrika" for clothes. */
+  conditionLabel?: string;
   brand: string | null; // from the seller's form, e.g. "Apple"
   highlights: string[]; // 2-3 key specs chosen by the API, e.g. ["256GB", "Battery 88%"]
   category: { name: string; slug: string };

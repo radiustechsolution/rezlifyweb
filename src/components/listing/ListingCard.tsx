@@ -115,7 +115,7 @@ export function ListingCard({ listing, priority = false, className }: { listing:
         </h3>
 
         <div className="mt-2 hidden flex-wrap items-center gap-1.5 sm:flex">
-          <ConditionBadge condition={listing.condition} />
+          <ConditionBadge condition={listing.condition} label={listing.conditionLabel} />
           {listing.highlights.slice(0, 2).map((h) => (
             <span key={h} className="rounded-md bg-sand px-2 py-0.5 text-xs text-muted">
               {h}

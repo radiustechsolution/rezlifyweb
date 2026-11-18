@@ -189,7 +189,7 @@ export default async function ItemPage({ params }: Props) {
         <aside className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
           <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <ConditionBadge condition={listing.condition} />
+              <ConditionBadge condition={listing.condition} label={listing.conditionLabel} />
               {listing.isBoosted ? (
                 <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Boosted</span>
               ) : null}

@@ -1,8 +1,7 @@
 "use client";
 
 import { FilterSelect } from "@/components/ui/FilterSelect";
-import { categoryFields } from "@/lib/mock/category-fields";
-import { conditions } from "@/lib/mock/filters";
+import { cleanSpecs, conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { ChoiceChip, FieldError, StepHeading, Switch } from "./Fields";
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX, fieldClass, labelClass, type Errors, type SellForm } from "./types";
 
@@ -13,9 +12,12 @@ type Props = {
 };
 
 export function StepDetails({ form, errors, set }: Props) {
-  const fields = categoryFields[form.category] ?? [];
+  // Only the details that fit this category and the answers so far (shoe size appears once Type is Shoes).
+  const fields = visibleFields(form.category, form.specs);
+  const conditions = conditionsFor(form.category);
 
-  const setSpec = (key: string, value: string) => set("specs", { ...form.specs, [key]: value });
+  // Changing an answer can hide other details (Shoes -> Clothing hides shoe size), so drop those answers too.
+  const setSpec = (key: string, value: string) => set("specs", cleanSpecs(form.category, { ...form.specs, [key]: value }));
 
   return (
     <div className="space-y-6">

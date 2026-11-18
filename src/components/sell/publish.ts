@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanSpecs } from "@/lib/mock/category-fields";
 import type { Errors, SellForm } from "./types";
 
 /**
@@ -132,7 +133,7 @@ function baseForm(form: SellForm): FormData {
   data.set("city", form.city);
   if (form.delivery.meetup) data.append("delivery[]", "meetup");
   if (form.delivery.seller_delivery) data.append("delivery[]", "seller_delivery");
-  for (const [key, value] of Object.entries(form.specs)) {
+  for (const [key, value] of Object.entries(cleanSpecs(form.category, form.specs))) {
     if (value?.trim()) data.set(`specs[${key}]`, value.trim());
   }
   return data;

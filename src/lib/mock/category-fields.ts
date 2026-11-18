@@ -1,6 +1,9 @@
 /**
- * The extra fields sellers fill per sub-category.
- * Mirrors the Laravel CategorySeeder; later it comes from GET /api/categories/{slug}/fields.
+ * The details sellers fill per sub-category, and which conditions fit each one.
+ * Mirrors the Laravel CategorySeeder exactly; keep the two in sync.
+ *
+ * A detail with `showWhen` only appears for some answers to another detail:
+ * { type: ["Shoes"] } means "only when Type is Shoes".
  */
 
 export type FieldType = "text" | "number" | "select" | "boolean";
@@ -11,7 +14,28 @@ export type CategoryField = {
   type: FieldType;
   options?: string[];
   required?: boolean;
+  /** Offered as a search filter (select and yes/no details). */
+  filterable?: boolean;
+  showWhen?: Record<string, string[]>;
 };
+
+type Opts = { required?: boolean; filterable?: boolean; when?: Record<string, string[]> };
+
+const sel = (key: string, label: string, options: string[], o: Opts = {}): CategoryField => ({
+  key, label, type: "select", options, required: o.required, filterable: o.filterable ?? true, showWhen: o.when,
+});
+const txt = (key: string, label: string, o: Opts = {}): CategoryField => ({
+  key, label, type: "text", required: o.required, filterable: o.filterable ?? false, showWhen: o.when,
+});
+const num = (key: string, label: string, o: Opts = {}): CategoryField => ({
+  key, label, type: "number", required: o.required, filterable: o.filterable ?? false, showWhen: o.when,
+});
+const bool = (key: string, label: string, o: Opts = {}): CategoryField => ({
+  key, label, type: "boolean", filterable: o.filterable ?? true, showWhen: o.when,
+});
+const req = { required: true };
+
+/* --------------------------------- options -------------------------------- */
 
 const PHONE_BRANDS = ["Apple", "Samsung", "Tecno", "Infinix", "itel", "Xiaomi", "Redmi", "Oppo", "Vivo", "Realme", "Google Pixel", "OnePlus", "Nokia", "Huawei", "Other"];
 const STORAGE = ["16GB", "32GB", "64GB", "128GB", "256GB", "512GB", "1TB"];
@@ -23,103 +47,292 @@ const PROCESSORS = [
 ];
 const LAPTOP_RAM = ["4GB", "8GB", "12GB", "16GB", "24GB", "32GB", "64GB"];
 const LAPTOP_STORAGE = ["128GB", "256GB", "512GB", "1TB", "2TB"];
-
-const sel = (key: string, label: string, options: string[], required = false): CategoryField => ({ key, label, type: "select", options, required });
-const txt = (key: string, label: string, required = false): CategoryField => ({ key, label, type: "text", required });
-const num = (key: string, label: string, required = false): CategoryField => ({ key, label, type: "number", required });
-const bool = (key: string, label: string): CategoryField => ({ key, label, type: "boolean" });
+const COLOURS = ["Black", "White", "Grey", "Silver", "Gold", "Rose gold", "Blue", "Navy", "Green", "Red", "Pink", "Purple", "Yellow", "Orange", "Brown", "Beige / Cream", "Multicolour", "Other"];
+const SCREEN = ["No scratches", "Light scratches", "Cracked"];
+const MEN_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL and above"];
+const WOMEN_SIZES = ["UK 6 (XS)", "UK 8 (S)", "UK 10 (M)", "UK 12 (L)", "UK 14 (XL)", "UK 16 (XXL)", "UK 18", "UK 20", "UK 22 and above"];
+const MEN_SHOES = ["EU 38", "EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44", "EU 45", "EU 46", "EU 47+"];
+const WOMEN_SHOES = ["EU 35", "EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41", "EU 42", "EU 43+"];
+const FABRICS = ["Cotton", "Linen", "Denim", "Wool", "Polyester", "Ankara / Wax print", "Lace", "Aso-oke", "Silk / Satin", "Chiffon", "Leather", "Other"];
+const KID_AGES = ["0-6 months", "6-12 months", "1-2 years", "3-4 years", "5-6 years", "7-9 years", "10-12 years", "13+ years"];
+const COMPUTER = ["Desktop", "All-in-one", "Mac mini / Mac Studio"];
+const WITH_SCREEN = ["Monitor", "All-in-one"];
+const HAIR = ["Wig", "Hair extensions / Bundles"];
+const WEARABLE = ["Clothing", "Native wear"];
 
 export const categoryFields: Record<string, CategoryField[]> = {
   "mobile-phones": [
-    sel("brand", "Brand", PHONE_BRANDS, true),
-    txt("model", "Model (e.g. iPhone 13 Pro)", true),
-    sel("storage", "Storage", STORAGE, true),
+    sel("brand", "Brand", PHONE_BRANDS, req),
+    txt("model", "Model (e.g. iPhone 13 Pro)", req),
+    sel("storage", "Storage", STORAGE, req),
     sel("ram", "RAM", PHONE_RAM),
+    sel("colour", "Colour", COLOURS),
     num("battery_health", "Battery health (%)"),
-    txt("colour", "Colour"),
-    bool("dual_sim", "Dual SIM"),
+    sel("screen", "Screen", SCREEN),
+    sel("sim", "SIM", ["Single SIM", "Dual SIM", "eSIM only", "SIM + eSIM"]),
+    bool("box", "Comes with box", { filterable: false }),
   ],
   tablets: [
-    sel("brand", "Brand", ["Apple", "Samsung", "Lenovo", "Xiaomi", "Huawei", "Amazon", "Other"], true),
-    txt("model", "Model (e.g. iPad Air 5)", true),
-    sel("storage", "Storage", STORAGE, true),
+    sel("brand", "Brand", ["Apple", "Samsung", "Lenovo", "Xiaomi", "Huawei", "Amazon", "Tecno", "Infinix", "Other"], req),
+    txt("model", "Model (e.g. iPad Air 5)", req),
+    sel("storage", "Storage", STORAGE, req),
     sel("connectivity", "Connectivity", ["Wi-Fi only", "Wi-Fi + Cellular"]),
+    sel("colour", "Colour", COLOURS),
+    sel("screen", "Screen", SCREEN),
+    bool("pen", "Comes with pen / pencil", { filterable: false }),
   ],
   "phone-tablet-accessories": [
-    sel("type", "Type", ["Charger", "Power bank", "Earbuds / Headphones", "Smartwatch", "Phone case", "Screen protector", "Cable", "Other"], true),
+    sel("type", "Type", ["Charger", "Power bank", "Earbuds / Headphones", "Smartwatch", "Phone case", "Screen protector", "Cable", "Other"], req),
     txt("brand", "Brand"),
+    txt("compatible_with", "Works with (e.g. iPhone 13, Type-C phones)", { when: { type: ["Charger", "Phone case", "Screen protector", "Cable"] } }),
+    sel("capacity_mah", "Capacity", ["5,000mAh", "10,000mAh", "20,000mAh", "30,000mAh", "40,000mAh+"], { when: { type: ["Power bank"] } }),
   ],
   laptops: [
-    sel("brand", "Brand", LAPTOP_BRANDS, true),
-    txt("model", "Model (e.g. HP EliteBook 840 G5)", true),
-    sel("processor", "Processor", PROCESSORS, true),
-    sel("ram", "RAM", LAPTOP_RAM, true),
-    sel("storage", "Storage", LAPTOP_STORAGE, true),
+    sel("brand", "Brand", LAPTOP_BRANDS, req),
+    txt("model", "Model (e.g. HP EliteBook 840 G5)", req),
+    sel("processor", "Processor", PROCESSORS, req),
+    sel("ram", "RAM", LAPTOP_RAM, req),
+    sel("storage", "Storage", LAPTOP_STORAGE, req),
     sel("storage_type", "Storage type", ["SSD", "HDD", "SSD + HDD"]),
-    num("screen_size", "Screen size (inches)"),
+    sel("graphics", "Graphics", ["Built-in", "NVIDIA graphics card", "AMD graphics card"]),
+    sel("screen_size", "Screen size", ['11-12"', '13-14"', '15-16"', '17"+']),
     bool("touchscreen", "Touchscreen"),
+    bool("backlit_keyboard", "Backlit keyboard"),
+    sel("battery", "Battery lasts", ["Under 1 hour", "1-3 hours", "3-5 hours", "5+ hours"], { filterable: false }),
   ],
   "desktops-monitors": [
-    sel("type", "Type", ["Desktop", "All-in-one", "Monitor", "Mac mini / Mac Studio"], true),
+    sel("type", "Type", ["Desktop", "All-in-one", "Monitor", "Mac mini / Mac Studio"], req),
     txt("brand", "Brand"),
-    sel("processor", "Processor", PROCESSORS),
-    sel("ram", "RAM", LAPTOP_RAM),
-    num("screen_size", "Screen size (inches)"),
+    sel("processor", "Processor", PROCESSORS, { when: { type: COMPUTER } }),
+    sel("ram", "RAM", LAPTOP_RAM, { when: { type: COMPUTER } }),
+    sel("storage", "Storage", LAPTOP_STORAGE, { when: { type: COMPUTER } }),
+    sel("screen_size", "Screen size", ['19-22"', '23-24"', '27"', '32"+'], { when: { type: WITH_SCREEN } }),
+    sel("resolution", "Resolution", ["HD", "Full HD (1080p)", "2K / QHD", "4K"], { when: { type: WITH_SCREEN } }),
   ],
   "computer-accessories": [
-    sel("type", "Type", ["Keyboard", "Mouse", "Laptop bag", "Charger", "External drive / Flash", "Printer", "Router / MiFi", "UPS", "Other"], true),
+    sel("type", "Type", ["Keyboard", "Mouse", "Laptop bag", "Charger", "External drive / Flash", "Printer", "Router / MiFi", "UPS", "Other"], req),
     txt("brand", "Brand"),
+    sel("capacity", "Capacity", ["16GB", "32GB", "64GB", "128GB", "256GB", "512GB", "1TB", "2TB+"], { when: { type: ["External drive / Flash"] } }),
   ],
   tvs: [
-    sel("brand", "Brand", ["Samsung", "LG", "Hisense", "Sony", "TCL", "Polystar", "Scanfrost", "Other"], true),
-    num("screen_size", "Screen size (inches)", true),
+    sel("brand", "Brand", ["Samsung", "LG", "Hisense", "Sony", "TCL", "Polystar", "Scanfrost", "Other"], req),
+    num("screen_size", "Screen size (inches)", { required: true, filterable: true }),
+    sel("resolution", "Resolution", ["HD", "Full HD", "4K UHD", "8K"]),
+    sel("display", "Display", ["LED", "QLED", "OLED", "Other"]),
     bool("smart_tv", "Smart TV"),
   ],
   "speakers-sound-systems": [
-    sel("type", "Type", ["Bluetooth speaker", "Soundbar", "Home theatre", "Sound system", "Other"], true),
+    sel("type", "Type", ["Bluetooth speaker", "Soundbar", "Home theatre", "Sound system", "Other"], req),
     txt("brand", "Brand"),
+    bool("bluetooth", "Bluetooth"),
   ],
   "video-games-consoles": [
-    sel("type", "Type", ["Console", "Game", "Controller", "Accessory"], true),
-    sel("platform", "Platform", ["PlayStation 5", "PlayStation 4", "Xbox Series X|S", "Xbox One", "Nintendo Switch", "PC", "Other"], true),
+    sel("type", "Type", ["Console", "Game", "Controller", "Accessory"], req),
+    sel("platform", "Platform", ["PlayStation 5", "PlayStation 4", "Xbox Series X|S", "Xbox One", "Nintendo Switch", "PC", "Other"], req),
+    sel("edition", "Edition", ["Disc", "Digital (no disc drive)", "Slim", "Pro"], { when: { type: ["Console"] } }),
+    sel("console_storage", "Storage", ["500GB", "825GB", "1TB", "2TB"], { when: { type: ["Console"] } }),
+    num("controllers", "Controllers included", { when: { type: ["Console"] } }),
+    txt("game_title", "Game title (e.g. FC 25)", { when: { type: ["Game"] } }),
   ],
-  cameras: [sel("type", "Type", ["DSLR", "Mirrorless", "Action camera", "Lens", "Drone", "Accessory"], true), txt("brand", "Brand")],
+  cameras: [
+    sel("type", "Type", ["DSLR", "Mirrorless", "Action camera", "Lens", "Drone", "Accessory"], req),
+    sel("brand", "Brand", ["Canon", "Nikon", "Sony", "Fujifilm", "Panasonic", "GoPro", "DJI", "Other"]),
+    txt("model", "Model"),
+    txt("mount", "Lens mount (e.g. Canon EF)", { when: { type: ["Lens"] } }),
+  ],
   generators: [
-    txt("brand", "Brand", true),
-    num("capacity_kva", "Capacity (kVA)", true),
-    sel("fuel_type", "Fuel type", ["Petrol", "Diesel", "Gas", "Dual fuel"], true),
+    txt("brand", "Brand", req),
+    num("capacity_kva", "Capacity (kVA)", { required: true, filterable: true }),
+    sel("fuel_type", "Fuel type", ["Petrol", "Diesel", "Gas", "Dual fuel"], req),
+    sel("start", "Starting", ["Manual (pull)", "Key start", "Remote start"]),
     bool("soundproof", "Soundproof"),
   ],
   "inverters-batteries": [
-    sel("type", "Type", ["Inverter", "Battery", "Inverter + battery set", "Power station"], true),
-    num("capacity_kva", "Capacity (kVA)"),
-    sel("battery_type", "Battery type", ["Lithium", "Tubular", "Gel / AGM", "Not applicable"]),
+    sel("type", "Type", ["Inverter", "Battery", "Inverter + battery set", "Power station"], req),
+    num("capacity_kva", "Capacity (kVA)", { filterable: true, when: { type: ["Inverter", "Inverter + battery set", "Power station"] } }),
+    sel("battery_type", "Battery type", ["Lithium", "Tubular", "Gel / AGM"], { when: { type: ["Battery", "Inverter + battery set", "Power station"] } }),
+    num("battery_ah", "Battery capacity (Ah)", { when: { type: ["Battery", "Inverter + battery set"] } }),
     txt("brand", "Brand"),
   ],
   "solar-panels": [
-    num("wattage", "Wattage per panel (W)", true),
+    num("wattage", "Wattage per panel (W)", { required: true, filterable: true }),
     sel("panel_type", "Panel type", ["Monocrystalline", "Polycrystalline", "Not sure"]),
     num("quantity_in_set", "Panels in this listing"),
   ],
-  "kitchen-appliances": [sel("type", "Type", ["Fridge", "Freezer", "Microwave", "Blender", "Gas cooker", "Oven", "Air fryer", "Other"], true), txt("brand", "Brand")],
+  "kitchen-appliances": [
+    sel("type", "Type", ["Fridge", "Freezer", "Microwave", "Blender", "Gas cooker", "Oven", "Air fryer", "Other"], req),
+    txt("brand", "Brand"),
+    num("capacity_litres", "Capacity (litres)", { filterable: true, when: { type: ["Fridge", "Freezer", "Microwave", "Oven"] } }),
+    sel("burners", "Burners", ["2", "3", "4", "5", "6"], { when: { type: ["Gas cooker"] } }),
+    bool("inverter", "Inverter (saves power)", { when: { type: ["Fridge", "Freezer"] } }),
+  ],
   appliances: [
-    sel("type", "Type", ["Air conditioner", "Washing machine", "Fan", "Rechargeable fan / lamp", "Iron", "Water dispenser", "Vacuum cleaner", "Other"], true),
+    sel("type", "Type", ["Air conditioner", "Washing machine", "Fan", "Rechargeable fan / lamp", "Iron", "Water dispenser", "Vacuum cleaner", "Other"], req),
+    txt("brand", "Brand"),
+    sel("ac_capacity", "Capacity", ["1HP", "1.5HP", "2HP", "2.5HP", "3HP and above"], { when: { type: ["Air conditioner"] } }),
+    sel("ac_type", "AC type", ["Split", "Window", "Standing", "Portable"], { when: { type: ["Air conditioner"] } }),
+    bool("inverter", "Inverter (saves power)", { when: { type: ["Air conditioner", "Washing machine"] } }),
+    num("capacity_kg", "Load (kg)", { when: { type: ["Washing machine"] } }),
+    sel("loading", "Loading", ["Front load", "Top load", "Twin tub"], { when: { type: ["Washing machine"] } }),
+  ],
+  furniture: [
+    sel("type", "Type", ["Bed", "Mattress", "Sofa", "Chair", "Table", "Wardrobe", "Shelf", "Office furniture", "Other"], req),
+    sel("bed_size", "Size", ["Single (3.5ft)", "Double (4.5ft)", "Queen (5ft)", "King (6ft)"], { when: { type: ["Bed", "Mattress"] } }),
+    num("thickness_inches", "Thickness (inches)", { when: { type: ["Mattress"] } }),
+    sel("seats", "Seats", ["1 seater", "2 seater", "3 seater", "L-shape", "5 seater set", "7 seater set and above"], { when: { type: ["Sofa"] } }),
+    sel("material", "Material", ["Wood", "Metal", "Glass", "Plastic", "Fabric", "Leather", "Foam", "Mixed"], {
+      when: { type: ["Bed", "Sofa", "Chair", "Table", "Wardrobe", "Shelf", "Office furniture", "Other"] },
+    }),
+    sel("colour", "Colour", COLOURS),
+  ],
+  "kitchenware-decor": [txt("type", "What is it?", req), sel("colour", "Colour", COLOURS)],
+  "mens-fashion": [
+    sel("type", "Type", ["Clothing", "Native wear", "Shoes", "Watches", "Bags", "Accessories"], req),
+    sel("item", "Item", ["T-shirt", "Shirt", "Polo", "Trousers", "Jeans", "Shorts", "Suit / Blazer", "Jacket / Hoodie", "Joggers / Tracksuit", "Underwear / Singlet", "Other"], { required: true, when: { type: ["Clothing"] } }),
+    sel("native_style", "Style", ["Agbada", "Senator", "Kaftan", "Dashiki", "Buba & sokoto", "Other"], { required: true, when: { type: ["Native wear"] } }),
+    sel("size", "Size", MEN_SIZES, { required: true, when: { type: WEARABLE } }),
+    sel("shoe_style", "Shoe type", ["Sneakers", "Corporate / formal", "Loafers", "Sandals / Slippers", "Boots", "Other"], { required: true, when: { type: ["Shoes"] } }),
+    sel("shoe_size", "Shoe size", MEN_SHOES, { required: true, when: { type: ["Shoes"] } }),
+    sel("material", "Fabric", FABRICS, { when: { type: WEARABLE } }),
+    sel("colour", "Colour", COLOURS),
     txt("brand", "Brand"),
   ],
-  "kitchenware-decor": [txt("type", "What is it?", true)],
-  furniture: [sel("type", "Type", ["Bed", "Mattress", "Sofa", "Chair", "Table", "Wardrobe", "Shelf", "Office furniture", "Other"], true), txt("material", "Material")],
-  "mens-fashion": [sel("type", "Type", ["Clothing", "Native wear", "Shoes", "Watches", "Bags", "Accessories"], true), txt("size", "Size"), txt("brand", "Brand")],
-  "womens-fashion": [sel("type", "Type", ["Clothing", "Native wear", "Shoes", "Bags", "Jewellery", "Watches", "Accessories"], true), txt("size", "Size"), txt("brand", "Brand")],
-  "hair-wigs": [
-    sel("type", "Type", ["Wig", "Hair extensions / Bundles", "Hair products"], true),
-    sel("hair_type", "Hair type", ["Human hair", "Synthetic", "Blend"]),
-    num("length_inches", "Length (inches)"),
+  "womens-fashion": [
+    sel("type", "Type", ["Clothing", "Native wear", "Shoes", "Bags", "Jewellery", "Watches", "Accessories"], req),
+    sel("item", "Item", ["Dress / Gown", "Top / Blouse", "Skirt", "Trousers / Jeans", "Two-piece set", "Jumpsuit", "Jacket", "Nightwear / Lingerie", "Other"], { required: true, when: { type: ["Clothing"] } }),
+    sel("native_style", "Style", ["Ankara", "Lace", "Aso-oke / Aso-ebi", "Iro & buba", "Kaftan / Bubu", "Other"], { required: true, when: { type: ["Native wear"] } }),
+    sel("size", "Size", WOMEN_SIZES, { required: true, when: { type: WEARABLE } }),
+    sel("shoe_style", "Shoe type", ["Heels", "Flats", "Sandals / Slippers", "Sneakers", "Wedges", "Boots", "Other"], { required: true, when: { type: ["Shoes"] } }),
+    sel("shoe_size", "Shoe size", WOMEN_SHOES, { required: true, when: { type: ["Shoes"] } }),
+    sel("bag_type", "Bag type", ["Handbag", "Tote", "Clutch", "Crossbody", "Backpack", "Travel bag"], { when: { type: ["Bags"] } }),
+    sel("jewellery_material", "Made of", ["Gold", "Silver", "Gold-plated", "Stainless steel", "Beads", "Fashion jewellery"], { when: { type: ["Jewellery"] } }),
+    sel("material", "Fabric", FABRICS, { when: { type: WEARABLE } }),
+    sel("colour", "Colour", COLOURS),
+    txt("brand", "Brand"),
   ],
-  "beauty-personal-care": [sel("type", "Type", ["Skincare", "Makeup", "Fragrance", "Hair care", "Grooming", "Other"], true), txt("brand", "Brand")],
-  textbooks: [txt("author", "Author"), txt("edition", "Edition"), txt("course_code", "Course code (e.g. CSC 201)"), txt("institution", "School / Institution"), txt("isbn", "ISBN")],
-  "novels-general-books": [txt("author", "Author"), sel("genre", "Genre", ["Fiction", "Non-fiction", "Christian / Religious", "Business & Finance", "Self-help", "Children", "Other"])],
-  "past-questions-study-materials": [txt("institution", "School / Exam (e.g. FUTA, JAMB, WAEC)", true), txt("course_code", "Course / Subject"), txt("year", "Year(s)")],
-  "hostel-essentials": [sel("type", "Type", ["Mattress", "Reading table / Chair", "Rechargeable lamp / Fan", "Cooking items", "Storage box", "Other"], true)],
-  "baby-gear": [sel("type", "Type", ["Stroller", "Car seat", "Cot / Crib", "Walker", "Baby carrier", "Other"], true), txt("brand", "Brand")],
-  "kids-clothing-toys": [sel("type", "Type", ["Clothing", "Shoes", "Toys", "School items"], true), txt("age_range", "Age range (e.g. 3-5 years)")],
+  "hair-wigs": [
+    sel("type", "Type", ["Wig", "Hair extensions / Bundles", "Hair products"], req),
+    sel("hair_type", "Hair type", ["Human hair", "Synthetic", "Blend"], { when: { type: HAIR } }),
+    sel("texture", "Texture", ["Straight", "Bone straight", "Body wave", "Deep wave", "Curly", "Kinky"], { when: { type: HAIR } }),
+    sel("lace", "Lace", ["Frontal", "Closure", "Full lace", "No lace"], { when: { type: ["Wig"] } }),
+    num("length_inches", "Length (inches)", { filterable: true, when: { type: HAIR } }),
+    sel("colour", "Colour", ["Natural black", "Brown", "Blonde", "Burgundy", "Ombre", "Other"], { when: { type: HAIR } }),
+  ],
+  "beauty-personal-care": [
+    sel("type", "Type", ["Skincare", "Makeup", "Fragrance", "Hair care", "Grooming", "Other"], req),
+    txt("brand", "Brand"),
+    sel("for", "For", ["Women", "Men", "Everyone"]),
+  ],
+  textbooks: [
+    txt("author", "Author"),
+    txt("edition", "Edition"),
+    txt("course_code", "Course code (e.g. CSC 201)", { filterable: true }),
+    txt("institution", "School / Institution", { filterable: true }),
+    txt("isbn", "ISBN"),
+    bool("marked", "Has notes or highlights", { filterable: false }),
+  ],
+  "novels-general-books": [
+    txt("author", "Author"),
+    sel("genre", "Genre", ["Fiction", "Non-fiction", "Christian / Religious", "Business & Finance", "Self-help", "Children", "Other"]),
+    sel("format", "Format", ["Paperback", "Hardcover"]),
+  ],
+  "past-questions-study-materials": [
+    txt("institution", "School / Exam (e.g. FUTA, JAMB, WAEC)", { required: true, filterable: true }),
+    txt("course_code", "Course / Subject", { filterable: true }),
+    txt("year", "Year(s)"),
+  ],
+  "hostel-essentials": [
+    sel("type", "Type", ["Mattress", "Reading table / Chair", "Rechargeable lamp / Fan", "Cooking items", "Storage box", "Other"], req),
+    sel("bed_size", "Size", ["Single (3.5ft)", "Double (4.5ft)"], { when: { type: ["Mattress"] } }),
+  ],
+  "baby-gear": [
+    sel("type", "Type", ["Stroller", "Car seat", "Cot / Crib", "Walker", "Baby carrier", "Other"], req),
+    txt("brand", "Brand"),
+    sel("age_range", "Age", KID_AGES),
+  ],
+  "kids-clothing-toys": [
+    sel("type", "Type", ["Clothing", "Shoes", "Toys", "School items"], req),
+    sel("gender", "For", ["Boy", "Girl", "Any"], { when: { type: ["Clothing", "Shoes"] } }),
+    sel("age_range", "Age", KID_AGES, req),
+    txt("shoe_size", "Shoe size", { when: { type: ["Shoes"] } }),
+    sel("colour", "Colour", COLOURS, { when: { type: ["Clothing", "Shoes"] } }),
+  ],
 };
+
+/* ------------------------------- conditions ------------------------------- */
+
+export type ConditionOption = { value: string; label: string };
+
+const STANDARD: ConditionOption[] = [
+  { value: "brand_new", label: "Brand new" },
+  { value: "foreign_used", label: "Foreign used" },
+  { value: "nigerian_used", label: "Nigerian used" },
+  { value: "refurbished", label: "Refurbished" },
+  { value: "faulty", label: "Faulty / for parts" },
+];
+const WEAR: ConditionOption[] = [
+  { value: "brand_new", label: "Brand new" },
+  { value: "foreign_used", label: "Thrift / okrika" },
+  { value: "nigerian_used", label: "Fairly used" },
+];
+const GOODS: ConditionOption[] = [
+  { value: "brand_new", label: "Brand new" },
+  { value: "foreign_used", label: "Foreign used" },
+  { value: "nigerian_used", label: "Used" },
+  { value: "faulty", label: "Needs repair" },
+];
+const BOOKS: ConditionOption[] = [
+  { value: "brand_new", label: "New" },
+  { value: "nigerian_used", label: "Used" },
+];
+const STUDENT: ConditionOption[] = [
+  { value: "brand_new", label: "Brand new" },
+  { value: "foreign_used", label: "Foreign used" },
+  { value: "nigerian_used", label: "Used" },
+];
+
+/** Sub-categories with their own condition list. Everything else uses the standard one. */
+const conditionsByCategory: Record<string, ConditionOption[]> = {
+  furniture: GOODS,
+  "kitchenware-decor": GOODS,
+  "mens-fashion": WEAR,
+  "womens-fashion": WEAR,
+  "hair-wigs": [
+    { value: "brand_new", label: "Brand new" },
+    { value: "nigerian_used", label: "Used" },
+  ],
+  "beauty-personal-care": [
+    { value: "brand_new", label: "New / sealed" },
+    { value: "nigerian_used", label: "Opened / used" },
+  ],
+  textbooks: BOOKS,
+  "novels-general-books": BOOKS,
+  "past-questions-study-materials": BOOKS,
+  "hostel-essentials": STUDENT,
+  "baby-gear": STUDENT,
+  "kids-clothing-toys": WEAR,
+};
+
+/** The conditions a seller can pick for this sub-category, with this category's wording. */
+export function conditionsFor(category: string): ConditionOption[] {
+  return conditionsByCategory[category] ?? STANDARD;
+}
+
+/* -------------------------------- helpers --------------------------------- */
+
+/** Does this detail apply, given the other answers? (Shoe size only when Type is Shoes.) */
+export function fieldApplies(field: CategoryField, specs: Record<string, string>): boolean {
+  if (!field.showWhen) return true;
+  return Object.entries(field.showWhen).every(([key, values]) => values.includes(specs[key] ?? ""));
+}
+
+/** The details to show for this category right now. */
+export function visibleFields(category: string, specs: Record<string, string>): CategoryField[] {
+  return (categoryFields[category] ?? []).filter((f) => fieldApplies(f, specs));
+}
+
+/** Keep only answers for details that apply (drops a shoe size left over after switching to Clothing). */
+export function cleanSpecs(category: string, specs: Record<string, string>): Record<string, string> {
+  const keep = new Set(visibleFields(category, specs).map((f) => f.key));
+  return Object.fromEntries(Object.entries(specs).filter(([k, v]) => keep.has(k) && v !== ""));
+}

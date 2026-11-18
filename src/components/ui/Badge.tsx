@@ -65,10 +65,11 @@ const conditionLabels: Record<string, string> = {
   faulty: "Faulty",
 };
 
-export function ConditionBadge({ condition, className }: { condition: string; className?: string }) {
+/** `label` is the category's own wording when the API sends it ("Thrift / okrika" for clothes). */
+export function ConditionBadge({ condition, label, className }: { condition: string; label?: string; className?: string }) {
   return (
     <Badge tone={condition === "brand_new" ? "dark" : condition === "faulty" ? "danger" : "neutral"} className={className}>
-      {conditionLabels[condition] ?? condition}
+      {label ?? conditionLabels[condition] ?? condition}
     </Badge>
   );
 }

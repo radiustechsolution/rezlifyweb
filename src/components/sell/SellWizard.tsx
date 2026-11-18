@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { categoryFields } from "@/lib/mock/category-fields";
+import { conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { ensureSession, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { StepCategory } from "./StepCategory";
@@ -38,8 +38,8 @@ function validate(step: number, form: SellForm): Errors {
   if (step === 1 && form.photos.length === 0) e.photos = "Add at least one photo. Listings with photos sell much faster.";
   if (step === 2) {
     if (form.title.trim().length < 5) e.title = "Give your item a clear title (at least 5 characters).";
-    if (!form.condition) e.condition = "Choose the condition.";
-    for (const f of categoryFields[form.category] ?? []) {
+    if (!conditionsFor(form.category).some((c) => c.value === form.condition)) e.condition = "Choose the condition.";
+    for (const f of visibleFields(form.category, form.specs)) {
       if (f.required && !form.specs[f.key]?.trim()) e[`spec_${f.key}`] = `${f.label.replace(/\s*\(.*\)$/, "")} is required.`;
     }
     if (form.description.trim().length < DESCRIPTION_MIN) e.description = `Write at least ${DESCRIPTION_MIN} characters so buyers know what they're getting.`;

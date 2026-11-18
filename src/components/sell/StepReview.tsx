@@ -2,9 +2,8 @@
 
 import { ListingCard } from "@/components/listing/ListingCard";
 import { formatNaira } from "@/lib/format";
-import { categoryFields } from "@/lib/mock/category-fields";
+import { conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { rootCategories } from "@/lib/mock/categories";
-import { conditions } from "@/lib/mock/filters";
 import { states } from "@/lib/mock/locations";
 import type { ListingCondition, ListingSummary } from "@/lib/types";
 import { StepHeading } from "./Fields";
@@ -44,7 +43,8 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
   const root = rootCategories.find((c) => c.slug === form.rootCategory);
   const sub = root?.children.find((c) => c.slug === form.category);
   const state = states.find((s) => s.slug === form.state);
-  const fields = categoryFields[form.category] ?? [];
+  const fields = visibleFields(form.category, form.specs);
+  const conditionLabel = conditionsFor(form.category).find((c) => c.value === form.condition)?.label ?? "";
   const priceKobo = Number(form.price || 0) * 100;
 
   const highlights = fields
@@ -59,6 +59,7 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
     price: priceKobo,
     isNegotiable: form.negotiable,
     condition: (form.condition || "brand_new") as ListingCondition,
+    conditionLabel: conditionLabel || undefined,
     brand: form.specs.brand ?? null,
     highlights,
     category: { name: sub?.name ?? "", slug: form.category },
@@ -93,7 +94,7 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
 
           <Block title="Details" step={2} onEdit={onEdit}>
             <Row label="Title" value={form.title} />
-            <Row label="Condition" value={conditions.find((c) => c.value === form.condition)?.label ?? ""} />
+            <Row label="Condition" value={conditionLabel} />
             {fields
               .filter((f) => form.specs[f.key])
               .map((f) => (
