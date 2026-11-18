@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
-import { mapsLink, type BusinessSubscription } from "@/lib/business";
+import { mapsLink, type ArtisanDetails, type BusinessKind, type BusinessSubscription } from "@/lib/business";
+import { modeShort } from "@/lib/trades";
 import { rootCategories } from "@/lib/mock/categories";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,8 @@ type Business = {
   reason: string | null;
   description: string;
   categories: string[];
+  kind: BusinessKind;
+  artisan: ArtisanDetails | null;
   location: string;
   address: string;
   landmark: string | null;
@@ -246,6 +249,24 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
             {b.submittedAt ? ` · sent ${timeAgo(b.submittedAt)}` : ""}
           </p>
           <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">{b.description}</p>
+          {b.artisan ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">Artisan</span>
+              {[b.artisan.trade, ...b.artisan.extraTrades].filter((t) => t !== null).map((t) => (
+                <span key={t.slug} className="rounded-md bg-sand px-2 py-0.5 text-xs font-semibold text-ink">
+                  {t.name}
+                </span>
+              ))}
+              {b.artisan.modes.map((m) => (
+                <span key={m} className="rounded-md bg-sand px-2 py-0.5 text-xs font-medium text-ink-3">
+                  {m === "home" && b.artisan?.travelKm ? `${modeShort[m]} (up to ${b.artisan.travelKm} km)` : modeShort[m]}
+                </span>
+              ))}
+              {b.artisan.yearsExperience !== null ? (
+                <span className="rounded-md bg-sand px-2 py-0.5 text-xs font-medium text-ink-3">{b.artisan.yearsExperience} yrs experience</span>
+              ) : null}
+            </div>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-1.5">
             {b.categories.map((c) => (
               <span key={c} className="rounded-md bg-sand px-2 py-0.5 text-xs font-medium text-ink-3">

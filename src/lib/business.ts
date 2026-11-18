@@ -1,9 +1,27 @@
-/** A business account (shop) as its owner sees it. */
+import type { ServiceMode } from "@/lib/trades";
+
+/** A shop sells items; an artisan offers a service (barber, tailor, plumber…). */
+export type BusinessKind = "shop" | "artisan";
+
+type TradeBrief = { slug: string; name: string; group: string; groupName: string };
+
+/** What an artisan offers (null for shops). */
+export type ArtisanDetails = {
+  trade: TradeBrief | null;
+  extraTrades: TradeBrief[];
+  modes: ServiceMode[];
+  travelKm: number | null;
+  yearsExperience: number | null;
+};
+
+/** A business account (shop or artisan) as its owner sees it. */
 export type MyShop = {
   id: number;
   slug: string;
   name: string;
   status: "pending" | "active" | "rejected" | "suspended";
+  kind: BusinessKind;
+  artisan: ArtisanDetails | null;
   rejectionReason: string | null;
   description: string;
   categories: string[];

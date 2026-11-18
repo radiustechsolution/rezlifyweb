@@ -19,6 +19,7 @@ import {
 } from "@/lib/server/shops";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { modeShort } from "@/lib/trades";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -339,6 +340,26 @@ export default async function ShopPageView({ params, searchParams }: Props) {
               <ShopShare name={shop.name} url={pageUrl} />
             </div>
           </div>
+
+          {shop.artisan ? (
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
+              {[shop.artisan.trade, ...shop.artisan.extraTrades].filter((t) => t !== null).map((t) => (
+                <span key={t.slug} className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white">
+                  {t.name}
+                </span>
+              ))}
+              {shop.artisan.modes.map((m) => (
+                <span key={m} className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-ink-3">
+                  {m === "home" && shop.artisan?.travelKm ? `${modeShort[m]} (up to ${shop.artisan.travelKm} km)` : modeShort[m]}
+                </span>
+              ))}
+              {shop.artisan.yearsExperience ? (
+                <span className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-ink-3">
+                  {shop.artisan.yearsExperience} year{shop.artisan.yearsExperience === 1 ? "" : "s"} experience
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
           {shop.categories.length ? (
             <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">

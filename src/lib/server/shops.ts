@@ -1,3 +1,4 @@
+import type { ArtisanDetails, BusinessKind } from "@/lib/business";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { ListingSummary } from "@/lib/types";
@@ -14,6 +15,9 @@ export type ShopPhoto = {
 export type ShopProfile = {
   slug: string;
   name: string;
+  kind: BusinessKind;
+  /** What an artisan offers; null for shops. */
+  artisan: ArtisanDetails | null;
   description: string | null;
   categories: { slug: string; name: string }[];
   photos: ShopPhoto[];
