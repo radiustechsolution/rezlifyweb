@@ -50,10 +50,10 @@ export function SearchBar({
         enterKeyHint="search"
         className={cn(
           "w-full rounded-[10px] border border-line-strong bg-card text-ink placeholder:text-subtle transition-colors hover:border-ink/25 focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/5",
-          lg ? "h-14 rounded-xl pl-12 pr-40 text-base shadow-[var(--shadow-card)] sm:h-16 sm:pr-44 sm:text-lg" : "h-11 pl-10 pr-[8.5rem] text-[15px]",
+          lg ? "h-14 rounded-xl pl-12 pr-40 text-base shadow-[var(--shadow-card)] sm:h-16 sm:pr-44 sm:text-lg" : "h-11 pl-10 pr-[9.25rem] text-[15px]",
         )}
       />
-      <PhotoSearchButton className={cn("absolute", lg ? "right-[6.75rem] top-2 h-10 w-10 sm:right-[8rem] sm:top-3" : "right-[4.75rem] top-1 h-9 w-9")} />
+      <PhotoSearchButton className={cn("absolute", lg ? "right-[6.75rem] top-2 h-10 w-10 sm:right-[8rem] sm:top-3" : "right-[5.5rem] top-1 h-9 w-9")} />
       <button
         type="submit"
         className={cn(
