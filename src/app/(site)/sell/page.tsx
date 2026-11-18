@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 };
 
 export default async function SellPage() {
-  const { photoFill } = await getFeatures();
+  const { photoFill, aiWriting } = await getFeatures();
 
   return (
     <div className="container-x py-8 sm:py-12">
       <div className="mx-auto max-w-3xl">
         <Suspense>
-          <SellWizard photoFill={photoFill} />
+          <SellWizard photoFill={photoFill} aiWriting={aiWriting} />
         </Suspense>
       </div>
     </div>

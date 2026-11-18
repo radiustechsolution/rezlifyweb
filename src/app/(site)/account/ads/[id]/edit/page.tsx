@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SellWizard } from "@/components/sell/SellWizard";
+import { getFeatures } from "@/lib/server/features";
 import type { SellForm } from "@/components/sell/types";
 import { LoadError } from "@/components/ui/LoadError";
 import { TOKEN_COOKIE, laravel } from "@/lib/server/laravel";
@@ -102,7 +103,7 @@ export default async function EditAdPage({ params }: Props) {
             )}
             <div className="mt-8">
               <Suspense>
-                <SellWizard edit={{ id: data.id, initial: toForm(data) }} />
+                <SellWizard edit={{ id: data.id, initial: toForm(data) }} aiWriting={(await getFeatures()).aiWriting} />
               </Suspense>
             </div>
           </>

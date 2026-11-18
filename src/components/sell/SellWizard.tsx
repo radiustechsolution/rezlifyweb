@@ -83,7 +83,7 @@ function clearDraft() {
 /** When editing an existing ad: its id and the form filled in from it. */
 export type EditTarget = { id: string; initial: SellForm };
 
-export function SellWizard({ edit, photoFill = false }: { edit?: EditTarget; photoFill?: boolean } = {}) {
+export function SellWizard({ edit, photoFill = false, aiWriting = false }: { edit?: EditTarget; photoFill?: boolean; aiWriting?: boolean } = {}) {
   const editing = Boolean(edit);
   // Editing opens on the summary, where each section has its own Edit link.
   const [step, setStep] = useState(edit ? 4 : 0);
@@ -281,7 +281,7 @@ export function SellWizard({ edit, photoFill = false }: { edit?: EditTarget; pho
           />
         ) : null}
         {step === 1 ? <StepPhotos photos={form.photos} errors={errors} onChange={(p) => set("photos", p)} /> : null}
-        {step === 2 ? <StepDetails form={form} errors={errors} set={set} /> : null}
+        {step === 2 ? <StepDetails form={form} errors={errors} set={set} aiWriting={aiWriting} /> : null}
         {step === 3 ? <StepPrice form={form} errors={errors} set={set} isVerified={seller.isVerified} /> : null}
         {step === 4 ? <StepReview form={form} sellerName={seller.name} isVerified={seller.isVerified} onEdit={goTo} /> : null}
       </div>

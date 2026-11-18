@@ -2,6 +2,7 @@
 
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { SizeSelect } from "@/components/ui/SizeSelect";
+import { ImproveAd } from "./ImproveAd";
 import { chartFor } from "@/lib/sizes";
 import { cleanSpecs, conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { ChoiceChip, FieldError, StepHeading, Switch } from "./Fields";
@@ -11,9 +12,11 @@ type Props = {
   form: SellForm;
   errors: Errors;
   set: <K extends keyof SellForm>(key: K, value: SellForm[K]) => void;
+  /** Show "Improve my ad" (when an AI key is set up on the server). */
+  aiWriting?: boolean;
 };
 
-export function StepDetails({ form, errors, set }: Props) {
+export function StepDetails({ form, errors, set, aiWriting = false }: Props) {
   // Only the details that fit this category and the answers so far (shoe size appears once Type is Shoes).
   const fields = visibleFields(form.category, form.specs);
   const conditions = conditionsFor(form.category);
@@ -143,6 +146,16 @@ export function StepDetails({ form, errors, set }: Props) {
           </span>
         </div>
       </div>
+
+      {aiWriting ? (
+        <ImproveAd
+          form={form}
+          onUse={(better) => {
+            set("title", better.title.slice(0, TITLE_MAX));
+            set("description", better.description.slice(0, DESCRIPTION_MAX));
+          }}
+        />
+      ) : null}
     </div>
   );
 }
