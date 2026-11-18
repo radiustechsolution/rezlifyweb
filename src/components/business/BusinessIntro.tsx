@@ -6,6 +6,7 @@
  */
 
 import { Reveal } from "./motion";
+import { ShopLinkArt, TrustArt, WalkInArt } from "./ReasonArt";
 
 const photo = (id: number, width = 1920) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
 
@@ -69,20 +70,20 @@ function Hero({ onStart }: { onStart: () => void }) {
 
 const reasons = [
   {
-    photo: 30020992,
-    alt: "A shopkeeper inside his grocery store in Abuja",
+    Art: ShopLinkArt,
+    bg: "bg-[#e3f0e7]",
     title: "Your shop, one link away",
     body: "A shop page with your photos, opening hours and every ad you post. Share it on WhatsApp, Instagram and your flyers.",
   },
   {
-    photo: 10375830,
-    alt: "A business owner smiling behind her counter",
+    Art: TrustArt,
+    bg: "bg-[#f4eddc]",
     title: "Trusted before they visit",
     body: "Our team checks every business. Your name and business badge show on every ad, so buyers pick you over strangers.",
   },
   {
-    photo: 6545444,
-    alt: "A shop owner serving a customer at her counter",
+    Art: WalkInArt,
+    bg: "bg-[#e7ece2]",
     title: "More buyers at your door",
     body: "Your address and a pin on the map give buyers one-tap directions, turning people scrolling on their phones into walk-ins.",
   },
@@ -99,16 +100,10 @@ function Reasons() {
         {reasons.map((r, i) => (
           <Reveal key={r.title} delay={i * 120}>
             <article className="group">
-              <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-sand">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo(r.photo, 900)}
-                  srcSet={`${photo(r.photo, 600)} 600w, ${photo(r.photo, 900)} 900w, ${photo(r.photo, 1200)} 1200w`}
-                  sizes="(min-width: 768px) 33vw, 100vw"
-                  alt={r.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                />
+              <div className={`aspect-[4/3] overflow-hidden rounded-2xl ${r.bg}`}>
+                <div className="h-full w-full p-4 transition-transform duration-700 group-hover:scale-[1.04] sm:p-6">
+                  <r.Art />
+                </div>
               </div>
               <h3 className="mt-5 text-xl font-extrabold tracking-[-0.02em]">{r.title}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-muted">{r.body}</p>
