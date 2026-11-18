@@ -40,7 +40,7 @@ export function BusinessAccount() {
 
   if (failed) {
     return (
-      <div className="rounded-2xl border border-line bg-card p-6 text-center">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-line bg-card p-6 text-center">
         <p className="font-semibold">We couldn&apos;t load your business account.</p>
         <button type="button" onClick={() => void load()} className="mt-4 h-11 rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
           Try again
@@ -48,7 +48,7 @@ export function BusinessAccount() {
       </div>
     );
   }
-  if (!data) return <span className="skeleton block h-72 rounded-2xl" />;
+  if (!data) return <span className="skeleton mx-auto block h-72 max-w-2xl rounded-2xl" />;
 
   const { shop } = data;
   const heading = (
@@ -61,7 +61,7 @@ export function BusinessAccount() {
   // Under review
   if (shop?.status === "pending") {
     return (
-      <div>
+      <div className="mx-auto max-w-2xl">
         {heading}
         <section className="rounded-[20px] border border-line bg-card p-6 text-center shadow-[var(--shadow-card)]">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sand text-ink-3">
@@ -89,7 +89,7 @@ export function BusinessAccount() {
   // Approved
   if (shop?.status === "active") {
     return (
-      <div>
+      <div className="mx-auto max-w-2xl">
         {heading}
         <section className="rounded-[20px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
           <p className="flex items-center gap-2 font-bold text-brand-700">
@@ -113,7 +113,7 @@ export function BusinessAccount() {
 
   if (shop?.status === "suspended") {
     return (
-      <div>
+      <div className="mx-auto max-w-2xl">
         {heading}
         <section className="rounded-[20px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
           <p className="font-bold">This business account is suspended</p>
@@ -129,7 +129,7 @@ export function BusinessAccount() {
   // Not applied yet, or rejected: show the form (with an intro, or the reason)
   if (shop?.status === "rejected" || applying) {
     return (
-      <div>
+      <div className="mx-auto max-w-2xl">
         {heading}
         {shop?.status === "rejected" ? (
           <div className="mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-ink-3">
