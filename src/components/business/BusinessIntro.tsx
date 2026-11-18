@@ -264,7 +264,7 @@ function Collage() {
       {/* Tall photo */}
       <div className="overflow-hidden rounded-2xl bg-ink-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo(38909252, 900)} alt="A trader at a busy market in Lagos" loading="lazy" className="h-full w-full object-cover" />
+        <img src={photo(8866796, 900)} alt="A smiling support agent with a headset" loading="lazy" className="h-full w-full object-cover object-[50%_30%]" />
       </div>
 
       <div className="relative">
@@ -288,7 +288,7 @@ function Collage() {
           style={{ clipPath: "polygon(0 28%, 100% 0, 100% 100%, 0 100%)" }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo(30019730, 900)} alt="A young shopkeeper at his counter in Abuja" loading="lazy" className="h-full w-full object-cover" />
+          <img src={photo(30689114, 900)} alt="A team working together in a Lagos office" loading="lazy" className="h-full w-full object-cover" />
         </div>
       </div>
 
