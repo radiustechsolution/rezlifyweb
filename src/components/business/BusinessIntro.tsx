@@ -43,15 +43,15 @@ function Hero({ onStart }: { onStart: () => void }) {
 
       {/* Card: overlaps the photo on phones, sits on it on desktop */}
       <div className="container-x relative -mt-16 sm:-mt-24 lg:absolute lg:inset-x-0 lg:top-1/2 lg:mt-0 lg:-translate-y-1/2">
-        <div className="animate-fade-up rounded-2xl bg-card p-6 shadow-[0_24px_60px_-20px_rgb(11_15_14/0.35)] motion-reduce:animate-none sm:p-9 lg:max-w-[520px] lg:p-11">
+        <div className="animate-fade-up rounded-2xl bg-card p-6 shadow-[0_24px_60px_-20px_rgb(11_15_14/0.35)] motion-reduce:animate-none sm:p-9 lg:max-w-[440px] lg:p-8">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-500">Rezlify for business</p>
-          <h1 className="mt-3 text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[40px] lg:text-[46px]">
+          <h1 className="mt-3 text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[40px] lg:text-[36px]">
             Bring your shop online. Get found. Sell more.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-muted sm:text-[17px]">
+          <p className="mt-4 text-base leading-relaxed text-muted sm:text-[17px] lg:text-[15px]">
             Give buyers a reason to choose you: your own shop page, a business badge on every ad, and directions straight to your door.
           </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+          <div className="mt-7 flex flex-col lg:mt-6 gap-3 sm:flex-row sm:items-center sm:gap-5">
             <StartButton onStart={onStart} />
             <span className="text-sm text-muted">Takes about 5 minutes</span>
           </div>
