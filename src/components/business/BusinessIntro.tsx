@@ -264,7 +264,7 @@ function Collage() {
       {/* Tall photo */}
       <div className="overflow-hidden rounded-2xl bg-ink-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo(8866796, 900)} alt="A smiling support agent with a headset" loading="lazy" className="h-full w-full object-cover object-[50%_30%]" />
+        <img src={photo(30678211, 900)} alt="A member of our team at work in a Lagos office" loading="lazy" className="h-full w-full object-cover" />
       </div>
 
       <div className="relative">
