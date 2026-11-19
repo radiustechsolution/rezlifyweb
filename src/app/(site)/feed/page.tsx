@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { FeedView } from "@/components/feed/FeedView";
+import { getFeatures } from "@/lib/server/features";
 
 export const metadata: Metadata = {
   title: "Feed · Rezlify",
@@ -8,7 +10,10 @@ export const metadata: Metadata = {
 };
 
 /** The feed: work from businesses and artisans, and requests from people. */
-export default function FeedPage() {
+export default async function FeedPage() {
+  // Staff can switch the feed off (admin Settings → Feed); then it isn't here at all.
+  if (!(await getFeatures()).feed) notFound();
+
   return (
     <div className="container-x py-5 sm:py-8">
       <div className="mx-auto mb-4 max-w-xl">

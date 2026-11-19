@@ -9,7 +9,7 @@ const columns = [
     title: "Buy",
     links: [
       { label: "Browse all categories", href: "/categories" },
-      { label: "Feed", href: "/feed" },
+      { label: "Hire an artisan", href: "/artisans" },
       { label: "How Buy now works", href: "/how-it-works" },
       { label: "Verified sellers", href: "/verified-sellers" },
       { label: "Safety tips", href: "/safety" },
@@ -57,11 +57,13 @@ export function Footer() {
       <div className="border-b border-white/10">
         <div className="container-x flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-300/15 text-brand-300">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
             <div>
               <p className="font-semibold">Never pay outside {site.name}.</p>
               <p className="mt-0.5 text-sm text-white/60">
-                Use Buy now so your money is held safely until you confirm your
-                item.
+                Use Buy now so your money is held safely until you confirm your item.
               </p>
             </div>
           </div>
@@ -77,16 +79,10 @@ export function Footer() {
       {/* Links */}
       <div className="container-x grid gap-10 py-12 lg:grid-cols-[1.3fr_2fr]">
         <div className="max-w-sm">
-          <Link
-            href="/"
-            aria-label={`${site.name} home`}
-            className="inline-flex"
-          >
+          <Link href="/" aria-label={`${site.name} home`} className="inline-flex">
             <Logo tone="dark" />
           </Link>
-          <p className="mt-4 text-sm leading-relaxed text-white/60">
-            {site.description}
-          </p>
+          <p className="mt-4 text-sm leading-relaxed text-white/60">{site.description}</p>
           <ul className="mt-6 flex flex-wrap gap-2">
             {socials.map((s) => (
               <li key={s.label}>
@@ -106,16 +102,11 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           {columns.map((col) => (
             <div key={col.title}>
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-white/40">
-                {col.title}
-              </h3>
+              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-white/40">{col.title}</h3>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      className="text-sm text-white/75 transition-colors hover:text-white"
-                    >
+                    <Link href={l.href} className="text-sm text-white/75 transition-colors hover:text-white">
                       {l.label}
                     </Link>
                   </li>
@@ -134,12 +125,7 @@ export function Footer() {
           </p>
           <p>
             A{" "}
-            <a
-              href={site.owner.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/75 underline-offset-4 hover:text-white hover:underline"
-            >
+            <a href={site.owner.url} target="_blank" rel="noopener noreferrer" className="text-white/75 underline-offset-4 hover:text-white hover:underline">
               {site.owner.name}
             </a>{" "}
             product

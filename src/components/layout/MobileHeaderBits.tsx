@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { CategoryIcon } from "@/components/icons/CategoryIcon";
 import { useUnreadCount } from "@/lib/chat";
 import { rootCategories } from "@/lib/mock/categories";
+import { useFeature } from "@/lib/features-client";
 import { useSavedIds } from "@/lib/saved";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export function MobileSearchRow() {
 /** Category shortcuts under the header: phones and tablets, only where browsing (home and category pages). */
 export function CategoryStrip() {
   const path = usePathname();
+  const feedOn = useFeature("feed");
   if (path !== "/" && !path.startsWith("/c/")) return null;
 
   return (
@@ -62,7 +64,7 @@ export function CategoryStrip() {
               </Link>
             </li>
           ) : null}
-          {path === "/" ? (
+          {path === "/" && feedOn ? (
             <li className="snap-start">
               <Link
                 href="/feed"
