@@ -29,6 +29,9 @@ export type Conversation = {
   id: number;
   role: "buying" | "selling";
   listing: ChatListing | null;
+  /** Started from a feed post instead of an ad. */
+  post: { id: string; excerpt: string; photoUrl: string | null; byBusiness: string | null; isMine: boolean } | null;
+  about: "listing" | "post" | "none";
   otherUser: ChatUser;
   lastMessage: { preview: string; isMine: boolean; createdAt: string } | null;
   unread: boolean;
@@ -116,6 +119,12 @@ export async function fetchThread(id: number, opts: { before?: number; after?: n
 
 export async function startConversation(listingId: string, body: string) {
   const res = await request<{ data: Conversation }>("/api/conversations", json({ listing_id: listingId, body }));
+  return res.data;
+}
+
+/** Reply privately to a feed post: a chat with whoever posted it. */
+export async function startPostChat(postId: string, body: string) {
+  const res = await request<{ data: Conversation }>("/api/conversations", json({ post_id: postId, body }));
   return res.data;
 }
 

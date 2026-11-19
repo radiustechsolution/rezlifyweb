@@ -727,6 +727,27 @@ export function ChatThread({ id }: { id: number }) {
             </span>
             <span className="shrink-0 text-xs font-semibold text-ink underline-offset-2">View ad</span>
           </Link>
+        ) : conversation.post ? (
+          <Link href={`/posts/${conversation.post.id}`} className="flex items-center gap-3 border-t border-line bg-paper px-4 py-2.5 transition-colors hover:bg-sand">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sand text-ink-3">
+              {conversation.post.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={conversation.post.photoUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                  <rect x="4" y="4" width="16" height="16" rx="3" />
+                  <path d="M8 9h8M8 13h8M8 17h5" />
+                </svg>
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{conversation.post.excerpt}</span>
+              <span className="text-xs text-muted">{conversation.post.isMine ? "About your post" : `About ${conversation.post.byBusiness ?? other.name.split(" ")[0]}'s post`}</span>
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-ink underline-offset-2">View post</span>
+          </Link>
+        ) : conversation.about === "post" ? (
+          <p className="border-t border-line bg-paper px-4 py-2.5 text-xs text-muted">The post this chat started from was deleted.</p>
         ) : null}
       </div>
 

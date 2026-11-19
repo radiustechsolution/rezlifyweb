@@ -59,6 +59,29 @@ export function CategoryStrip() {
                   <path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
                 </svg>
                 Book an artisan
+              </Link>
+            </li>
+          ) : null}
+          {path === "/" ? (
+            <li className="snap-start">
+              <Link
+                href="/feed"
+                className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-sand px-3.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4 opacity-70"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <rect x="4" y="4" width="16" height="16" rx="3" />
+                  <path d="M8 9h8M8 13h8M8 17h5" />
+                </svg>
+                Feed
                 <span className="rounded-full bg-brand-500 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-white">
                   New
                 </span>

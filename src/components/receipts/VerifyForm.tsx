@@ -21,7 +21,7 @@ export function VerifyForm({ initial = "", compact = false }: { initial?: string
       return;
     }
     setError("");
-    router.push(`/verify/${m[1]}-${m[2]}-${m[3]}`);
+    router.push(`/receipts/${m[1]}-${m[2]}-${m[3]}`);
   }
 
   return (

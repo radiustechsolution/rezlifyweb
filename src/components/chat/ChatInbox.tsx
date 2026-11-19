@@ -35,6 +35,16 @@ function Row({ c, active }: { c: Conversation; active: boolean }) {
           <span className="block h-12 w-12 overflow-hidden rounded-xl bg-sand">
             {c.listing?.photoUrl ? (
               <Image src={c.listing.photoUrl} alt="" width={48} height={48} className="h-full w-full object-cover" />
+            ) : c.post?.photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={c.post.photoUrl} alt="" className="h-full w-full object-cover" />
+            ) : c.about === "post" ? (
+              <span className="flex h-full w-full items-center justify-center text-ink-3" aria-hidden>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <rect x="4" y="4" width="16" height="16" rx="3" />
+                  <path d="M8 9h8M8 13h8M8 17h5" />
+                </svg>
+              </span>
             ) : null}
           </span>
           <ChatAvatar name={c.otherUser.name} url={c.otherUser.avatarUrl} online={online} className="absolute -bottom-1.5 -right-1.5 h-6 w-6 text-[9px] ring-2 ring-card rounded-full" />
@@ -53,10 +63,19 @@ function Row({ c, active }: { c: Conversation; active: boolean }) {
             <span className="ml-auto shrink-0 text-[11px] text-subtle">{timeAgo(c.updatedAt)}</span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className={cn("mr-1 rounded px-1 py-px text-[10px] font-bold uppercase", c.role === "selling" ? "bg-primary-soft text-brand-700" : "bg-sand text-ink-3")}>
-              {c.role === "selling" ? "Selling" : "Buying"}
-            </span>
-            {c.listing?.title ?? "Ad removed"}
+            {c.about === "post" ? (
+              <>
+                <span className="mr-1 rounded bg-sand px-1 py-px text-[10px] font-bold uppercase text-ink-3">{c.post?.isMine ? "Your post" : "Post"}</span>
+                {c.post?.excerpt ?? "Post deleted"}
+              </>
+            ) : (
+              <>
+                <span className={cn("mr-1 rounded px-1 py-px text-[10px] font-bold uppercase", c.role === "selling" ? "bg-primary-soft text-brand-700" : "bg-sand text-ink-3")}>
+                  {c.role === "selling" ? "Selling" : "Buying"}
+                </span>
+                {c.listing?.title ?? "Ad removed"}
+              </>
+            )}
           </span>
           <span className="mt-1 flex items-center gap-2">
             <span className={cn("truncate text-[13px]", c.unread ? "font-semibold text-ink" : "text-muted")}>
