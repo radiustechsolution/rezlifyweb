@@ -35,6 +35,7 @@ const modeHint: Record<ServiceMode, string> = {
   home: "At your home, office or event",
   walk_in: "At their shop, salon or workshop",
   drop_off: "Leave it with them and collect it when it's done",
+  online: "Chat, calls and files through Rezlify, from wherever you are",
 };
 
 /** One trade question: chips for short choices, a list for long ones, or a text box. */

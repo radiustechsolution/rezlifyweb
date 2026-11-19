@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DescribeProblem } from "@/components/artisans/DescribeProblem";
 import { groupLook, TradeIcon } from "@/components/artisans/TradeIcon";
-import { tradeGroups } from "@/lib/trades";
+import { artisanGroups, professionalGroups, type Side } from "@/lib/trades";
 import { cn } from "@/lib/utils";
 
 /** Shorter group names for the shortcuts. */
@@ -16,6 +16,12 @@ const shortGroup: Record<string, string> = {
   beauty: "Beauty",
   "home-care": "Home care",
   "events-food": "Events & food",
+  "design-creative": "Design & creative",
+  tech: "Tech & IT",
+  business: "Business",
+  "legal-compliance": "Legal & compliance",
+  writing: "Writing",
+  learning: "Lessons",
 };
 
 /** Words people type that aren't in the trade's name ("hair" → barber, hairstylist; "car" → mechanic). */
@@ -58,6 +64,34 @@ const alsoKnownAs: Record<string, string> = {
   caterer: "food cooking small chops jollof",
   "private-chef": "cook chef food",
   baker: "cake bread pastries",
+  "graphic-designer": "logo flyer banner branding design graphics",
+  "ui-ux-designer": "app design website design figma ui ux",
+  "video-editor": "video editing reels youtube tiktok",
+  animator: "animation motion explainer cartoon",
+  photographer: "photos pictures photoshoot pre wedding",
+  videographer: "video coverage event video drone",
+  "ai-video-creator": "ai video avatar faceless ads text to video ugc",
+  "ai-content-creator": "ai image ai photos ai art thumbnails ai content",
+  "web-developer": "website wordpress online store web",
+  "app-developer": "mobile app android ios",
+  "it-support": "wifi network computer printer cctv",
+  "data-analyst": "excel data dashboard report",
+  cybersecurity: "hacked security",
+  "hr-consultant": "hr recruitment hiring staff payroll human resources",
+  accountant: "accounting bookkeeping books audit",
+  "tax-consultant": "tax firs vat tin",
+  "business-plan-writer": "business plan proposal pitch",
+  "digital-marketer": "marketing ads seo promotion",
+  "social-media-manager": "instagram facebook social media page",
+  "compliance-consultant": "compliance regulation licence policy",
+  "cac-agent": "cac business registration register company",
+  "company-secretary": "annual returns company records",
+  copywriter: "content writing articles blog captions",
+  "cv-writer": "cv resume cover letter",
+  translator: "translation french yoruba igbo hausa",
+  "home-tutor": "lesson teacher waec jamb maths english",
+  "music-teacher": "piano guitar keyboard drums singing",
+  "coding-teacher": "learn coding programming python",
 };
 
 /**
@@ -65,7 +99,8 @@ const alsoKnownAs: Record<string, string> = {
  * Search by any word ("hair", "car", "AC"), or jump to a group. On wide screens the
  * groups sit in a menu on the left that follows you as you scroll.
  */
-export function TradeDirectory() {
+export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
+  const tradeGroups = side === "professional" ? professionalGroups : artisanGroups;
   const [q, setQ] = useState("");
   const [active, setActive] = useState(tradeGroups[0].slug);
   const term = q.trim().toLowerCase();
@@ -78,7 +113,7 @@ export function TradeDirectory() {
         trades: g.trades.filter((t) => `${t.name} ${alsoKnownAs[t.slug] ?? ""} ${g.name}`.toLowerCase().includes(term)),
       }))
       .filter((g) => g.trades.length);
-  }, [term]);
+  }, [term, tradeGroups]);
 
   // Highlight the group being read.
   useEffect(() => {
@@ -93,7 +128,7 @@ export function TradeDirectory() {
     );
     sections.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
-  }, [term]);
+  }, [term, tradeGroups]);
 
   function jump(slug: string) {
     setQ("");
@@ -129,12 +164,17 @@ export function TradeDirectory() {
               );
             })}
           </nav>
-          <BecomeCard className="mt-6" />
+          <BecomeCard side={side} className="mt-6" />
         </div>
       </aside>
 
       <div className="min-w-0">
         <DescribeProblem
+          examples={
+            side === "professional"
+              ? ["I need a logo for my bakery", "Build a website for my school", "Recruit 3 sales reps", "Register my business with CAC"]
+              : undefined
+          }
           onSearchInstead={(word) => {
             setQ(word);
             window.requestAnimationFrame(() => document.getElementById("trade-search")?.focus());
@@ -142,7 +182,7 @@ export function TradeDirectory() {
         />
 
         {/* Search */}
-        <p className="mb-2 mt-6 text-sm font-semibold text-ink-3">Or pick a trade</p>
+        <p className="mb-2 mt-6 text-sm font-semibold text-ink-3">{side === "professional" ? "Or pick a service" : "Or pick a trade"}</p>
         <label className="relative block">
           <span className="sr-only">Search trades</span>
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-subtle" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -153,7 +193,7 @@ export function TradeDirectory() {
             id="trade-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={`Search ${total} trades, e.g. hair, car, AC`}
+            placeholder={side === "professional" ? `Search ${total} services, e.g. logo, website, HR` : `Search ${total} trades, e.g. hair, car, AC`}
             className="h-13 w-full rounded-2xl border border-line-strong bg-card py-3.5 pl-12 pr-12 text-[15px] shadow-[var(--shadow-card)] placeholder:text-subtle focus:border-ink/40 focus:outline-none"
           />
           {q ? (
@@ -231,22 +271,27 @@ export function TradeDirectory() {
           )}
         </div>
 
-        <BecomeCard className="mt-10 lg:hidden" />
+        <BecomeCard side={side} className="mt-10 lg:hidden" />
       </div>
     </div>
   );
 }
 
-function BecomeCard({ className }: { className?: string }) {
+function BecomeCard({ side, className }: { side: Side; className?: string }) {
+  const pro = side === "professional";
   return (
     <div className={cn("rounded-[20px] border border-line bg-card p-5", className)}>
-      <p className="text-[15px] font-extrabold">Are you an artisan?</p>
-      <p className="mt-1 text-sm leading-relaxed text-muted">Get booked by customers near you. Show your work, get reviews, and climb the rankings in your town.</p>
+      <p className="text-[15px] font-extrabold">{pro ? "Are you a professional?" : "Are you an artisan?"}</p>
+      <p className="mt-1 text-sm leading-relaxed text-muted">
+        {pro
+          ? "Get hired by clients across Nigeria. Show your best work, get paid safely through Rezlify and climb the rankings."
+          : "Get booked by customers near you. Show your work, get reviews, and climb the rankings in your town."}
+      </p>
       <Link
         href="/account/business?as=artisan"
         className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
       >
-        Become an artisan
+        {pro ? "Join as a professional" : "Become an artisan"}
       </Link>
     </div>
   );

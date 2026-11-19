@@ -31,6 +31,11 @@ export function ArtisanCard({ artisan, tradeSlug }: { artisan: ArtisanSummary; t
         ) : null}
         {a.comesToYou ? (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white">Comes to you</span>
+        ) : a.worksOnline ? (
+          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-ink shadow-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
+            Works online
+          </span>
         ) : null}
       </div>
 
@@ -67,7 +72,7 @@ export function ArtisanCard({ artisan, tradeSlug }: { artisan: ArtisanSummary; t
           ) : null}
           {a.modes
             // "Comes to you" is already on the photo when it applies; without a location, show it as a plain tag.
-            .filter((m) => m !== "home" || a.comesToYou === null)
+            .filter((m) => (m !== "home" || a.comesToYou === null) && (m !== "online" || a.comesToYou))
             .map((m) => (
               <span key={m} className="rounded-md bg-sand px-1.5 py-0.5 text-[11px] font-medium text-ink-3">
                 {modeShort[m]}

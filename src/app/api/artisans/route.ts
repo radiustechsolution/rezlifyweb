@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, laravel } from "@/lib/server/laravel";
 
-const FILTERS = ["trade", "lat", "lng", "state", "city", "page"];
+const FILTERS = ["trade", "lat", "lng", "state", "city", "page", "online"];
 
 /** GET /api/artisans?trade=barber&lat=&lng= | &state=&city= : artisans for a trade, closest first. */
 export async function GET(request: NextRequest) {

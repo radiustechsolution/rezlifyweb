@@ -185,6 +185,7 @@ export const meetLabel: Record<ServiceMode, { customer: string; artisan: string 
   home: { customer: "They come to you", artisan: "You go to them" },
   walk_in: { customer: "You go to them", artisan: "They come to you" },
   drop_off: { customer: "You drop it off", artisan: "They drop it off" },
+  online: { customer: "Online", artisan: "Online" },
 };
 
 export const statusLabel: Record<BookingStatus, { text: string; tone: "wait" | "good" | "off" }> = {

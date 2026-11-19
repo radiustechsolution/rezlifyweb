@@ -5,16 +5,19 @@ import { Suspense } from "react";
 import { ArtisanList } from "@/components/artisans/ArtisanList";
 import { Trophy } from "@/components/artisans/Star";
 import { TradeIcon } from "@/components/artisans/TradeIcon";
-import { findTrade } from "@/lib/trades";
+import { findTrade, sideOf } from "@/lib/trades";
 
 type Props = { params: Promise<{ trade: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const trade = findTrade((await params).trade);
   if (!trade) return { title: "Not found" };
+  const pro = sideOf(trade.group) === "professional";
   return {
-    title: `${trade.name} near you · Book on Rezlify`,
-    description: `Find a ${trade.name.toLowerCase()} close to you on Rezlify. See how far they are and who comes to you.`,
+    title: pro ? `Hire a ${trade.name.toLowerCase()} · Rezlify` : `${trade.name} near you · Book on Rezlify`,
+    description: pro
+      ? `Hire a trusted ${trade.name.toLowerCase()} on Rezlify, online or near you. See their work, reviews and stars, and pay safely.`
+      : `Find a ${trade.name.toLowerCase()} close to you on Rezlify. See how far they are and who comes to you.`,
     alternates: { canonical: `/artisans/${trade.slug}` },
   };
 }
@@ -24,12 +27,18 @@ export default async function TradePage({ params }: Props) {
   const trade = findTrade((await params).trade);
   if (!trade) notFound();
   const others = trade.group.trades.filter((t) => t.slug !== trade.slug);
+  const pro = sideOf(trade.group) === "professional";
+  const canOnline = trade.modes.includes("online");
 
   return (
     <div className="container-x py-6 sm:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
         <Link href="/artisans" className="hover:text-ink">
-          Book an artisan
+          Hire
+        </Link>
+        <span aria-hidden> / </span>
+        <Link href={pro ? "/artisans?side=professionals" : "/artisans"} className="hover:text-ink">
+          {pro ? "Professionals" : "Artisans"}
         </Link>
         <span aria-hidden> / </span>
         <span>{trade.group.name}</span>
@@ -38,7 +47,11 @@ export default async function TradePage({ params }: Props) {
         <TradeIcon trade={trade.slug} group={trade.group.slug} size="lg" />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">{trade.name}</h1>
-          <p className="mt-0.5 text-sm text-muted sm:text-base">Closest to you first. Tap one to see their work and reviews.</p>
+          <p className="mt-0.5 text-sm text-muted sm:text-base">
+            {canOnline
+              ? "Near you or online from anywhere in Nigeria. Tap one to see their work and reviews."
+              : "Closest to you first. Tap one to see their work and reviews."}
+          </p>
         </div>
         <Link
           href={`/artisans/${trade.slug}/rankings`}
@@ -51,7 +64,7 @@ export default async function TradePage({ params }: Props) {
 
       <div className="mt-6">
         <Suspense fallback={null}>
-          <ArtisanList trade={trade.slug} />
+          <ArtisanList trade={trade.slug} canOnline={canOnline} professional={pro} />
         </Suspense>
       </div>
 

@@ -15,6 +15,8 @@ export type ArtisanSummary = {
   distanceKm: number | null;
   /** They come to this customer (home service, and the customer is within their travel distance). */
   comesToYou: boolean | null;
+  /** Works online with clients anywhere in Nigeria. */
+  worksOnline?: boolean;
   city: string | null;
   state: string | null;
   coverUrl: string | null;
@@ -27,7 +29,9 @@ export type ArtisanSummary = {
 export type ArtisanPage = {
   data: ArtisanSummary[];
   meta: {
-    trade: { slug: string; name: string; groupName: string };
+    trade: { slug: string; name: string; groupName: string; side?: "artisan" | "professional" };
+    /** Only people who work online were asked for. */
+    online?: boolean;
     /** How we placed the customer: their device, their town's centre, or not at all. */
     from: "device" | "town" | "none";
     state: string | null;

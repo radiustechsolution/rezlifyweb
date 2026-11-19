@@ -89,7 +89,7 @@ export function ArtisanFields({ value, onChange, errors }: { value: ArtisanValue
     <>
       <div {...err("trade")}>
         <FilterSelect
-          label="Your main trade"
+          label="Your main trade or profession"
           name="trade"
           placeholder="Choose your trade"
           value={trade}

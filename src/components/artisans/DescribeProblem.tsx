@@ -15,7 +15,7 @@ const EXAMPLES = ["My generator won't start", "I need a gown for my sister's wed
  * the trades that can fix it. Picking one opens that trade's artisans, and the request they
  * typed (tidied up when AI is on) is waiting in the booking form.
  */
-export function DescribeProblem({ onSearchInstead }: { onSearchInstead: (word: string) => void }) {
+export function DescribeProblem({ onSearchInstead, examples = EXAMPLES }: { onSearchInstead: (word: string) => void; examples?: string[] }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -92,7 +92,7 @@ export function DescribeProblem({ onSearchInstead }: { onSearchInstead: (word: s
               void ask();
             }
           }}
-          placeholder="e.g. My generator won't start since yesterday"
+          placeholder={`e.g. ${examples[0]}`}
           className="w-full resize-none rounded-2xl border border-line-strong bg-paper px-4 py-3 text-[15px] leading-relaxed placeholder:text-subtle focus:border-ink/40 focus:outline-none"
         />
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -106,7 +106,7 @@ export function DescribeProblem({ onSearchInstead }: { onSearchInstead: (word: s
           </button>
           {!result && !text ? (
             <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
-              {EXAMPLES.map((ex) => (
+              {examples.map((ex) => (
                 <button
                   key={ex}
                   type="button"
