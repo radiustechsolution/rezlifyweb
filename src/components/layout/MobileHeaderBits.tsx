@@ -38,8 +38,34 @@ export function CategoryStrip() {
     <nav aria-label="Categories" className="border-t border-line lg:hidden">
       <div className="container-x">
         <ul className="no-scrollbar -mx-1 flex snap-x gap-1 overflow-x-auto py-2">
+          {/* Home page only: services first, so phones see it without scrolling; the outline sets it apart from the item categories. */}
+          {path === "/" ? (
+            <li className="snap-start">
+              <Link
+                href="/artisans"
+                className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4 opacity-70"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" />
+                  <path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
+                </svg>
+                Book an artisan
+              </Link>
+            </li>
+          ) : null}
           {rootCategories.map((c) => {
-            const active = path === `/c/${c.slug}` || c.children.some((s) => path === `/c/${s.slug}`);
+            const active =
+              path === `/c/${c.slug}` ||
+              c.children.some((s) => path === `/c/${s.slug}`);
             return (
               <li key={c.id} className="snap-start">
                 <Link
@@ -56,25 +82,27 @@ export function CategoryStrip() {
               </li>
             );
           })}
-          {/* Services, set apart from the item categories with an outline. */}
-          <li className="snap-start">
-            <Link
-              href="/artisans"
-              className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 opacity-70" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" /><path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
-              </svg>
-              Book an artisan
-            </Link>
-          </li>
         </ul>
       </div>
     </nav>
   );
 }
 
-function HeaderIcon({ href, label, badge, tone, active, children }: { href: string; label: string; badge?: number; tone: "danger" | "ink"; active: boolean; children: React.ReactNode }) {
+function HeaderIcon({
+  href,
+  label,
+  badge,
+  tone,
+  active,
+  children,
+}: {
+  href: string;
+  label: string;
+  badge?: number;
+  tone: "danger" | "ink";
+  active: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <Link
       href={href}
@@ -85,7 +113,16 @@ function HeaderIcon({ href, label, badge, tone, active, children }: { href: stri
         active ? "bg-sand text-ink" : "text-ink-3",
       )}
     >
-      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg
+        viewBox="0 0 24 24"
+        className="h-[22px] w-[22px]"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
         {children}
       </svg>
       {badge ? (
@@ -111,10 +148,22 @@ export function MobileHeaderActions() {
 
   return (
     <div className="ml-auto flex items-center gap-0.5 md:hidden">
-      <HeaderIcon href="/saved" label="Saved items" badge={user && saved.ready ? saved.ids.size : 0} tone="ink" active={path.startsWith("/saved")}>
+      <HeaderIcon
+        href="/saved"
+        label="Saved items"
+        badge={user && saved.ready ? saved.ids.size : 0}
+        tone="ink"
+        active={path.startsWith("/saved")}
+      >
         <path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z" />
       </HeaderIcon>
-      <HeaderIcon href="/messages" label="Messages" badge={unread} tone="danger" active={path.startsWith("/messages")}>
+      <HeaderIcon
+        href="/messages"
+        label="Messages"
+        badge={unread}
+        tone="danger"
+        active={path.startsWith("/messages")}
+      >
         <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-8Z" />
       </HeaderIcon>
     </div>
