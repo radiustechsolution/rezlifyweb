@@ -8,13 +8,13 @@ import { Pagination } from "@/components/search/Pagination";
 import { BusinessBadge, CacBadge } from "@/components/shop/BusinessBadge";
 import { ShopGallery } from "@/components/shop/ShopGallery";
 import { ShopShare } from "@/components/shop/ShopShare";
+import { OwnerPanel } from "@/components/business/OwnerPanel";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { LoadError } from "@/components/ui/LoadError";
 import {
   coverOf,
   directionsLink,
   getShopPage,
-  type ShopPage,
   type ShopProfile,
 } from "@/lib/server/shops";
 import { site } from "@/lib/site";
@@ -138,74 +138,6 @@ function MapPreview({
       className="h-48 w-full border-0"
       referrerPolicy="no-referrer"
     />
-  );
-}
-
-const dayMonth = new Intl.DateTimeFormat("en-NG", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-function OwnerBar({ notice }: { notice: ShopPage["ownerNotice"] }) {
-  const warn = notice?.adsHidden
-    ? {
-        tone: "border-danger-500/30 bg-danger-50",
-        text: "Buyers can't see this page or your ads right now. Renew your business account to show them again.",
-      }
-    : notice?.state === "grace"
-      ? {
-          tone: "border-amber-500/40 bg-amber-500/10",
-          text: "Your business account has ended. Renew soon, or your ads will be hidden from buyers.",
-        }
-      : notice?.state === "ending" && notice.endsAt
-        ? {
-            tone: "border-amber-500/40 bg-amber-500/10",
-            text: `Your business account ends on ${dayMonth.format(new Date(notice.endsAt))}. Renew to keep it going.`,
-          }
-        : null;
-
-  return (
-    <div className="mt-4">
-      <div
-        className={cn(
-          "flex flex-col gap-3 rounded-2xl border px-4 py-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between",
-          warn?.tone ?? "border-line bg-card",
-        )}
-      >
-        <p className="text-sm">
-          <span className="font-bold">This is your business page.</span>{" "}
-          <span className="text-ink-3">
-            {warn ? warn.text : "This is what buyers see."}
-          </span>
-        </p>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          {/* Selling items and offering services can go together: a shoe shop that also mends shoes. */}
-          {!warn && notice?.services !== "active" ? (
-            <Link
-              href="/account/business/services"
-              className="inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3.5 text-xs font-semibold hover:bg-sand"
-            >
-              {notice?.services === "pending"
-                ? "Services being checked"
-                : "Become an artisan"}
-            </Link>
-          ) : null}
-          <Link
-            href="/account/ads"
-            className="inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3.5 text-xs font-semibold hover:bg-sand"
-          >
-            Manage your ads
-          </Link>
-          <Link
-            href={warn ? "/account/business" : "/account/business/edit"}
-            className="inline-flex h-9 items-center rounded-[10px] bg-ink px-3.5 text-xs font-semibold text-white hover:bg-ink-3"
-          >
-            {warn ? "Renew" : "Edit page"}
-          </Link>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -395,8 +327,8 @@ export default async function ShopPageView({ params, searchParams }: Props) {
           ) : null}
         </section>
 
-        {/* Only the owner sees this: quick links to manage the business */}
-        {data.isOwner ? <OwnerBar notice={data.ownerNotice} /> : null}
+        {/* Only the owner sees this: their tools, paid time, renewal and getting paid */}
+        {data.isOwner ? <OwnerPanel /> : null}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
           <div className="min-w-0 space-y-10">

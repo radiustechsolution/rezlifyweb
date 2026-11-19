@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { ShieldCheck } from "@/components/ui/Badge";
-import type { MyBusiness, MyShop } from "@/lib/business";
+import type { MyBusiness } from "@/lib/business";
 import { useSessionStatus } from "@/lib/session";
 import { BusinessForm } from "./BusinessForm";
 import { BusinessIntro } from "./BusinessIntro";
-import { SubscriptionPanel } from "./SubscriptionPanel";
 
 const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" });
 /**
- * Account → Business account: apply, see the review status, or (once approved) manage it.
+ * Account → Business account: apply, or see how the request is going. Once approved, the business
+ * is managed from its own page (/shops/{slug}), so approved owners are sent there.
  * Wrapped in Suspense here (it reads ?as=artisan), so any page can use it as it is.
  */
 export function BusinessAccount() {
@@ -53,12 +52,18 @@ function BusinessAccountInner() {
     if (status === "authenticated") void load();
   }, [status, load, router, here]);
 
-  // "Become an artisan" from an approved business: its page if it already offers services,
-  // otherwise the short form to add them (it doesn't need to apply again).
+  // Approved businesses are managed from their own business page (the owner sees their tools
+  // there). "Become an artisan" goes to the short services form instead, if they don't offer any yet.
   const approved = data?.shop?.status === "active" ? data.shop : null;
   useEffect(() => {
-    if (!asArtisan || !approved) return;
-    router.replace(approved.servicesStatus === "active" ? `/shops/${approved.slug}` : "/account/business/services");
+    if (!approved) return;
+    if (asArtisan && approved.servicesStatus !== "active" && approved.servicesStatus !== "pending") {
+      router.replace("/account/business/services");
+      return;
+    }
+    // Renewal emails link here: open the renewal on the page when it's due.
+    const due = approved.subscription && approved.subscription.state !== "active";
+    router.replace(`/shops/${approved.slug}${due ? "#renew" : ""}`);
   }, [asArtisan, approved, router]);
 
   if (failed) {
@@ -72,7 +77,7 @@ function BusinessAccountInner() {
       </div>
     );
   }
-  if (!data || (asArtisan && approved))
+  if (!data || approved)
     return (
       <div className="container-x py-6 sm:py-10">
         <span className="skeleton mx-auto block h-72 max-w-2xl rounded-2xl" />
@@ -115,55 +120,6 @@ function BusinessAccountInner() {
     );
   }
 
-  // Approved
-  if (shop?.status === "active") {
-    return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-0 sm:py-10">
-        {heading}
-        <section className="rounded-[20px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
-          <p className="flex items-center gap-2 font-bold text-brand-700">
-            <ShieldCheck className="h-5 w-5" />
-            {shop.subscription?.adsHidden ? "Your business account needs renewing" : "Your business account is active"}
-          </p>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            {!shop.subscription?.adsHidden ? (
-              <Link href={`/shops/${shop.slug}`} className="inline-flex h-11 items-center justify-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
-                View your business page
-              </Link>
-            ) : null}
-            <Link href="/account/business/edit" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold">
-              Edit business
-            </Link>
-            <Link href="/sell" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold">
-              Post an ad
-            </Link>
-          </div>
-          {shop.pendingChanges ? (
-            <p className="mt-4 rounded-xl bg-amber-500/10 px-4 py-2.5 text-sm text-ink-3">
-              Changes waiting for our team: {shop.pendingChanges.items.map((i) => i.label.toLowerCase()).join(", ")}.{" "}
-              <Link href="/account/business/edit" className="font-semibold underline underline-offset-4">
-                See them
-              </Link>
-            </p>
-          ) : shop.changesRejected ? (
-            <p className="mt-4 rounded-xl bg-amber-500/10 px-4 py-2.5 text-sm text-ink-3">
-              Your last changes weren&apos;t approved: {shop.changesRejected.reason}{" "}
-              <Link href="/account/business/edit" className="font-semibold underline underline-offset-4">
-                Edit business
-              </Link>
-            </p>
-          ) : null}
-        </section>
-        <ServicesCard shop={shop} />
-        {shop.subscription ? (
-          <div className="mt-4">
-            <SubscriptionPanel sub={shop.subscription} onChanged={load} />
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-
   if (shop?.status === "suspended") {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-0 sm:py-10">
@@ -202,43 +158,5 @@ function BusinessAccountInner() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }}
     />
-  );
-}
-
-/** Approved businesses: offer services too (be found among artisans), or see how that's going. */
-function ServicesCard({ shop }: { shop: MyShop }) {
-  const a = shop.artisan;
-  const trades = a ? [a.trade, ...a.extraTrades].filter((t) => t !== null).map((t) => t.name).join(", ") : "";
-  const status = shop.servicesStatus;
-
-  return (
-    <section className="mt-4 rounded-[20px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
-      {status === "active" ? (
-        <>
-          <p className="font-bold">Services: {trades}</p>
-          <p className="mt-1 text-sm text-muted">You show among artisans, and customers can book you.</p>
-          <Link href="/account/bookings" className="mt-4 inline-flex h-11 items-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold">
-            Booking requests
-          </Link>
-        </>
-      ) : status === "pending" ? (
-        <>
-          <p className="font-bold">We&apos;re checking your services</p>
-          <p className="mt-1 text-sm text-muted">{trades}. Usually within a working day. We&apos;ll email you.</p>
-        </>
-      ) : (
-        <>
-          <p className="font-bold">{status === "rejected" ? "Your services weren't approved" : "Do you also offer a service?"}</p>
-          <p className="mt-1 text-sm text-muted">
-            {status === "rejected"
-              ? shop.servicesReason ?? "Please check them and send them again."
-              : "Repairs, sewing, installing, styling… Add your services to show among artisans and get booked, while you keep selling."}
-          </p>
-          <Link href="/account/business/services" className="mt-4 inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
-            {status === "rejected" ? "Send services again" : "Become an artisan"}
-          </Link>
-        </>
-      )}
-    </section>
   );
 }

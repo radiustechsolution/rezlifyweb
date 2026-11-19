@@ -126,8 +126,8 @@ export function BusinessEdit() {
   return wrap(
     <>
       <div className="mb-6">
-        <Link href="/account/business" className="text-sm text-muted hover:text-ink">
-          ← Business account
+        <Link href={`/shops/${shop.slug}`} className="text-sm text-muted hover:text-ink">
+          ← Your business page
         </Link>
         <h1 className="mt-2 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Edit {shop.name}</h1>
         <p className="mt-1 text-sm text-muted">

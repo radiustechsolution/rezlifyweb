@@ -94,7 +94,7 @@ export function ServicesForm() {
 
   const heading = (
     <div className="mb-6">
-      <Link href="/account/business" className="text-sm text-muted hover:text-ink">
+      <Link href={`/shops/${shop.slug}`} className="text-sm text-muted hover:text-ink">
         ← {shop.name}
       </Link>
       <h1 className="mt-2 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Offer your services</h1>
