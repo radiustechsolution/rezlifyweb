@@ -14,8 +14,8 @@ export type Side = "artisan" | "professional";
 export type Trade = { slug: string; name: string; modes: ServiceMode[] };
 export type TradeGroup = { slug: string; name: string; side?: Side; trades: Trade[] };
 
-/** Most trades an artisan can add on top of their main one. */
-export const MAX_EXTRA_TRADES = 2;
+/** Most services a business can add on top of its main one, from either side. */
+export const MAX_EXTRA_TRADES = 4;
 
 export const serviceModes: { id: ServiceMode; label: string; hint: string }[] =
   [
@@ -264,8 +264,11 @@ export const tradeGroups: TradeGroup[] = [
     name: "Legal and compliance",
     side: "professional",
     trades: [
+      { slug: "cac-agent", name: "Business registration (CAC)", modes: ["online", "walk_in"] },
+      { slug: "scuml-agent", name: "SCUML registration", modes: ["online", "walk_in"] },
+      { slug: "trademark-agent", name: "Trademark and patent registration", modes: ["online", "walk_in"] },
+      { slug: "nafdac-agent", name: "NAFDAC and SON registration", modes: ["online", "walk_in"] },
       { slug: "compliance-consultant", name: "Compliance consultant", modes: ["online", "walk_in"] },
-      { slug: "cac-agent", name: "CAC registration agent", modes: ["online", "walk_in"] },
       { slug: "company-secretary", name: "Company secretary", modes: ["online", "walk_in"] },
     ],
   },

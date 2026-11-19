@@ -82,7 +82,7 @@ export function PostCard({ post, onDeleted, commentsOpen = false }: { post: Post
             {a.isVerified ? <ShieldCheck className="h-4 w-4 shrink-0 text-brand-500" /> : null}
           </p>
           <p className="mt-0.5 truncate text-xs text-muted">
-            {a.type === "business" ? (a.kind === "artisan" ? "Artisan" : "Business") : "Member"}
+            {a.type === "business" ? (a.kind === "artisan" ? "Artisan" : a.kind === "professional" ? "Professional" : "Business") : "Member"}
             {post.place ? ` · ${post.place}` : ""} · <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
           </p>
         </div>
@@ -174,10 +174,10 @@ export function PostCard({ post, onDeleted, commentsOpen = false }: { post: Post
               ) : null}
               {a.type === "business" ? (
                 <Link
-                  href={a.kind === "artisan" ? `/shops/${a.slug}/book` : `/shops/${a.slug}`}
+                  href={a.kind !== "shop" ? `/shops/${a.slug}/book` : `/shops/${a.slug}`}
                   className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] bg-ink px-3 text-sm font-semibold text-white hover:bg-ink-3"
                 >
-                  {a.kind === "artisan" ? "Book" : "See shop"}
+                  {a.kind !== "shop" ? "Book" : "See shop"}
                 </Link>
               ) : post.trade ? (
                 <Link

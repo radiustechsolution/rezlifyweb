@@ -99,7 +99,7 @@ export function ServicesForm() {
       </Link>
       <h1 className="mt-2 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Offer your services</h1>
       <p className="mt-1 text-sm text-muted">
-        Keep selling as you do now, and also show among artisans so customers near you can book you. For example, a shoe shop that also mends shoes.
+        Keep selling as you do now, and also get hired for your skills: as an artisan, a professional, or both. For example, a shoe shop that also mends shoes, or a phone shop that also builds websites.
       </p>
     </div>
   );
@@ -113,7 +113,7 @@ export function ServicesForm() {
           <p className="text-lg font-extrabold">{live ? "Your services are live" : "We're checking your services"}</p>
           <p className="mt-1 text-sm text-muted">
             {live
-              ? "Customers can find you among artisans and send you booking requests."
+              ? "Customers can find you on Hire and send you booking requests."
               : "Usually within a working day. We'll email you as soon as it's done. You can keep selling as normal."}
           </p>
           <p className="mt-4 rounded-xl bg-sand px-4 py-3 text-sm font-medium">{summary(shop)}</p>

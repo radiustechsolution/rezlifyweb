@@ -36,7 +36,7 @@ export type SessionUser = {
     slug: string;
     status: "pending" | "active" | "rejected" | "suspended";
     /** How it started: a shop (sells items) or an artisan. Any business can offer services too. */
-    kind?: "shop" | "artisan";
+    kind?: "shop" | "artisan" | "professional";
     /** Its services are checked: listed among artisans and takes bookings. */
     offersServices?: boolean;
     servicesStatus?: "pending" | "active" | "rejected" | null;

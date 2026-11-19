@@ -40,30 +40,6 @@ export function CategoryStrip() {
     <nav aria-label="Categories" className="border-t border-line lg:hidden">
       <div className="container-x">
         <ul className="no-scrollbar -mx-1 flex snap-x gap-1 overflow-x-auto py-2">
-          {/* Home page only: services first, so phones see it without scrolling. Same look as the categories, plus a "New" tag. */}
-          {path === "/" ? (
-            <li className="snap-start">
-              <Link
-                href="/artisans"
-                className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-sand px-3.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-4 w-4 opacity-70"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" />
-                  <path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
-                </svg>
-                Book an artisan
-              </Link>
-            </li>
-          ) : null}
           {path === "/" && feedOn ? (
             <li className="snap-start">
               <Link

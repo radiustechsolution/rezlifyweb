@@ -1,7 +1,7 @@
 import type { ServiceMode } from "@/lib/trades";
 
 /** A shop sells items; an artisan offers a service (barber, tailor, plumber…). */
-export type BusinessKind = "shop" | "artisan";
+export type BusinessKind = "shop" | "artisan" | "professional";
 
 type TradeBrief = { slug: string; name: string; group: string; groupName: string };
 

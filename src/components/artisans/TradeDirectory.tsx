@@ -84,7 +84,10 @@ const alsoKnownAs: Record<string, string> = {
   "digital-marketer": "marketing ads seo promotion",
   "social-media-manager": "instagram facebook social media page",
   "compliance-consultant": "compliance regulation licence policy",
-  "cac-agent": "cac business registration register company",
+  "cac-agent": "cac business registration register company incorporation ngo",
+  "scuml-agent": "scuml efcc certificate",
+  "trademark-agent": "trademark trade mark patent brand logo copyright",
+  "nafdac-agent": "nafdac son product registration mancap",
   "company-secretary": "annual returns company records",
   copywriter: "content writing articles blog captions",
   "cv-writer": "cv resume cover letter",
@@ -288,7 +291,7 @@ function BecomeCard({ side, className }: { side: Side; className?: string }) {
           : "Get booked by customers near you. Show your work, get reviews, and climb the rankings in your town."}
       </p>
       <Link
-        href="/account/business?as=artisan"
+        href={pro ? "/account/business?as=professional" : "/account/business?as=artisan"}
         className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
       >
         {pro ? "Join as a professional" : "Become an artisan"}

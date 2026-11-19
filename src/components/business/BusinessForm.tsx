@@ -143,10 +143,12 @@ export function BusinessForm({
   const topRef = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
 
-  const artisan = kind === "artisan";
+  // Artisans and professionals both offer services; the words differ a little.
+  const pro = kind === "professional";
+  const artisan = kind === "artisan" || pro;
   // Words that change with the kind of business.
-  const place = artisan ? "workshop" : "shop";
-  const frontLabel = artisan ? "Workshop" : "Storefront";
+  const place = pro ? "office" : artisan ? "workshop" : "shop";
+  const frontLabel = pro ? "Office" : artisan ? "Workshop" : "Storefront";
 
   function addPhotos(list: FileList | null) {
     const files = Array.from(list ?? []).filter(
@@ -485,7 +487,7 @@ export function BusinessForm({
               title="What kind of business is it?"
               hint="This decides what customers see on your page."
             >
-              <div {...err("kind")} className="grid gap-3 sm:grid-cols-2">
+              <div {...err("kind")} className="grid gap-3 lg:grid-cols-3">
                 <KindCard
                   active={kind === "shop"}
                   title="A shop"
@@ -494,11 +496,20 @@ export function BusinessForm({
                 />
                 <KindCard
                   active={kind === "artisan"}
-                  title="An artisan or service"
-                  hint="I do work for people: barber, tailor, plumber, makeup, mechanic…"
+                  title="An artisan"
+                  hint="I do hands-on work: barber, tailor, plumber, makeup, mechanic…"
                   onClick={() => setKind("artisan")}
                 />
+                <KindCard
+                  active={kind === "professional"}
+                  title="A professional"
+                  hint="I offer skilled services: design, web, HR, accounting, CAC, SCUML, trademark…"
+                  onClick={() => setKind("professional")}
+                />
               </div>
+              <p className="text-xs text-muted">
+                Once you&apos;re approved you can offer more: sell items and take bookings, or add up to 4 more services from any list.
+              </p>
               <FieldError message={errors.kind} />
             </Section>
 
@@ -517,7 +528,7 @@ export function BusinessForm({
                     maxLength={80}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={
-                      artisan ? "e.g. Babs Cuts" : "e.g. Mama Tee Fabrics"
+                      pro ? "e.g. Swift Registrations" : artisan ? "e.g. Babs Cuts" : "e.g. Mama Tee Fabrics"
                     }
                     className={fieldClass}
                   />
@@ -535,9 +546,11 @@ export function BusinessForm({
                     maxLength={1000}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={
-                      artisan
-                        ? "e.g. Clean fades, beards and kids' cuts. I also do home service for events and busy people."
-                        : "e.g. Quality Ankara, lace and aso-oke at good prices. We also sew to order and deliver within Akure."
+                      pro
+                        ? "e.g. CAC, SCUML and trademark registration for small businesses. Fast, clear prices, and we keep you updated at every step."
+                        : artisan
+                          ? "e.g. Clean fades, beards and kids' cuts. I also do home service for events and busy people."
+                          : "e.g. Quality Ankara, lace and aso-oke at good prices. We also sew to order and deliver within Akure."
                     }
                     className={`${fieldClass} h-auto resize-y py-3 leading-relaxed`}
                   />
@@ -545,7 +558,7 @@ export function BusinessForm({
                 </div>
 
                 {artisan ? (
-                  <ArtisanFields value={svc} onChange={setSvc} errors={errors} />
+                  <ArtisanFields value={svc} onChange={setSvc} errors={errors} side={pro ? "professional" : "artisan"} />
                 ) : (
                   <div {...err("categories")}>
                     <p className={labelClass}>Main categories (up to 3)</p>

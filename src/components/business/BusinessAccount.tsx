@@ -26,8 +26,11 @@ function BusinessAccountInner() {
   const status = useSessionStatus();
   const router = useRouter();
   // "Become an artisan" links here with ?as=artisan: skip the intro and start the form as an artisan.
-  const asArtisan = useSearchParams().get("as") === "artisan";
-  const here = `/account/business${asArtisan ? "?as=artisan" : ""}`;
+  // ?as=professional does the same for professionals.
+  const as = useSearchParams().get("as");
+  const startAs = as === "artisan" || as === "professional" ? as : null;
+  const asArtisan = startAs !== null;
+  const here = `/account/business${startAs ? `?as=${startAs}` : ""}`;
   const [data, setData] = useState<MyBusiness | null>(null);
   const [failed, setFailed] = useState(false);
   const [applying, setApplying] = useState(asArtisan);
@@ -146,7 +149,7 @@ function BusinessAccountInner() {
             <p className="mt-0.5">{shop.rejectionReason ?? "Please check your details and photos, then send it again."}</p>
           </div>
         ) : null}
-        <BusinessForm previous={shop} initialKind={asArtisan ? "artisan" : undefined} onDone={() => void load().then(() => window.scrollTo({ top: 0, behavior: "smooth" }))} />
+        <BusinessForm previous={shop} initialKind={startAs ?? undefined} onDone={() => void load().then(() => window.scrollTo({ top: 0, behavior: "smooth" }))} />
       </div>
     );
   }

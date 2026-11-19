@@ -402,6 +402,25 @@ const proPaths: Record<string, ReactNode> = {
     </>
   ),
   "cac-agent": <path d="M4 20h16M5 20V9l7-5 7 5v11M9 20v-6h6v6" />,
+  "scuml-agent": (
+    <>
+      <rect x="4" y="4" width="16" height="13" rx="2" />
+      <circle cx="12" cy="10" r="2.6" />
+      <path d="m10 13-1 7 3-1.6 3 1.6-1-7" />
+    </>
+  ),
+  "trademark-agent": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M7.5 9.5h4M9.5 9.5v5.5M13 15V9.5l2 3 2-3V15" />
+    </>
+  ),
+  "nafdac-agent": (
+    <>
+      <path d="M8 3h8M9 3v5L4.5 17.5A2.3 2.3 0 0 0 6.6 21h10.8a2.3 2.3 0 0 0 2.1-3.5L15 8V3" />
+      <path d="M7 14h10" />
+    </>
+  ),
   "company-secretary": (
     <>
       <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />

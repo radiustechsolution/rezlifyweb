@@ -277,7 +277,7 @@ export function ArtisanList({ trade, canOnline = false, professional = false }: 
             </p>
             <p className="mt-5 text-sm">
               Do you do this work?{" "}
-              <Link href="/account/business?as=artisan" className="font-semibold underline underline-offset-4">
+              <Link href={professional ? "/account/business?as=professional" : "/account/business?as=artisan"} className="font-semibold underline underline-offset-4">
                 {professional ? "Join Rezlify as a professional" : "Become an artisan on Rezlify"}
               </Link>
             </p>

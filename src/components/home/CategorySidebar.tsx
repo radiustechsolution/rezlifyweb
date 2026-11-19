@@ -90,7 +90,8 @@ export function CategorySidebar() {
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-subtle transition-colors group-hover:text-ink" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" /><path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
             </svg>
-            <span className="flex-1 truncate">Book an artisan</span>
+            <span className="flex-1 truncate">Hire</span>
+            <span className="truncate text-[11px] text-subtle">Artisans &amp; pros</span>
             <span className="rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-700">New</span>
           </Link>
         </div>
@@ -105,8 +106,8 @@ export function CategorySidebar() {
           >
             Post an ad
           </Link>
-          <Link href="/account/business?as=artisan" className="mt-2.5 block text-center text-xs font-semibold text-ink-3 underline-offset-4 hover:text-ink hover:underline">
-            Are you an artisan? Get booked
+          <Link href="/account/business" className="mt-2.5 block text-center text-xs font-semibold text-ink-3 underline-offset-4 hover:text-ink hover:underline">
+            Artisan or professional? Get hired
           </Link>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { ChoiceChip, FieldError } from "@/components/sell/Fields";
 import { fieldClass, labelClass } from "@/components/sell/types";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import type { ArtisanDetails } from "@/lib/business";
-import { findTrade, MAX_EXTRA_TRADES, serviceModes, tradeGroups, travelChoices, type ServiceMode } from "@/lib/trades";
+import { findTrade, MAX_EXTRA_TRADES, serviceModes, sideOf, tradeGroups, travelChoices, type ServiceMode, type Side } from "@/lib/trades";
 import { cn } from "@/lib/utils";
 
 /** What an artisan offers, as filled in on a form. */
@@ -51,9 +51,14 @@ export function appendArtisan(data: FormData, v: ArtisanValue) {
   if (v.years.trim()) data.set("years_experience", v.years.trim());
 }
 
-/** Trade options for the select, grouped (Beauty and grooming → Barber…), leaving out ones already picked. */
-const tradeOptions = (skip: string[]) =>
-  tradeGroups
+/**
+ * Trade options for the select, grouped (Beauty and grooming → Barber…), leaving out ones already
+ * picked. Their own side comes first (professionals see Design, Tech, Legal… first), but anyone can
+ * pick from both: a tailor who also designs logos, a CAC agent who also sews.
+ */
+const tradeOptions = (skip: string[], side: Side) =>
+  [...tradeGroups]
+    .sort((a, b) => Number(sideOf(b) === side) - Number(sideOf(a) === side))
     .map((g) => ({ label: g.name, options: g.trades.filter((t) => !skip.includes(t.slug)).map((t) => ({ id: t.slug, label: t.name })) }))
     .filter((g) => g.options.length);
 
@@ -62,7 +67,8 @@ const tradeOptions = (skip: string[]) =>
  * how far they travel (if they go to customers) and years of experience.
  * Used when applying as an artisan, and when an approved shop adds services.
  */
-export function ArtisanFields({ value, onChange, errors }: { value: ArtisanValue; onChange: (v: ArtisanValue) => void; errors: Errors }) {
+export function ArtisanFields({ value, onChange, errors, side = "artisan" }: { value: ArtisanValue; onChange: (v: ArtisanValue) => void; errors: Errors; side?: Side }) {
+  const pro = side === "professional";
   const { trade, extraTrades, modes, travelKm, years } = value;
   const err = (k: string) => (errors[k] ? { "data-error": "true" } : {});
 
@@ -89,12 +95,12 @@ export function ArtisanFields({ value, onChange, errors }: { value: ArtisanValue
     <>
       <div {...err("trade")}>
         <FilterSelect
-          label="Your main trade or profession"
+          label={pro ? "Your main service" : "Your main trade"}
           name="trade"
           placeholder="Choose your trade"
           value={trade}
           onChange={pickTrade}
-          groups={tradeOptions([])}
+          groups={tradeOptions([], side)}
           clearable={false}
         />
         <FieldError message={errors.trade} />
@@ -103,7 +109,7 @@ export function ArtisanFields({ value, onChange, errors }: { value: ArtisanValue
       {trade ? (
         <div {...err("extra_trades")}>
           <p className={labelClass}>
-            Other trades you do{" "}
+            {pro ? "Other services you offer" : "Other trades you do"}{" "}
             <span className="font-normal text-muted">
               (optional, up to {MAX_EXTRA_TRADES})
             </span>
@@ -142,7 +148,7 @@ export function ArtisanFields({ value, onChange, errors }: { value: ArtisanValue
                   list.includes(slug) ? list : [...list, slug],
                 )
               }
-              groups={tradeOptions([trade, ...extraTrades])}
+              groups={tradeOptions([trade, ...extraTrades], side)}
               clearable={false}
             />
           ) : null}

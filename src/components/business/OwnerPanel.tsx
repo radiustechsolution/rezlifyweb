@@ -105,7 +105,7 @@ export function OwnerPanel() {
           ) : (
             // Selling items and offering services can go together: a shoe shop that also mends shoes.
             <Link href="/account/business/services" className={btn}>
-              {services === "rejected" ? "Send services again" : "Become an artisan"}
+              {services === "rejected" ? "Send services again" : "Offer services"}
             </Link>
           )}
         </div>

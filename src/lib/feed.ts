@@ -6,7 +6,7 @@
  */
 
 export type PostAuthor =
-  | { type: "business"; name: string; slug: string; kind: "shop" | "artisan"; avatarUrl: string | null; isVerified: boolean; isCacVerified: boolean }
+  | { type: "business"; name: string; slug: string; kind: "shop" | "artisan" | "professional"; avatarUrl: string | null; isVerified: boolean; isCacVerified: boolean }
   | { type: "person"; id: string; name: string; avatarUrl: string | null; isVerified: boolean };
 
 export type Post = {
@@ -37,7 +37,7 @@ export type PostComment = {
     name: string;
     avatarUrl: string | null;
     isVerified: boolean;
-    business: { name: string; slug: string; kind: "shop" | "artisan" } | null;
+    business: { name: string; slug: string; kind: "shop" | "artisan" | "professional" } | null;
   };
 };
 
