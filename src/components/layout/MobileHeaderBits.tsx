@@ -38,28 +38,26 @@ export function CategoryStrip() {
     <nav aria-label="Categories" className="border-t border-line lg:hidden">
       <div className="container-x">
         <ul className="no-scrollbar -mx-1 flex snap-x gap-1 overflow-x-auto py-2">
-          {/* Home page only: services first, so phones see it without scrolling; the outline sets it apart from the item categories. */}
+          {/* Home page only: services first, so phones see it without scrolling. Same look as the categories, plus a "New" tag. */}
           {path === "/" ? (
             <li className="snap-start">
               <Link
                 href="/artisans"
-                className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-brand-500/25 bg-gradient-to-r from-primary-soft to-card pl-1 pr-3 text-sm font-semibold text-brand-700 transition-colors active:bg-primary-soft"
+                className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-sand px-3.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-white">
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" />
-                    <path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
-                  </svg>
-                </span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4 opacity-70"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" />
+                  <path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
+                </svg>
                 Book an artisan
                 <span className="rounded-full bg-brand-500 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-white">
                   New
