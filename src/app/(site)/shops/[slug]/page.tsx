@@ -318,6 +318,12 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <BusinessBadge />
                   {shop.isCacVerified ? <CacBadge /> : null}
+                  {shop.awards?.length ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF3C4] px-2.5 py-1 text-xs font-bold text-[#7A5A00]">
+                      <Trophy className="h-3.5 w-3.5" />
+                      {shop.awards[0].title}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                   {place ? (
@@ -436,6 +442,18 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                     </Link>
                   ) : null}
                 </div>
+                {shop.awards && shop.awards.length > 1 ? (
+                  <ul className="mt-4 space-y-1.5">
+                    {shop.awards.map((a) => (
+                      <li key={`${a.level}-${a.period}-${a.title}`} className="flex items-center gap-2 text-sm font-semibold text-[#5C4400]">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF3C4] text-[#7A5A00]">
+                          <Trophy className="h-3.5 w-3.5" />
+                        </span>
+                        {a.title}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 {shop.ranking && shop.ranking.stars > 0 ? (
                   <ShopStanding ranking={shop.ranking} trade={shop.artisan.trade} state={shop.state} city={shop.city} />
                 ) : null}

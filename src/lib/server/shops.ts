@@ -21,6 +21,8 @@ export type ShopProfile = {
   artisan: ArtisanDetails | null;
   /** Stars and this month's standing; null for shops that don't offer services. */
   ranking?: ShopRanking | null;
+  /** Months and years it finished No. 1, biggest first: "Top barber in Akure · October 2026". */
+  awards?: { title: string; level: "town" | "state" | "nigeria"; periodKind: "month" | "year"; period: string }[];
   description: string | null;
   categories: { slug: string; name: string }[];
   photos: ShopPhoto[];
