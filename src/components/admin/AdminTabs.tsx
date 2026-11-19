@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const tabs = [
-  { href: "/admin/bookings", label: "Bookings", adminOnly: false },
   { href: "/admin/awards", label: "Winners", adminOnly: false },
   { href: "/admin/towns", label: "Towns", adminOnly: false },
   { href: "/admin/settings", label: "Settings", adminOnly: true },
