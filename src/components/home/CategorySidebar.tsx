@@ -81,6 +81,20 @@ export function CategorySidebar() {
           ))}
         </ul>
 
+        {/* Services sit apart from the item categories, so buying and selling stays the main thing. */}
+        <div className="mt-1 border-t border-line pt-1">
+          <Link
+            href="/artisans"
+            className="group flex h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink-3 transition-colors hover:bg-sand hover:text-ink"
+          >
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-subtle transition-colors group-hover:text-ink" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" /><path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
+            </svg>
+            <span className="flex-1 truncate">Book an artisan</span>
+            <span className="rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-700">New</span>
+          </Link>
+        </div>
+
         {/* Fills the space under the list with the other half of the marketplace: selling */}
         <div className="mt-auto rounded-2xl bg-sand p-4">
           <p className="text-sm font-bold text-ink">Got something to sell?</p>
@@ -90,6 +104,9 @@ export function CategorySidebar() {
             className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white transition-colors hover:bg-ink-3"
           >
             Post an ad
+          </Link>
+          <Link href="/account/business?as=artisan" className="mt-2.5 block text-center text-xs font-semibold text-ink-3 underline-offset-4 hover:text-ink hover:underline">
+            Are you an artisan? Get booked
           </Link>
         </div>
       </div>

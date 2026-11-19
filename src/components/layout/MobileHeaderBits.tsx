@@ -56,6 +56,18 @@ export function CategoryStrip() {
               </li>
             );
           })}
+          {/* Services, set apart from the item categories with an outline. */}
+          <li className="snap-start">
+            <Link
+              href="/artisans"
+              className="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4 opacity-70" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5" /><path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
+              </svg>
+              Book an artisan
+            </Link>
+          </li>
         </ul>
       </div>
     </nav>
