@@ -79,6 +79,15 @@ export type RankingPage = {
   };
 };
 
+/** GET /api/rankings/leaders: the top 3 of every trade with stars, for one place and period. */
+export type LeadersPage = {
+  data: {
+    trade: { slug: string; name: string; group: string; groupName: string };
+    top: RankingPage["data"];
+  }[];
+  meta: Omit<RankingPage["meta"], "trade" | "total">;
+};
+
 /** On a business page: its stars and where it stands this month in its main trade. */
 export type ShopRanking = {
   stars: number;
