@@ -18,6 +18,9 @@ function SectionHead({ title, hint, action }: { title: string; hint: string; act
   );
 }
 
+/** How many ads show before the artisans band. */
+const ARTISANS_AFTER = 12;
+
 const seeAll = (
   <Link href="/search" className="shrink-0 text-sm font-semibold text-ink underline-offset-4 hover:underline">
     See all
@@ -27,11 +30,12 @@ const seeAll = (
 export default async function HomePage() {
   // Up to 30 picked from what this visitor searches for, then the newest ads (50 in all).
   const feed = await homeFeed();
+  // The artisans band sits after the first few ads (items come first), in whichever list starts the page.
+  const artisansIn = feed?.forYou.length ? "forYou" : feed?.fresh.length ? "fresh" : null;
 
   return (
     <>
       <Discover />
-      <BookArtisan />
 
       <section className="container-x pb-8 pt-6 sm:pb-16 sm:pt-12">
         {feed === null ? (
@@ -60,7 +64,9 @@ export default async function HomePage() {
             {feed.forYou.length ? (
               <div className="mb-10 sm:mb-14">
                 <SectionHead title="Picked for you" hint="Based on what you've been searching for." action={<ResetForYou />} />
-                <ListingGrid listings={feed.forYou} className="mt-4 sm:mt-6" />
+                <ListingGrid listings={feed.forYou.slice(0, ARTISANS_AFTER)} className="mt-4 sm:mt-6" />
+                {artisansIn === "forYou" ? <BookArtisan className="my-8 sm:my-12" /> : null}
+                {feed.forYou.length > ARTISANS_AFTER ? <ListingGrid listings={feed.forYou.slice(ARTISANS_AFTER)} /> : null}
               </div>
             ) : null}
 
@@ -71,7 +77,9 @@ export default async function HomePage() {
                   hint="Just posted by sellers across Nigeria."
                   action={seeAll}
                 />
-                <ListingGrid listings={feed.fresh} className="mt-4 sm:mt-6" />
+                <ListingGrid listings={feed.fresh.slice(0, ARTISANS_AFTER)} className="mt-4 sm:mt-6" />
+                {artisansIn === "fresh" ? <BookArtisan className="my-8 sm:my-12" /> : null}
+                {feed.fresh.length > ARTISANS_AFTER ? <ListingGrid listings={feed.fresh.slice(ARTISANS_AFTER)} /> : null}
               </>
             ) : null}
 

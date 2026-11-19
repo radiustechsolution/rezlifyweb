@@ -219,8 +219,8 @@ export function ArtisanList({ trade }: { trade: string }) {
             </p>
             <p className="mt-5 text-sm">
               Do you do this work?{" "}
-              <Link href="/account/business" className="font-semibold underline underline-offset-4">
-                Put your business on Rezlify
+              <Link href="/account/business?as=artisan" className="font-semibold underline underline-offset-4">
+                Become an artisan on Rezlify
               </Link>
             </p>
           </div>

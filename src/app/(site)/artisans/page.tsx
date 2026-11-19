@@ -38,8 +38,8 @@ export default function ArtisansPage() {
 
       <p className="mt-10 text-sm text-muted">
         Do you do any of these?{" "}
-        <Link href="/account/business" className="font-semibold text-ink underline underline-offset-4">
-          Put your business on Rezlify
+        <Link href="/account/business?as=artisan" className="font-semibold text-ink underline underline-offset-4">
+          Become an artisan on Rezlify
         </Link>
       </p>
     </div>

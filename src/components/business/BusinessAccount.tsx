@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import type { MyBusiness } from "@/lib/business";
@@ -15,16 +15,19 @@ const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long"
 export function BusinessAccount() {
   const status = useSessionStatus();
   const router = useRouter();
+  // "Become an artisan" links here with ?as=artisan: skip the intro and start the form as an artisan.
+  const asArtisan = useSearchParams().get("as") === "artisan";
+  const here = `/account/business${asArtisan ? "?as=artisan" : ""}`;
   const [data, setData] = useState<MyBusiness | null>(null);
   const [failed, setFailed] = useState(false);
-  const [applying, setApplying] = useState(false);
+  const [applying, setApplying] = useState(asArtisan);
 
   const load = useCallback(async () => {
     setFailed(false);
     try {
       const res = await fetch("/api/me/business", { headers: { Accept: "application/json" }, cache: "no-store" });
       if (res.status === 401) {
-        router.replace(`/login?next=${encodeURIComponent("/account/business")}`);
+        router.replace(`/login?next=${encodeURIComponent(here)}`);
         return;
       }
       if (!res.ok) throw new Error();
@@ -32,12 +35,12 @@ export function BusinessAccount() {
     } catch {
       setFailed(true);
     }
-  }, [router]);
+  }, [router, here]);
 
   useEffect(() => {
-    if (status === "guest") router.replace(`/login?next=${encodeURIComponent("/account/business")}`);
+    if (status === "guest") router.replace(`/login?next=${encodeURIComponent(here)}`);
     if (status === "authenticated") void load();
-  }, [status, load, router]);
+  }, [status, load, router, here]);
 
   if (failed) {
     return (
@@ -149,7 +152,7 @@ export function BusinessAccount() {
             <p className="mt-0.5">{shop.rejectionReason ?? "Please check your details and photos, then send it again."}</p>
           </div>
         ) : null}
-        <BusinessForm previous={shop} onDone={() => void load().then(() => window.scrollTo({ top: 0, behavior: "smooth" }))} />
+        <BusinessForm previous={shop} initialKind={asArtisan ? "artisan" : undefined} onDone={() => void load().then(() => window.scrollTo({ top: 0, behavior: "smooth" }))} />
       </div>
     );
   }

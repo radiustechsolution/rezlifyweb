@@ -115,9 +115,12 @@ const tradeOptions = (skip: string[]) =>
  */
 export function BusinessForm({
   previous,
+  initialKind,
   onDone,
 }: {
   previous: MyShop | null;
+  /** Start with this kind picked (e.g. from "Become an artisan"). */
+  initialKind?: BusinessKind;
   onDone: () => void;
 }) {
   const [name, setName] = useState(previous?.name ?? "");
@@ -125,7 +128,7 @@ export function BusinessForm({
   const [categories, setCategories] = useState<string[]>(
     previous?.categories ?? [],
   );
-  const [kind, setKind] = useState<BusinessKind | "">(previous?.kind ?? "");
+  const [kind, setKind] = useState<BusinessKind | "">(previous?.kind ?? initialKind ?? "");
   const [trade, setTrade] = useState(previous?.artisan?.trade?.slug ?? "");
   const [extraTrades, setExtraTrades] = useState<string[]>(
     previous?.artisan?.extraTrades.map((t) => t.slug) ?? [],
