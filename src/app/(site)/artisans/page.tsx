@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ScalesIcon } from "@/components/lawyers/LawyerParts";
 import { Trophy } from "@/components/artisans/Star";
 import { TradeDirectory } from "@/components/artisans/TradeDirectory";
 import { TradeIcon } from "@/components/artisans/TradeIcon";
@@ -165,6 +166,24 @@ export default async function HirePage({ searchParams }: Props) {
           →
         </span>
       </Link>
+
+      {pro ? (
+        <Link
+          href="/lawyers"
+          className="group mt-3 flex items-center gap-3 rounded-2xl bg-[#2B2118] px-4 py-3 text-white transition-colors hover:bg-[#3D2F22] sm:ml-3 sm:mt-4 sm:inline-flex sm:pr-5"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#E9D8BE]">
+            <ScalesIcon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-extrabold">Find a lawyer</span>
+            <span className="block text-xs text-[#E9D8BE]">Checked lawyers near you. Contact them directly.</span>
+          </span>
+          <span aria-hidden className="text-lg transition-transform group-hover:translate-x-0.5">
+            →
+          </span>
+        </Link>
+      ) : null}
 
       <div className="mt-6 sm:mt-8">
         <TradeDirectory key={side} side={side} />

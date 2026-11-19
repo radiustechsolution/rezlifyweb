@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DescribeProblem } from "@/components/artisans/DescribeProblem";
+import { ScalesIcon } from "@/components/lawyers/LawyerParts";
 import { groupLook, TradeIcon } from "@/components/artisans/TradeIcon";
 import { artisanGroups, professionalGroups, type Side } from "@/lib/trades";
 import { cn } from "@/lib/utils";
@@ -257,6 +258,20 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
                   <span className="text-sm text-subtle">{g.trades.length}</span>
                 </div>
                 <ul className="mt-3.5 grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 xl:grid-cols-6">
+                  {/* Lawyers have their own directory: checked profiles, no bookings */}
+                  {g.slug === "legal-compliance" && (!term || "lawyer legal solicitor barrister advocate court".includes(term) || term.includes("lawyer")) ? (
+                    <li>
+                      <Link
+                        href="/lawyers"
+                        className="group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-[#E6D9C4] bg-[#FBF7F0] px-2 pb-3.5 pt-4 text-center transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-[#2B2118]/25 hover:shadow-[var(--shadow-card)] active:scale-[0.98]"
+                      >
+                        <span className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#2B2118] text-[#E9D8BE] transition-transform duration-300 group-hover:scale-105" aria-hidden>
+                          <ScalesIcon className="h-7 w-7" />
+                        </span>
+                        <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink sm:text-sm">Lawyers</span>
+                      </Link>
+                    </li>
+                  ) : null}
                   {g.trades.map((t) => (
                     <li key={t.slug}>
                       <Link

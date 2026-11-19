@@ -10,6 +10,8 @@ import { ShopGallery } from "@/components/shop/ShopGallery";
 import { ShopShare } from "@/components/shop/ShopShare";
 import { OwnerPanel } from "@/components/business/OwnerPanel";
 import { PortfolioSection } from "@/components/portfolio/PortfolioSection";
+import { LawyerBlock } from "@/components/lawyers/LawyerBlock";
+import { LawyerOwnerPanel } from "@/components/lawyers/LawyerOwnerPanel";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { LoadError } from "@/components/ui/LoadError";
 import {
@@ -168,6 +170,7 @@ export default async function ShopPageView({ params, searchParams }: Props) {
   const pageUrl = `${site.url.replace(/\/$/, "")}/shops/${shop.slug}`;
   const hasPin = shop.latitude !== null && shop.longitude !== null;
   const directions = directionsLink(shop);
+  const isLegal = [shop.artisan?.trade, ...(shop.artisan?.extraTrades ?? [])].some((t) => t?.group === "legal-compliance");
 
   const hrefFor = (p: number, s = sort) => {
     const q = new URLSearchParams();
@@ -332,6 +335,7 @@ export default async function ShopPageView({ params, searchParams }: Props) {
 
         {/* Only the owner sees this: their tools, paid time, renewal and getting paid */}
         {data.isOwner ? <OwnerPanel /> : null}
+        {data.isOwner ? <LawyerOwnerPanel invite={shop.kind === "professional" || isLegal} /> : null}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
           <div className="min-w-0 space-y-10">
@@ -344,6 +348,9 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                 </p>
               </section>
             ) : null}
+
+            {/* A checked lawyer, while their listing is paid for */}
+            {shop.lawyer ? <LawyerBlock lawyer={shop.lawyer} /> : null}
 
             {/* Best work: the first thing customers look at when choosing who to hire */}
             {shop.artisan || data.isOwner || (shop.portfolio?.length ?? 0) > 0 ? (

@@ -15,6 +15,8 @@ export type ShopPhoto = {
 };
 
 export type ShopProfile = {
+  /** A checked lawyer, while their directory listing is paid for. */
+  lawyer?: import("@/lib/lawyers").LawyerPublic | null;
   /** Best work, in the owner's order (up to 10 projects). */
   portfolio?: import("@/lib/portfolio").PortfolioProject[];
   slug: string;

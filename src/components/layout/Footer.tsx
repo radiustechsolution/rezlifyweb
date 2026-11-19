@@ -10,6 +10,7 @@ const columns = [
     links: [
       { label: "Browse all categories", href: "/categories" },
       { label: "Hire an artisan", href: "/artisans" },
+      { label: "Find a lawyer", href: "/lawyers" },
       { label: "How Buy now works", href: "/how-it-works" },
       { label: "Verified sellers", href: "/verified-sellers" },
       { label: "Safety tips", href: "/safety" },
