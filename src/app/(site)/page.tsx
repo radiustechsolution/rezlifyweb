@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookArtisan } from "@/components/home/BookArtisan";
 import { Discover } from "@/components/home/Discover";
 import { ResetForYou } from "@/components/home/ResetForYou";
 import { ListingGrid } from "@/components/listing/ListingCard";
@@ -30,6 +31,7 @@ export default async function HomePage() {
   return (
     <>
       <Discover />
+      <BookArtisan />
 
       <section className="container-x pb-8 pt-6 sm:pb-16 sm:pt-12">
         {feed === null ? (

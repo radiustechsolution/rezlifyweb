@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { rootCategories } from "@/lib/mock/categories";
 import { API_URL } from "@/lib/server/laravel";
 import { site } from "@/lib/site";
+import { tradeGroups } from "@/lib/trades";
 
 /** sitemap.xml: every page Google should know about, including every live ad. Rebuilt hourly. */
 export const revalidate = 3600;
@@ -28,6 +29,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/search?category=${c.slug}`, changeFrequency: "daily" as const, priority: 0.8, lastModified: now },
     ...c.children.map((s) => ({ url: `${base}/search?category=${s.slug}`, changeFrequency: "daily" as const, priority: 0.7, lastModified: now })),
   ]);
+
+  // "Book an artisan" and a page per trade (Barber, Tailor…).
+  const trades: MetadataRoute.Sitemap = [
+    { url: `${base}/artisans`, changeFrequency: "daily" as const, priority: 0.8, lastModified: now },
+    ...tradeGroups.flatMap((g) => g.trades.map((t) => ({ url: `${base}/artisans/${t.slug}`, changeFrequency: "daily" as const, priority: 0.7, lastModified: now }))),
+  ];
 
   let data: ApiSitemap = { listings: [], sellers: [] };
   try {
@@ -58,5 +65,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...pages, ...categories, ...ads, ...shops, ...sellers];
+  return [...pages, ...categories, ...trades, ...ads, ...shops, ...sellers];
 }
