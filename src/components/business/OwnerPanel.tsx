@@ -127,35 +127,31 @@ export function OwnerPanel() {
         <p className="border-t border-line bg-amber-500/10 px-4 py-2.5 text-sm text-ink-3 sm:px-5">Your services weren&apos;t approved: {shop.servicesReason}</p>
       ) : null}
 
-      {/* Paid time, and getting paid */}
-      <div className="grid border-t border-line sm:grid-cols-2">
-        <div className="px-4 py-4 sm:border-r sm:border-line sm:px-5">
-          <p className="text-xs font-bold uppercase tracking-[0.1em] text-subtle">Business account</p>
-          {sub ? (
-            <>
-              <p className={cn("mt-1 font-bold", needsAction && "text-amber-900")}>
-                {sub.state === "lapsed"
-                  ? "Ended: your ads are hidden"
-                  : sub.state === "grace"
-                    ? `Ended: ads hidden after ${dateFmt.format(new Date(sub.graceEndsAt))}`
-                    : sub.isFreePeriod
-                      ? `Free until ${dateFmt.format(new Date(sub.endsAt))}`
-                      : `Active until ${dateFmt.format(new Date(sub.endsAt))}`}
-              </p>
-              <p className="mt-0.5 text-sm text-muted">
-                ₦{naira.format(sub.renewal.feeNaira)} every {sub.renewal.periodMonths} months
-                {sub.pendingRequest ? " · we're confirming your payment" : ""}
-              </p>
-              <button type="button" onClick={() => setRenewOpen((o) => !o)} className={cn("mt-3", needsAction ? dark : btn)}>
-                {renewOpen ? "Hide" : needsAction ? "Renew now" : "Renew early"}
-              </button>
-            </>
-          ) : (
-            <p className="mt-1 text-sm text-muted">Active.</p>
-          )}
-        </div>
+      {/* Paid time (only while business accounts are paid), and getting paid */}
+      <div className={cn("grid border-t border-line", sub && "sm:grid-cols-2")}>
+        {sub ? (
+          <div className="border-b border-line px-4 py-4 sm:border-b-0 sm:border-r sm:px-5">
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-subtle">Business account</p>
+            <p className={cn("mt-1 font-bold", needsAction && "text-amber-900")}>
+              {sub.state === "lapsed"
+                ? "Ended: your ads are hidden"
+                : sub.state === "grace"
+                  ? `Ended: ads hidden after ${dateFmt.format(new Date(sub.graceEndsAt))}`
+                  : sub.isFreePeriod
+                    ? `Free until ${dateFmt.format(new Date(sub.endsAt))}`
+                    : `Active until ${dateFmt.format(new Date(sub.endsAt))}`}
+            </p>
+            <p className="mt-0.5 text-sm text-muted">
+              ₦{naira.format(sub.renewal.feeNaira)} every {sub.renewal.periodMonths} months
+              {sub.pendingRequest ? " · we're confirming your payment" : ""}
+            </p>
+            <button type="button" onClick={() => setRenewOpen((o) => !o)} className={cn("mt-3", needsAction ? dark : btn)}>
+              {renewOpen ? "Hide" : needsAction ? "Renew now" : "Renew early"}
+            </button>
+          </div>
+        ) : null}
 
-        <div className="border-t border-line px-4 py-4 sm:border-t-0 sm:px-5">
+        <div className="px-4 py-4 sm:px-5">
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-subtle">Get paid</p>
           {user?.isVerified || pay?.isVerified ? (
             <>
