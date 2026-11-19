@@ -1,28 +1,10 @@
-import type { Metadata } from "next";
-import { AdminBusinesses } from "@/components/admin/AdminBusinesses";
-import { AdminTabs } from "@/components/admin/AdminTabs";
-import { requireStaff } from "@/lib/server/staff";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Businesses · Moderation",
-  robots: { index: false, follow: false },
-};
+type Props = { searchParams: Promise<{ status?: string }> };
 
-export default async function AdminBusinessesPage() {
-  const staff = await requireStaff("/admin/businesses");
-
-  return (
-    <div className="container-x py-6 sm:py-10">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">Moderation</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Businesses</h1>
-        <p className="mt-1 text-sm text-muted">
-          Signed in as {staff.name} · {staff.role === "admin" ? "Admin" : "Moderator"}
-        </p>
-        <AdminTabs isAdmin={staff.role === "admin"} />
-      </div>
-
-      <AdminBusinesses />
-    </div>
-  );
+/** Moved to the admin app. */
+export default async function AdminBusinessesPage({ searchParams }: Props) {
+  const status = (await searchParams).status;
+  const admin = process.env.NEXT_PUBLIC_ADMIN_URL ?? "https://radiustechdash.rezlify.com";
+  redirect(status === "renewals" ? `${admin}/payments` : `${admin}/businesses${status && /^[a-z]+$/.test(status) ? `?status=${status}` : ""}`);
 }
