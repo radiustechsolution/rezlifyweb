@@ -72,34 +72,6 @@ export const tradeGroups: TradeGroup[] = [
     ],
   },
   {
-    slug: "vehicles",
-    name: "Vehicles",
-    trades: [
-      {
-        slug: "auto-mechanic",
-        name: "Auto mechanic",
-        modes: ["drop_off", "home"],
-      },
-      {
-        slug: "auto-electrician",
-        name: "Auto electrician",
-        modes: ["drop_off", "home"],
-      },
-      { slug: "panel-beater", name: "Panel beater", modes: ["drop_off"] },
-      { slug: "vulcanizer", name: "Vulcanizer", modes: ["walk_in", "home"] },
-      {
-        slug: "motorcycle-mechanic",
-        name: "Motorcycle mechanic",
-        modes: ["drop_off"],
-      },
-      {
-        slug: "car-wash",
-        name: "Car wash and detailing",
-        modes: ["walk_in", "home"],
-      },
-    ],
-  },
-  {
     slug: "phones-appliances",
     name: "Phones and appliances",
     trades: [
@@ -204,6 +176,34 @@ export const tradeGroups: TradeGroup[] = [
       { slug: "caterer", name: "Caterer", modes: ["home"] },
       { slug: "private-chef", name: "Private chef", modes: ["home"] },
       { slug: "baker", name: "Baker", modes: ["walk_in", "home"] },
+    ],
+  },
+  {
+    slug: "vehicles",
+    name: "Vehicles",
+    trades: [
+      {
+        slug: "auto-mechanic",
+        name: "Auto mechanic",
+        modes: ["drop_off", "home"],
+      },
+      {
+        slug: "auto-electrician",
+        name: "Auto electrician",
+        modes: ["drop_off", "home"],
+      },
+      { slug: "panel-beater", name: "Panel beater", modes: ["drop_off"] },
+      { slug: "vulcanizer", name: "Vulcanizer", modes: ["walk_in", "home"] },
+      {
+        slug: "motorcycle-mechanic",
+        name: "Motorcycle mechanic",
+        modes: ["drop_off"],
+      },
+      {
+        slug: "car-wash",
+        name: "Car wash and detailing",
+        modes: ["walk_in", "home"],
+      },
     ],
   },
 ];
