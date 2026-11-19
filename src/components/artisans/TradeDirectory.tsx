@@ -1,0 +1,243 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { groupLook, TradeIcon } from "@/components/artisans/TradeIcon";
+import { tradeGroups } from "@/lib/trades";
+import { cn } from "@/lib/utils";
+
+/** Shorter group names for the shortcuts. */
+const shortGroup: Record<string, string> = {
+  "home-building": "Home & building",
+  vehicles: "Vehicles",
+  "phones-appliances": "Phones & appliances",
+  fashion: "Fashion",
+  beauty: "Beauty",
+  "home-care": "Home care",
+  "events-food": "Events & food",
+};
+
+/** Words people type that aren't in the trade's name ("hair" → barber, hairstylist; "car" → mechanic). */
+const alsoKnownAs: Record<string, string> = {
+  electrician: "light wiring socket nepa bulb",
+  plumber: "pipe water leak toilet tap borehole",
+  carpenter: "wood furniture door bed wardrobe",
+  mason: "block building wall bricklayer",
+  painter: "paint wall",
+  tiler: "tiles floor",
+  "pop-installer": "pop ceiling",
+  welder: "gate iron metal burglary",
+  "aluminium-glass": "window glass aluminium",
+  "solar-inverter": "solar inverter battery panel power",
+  "ac-fridge": "ac air conditioner fridge freezer cooling",
+  "auto-mechanic": "car mechanic engine",
+  "auto-electrician": "car battery wiring",
+  "panel-beater": "car body dent spray",
+  vulcanizer: "tyre tire puncture",
+  "motorcycle-mechanic": "okada bike motorcycle",
+  "car-wash": "car wash detailing",
+  "phone-repair": "phone screen iphone android",
+  "laptop-repair": "laptop computer pc",
+  "appliance-repair": "tv television microwave appliance",
+  "generator-repair": "gen generator",
+  tailor: "sew clothes cloth agbada senator gown native",
+  shoemaker: "shoe cobbler sandal",
+  "gele-beads": "gele beads headtie",
+  barber: "hair cut haircut fade beard",
+  hairstylist: "hair braids weave wig salon",
+  "makeup-artist": "makeup mua face beat",
+  "nail-technician": "nails manicure pedicure",
+  "lash-technician": "lashes eyelash",
+  cleaner: "clean house cleaning",
+  fumigation: "pest cockroach rat insect",
+  laundry: "wash clothes dry clean",
+  gardener: "garden grass lawn flowers",
+  "event-planner": "party wedding event",
+  "event-decorator": "decor decoration balloon",
+  caterer: "food cooking small chops jollof",
+  "private-chef": "cook chef food",
+  baker: "cake bread pastries",
+};
+
+/**
+ * Every trade as a tile: an icon on its group's colour, the name under it.
+ * Search by any word ("hair", "car", "AC"), or jump to a group. On wide screens the
+ * groups sit in a menu on the left that follows you as you scroll.
+ */
+export function TradeDirectory() {
+  const [q, setQ] = useState("");
+  const [active, setActive] = useState(tradeGroups[0].slug);
+  const term = q.trim().toLowerCase();
+
+  const groups = useMemo(() => {
+    if (!term) return tradeGroups;
+    return tradeGroups
+      .map((g) => ({
+        ...g,
+        trades: g.trades.filter((t) => `${t.name} ${alsoKnownAs[t.slug] ?? ""} ${g.name}`.toLowerCase().includes(term)),
+      }))
+      .filter((g) => g.trades.length);
+  }, [term]);
+
+  // Highlight the group being read.
+  useEffect(() => {
+    if (term) return;
+    const sections = tradeGroups.map((g) => document.getElementById(`group-${g.slug}`)).filter((el): el is HTMLElement => el !== null);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visible) setActive(visible.target.id.replace("group-", ""));
+      },
+      { rootMargin: "-120px 0px -55% 0px" },
+    );
+    sections.forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
+  }, [term]);
+
+  function jump(slug: string) {
+    setQ("");
+    setActive(slug);
+    window.requestAnimationFrame(() => document.getElementById(`group-${slug}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  const total = tradeGroups.reduce((n, g) => n + g.trades.length, 0);
+
+  return (
+    <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-10">
+      {/* Wide screens: group menu that stays in view */}
+      <aside className="hidden lg:block">
+        <div className="sticky top-24">
+          <nav aria-label="Trade groups" className="space-y-0.5">
+            {tradeGroups.map((g) => {
+              const on = !term && active === g.slug;
+              return (
+                <button
+                  key={g.slug}
+                  type="button"
+                  onClick={() => jump(g.slug)}
+                  aria-current={on ? "true" : undefined}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-semibold transition-colors",
+                    on ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-ink-3 hover:bg-card/70 hover:text-ink",
+                  )}
+                >
+                  <TradeIcon group={g.slug} size="sm" />
+                  <span className="flex-1 truncate">{shortGroup[g.slug] ?? g.name}</span>
+                  <span className="text-xs font-medium text-subtle">{g.trades.length}</span>
+                </button>
+              );
+            })}
+          </nav>
+          <BecomeCard className="mt-6" />
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        {/* Search */}
+        <label className="relative block">
+          <span className="sr-only">Search trades</span>
+          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-subtle" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={`Search ${total} trades, e.g. hair, car, AC`}
+            className="h-13 w-full rounded-2xl border border-line-strong bg-card py-3.5 pl-12 pr-12 text-[15px] shadow-[var(--shadow-card)] placeholder:text-subtle focus:border-ink/40 focus:outline-none"
+          />
+          {q ? (
+            <button
+              type="button"
+              onClick={() => setQ("")}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-ink"
+            >
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="m4 4 8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          ) : null}
+        </label>
+
+        {/* Phones and tablets: group shortcuts */}
+        {!term ? (
+          <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:hidden">
+            {tradeGroups.map((g) => {
+              const on = active === g.slug;
+              return (
+                <button
+                  key={g.slug}
+                  type="button"
+                  onClick={() => jump(g.slug)}
+                  className={cn(
+                    "flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-sm font-semibold transition-colors",
+                    on ? "border-ink bg-ink text-white" : "border-line bg-card text-ink-3",
+                  )}
+                >
+                  <TradeIcon group={g.slug} size="sm" className="!h-7 !w-7 !rounded-full" />
+                  {shortGroup[g.slug] ?? g.name}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Trades */}
+        <div className="mt-6 space-y-9 sm:mt-8">
+          {groups.length === 0 ? (
+            <div className="rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center">
+              <p className="font-bold">No trade matches &quot;{q.trim()}&quot;</p>
+              <p className="mt-1 text-sm text-muted">Try another word, like &quot;repair&quot; or &quot;hair&quot;.</p>
+              <button type="button" onClick={() => setQ("")} className="mt-4 text-sm font-semibold underline underline-offset-4">
+                See all trades
+              </button>
+            </div>
+          ) : (
+            groups.map((g) => (
+              <section key={g.slug} id={`group-${g.slug}`} className="scroll-mt-28" aria-labelledby={`title-${g.slug}`}>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: groupLook[g.slug]?.fg }} aria-hidden />
+                  <h2 id={`title-${g.slug}`} className="text-base font-extrabold tracking-[-0.01em] sm:text-lg">
+                    {g.name}
+                  </h2>
+                  <span className="text-sm text-subtle">{g.trades.length}</span>
+                </div>
+                <ul className="mt-3.5 grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 xl:grid-cols-6">
+                  {g.trades.map((t) => (
+                    <li key={t.slug}>
+                      <Link
+                        href={`/artisans/${t.slug}`}
+                        className="group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-line bg-card px-2 pb-3.5 pt-4 text-center transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink/15 hover:shadow-[var(--shadow-card)] active:scale-[0.98]"
+                      >
+                        <TradeIcon trade={t.slug} group={g.slug} size="lg" className="transition-transform duration-300 group-hover:scale-105" />
+                        <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink sm:text-sm">{t.name}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
+        </div>
+
+        <BecomeCard className="mt-10 lg:hidden" />
+      </div>
+    </div>
+  );
+}
+
+function BecomeCard({ className }: { className?: string }) {
+  return (
+    <div className={cn("rounded-[20px] border border-line bg-card p-5", className)}>
+      <p className="text-[15px] font-extrabold">Are you an artisan?</p>
+      <p className="mt-1 text-sm leading-relaxed text-muted">Get booked by customers near you. Show your work, get reviews, and climb the rankings in your town.</p>
+      <Link
+        href="/account/business?as=artisan"
+        className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
+      >
+        Become an artisan
+      </Link>
+    </div>
+  );
+}

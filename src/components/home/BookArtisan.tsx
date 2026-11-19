@@ -1,53 +1,6 @@
 import Link from "next/link";
+import { TradeIcon } from "@/components/artisans/TradeIcon";
 import { findTrade } from "@/lib/trades";
-
-/** Simple line drawings for the trades people book most. */
-const icons: Record<string, React.ReactNode> = {
-  barber: (
-    <>
-      <circle cx="6" cy="7" r="2.5" />
-      <circle cx="6" cy="17" r="2.5" />
-      <path d="M8.2 8.3 20 16M8.2 15.7 20 8" />
-    </>
-  ),
-  hairstylist: (
-    <>
-      <path d="M5 4h14v4H5zM7 8v12M10 8v12M13 8v12M16 8v12" />
-    </>
-  ),
-  tailor: (
-    <>
-      <path d="M17 3 7 21" />
-      <circle cx="17.5" cy="4.5" r="1" />
-      <path d="M4 12c3-3 6 3 9 0s6 3 7 0" />
-    </>
-  ),
-  "makeup-artist": (
-    <>
-      <path d="M9 21h6v-8H9zM10 13V8l2-5 2 5v5" />
-    </>
-  ),
-  plumber: (
-    <>
-      <path d="M4 9h7a3 3 0 0 1 3 3v8M14 20h4M4 6v6M11 9V5h4" />
-    </>
-  ),
-  electrician: <path d="M13 2 5 14h6l-1 8 8-12h-6l1-8Z" />,
-  "auto-mechanic": (
-    <>
-      <path d="M3 14l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4H3z" />
-      <circle cx="7.5" cy="18" r="1.5" />
-      <circle cx="16.5" cy="18" r="1.5" />
-      <path d="M3 14h18" />
-    </>
-  ),
-  cleaner: (
-    <>
-      <path d="M14 3 9 13M6 13h8l-1 8H5z" />
-      <path d="M8 17h3" />
-    </>
-  ),
-};
 
 const popular = ["barber", "tailor", "hairstylist", "makeup-artist", "plumber", "electrician", "auto-mechanic", "cleaner"];
 
@@ -81,13 +34,9 @@ export function BookArtisan({ className }: { className?: string }) {
                 <Link
                   key={slug}
                   href={`/artisans/${slug}`}
-                  className="group inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-card pl-2 pr-4 text-sm font-semibold text-ink-3 transition-colors hover:border-ink/30 hover:text-ink"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-card pl-1.5 pr-4 text-sm font-semibold text-ink-3 transition-colors hover:border-ink/30 hover:text-ink"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sand text-ink transition-colors group-hover:bg-ink group-hover:text-white">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      {icons[slug]}
-                    </svg>
-                  </span>
+                  <TradeIcon trade={slug} group={trade.group.slug} size="sm" className="!h-7 !w-7 !rounded-full" />
                   {short(trade.name)}
                 </Link>
               );
