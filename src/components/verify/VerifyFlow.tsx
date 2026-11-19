@@ -24,7 +24,7 @@ const input =
   "h-12 w-full rounded-[10px] border border-line-strong bg-card px-3.5 text-base tracking-[0.08em] text-ink tabular-nums placeholder:tracking-normal placeholder:text-subtle transition-colors hover:border-ink/25 focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/5 sm:text-[15px]";
 
 function Steps({ step }: { step: 1 | 2 | 3 }) {
-  const items = ["Your identity", "Bank account", "Done"];
+  const items = ["BVN and selfie", "Bank account", "Our team checks"];
   return (
     <ol className="grid grid-cols-3 gap-2">
       {items.map((label, i) => {
@@ -60,8 +60,15 @@ function Alert({ children, tone = "danger" }: { children: React.ReactNode; tone?
 
 /* ------------------------------ step 1 ------------------------------ */
 
-function IdentityStep({ previous, onDone }: { previous: VerificationStatus["identity"]; onDone: (s: VerificationStatus) => void }) {
-  const [type, setType] = useState<"bvn" | "nin">(previous?.type ?? "bvn");
+function IdentityStep({
+  previous,
+  hasBusiness,
+  onDone,
+}: {
+  previous: VerificationStatus["identity"];
+  hasBusiness: boolean;
+  onDone: (s: VerificationStatus) => void;
+}) {
   const [number, setNumber] = useState("");
   const [selfie, setSelfie] = useState<Blob | null>(null);
   const [consent, setConsent] = useState(false);
@@ -75,7 +82,7 @@ function IdentityStep({ previous, onDone }: { previous: VerificationStatus["iden
     setBusy(true);
     setError("");
     try {
-      const res = await submitIdentity(type, number, selfie);
+      const res = await submitIdentity(number, selfie);
       onDone(res.data);
     } catch (e) {
       setError(e instanceof VerifyError ? e.message : "Something went wrong. Please try again.");
@@ -87,33 +94,19 @@ function IdentityStep({ previous, onDone }: { previous: VerificationStatus["iden
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-extrabold tracking-[-0.01em]">Confirm it&apos;s you</h2>
-        <p className="mt-1 text-sm text-muted">We match your face with the photo on your BVN or NIN record.</p>
+        <p className="mt-1 text-sm text-muted">We match your face with the photo on your BVN record, then our team takes a look.</p>
       </div>
 
-      <div>
-        <span className="mb-1.5 block text-sm font-semibold">Use your</span>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-sand p-1" role="radiogroup">
-          {(["bvn", "nin"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="radio"
-              aria-checked={type === t}
-              onClick={() => setType(t)}
-              className={cn(
-                "h-10 rounded-[10px] text-sm font-semibold transition-colors",
-                type === t ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-muted hover:text-ink",
-              )}
-            >
-              {t === "bvn" ? "BVN" : "NIN"}
-            </button>
-          ))}
-        </div>
-      </div>
+      {previous?.status === "rejected" && previous.reason ? (
+        <p className="rounded-xl bg-amber-500/10 px-3.5 py-3 text-sm text-ink-3">
+          <span className="block font-semibold text-ink">Your last try wasn&apos;t approved</span>
+          {previous.reason}
+        </p>
+      ) : null}
 
       <div>
         <label htmlFor="id-number" className="mb-1.5 block text-sm font-semibold">
-          {type === "bvn" ? "Bank Verification Number (BVN)" : "National Identification Number (NIN)"}
+          Bank Verification Number (BVN)
         </label>
         <input
           id="id-number"
@@ -125,21 +118,24 @@ function IdentityStep({ previous, onDone }: { previous: VerificationStatus["iden
           onChange={(e) => setNumber(e.target.value.replace(/\D/g, "").slice(0, 11))}
           className={input}
         />
-        <p className="mt-1.5 text-xs text-subtle">
-          {type === "bvn" ? "Dial *565*0# on the phone number linked to your bank to get your BVN." : "Dial *346# on your NIN-linked phone number to get your NIN."}
-        </p>
+        <p className="mt-1.5 text-xs text-subtle">Dial *565*0# on the phone number linked to your bank to get your BVN.</p>
       </div>
 
       <div>
-        <span className="mb-3 block text-sm font-semibold">Take a selfie</span>
+        <span className="block text-sm font-semibold">Take a selfie now</span>
+        <p className="mb-3 mt-0.5 text-xs text-muted">
+          With your camera, right now: saved photos can&apos;t be used.
+          {hasBusiness ? " Once approved, this photo becomes the profile picture on your business page, so customers see who they're dealing with." : ""}
+        </p>
         <SelfieCamera onChange={setSelfie} />
       </div>
 
       <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3.5 text-sm leading-relaxed text-ink-3">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-ink)]" />
         <span>
-          I agree that {site.name} can check my {type === "bvn" ? "BVN" : "NIN"} and selfie with official records. {site.name} doesn&apos;t keep my
-          number or my selfie, only the last 4 digits and my name.
+          I agree that {site.name} can check my BVN and selfie with official records, and that its team can see my selfie to confirm it&apos;s me.{" "}
+          {site.name} keeps only the last 4 digits of my BVN and my name, never the full number.
+          {hasBusiness ? " I agree that my selfie becomes my business page's profile picture once approved." : " My selfie is kept privately."}
         </span>
       </label>
 
@@ -152,7 +148,7 @@ function IdentityStep({ previous, onDone }: { previous: VerificationStatus["iden
         className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-ink-3 disabled:opacity-40"
       >
         {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
-        {busy ? "Checking…" : "Confirm my identity"}
+        {busy ? "Checking…" : "Continue"}
       </button>
     </div>
   );
@@ -212,7 +208,8 @@ function AccountStep({ name, onDone, changing }: { name: string; onDone: (s: Ver
       <div>
         <h2 className="text-lg font-extrabold tracking-[-0.01em]">{changing ? "Change your bank account" : "Where should we pay you?"}</h2>
         <p className="mt-1 text-sm text-muted">
-          When a buyer confirms their order, we send the money here. It must be in your name: <span className="font-semibold text-ink">{name}</span>.
+          When a buyer confirms an order or a customer confirms a job, we send the money here. It must be in your name:{" "}
+          <span className="font-semibold text-ink">{name}</span>.
         </p>
       </div>
 
@@ -262,7 +259,7 @@ function AccountStep({ name, onDone, changing }: { name: string; onDone: (s: Ver
         className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-ink-3 disabled:opacity-40"
       >
         {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
-        {changing ? "Save bank account" : "Finish verification"}
+        {changing ? "Save bank account" : "Save bank account"}
       </button>
     </div>
   );
@@ -308,25 +305,69 @@ export function VerifyFlow() {
   }
 
   const identityOk = status.identity?.status === "approved" ? status.identity : null;
-  const step: 1 | 2 | 3 = status.isVerified ? 3 : identityOk ? 2 : 1;
+  const pending = status.identity?.status === "pending" ? status.identity : null;
+  const named = identityOk ?? pending;
+  // 1: BVN and selfie. 2: bank account. 3: our team checks (or done, once verified).
+  const step: 1 | 2 | 3 = status.isVerified ? 3 : !named ? 1 : !status.payoutAccount ? 2 : 3;
 
   return (
     <div className="space-y-6">
       <Steps step={step} />
 
       <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-7">
-        {step === 1 ? <IdentityStep previous={status.identity} onDone={update} /> : null}
+        {step === 1 ? <IdentityStep previous={status.identity} hasBusiness={!!status.hasBusiness} onDone={update} /> : null}
 
-        {step === 2 && identityOk ? (
+        {step === 2 && named ? (
           <>
             <p className="mb-6 flex items-center gap-2 rounded-xl bg-primary-soft px-3.5 py-2.5 text-sm text-brand-700">
-              <ShieldCheck className="h-4 w-4" /> Identity confirmed: {identityOk.name} ({identityOk.type.toUpperCase()} ••••{identityOk.last4})
+              <ShieldCheck className="h-4 w-4" /> {pending ? "Checks passed" : "Identity confirmed"}: {named.name} (BVN ••••{named.last4})
             </p>
-            <AccountStep name={identityOk.name} onDone={update} />
+            <AccountStep name={named.name} onDone={update} />
           </>
         ) : null}
 
-        {step === 3 && identityOk ? (
+        {step === 3 && !status.isVerified && named ? (
+          changingBank ? (
+            <AccountStep name={named.name} onDone={update} changing />
+          ) : (
+            <div className="text-center">
+              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-sand text-ink-3">
+                <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                  <circle cx="12" cy="12" r="8.5" />
+                  <path d="M12 7.5V12l3 2" />
+                </svg>
+              </span>
+              <h2 className="mt-4 text-xl font-extrabold tracking-[-0.01em]">Our team is checking</h2>
+              <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted">
+                Your BVN and selfie passed our automatic checks. A person on our team confirms it&apos;s you, usually within a working day. We&apos;ll email you.
+              </p>
+              <dl className="mx-auto mt-6 max-w-sm divide-y divide-line rounded-xl border border-line text-left text-sm">
+                <div className="flex justify-between gap-3 px-4 py-3">
+                  <dt className="text-muted">Name</dt>
+                  <dd className="font-semibold">{named.name}</dd>
+                </div>
+                {status.payoutAccount ? (
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <dt className="text-muted">Payouts to</dt>
+                    <dd className="text-right">
+                      <span className="block font-semibold">{status.payoutAccount.bankName}</span>
+                      <span className="text-xs text-muted tabular-nums">••••••{status.payoutAccount.last4}</span>
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+              <button
+                type="button"
+                onClick={() => setChangingBank(true)}
+                className="mx-auto mt-6 inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold hover:bg-sand"
+              >
+                Change bank account
+              </button>
+            </div>
+          )
+        ) : null}
+
+        {step === 3 && status.isVerified && identityOk ? (
           changingBank ? (
             <AccountStep name={identityOk.name} onDone={update} changing />
           ) : (
@@ -334,9 +375,9 @@ export function VerifyFlow() {
               <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-soft text-brand-500">
                 <ShieldCheck className="h-9 w-9" />
               </span>
-              <h2 className="mt-4 text-xl font-extrabold tracking-[-0.01em]">{justFinished ? "You're verified" : "Verified seller"}</h2>
+              <h2 className="mt-4 text-xl font-extrabold tracking-[-0.01em]">{justFinished ? "You're verified" : "Verified"}</h2>
               <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted">
-                Your ads now show the Verified badge and a Buy now button. Buyers pay {site.name}, and we pay you when they confirm.
+                You can take payments through {site.name}: Buy now on your ads, and invoices for jobs. We pay into your bank account.
               </p>
 
               <dl className="mx-auto mt-6 max-w-sm divide-y divide-line rounded-xl border border-line text-left text-sm">
@@ -360,8 +401,8 @@ export function VerifyFlow() {
               </dl>
 
               <div className="mx-auto mt-6 flex max-w-sm flex-col gap-2 sm:flex-row">
-                <Link href="/account/ads" className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3">
-                  Go to My ads
+                <Link href="/account" className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3">
+                  Back to account
                 </Link>
                 <button
                   type="button"
@@ -379,9 +420,9 @@ export function VerifyFlow() {
       {step !== 3 ? (
         <ul className="grid gap-3 text-sm text-ink-3 sm:grid-cols-3">
           {[
-            ["Verified badge", "Buyers trust verified sellers and buy faster."],
-            ["Buy now on your ads", "Get paid safely through Rezlify."],
-            ["Private and secure", "We don't keep your BVN, NIN or selfie."],
+            ["Verified badge", "Customers trust verified sellers and artisans."],
+            ["Get paid safely", "Buy now on your ads, and invoices for jobs."],
+            ["Private and secure", "We never keep your full BVN."],
           ].map(([title, body]) => (
             <li key={title} className="rounded-xl bg-sand px-4 py-3">
               <span className="block font-semibold text-ink">{title}</span>

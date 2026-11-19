@@ -6,7 +6,7 @@ import { getFeatures } from "@/lib/server/features";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Get verified",
+  title: "Get paid: verify",
   robots: { index: false, follow: false },
 };
 
@@ -43,9 +43,11 @@ export default async function VerifyPage() {
   return (
     <div className="container-x py-6 sm:py-10">
       <div className="mx-auto max-w-2xl">
-        <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Get verified</h1>
+        <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Get paid on {site.name}</h1>
         <p className="mt-1 text-sm text-muted">
-          {open ? "Two quick steps. It takes about 2 minutes." : "Verify your ID and add your bank account to take Buy now payments."}
+          {open
+            ? "Your BVN, a quick selfie and your bank account. It takes about 2 minutes, then our team confirms."
+            : "Verify with your BVN and add your bank account to take payments."}
         </p>
         <div className="mt-6">{open ? <VerifyFlow /> : <ComingSoon />}</div>
       </div>

@@ -26,6 +26,8 @@ export type ShopProfile = {
   /** What customers said about the work (completed bookings): summary and the latest few. */
   serviceReviews?: { summary: ReviewSummary; latest: Review[] } | null;
   awards?: { title: string; level: "town" | "state" | "nigeria"; periodKind: "month" | "year"; period: string }[];
+  /** The owner's verified selfie, once our team approves it. Shown as the page's profile picture. */
+  profilePhotoUrl?: string | null;
   description: string | null;
   categories: { slug: string; name: string }[];
   photos: ShopPhoto[];

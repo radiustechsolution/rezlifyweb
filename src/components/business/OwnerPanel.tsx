@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import type { MyBusiness, MyShop } from "@/lib/business";
 import { useSession } from "@/lib/session";
+import { getStatus, type VerificationStatus } from "@/lib/verification";
 import { cn } from "@/lib/utils";
 import { SubscriptionPanel } from "./SubscriptionPanel";
 
@@ -24,6 +25,14 @@ export function OwnerPanel() {
   const [shop, setShop] = useState<MyShop | null>(null);
   const [failed, setFailed] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
+  const [pay, setPay] = useState<VerificationStatus | null>(null);
+
+  // Where they are with getting paid (BVN + selfie, bank account, our team's check).
+  useEffect(() => {
+    getStatus()
+      .then(setPay)
+      .catch(() => undefined);
+  }, []);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -148,7 +157,7 @@ export function OwnerPanel() {
 
         <div className="border-t border-line px-4 py-4 sm:border-t-0 sm:px-5">
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-subtle">Get paid</p>
-          {user?.isVerified ? (
+          {user?.isVerified || pay?.isVerified ? (
             <>
               <p className="mt-1 flex items-center gap-1.5 font-bold text-brand-700">
                 <ShieldCheck className="h-4 w-4" />
@@ -159,12 +168,28 @@ export function OwnerPanel() {
                 Bank account
               </Link>
             </>
+          ) : pay?.identity?.status === "pending" ? (
+            <>
+              <p className="mt-1 font-bold">{pay.payoutAccount ? "Our team is checking" : "Add your bank account"}</p>
+              <p className="mt-0.5 text-sm text-muted">
+                {pay.payoutAccount
+                  ? "Your BVN and selfie passed our checks. We'll email you once a person on our team confirms, usually within a working day."
+                  : "Your BVN and selfie passed our checks. Add the bank account we should pay into while our team confirms."}
+              </p>
+              <Link href="/verify" className={cn("mt-3", pay.payoutAccount ? btn : dark)}>
+                {pay.payoutAccount ? "See details" : "Add bank account"}
+              </Link>
+            </>
           ) : (
             <>
-              <p className="mt-1 font-bold">Not set up yet</p>
-              <p className="mt-0.5 text-sm text-muted">Verify with your BVN and add your bank account to take payments for jobs and Buy now orders.</p>
+              <p className="mt-1 font-bold">{pay?.identity?.status === "rejected" ? "Please try again" : "Not set up yet"}</p>
+              <p className="mt-0.5 text-sm text-muted">
+                {pay?.identity?.status === "rejected" && pay.identity.reason
+                  ? pay.identity.reason
+                  : "Verify with your BVN and a quick selfie, and add your bank account, to take payments for jobs and Buy now orders. Your selfie becomes this page's profile picture."}
+              </p>
               <Link href="/verify" className={cn("mt-3", dark)}>
-                Set up payments
+                {pay?.identity?.status === "rejected" ? "Try again" : "Set up payments"}
               </Link>
             </>
           )}

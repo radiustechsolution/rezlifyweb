@@ -161,6 +161,8 @@ export default async function ShopPageView({ params, searchParams }: Props) {
   const { shop, listings } = data;
   const cover = coverOf(shop);
   const storefront = shop.photos.find((p) => p.isStorefront) ?? cover;
+  // The owner's verified selfie once approved; until then the storefront photo.
+  const avatarUrl = shop.profilePhotoUrl ?? storefront?.url ?? null;
   const place = where(shop);
   const pageUrl = `${site.url.replace(/\/$/, "")}/shops/${shop.slug}`;
   const hasPin = shop.latitude !== null && shop.longitude !== null;
@@ -232,9 +234,9 @@ export default async function ShopPageView({ params, searchParams }: Props) {
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex min-w-0 items-start gap-4 sm:gap-5">
               <div className="relative -mt-12 h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-sand ring-4 ring-card sm:-mt-16 sm:h-28 sm:w-28">
-                {storefront ? (
+                {avatarUrl ? (
                   <Image
-                    src={storefront.url}
+                    src={avatarUrl}
                     alt=""
                     fill
                     sizes="112px"

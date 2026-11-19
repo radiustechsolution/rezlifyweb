@@ -1,19 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
 
 type Phase = "idle" | "starting" | "live" | "captured";
 
 /**
- * Takes a live selfie with the front camera, with an oval guide for the face.
- * If the camera isn't available (permission denied, old browser), it falls back to the phone's
- * camera app via a file input. The photo is kept in memory only and sent once for the check.
+ * Takes a live selfie with the front camera, with an oval guide for the face. Only on the spot:
+ * there's no picking a saved photo, so nobody can use someone else's picture. If the camera
+ * can't open, it says how to allow it.
  */
 export function SelfieCamera({ onChange }: { onChange: (photo: Blob | null) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -51,7 +49,9 @@ export function SelfieCamera({ onChange }: { onChange: (photo: Blob | null) => v
       });
     } catch {
       setPhase("idle");
-      setError("We couldn't open your camera. Allow camera access, or use “Use phone camera” below.");
+      setError(
+        "We couldn't open your camera. Allow camera access for this site in your browser settings, then tap Open camera again. On a computer without a camera, use your phone.",
+      );
     }
   }
 
@@ -79,24 +79,6 @@ export function SelfieCamera({ onChange }: { onChange: (photo: Blob | null) => v
       "image/jpeg",
       0.88,
     );
-  }
-
-  /** From the phone's own camera app: shrink to a sensible size first. */
-  async function fromFile(file: File) {
-    setError("");
-    try {
-      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-      const scale = Math.min(1, 960 / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(bitmap.width * scale);
-      canvas.height = Math.round(bitmap.height * scale);
-      canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      canvas.toBlob((blob) => blob && keep(blob), "image/jpeg", 0.88);
-    } catch {
-      if (file.size > 5 * 1024 * 1024) setError("That photo is too large. Please take it again.");
-      else keep(file);
-    }
   }
 
   function retake() {
@@ -161,27 +143,6 @@ export function SelfieCamera({ onChange }: { onChange: (photo: Blob | null) => v
         {phase === "captured" ? (
           <button type="button" onClick={retake} className="inline-flex h-10 items-center rounded-[10px] border border-line-strong px-4 text-sm font-semibold hover:bg-sand">
             Retake
-          </button>
-        ) : null}
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          capture="user"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) {
-              stop();
-              void fromFile(f);
-            }
-          }}
-        />
-        {phase !== "captured" ? (
-          <button type="button" onClick={() => fileRef.current?.click()} className={cn("text-xs font-semibold text-muted underline underline-offset-2 hover:text-ink")}>
-            Use phone camera instead
           </button>
         ) : null}
       </div>

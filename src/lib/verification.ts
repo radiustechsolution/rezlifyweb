@@ -1,14 +1,21 @@
 "use client";
 
-/** Seller verification, through our /api/verification routes (which add the login token). */
+/**
+ * Getting paid (verification), through our /api/verification routes (which add the login token):
+ * BVN + a selfie taken on the spot, a bank account in the same name, then our team approves.
+ */
 
 export type VerificationStatus = {
   isVerified: boolean;
   identity:
     | { status: "approved"; type: "bvn" | "nin"; last4: string; name: string; verifiedAt: string }
-    | { status: "rejected" | "pending"; type: "bvn" | "nin"; last4: string; reason: string | null }
+    /** pending: passed the automatic checks, our team is looking at the selfie. */
+    | { status: "pending"; type: "bvn" | "nin"; last4: string; name: string; submittedAt: string | null; reason: null }
+    | { status: "rejected"; type: "bvn" | "nin"; last4: string; name: null; submittedAt: string | null; reason: string | null }
     | null;
   payoutAccount: { bankName: string; last4: string; accountName: string } | null;
+  /** Approved, the selfie becomes their business page's profile picture. */
+  hasBusiness?: boolean;
 };
 
 export type Bank = { code: string; name: string };
@@ -53,10 +60,10 @@ export async function getBanks() {
   return (await call<{ data: Bank[] }>("/api/verification/banks")).data;
 }
 
-export async function submitIdentity(type: "bvn" | "nin", number: string, selfie: Blob) {
+export async function submitIdentity(bvn: string, selfie: Blob) {
   const form = new FormData();
-  form.set("type", type);
-  form.set("number", number);
+  form.set("type", "bvn");
+  form.set("number", bvn);
   form.set("selfie", selfie, "selfie.jpg");
   form.set("consent", "1");
   return call<{ message: string; data: VerificationStatus }>("/api/verification/identity", { method: "POST", body: form });
