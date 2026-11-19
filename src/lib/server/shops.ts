@@ -1,5 +1,6 @@
 import type { ArtisanDetails, BusinessKind } from "@/lib/business";
 import type { ShopRanking } from "@/lib/artisans";
+import type { Review, ReviewSummary } from "@/lib/reviews";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { ListingSummary } from "@/lib/types";
@@ -22,6 +23,8 @@ export type ShopProfile = {
   /** Stars and this month's standing; null for shops that don't offer services. */
   ranking?: ShopRanking | null;
   /** Months and years it finished No. 1, biggest first: "Top barber in Akure · October 2026". */
+  /** What customers said about the work (completed bookings): summary and the latest few. */
+  serviceReviews?: { summary: ReviewSummary; latest: Review[] } | null;
   awards?: { title: string; level: "town" | "state" | "nigeria"; periodKind: "month" | "year"; period: string }[];
   description: string | null;
   categories: { slug: string; name: string }[];

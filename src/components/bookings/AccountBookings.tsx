@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { BookingMoney } from "@/components/bookings/BookingMoney";
+import { BookingReview } from "@/components/bookings/BookingReview";
 import { meetLabel, statusLabel, whenLabel, type Booking } from "@/lib/bookings";
 import { isArtisan, useSession, useSessionStatus } from "@/lib/session";
 import { timeAgo } from "@/lib/format";
@@ -162,14 +163,23 @@ export function AccountBookings() {
             )}
           </div>
         ) : (
-          rows.map((b) => <BookingCard key={b.id} booking={b} onUpdated={updated} />)
+          rows.map((b) => <BookingCard key={b.id} booking={b} onUpdated={updated} reviewNow={params.get("review") === b.id} />)
         )}
       </div>
     </div>
   );
 }
 
-function BookingCard({ booking: b, onUpdated }: { booking: Booking; onUpdated: (b: Booking, message: string) => void }) {
+function BookingCard({
+  booking: b,
+  onUpdated,
+  reviewNow = false,
+}: {
+  booking: Booking;
+  onUpdated: (b: Booking, message: string) => void;
+  /** Arrived from the "Rate them" email for this booking. */
+  reviewNow?: boolean;
+}) {
   const [open, setOpen] = useState<"accept" | "decline" | "cancel" | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -287,6 +297,7 @@ function BookingCard({ booking: b, onUpdated }: { booking: Booking; onUpdated: (
       </div>
 
       <BookingMoney booking={b} onUpdated={onUpdated} />
+      <BookingReview booking={b} autoOpen={reviewNow} onUpdated={onUpdated} />
 
       {b.can.accept || b.can.decline || b.can.cancel ? (
         <div className="border-t border-line px-4 py-3 sm:px-5">

@@ -6,12 +6,25 @@ import { createPortal } from "react-dom";
 import { Stars } from "@/components/reviews/Stars";
 import { timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
-import { fetchSellerReviews, type Review, type ReviewSummary } from "@/lib/reviews";
+import { fetchReviews, type Review, type ReviewSummary } from "@/lib/reviews";
 
 const noop = () => () => {};
 
-/** A seller's reviews: full screen on phones, a centred panel on bigger screens. */
-export function ReviewsSheet({ sellerId, sellerName, onClose }: { sellerId: string; sellerName: string; onClose: () => void }) {
+/**
+ * Reviews: full screen on phones, a centred panel on bigger screens. Either everything a person
+ * received (sellerId), or the reviews of one business's services (shopSlug).
+ */
+export function ReviewsSheet({
+  sellerId,
+  shopSlug,
+  sellerName,
+  onClose,
+}: {
+  sellerId?: string;
+  shopSlug?: string;
+  sellerName: string;
+  onClose: () => void;
+}) {
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [summary, setSummary] = useState<ReviewSummary | null>(null);
@@ -25,7 +38,7 @@ export function ReviewsSheet({ sellerId, sellerName, onClose }: { sellerId: stri
       setLoading(true);
       setError("");
       try {
-        const res = await fetchSellerReviews(sellerId, p);
+        const res = await fetchReviews(shopSlug ? { kind: "shop", slug: shopSlug } : { kind: "seller", id: sellerId ?? "" }, p);
         setReviews((prev) => (p === 1 ? res.reviews : [...prev, ...res.reviews]));
         setSummary(res.summary);
         setPage(res.page);
@@ -36,7 +49,7 @@ export function ReviewsSheet({ sellerId, sellerName, onClose }: { sellerId: stri
         setLoading(false);
       }
     },
-    [sellerId],
+    [sellerId, shopSlug],
   );
 
   useEffect(() => {
@@ -80,7 +93,9 @@ export function ReviewsSheet({ sellerId, sellerName, onClose }: { sellerId: stri
           {error ? <p className="mt-4 rounded-xl bg-danger-50 px-3 py-2 text-sm text-danger-600">{error}</p> : null}
 
           {summary && summary.count === 0 ? (
-            <p className="mt-6 text-center text-sm text-muted">No reviews yet. Reviews come only from people who bought with Buy now.</p>
+            <p className="mt-6 text-center text-sm text-muted">
+              No reviews yet. Reviews come only from people who paid through Rezlify{shopSlug ? " for a job" : ""}.
+            </p>
           ) : null}
 
           <ul className="mt-4 divide-y divide-line">
@@ -91,19 +106,36 @@ export function ReviewsSheet({ sellerId, sellerName, onClose }: { sellerId: stri
                   <span className="text-xs text-subtle">{timeAgo(r.createdAt)}</span>
                 </div>
                 {r.comment ? <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{r.comment}</p> : null}
+                {r.photos?.length ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {r.photos.map((p) => (
+                      <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" className="block h-20 w-20 overflow-hidden rounded-xl bg-sand">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.url} alt="Photo of the finished work" className="h-full w-full object-cover" loading="lazy" />
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
                 <p className="mt-2 text-xs text-muted">
-                  {r.reviewer.name} · Bought{" "}
-                  {r.item ? (
-                    <Link href={listingHref(r.item)} className="font-semibold text-ink-3 hover:underline">
-                      {r.item.title}
-                    </Link>
+                  {r.reviewer.name} ·{" "}
+                  {r.service ? (
+                    <>Booked {r.service.trade.toLowerCase()}</>
                   ) : (
-                    "an item"
+                    <>
+                      Bought{" "}
+                      {r.item ? (
+                        <Link href={listingHref(r.item)} className="font-semibold text-ink-3 hover:underline">
+                          {r.item.title}
+                        </Link>
+                      ) : (
+                        "an item"
+                      )}
+                    </>
                   )}
                 </p>
                 {r.reply ? (
                   <div className="mt-3 rounded-xl bg-sand px-3 py-2.5 text-sm">
-                    <p className="text-xs font-bold text-ink-3">Seller&apos;s reply</p>
+                    <p className="text-xs font-bold text-ink-3">{r.service ? "Artisan's reply" : "Seller's reply"}</p>
                     <p className="mt-0.5 whitespace-pre-line text-ink-3">{r.reply}</p>
                   </div>
                 ) : null}

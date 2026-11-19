@@ -119,6 +119,16 @@ export type Booking = {
   completedAt: string | null;
   refundedAmount: number | null;
   dispute: BookingDispute | null;
+  /** The customer's review of the finished job. */
+  review: {
+    id: number;
+    rating: number;
+    comment: string | null;
+    photos: { url: string; width: number | null; height: number | null }[];
+    reply: string | null;
+    createdAt: string | null;
+    editableUntil: string | null;
+  } | null;
   can: {
     accept: boolean;
     decline: boolean;
@@ -130,6 +140,10 @@ export type Booking = {
     dispute: boolean;
     refund: boolean;
     receipt: boolean;
+    /** Customer: write the review, or change it (for 7 days). */
+    review: boolean;
+    /** Artisan: reply to the review (once). */
+    reply: boolean;
   };
 };
 

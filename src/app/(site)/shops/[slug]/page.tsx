@@ -23,6 +23,9 @@ import { Star, Trophy } from "@/components/artisans/Star";
 import { TradeIcon } from "@/components/artisans/TradeIcon";
 import { ordinal } from "@/lib/artisans";
 import { slugify } from "@/lib/mock/locations";
+import { AllReviewsButton } from "@/components/reviews/AllReviewsButton";
+import { Stars } from "@/components/reviews/Stars";
+import { timeAgo } from "@/lib/format";
 import { modeShort } from "@/lib/trades";
 
 type Props = {
@@ -500,6 +503,11 @@ export default async function ShopPageView({ params, searchParams }: Props) {
               </section>
             ) : null}
 
+            {/* What customers said about the work */}
+            {shop.artisan && shop.serviceReviews ? (
+              <ServiceReviews shop={shop} reviews={shop.serviceReviews} />
+            ) : null}
+
             {/* Ads (left out for artisans who don't sell anything, except for the owner) */}
             {!shop.artisan || data.total > 0 || data.isOwner ? (
               <section id="ads" className="scroll-mt-24">
@@ -719,5 +727,74 @@ function ShopStanding({
         </ul>
       ) : null}
     </div>
+  );
+}
+
+/** Reviews of the artisan's work: only from customers who paid through Rezlify for a job. */
+function ServiceReviews({ shop, reviews }: { shop: ShopProfile; reviews: NonNullable<ShopProfile["serviceReviews"]> }) {
+  const { summary, latest } = reviews;
+  return (
+    <section aria-labelledby="reviews-title" className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="reviews-title" className="text-lg font-extrabold">
+            Reviews of their work
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">Only from customers who paid through Rezlify for a job.</p>
+        </div>
+        {summary.count ? (
+          <div className="flex items-center gap-2">
+            <span className="text-2xl font-extrabold">{summary.average.toFixed(1)}</span>
+            <span>
+              <Stars value={summary.average} className="text-sm" />
+              <span className="block text-xs text-muted">
+                {summary.count} review{summary.count === 1 ? "" : "s"}
+              </span>
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {latest.length === 0 ? (
+        <p className="mt-4 rounded-xl bg-sand px-4 py-3 text-sm text-muted">No reviews yet. Book {shop.name} and be the first to rate their work.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-line">
+          {latest.map((r) => (
+            <li key={r.id} className="py-3.5 first:pt-0 last:pb-0">
+              <div className="flex items-center justify-between gap-3">
+                <Stars value={r.rating} className="text-sm" />
+                <span className="text-xs text-subtle">{timeAgo(r.createdAt)}</span>
+              </div>
+              {r.comment ? <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed">{r.comment}</p> : null}
+              {r.photos?.length ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {r.photos.map((p) => (
+                    <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" className="relative block h-20 w-20 overflow-hidden rounded-xl bg-sand">
+                      <Image src={p.url} alt="Photo of the finished work" fill sizes="80px" className="object-cover" />
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              <p className="mt-1.5 text-xs text-muted">
+                {r.reviewer.name}
+                {r.service ? ` · Booked ${r.service.trade.toLowerCase()}` : ""}
+              </p>
+              {r.reply ? (
+                <div className="mt-2 rounded-xl bg-sand px-3 py-2.5 text-sm">
+                  <p className="text-xs font-bold text-ink-3">Reply from {shop.name}</p>
+                  <p className="mt-0.5 whitespace-pre-line text-ink-3">{r.reply}</p>
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {summary.count > latest.length ? (
+        <div className="mt-4">
+          <AllReviewsButton shopSlug={shop.slug} sellerName={shop.name} count={summary.count} />
+        </div>
+      ) : null}
+    </section>
   );
 }
