@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
-import { isBusiness, signOut, useSession, useSessionStatus } from "@/lib/session";
+import { isArtisan, isBusiness, signOut, useSession, useSessionStatus } from "@/lib/session";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 const icon = {
   ads: <><rect x="4" y="4" width="16" height="16" rx="2.5" /><path d="M8 9h8M8 13h8M8 17h5" /></>,
+  calendar: <><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M8 3.5v4M16 3.5v4M4 10h16" /></>,
   orders: <><path d="M5 7.5h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7.5Z" /><path d="M9 10V6.5a3 3 0 0 1 6 0V10" /></>,
   heart: <path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z" />,
   messages: <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-8Z" />,
@@ -148,6 +149,7 @@ export function AccountHub() {
 
       <Group title="Buying">
         <Row href="/account/orders" label="Orders" hint="Buy now purchases and their status" ico={icon.orders} />
+        <Row href="/account/bookings" label="Bookings" hint={isArtisan(user) ? "Requests to you, and artisans you booked" : "Artisans you booked"} ico={icon.calendar} />
         <Row href="/saved" label="Saved items" ico={icon.heart} />
         <Row
           href="/messages"

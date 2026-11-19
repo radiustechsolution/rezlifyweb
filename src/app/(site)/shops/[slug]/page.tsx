@@ -326,11 +326,24 @@ export default async function ShopPageView({ params, searchParams }: Props) {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              {/* Artisans: booking is the main thing to do here (not for the owner themselves). */}
+              {shop.artisan && !data.isOwner ? (
+                <Link
+                  href={`/shops/${shop.slug}/book`}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
+                >
+                  Book {shop.name.length > 18 ? "now" : shop.name}
+                </Link>
+              ) : null}
               <a
                 href={directions}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
+                className={
+                  shop.artisan && !data.isOwner
+                    ? "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold transition-colors hover:border-ink/30"
+                    : "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
+                }
               >
                 <Icon className="h-4 w-4">
                   <path d="m3 11 18-8-8 18-2-8-8-2Z" />

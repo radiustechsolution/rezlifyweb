@@ -87,6 +87,12 @@ const Icon = {
       <path d="M8 9h8M8 13h8M8 17h5" />
     </>
   ),
+  calendar: (
+    <>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+      <path d="M8 3.5v4M16 3.5v4M4 10h16" />
+    </>
+  ),
   orders: (
     <>
       <path d="M5 7.5h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7.5Z" />
@@ -206,6 +212,10 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
             <Link href="/account/orders" role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.orders}</Svg>
               Orders
+            </Link>
+            <Link href="/account/bookings" role="menuitem" className={item}>
+              <Svg className="h-5 w-5 text-subtle">{Icon.calendar}</Svg>
+              Bookings
             </Link>
             <Link href="/messages" role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.messages}</Svg>
