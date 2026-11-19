@@ -8,7 +8,6 @@ const tabs = [
   { href: "/admin/orders", label: "Orders", adminOnly: false },
   { href: "/admin/bookings", label: "Bookings", adminOnly: false },
   { href: "/admin/awards", label: "Winners", adminOnly: false },
-  { href: "/admin/reports", label: "Reports", adminOnly: false },
   { href: "/admin/users", label: "Users", adminOnly: false },
   { href: "/admin/towns", label: "Towns", adminOnly: false },
   { href: "/admin/settings", label: "Settings", adminOnly: true },
