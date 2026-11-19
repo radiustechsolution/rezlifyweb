@@ -7,6 +7,7 @@ import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
 import { isBusiness, profileHref, signOut, useSession, useSessionStatus, type SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { adminUrl } from "@/lib/site";
 
 export type HeaderUser = {
   name: string;
@@ -243,7 +244,7 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
               </Link>
             )}
             {user.isStaff ? (
-              <Link href="/admin/listings" role="menuitem" className={item}>
+              <Link href={adminUrl} role="menuitem" className={item}>
                 <Svg className="h-5 w-5 text-subtle">{Icon.shield}</Svg>
                 Moderation
               </Link>
@@ -328,7 +329,7 @@ export function HeaderAccount({ user: preview }: { user?: HeaderUser | null }) {
   return (
     <>
       {user.isStaff ? (
-        <IconLink href="/admin/listings" label="Moderation" className="hidden sm:flex">
+        <IconLink href={adminUrl} label="Moderation" className="hidden sm:flex">
           <Svg>{Icon.shield}</Svg>
         </IconLink>
       ) : null}

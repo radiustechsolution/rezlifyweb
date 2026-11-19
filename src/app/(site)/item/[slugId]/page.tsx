@@ -11,7 +11,7 @@ import { LoadError } from "@/components/ui/LoadError";
 import { formatNaira, timeAgo } from "@/lib/format";
 import { idFromSlugId, listingHref } from "@/lib/listing-url";
 import { getListing } from "@/lib/server/listings";
-import { site } from "@/lib/site";
+import { adminUrl, site } from "@/lib/site";
 import type { ListingCondition, ListingDetail } from "@/lib/types";
 
 type Props = { params: Promise<{ slugId: string }> };
@@ -226,7 +226,7 @@ export default async function ItemPage({ params }: Props) {
 
             {isStaffPreview ? (
               <Link
-                href="/admin/listings"
+                href={`${adminUrl}/ads`}
                 className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3"
               >
                 Back to Review ads

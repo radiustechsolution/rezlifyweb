@@ -7,7 +7,7 @@ import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
 import { isArtisan, isBusiness, signOut, useSession, useSessionStatus } from "@/lib/session";
-import { site } from "@/lib/site";
+import { adminUrl, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /** Everything about "me" in one list: the Account tab on phones (and a handy page on computers). */
@@ -183,7 +183,7 @@ export function AccountHub() {
       <Group title="Account">
         {!isBusiness(user) ? <Row href="/account/business" label="Business account" hint="Get a business page for your shop" ico={icon.ads} /> : null}
         <Row href="/account/settings" label="Settings" hint="Profile, photo, password, emails" ico={icon.settings} />
-        {user.isStaff ? <Row href="/admin/listings" label="Moderation" ico={icon.shield} /> : null}
+        {user.isStaff ? <Row href={adminUrl} label="Moderation" ico={icon.shield} /> : null}
       </Group>
 
       {helpGroup}

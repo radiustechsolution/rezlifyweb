@@ -39,3 +39,6 @@ export const site = {
     facebook: "https://facebook.com/rezlify",
   },
 } as const;
+
+/** The staff admin app (a separate site). Staff links on rezlify.com point here. */
+export const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL ?? "https://radiustechdash.rezlify.com";
