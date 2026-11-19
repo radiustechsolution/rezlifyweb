@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import type { MyBusiness } from "@/lib/business";
 import { useSessionStatus } from "@/lib/session";
@@ -11,8 +11,19 @@ import { BusinessIntro } from "./BusinessIntro";
 import { SubscriptionPanel } from "./SubscriptionPanel";
 
 const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" });
-/** Account → Business account: apply, see the review status, or (once approved) manage it. */
+/**
+ * Account → Business account: apply, see the review status, or (once approved) manage it.
+ * Wrapped in Suspense here (it reads ?as=artisan), so any page can use it as it is.
+ */
 export function BusinessAccount() {
+  return (
+    <Suspense fallback={null}>
+      <BusinessAccountInner />
+    </Suspense>
+  );
+}
+
+function BusinessAccountInner() {
   const status = useSessionStatus();
   const router = useRouter();
   // "Become an artisan" links here with ?as=artisan: skip the intro and start the form as an artisan.
