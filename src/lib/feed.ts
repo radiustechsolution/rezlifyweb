@@ -16,9 +16,29 @@ export type Post = {
   trade: { slug: string; name: string; group: string } | null;
   place: string;
   createdAt: string;
+  likesCount: number;
+  commentsCount: number;
+  likedByMe: boolean;
   hidden: boolean;
   mine: boolean;
   author: PostAuthor;
+};
+
+export type PostComment = {
+  id: number;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+  canDelete: boolean;
+  /** Written by whoever posted. */
+  byPostAuthor: boolean;
+  author: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    isVerified: boolean;
+    business: { name: string; slug: string; kind: "shop" | "artisan" } | null;
+  };
 };
 
 export type FeedFilters = { from?: "business" | "people" | ""; state?: string; city?: string; trade?: string };
@@ -68,4 +88,20 @@ export async function createPost(form: FormData): Promise<Post> {
 
 export async function deletePost(id: string): Promise<void> {
   await call(`/api/posts/${id}`, { method: "DELETE" });
+}
+
+export async function setLiked(id: string, liked: boolean): Promise<{ liked: boolean; likesCount: number }> {
+  return (await call<{ data: { liked: boolean; likesCount: number } }>(`/api/posts/${id}/like`, { method: liked ? "POST" : "DELETE" })).data;
+}
+
+export function fetchComments(id: string, cursor?: string | null): Promise<{ data: PostComment[]; nextCursor: string | null; count: number }> {
+  return call(`/api/posts/${id}/comments${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+}
+
+export function addComment(id: string, body: string): Promise<{ data: PostComment; count: number }> {
+  return call(`/api/posts/${id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
+}
+
+export function deleteComment(id: number): Promise<{ count: number }> {
+  return call(`/api/comments/${id}`, { method: "DELETE" });
 }

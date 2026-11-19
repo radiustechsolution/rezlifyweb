@@ -36,7 +36,7 @@ export function PostView({ id }: { id: string }) {
         {state === "loading" ? (
           <div className="h-64 animate-pulse rounded-[20px] bg-card" />
         ) : state === "ready" && post ? (
-          <PostCard post={post} onDeleted={() => setState("gone")} />
+          <PostCard post={post} onDeleted={() => setState("gone")} commentsOpen />
         ) : (
           <div className="rounded-[20px] border border-line bg-card px-6 py-12 text-center">
             <p className="font-bold">{state === "gone" ? "This post isn't available" : "We couldn't load this post"}</p>

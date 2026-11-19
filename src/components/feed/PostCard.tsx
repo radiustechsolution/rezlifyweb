@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { ChatError, startPostChat } from "@/lib/chat";
-import { deletePost, type Post } from "@/lib/feed";
+import { Comments } from "@/components/feed/Comments";
+import { deletePost, setLiked, type Post } from "@/lib/feed";
 import { useSessionStatus } from "@/lib/session";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -17,18 +18,43 @@ const LONG = 280;
  * One post: who posted it (a business page or a person), when and where, the text, photos,
  * and what to do next: see the business, or find artisans for a request tagged with a trade.
  */
-export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: (id: string) => void }) {
+export function PostCard({ post, onDeleted, commentsOpen = false }: { post: Post; onDeleted?: (id: string) => void; commentsOpen?: boolean }) {
+  const router = useRouter();
+  const session = useSessionStatus();
   const [expanded, setExpanded] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [replying, setReplying] = useState(false);
+  const [liked, setLikedState] = useState(post.likedByMe);
+  const [likes, setLikes] = useState(post.likesCount);
+  const [comments, setComments] = useState(post.commentsCount);
+  const [showComments, setShowComments] = useState(commentsOpen);
+  const [focusComment, setFocusComment] = useState(false);
 
   const a = post.author;
   const authorHref = a.type === "business" ? `/shops/${a.slug}` : `/u/${a.id}`;
   const body = post.body ?? "";
   const long = body.length > LONG;
+
+  async function toggleLike() {
+    if (session === "guest") {
+      router.push(`/login?next=${encodeURIComponent(`/posts/${post.id}`)}`);
+      return;
+    }
+    const want = !liked;
+    setLikedState(want);
+    setLikes((n) => Math.max(0, n + (want ? 1 : -1)));
+    try {
+      const res = await setLiked(post.id, want);
+      setLikedState(res.liked);
+      setLikes(res.likesCount);
+    } catch {
+      setLikedState(!want);
+      setLikes((n) => Math.max(0, n + (want ? -1 : 1)));
+    }
+  }
 
   async function remove() {
     setBusy(true);
@@ -91,6 +117,36 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: (id: str
 
       {post.photos.length ? <Photos post={post} onOpen={setViewing} /> : null}
 
+      {/* Likes and comments */}
+      <div className="flex items-center gap-1 px-2.5 pt-2 sm:px-3.5">
+        <button
+          type="button"
+          onClick={() => void toggleLike()}
+          aria-pressed={liked}
+          aria-label={liked ? "Unlike" : "Like"}
+          className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold transition-colors hover:bg-sand", liked ? "text-danger-600" : "text-ink-3")}
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden>
+            <path d="M12 20s-7.5-4.4-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.6 12 20 12 20Z" />
+          </svg>
+          {likes > 0 ? likes : ""}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setFocusComment(!showComments);
+            setShowComments(!showComments);
+          }}
+          aria-expanded={showComments}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-ink-3 transition-colors hover:bg-sand"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden>
+            <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12Z" />
+          </svg>
+          {comments > 0 ? `${comments} ${comments === 1 ? "comment" : "comments"}` : "Comment"}
+        </button>
+      </div>
+
       {post.trade || a.type === "business" || !post.mine ? (
         <footer className="space-y-3 px-4 pb-4 pt-3 sm:px-5">
           {post.trade ? (
@@ -139,6 +195,8 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: (id: str
       )}
 
       {replying ? <Reply post={post} onClose={() => setReplying(false)} /> : null}
+
+      {showComments ? <Comments post={post} onCount={setComments} autoFocus={focusComment} /> : null}
 
       {confirming ? (
         <div className="border-t border-line bg-paper px-4 py-3 sm:px-5">

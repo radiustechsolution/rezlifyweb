@@ -7,7 +7,8 @@ import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 /**
- * The app-style bar at the bottom of the screen on phones: Home, Search, Sell, Messages, Account.
+ * The app-style bar at the bottom of the screen on phones: Home, Feed, Sell, Messages, Account.
+ * Search lives in the header on every page, so it doesn't need a tab.
  * Hidden on screens that have their own bottom bar (an ad's Chat / Buy now, the sell form,
  * checkout) and inside an open chat, which is full screen.
  */
@@ -25,10 +26,10 @@ const icons = {
       <path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" />
     </>
   ),
-  search: (
+  feed: (
     <>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m20 20-4.2-4.2" />
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M8 9h8M8 13h8M8 17h5" />
     </>
   ),
   messages: <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-8Z" />,
@@ -82,7 +83,7 @@ export function MobileTabBar() {
       >
         <div className="mx-auto flex h-16 max-w-md items-stretch px-1">
           <Tab href="/" label="Home" active={is("/")} icon={icons.home} />
-          <Tab href="/search" label="Search" active={is("/search") || is("/c/") || is("/categories")} icon={icons.search} />
+          <Tab href="/feed" label="Feed" active={is("/feed") || is("/posts/")} icon={icons.feed} />
 
           {/* Sell: the main action, raised in the middle */}
           <Link href="/sell" className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink" aria-label="Post an ad">
