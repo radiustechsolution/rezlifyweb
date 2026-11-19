@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArtisanList } from "@/components/artisans/ArtisanList";
+import { Trophy } from "@/components/artisans/Star";
 import { TradeIcon } from "@/components/artisans/TradeIcon";
 import { findTrade } from "@/lib/trades";
 
@@ -33,12 +34,19 @@ export default async function TradePage({ params }: Props) {
         <span aria-hidden> / </span>
         <span>{trade.group.name}</span>
       </nav>
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-3 flex flex-wrap items-center gap-4">
         <TradeIcon trade={trade.slug} group={trade.group.slug} size="lg" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">{trade.name}</h1>
           <p className="mt-0.5 text-sm text-muted sm:text-base">Closest to you first. Tap one to see their work and reviews.</p>
         </div>
+        <Link
+          href={`/artisans/${trade.slug}/rankings`}
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#FFF3C4] px-4 text-sm font-bold text-[#7A5A00] transition-colors hover:bg-[#FFE98F]"
+        >
+          <Trophy className="h-4 w-4" />
+          Top this month
+        </Link>
       </div>
 
       <div className="mt-6">

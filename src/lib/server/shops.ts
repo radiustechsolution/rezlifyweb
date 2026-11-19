@@ -1,4 +1,5 @@
 import type { ArtisanDetails, BusinessKind } from "@/lib/business";
+import type { ShopRanking } from "@/lib/artisans";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { ListingSummary } from "@/lib/types";
@@ -18,6 +19,8 @@ export type ShopProfile = {
   kind: BusinessKind;
   /** What an artisan offers; null for shops. */
   artisan: ArtisanDetails | null;
+  /** Stars and this month's standing; null for shops that don't offer services. */
+  ranking?: ShopRanking | null;
   description: string | null;
   categories: { slug: string; name: string }[];
   photos: ShopPhoto[];

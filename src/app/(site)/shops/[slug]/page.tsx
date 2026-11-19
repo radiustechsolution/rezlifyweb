@@ -19,7 +19,10 @@ import {
 } from "@/lib/server/shops";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { Star, Trophy } from "@/components/artisans/Star";
 import { TradeIcon } from "@/components/artisans/TradeIcon";
+import { ordinal } from "@/lib/artisans";
+import { slugify } from "@/lib/mock/locations";
 import { modeShort } from "@/lib/trades";
 
 type Props = {
@@ -433,6 +436,9 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                     </Link>
                   ) : null}
                 </div>
+                {shop.ranking && shop.ranking.stars > 0 ? (
+                  <ShopStanding ranking={shop.ranking} trade={shop.artisan.trade} state={shop.state} city={shop.city} />
+                ) : null}
                 <ul className="mt-4 grid gap-2 sm:grid-cols-2">
                   {[shop.artisan.trade, ...shop.artisan.extraTrades]
                     .filter((t) => t !== null)
@@ -644,6 +650,56 @@ export default async function ShopPageView({ params, searchParams }: Props) {
           </aside>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Stars, and where the artisan stands this month (only places in the top 10). */
+function ShopStanding({
+  ranking,
+  trade,
+  state,
+  city,
+}: {
+  ranking: NonNullable<ShopProfile["ranking"]>;
+  trade: { slug: string; name: string } | null;
+  state: string | null;
+  city: string | null;
+}) {
+  const top = ranking.places.filter((p) => p.rank <= 10);
+  const href = (level: string) => {
+    const q = new URLSearchParams({ level });
+    if (level !== "nigeria" && state) q.set("state", slugify(state));
+    if (level === "town" && city) q.set("city", slugify(city));
+    return `/artisans/${trade?.slug}/rankings?${q}`;
+  };
+  return (
+    <div className="mt-4 rounded-2xl bg-[#FFF8DC] px-4 py-3 text-[#5C4400]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-1 text-sm font-extrabold">
+          <Star className="h-4 w-4 text-[#E8B100]" />
+          {ranking.stars} star{ranking.stars === 1 ? "" : "s"}
+        </span>
+        <span className="text-xs">
+          {ranking.monthStars} this month · one for each paid job a customer was happy with
+        </span>
+      </div>
+      {top.length && trade ? (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {top.map((p) => (
+            <li key={p.level}>
+              <Link
+                href={href(p.level)}
+                className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold hover:bg-white"
+              >
+                <Trophy className="h-3 w-3" />
+                {ordinal(p.rank)} {trade.name.toLowerCase()} in {p.place}
+              </Link>
+            </li>
+          ))}
+          <li className="self-center text-xs">{ranking.periodLabel}</li>
+        </ul>
+      ) : null}
     </div>
   );
 }

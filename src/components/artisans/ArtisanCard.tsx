@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Star } from "@/components/artisans/Star";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { distanceLabel, type ArtisanSummary } from "@/lib/artisans";
 import { modeShort } from "@/lib/trades";
@@ -44,7 +45,14 @@ export function ArtisanCard({ artisan, tradeSlug }: { artisan: ArtisanSummary; t
             <span className="shrink-0 rounded-md bg-sand px-1.5 py-0.5 text-[11px] font-semibold text-ink-3">New</span>
           )}
         </div>
-        <p className="mt-0.5 text-sm text-ink-3">
+        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-3">
+          {a.stars > 0 ? (
+            <span className="inline-flex items-center gap-0.5 font-bold text-amber-600" title={`${a.stars} paid job${a.stars === 1 ? "" : "s"} customers were happy with`}>
+              <Star className="h-3.5 w-3.5" />
+              {a.stars}
+              <span className="text-line-strong" aria-hidden>·</span>
+            </span>
+          ) : null}
           {shown?.name}
           {more > 0 ? <span className="text-muted"> +{more} more</span> : null}
         </p>
