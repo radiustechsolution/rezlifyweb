@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { href: "/admin/listings", label: "Ads", adminOnly: false },
   { href: "/admin/orders", label: "Orders", adminOnly: false },
+  { href: "/admin/bookings", label: "Bookings", adminOnly: false },
   { href: "/admin/reports", label: "Reports", adminOnly: false },
   { href: "/admin/users", label: "Users", adminOnly: false },
   { href: "/admin/businesses", label: "Businesses", adminOnly: false },

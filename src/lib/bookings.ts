@@ -39,7 +39,55 @@ export type BookingFormData = {
   answerWithinHours: number;
 };
 
-export type BookingStatus = "requested" | "accepted" | "declined" | "cancelled" | "expired";
+export type BookingStatus =
+  | "requested"
+  | "accepted"
+  | "quoted"
+  | "paid"
+  | "disputed"
+  | "completed"
+  | "refunded"
+  | "declined"
+  | "cancelled"
+  | "expired";
+
+/** The artisan's price. Amounts in naira. fee and artisanAmount only reach the artisan. */
+export type BookingInvoice = {
+  items: { label: string; amount: number }[];
+  note: string | null;
+  total: number;
+  /** Bank/payment charge the customer pays on top. */
+  charge: number;
+  customerTotal: number;
+  fee: number | null;
+  artisanAmount: number | null;
+  sentAt: string | null;
+};
+
+/** Where the customer transfers to, while the invoice waits to be paid. */
+export type BookingPaymentAccount = {
+  accountNumber: string;
+  bankName: string;
+  accountName: string;
+  amount: number;
+  expiresAt: string | null;
+};
+
+export type BookingDispute = {
+  reason: string;
+  description: string;
+  status: string;
+  outcome: "refund" | "release" | "split" | null;
+  note: string | null;
+};
+
+export const disputeReasons: { id: string; label: string }[] = [
+  { id: "not_done", label: "The job wasn't done" },
+  { id: "poor_work", label: "The work was poor or unfinished" },
+  { id: "not_as_agreed", label: "It wasn't what we agreed" },
+  { id: "damage", label: "Something was damaged" },
+  { id: "other", label: "Something else" },
+];
 
 export type Booking = {
   id: string;
@@ -62,8 +110,53 @@ export type Booking = {
   viewer: "customer" | "artisan";
   shop: { slug: string; name: string; coverUrl: string | null; place: string; address: string | null };
   customer: { id: string; name: string; avatarUrl: string | null; isVerified: boolean };
-  can: { accept: boolean; decline: boolean; cancel: boolean };
+  invoice: BookingInvoice | null;
+  payment: BookingPaymentAccount | null;
+  paidAt: string | null;
+  doneAt: string | null;
+  /** When the artisan gets paid automatically if nobody reports a problem. */
+  releaseAt: string | null;
+  completedAt: string | null;
+  refundedAmount: number | null;
+  dispute: BookingDispute | null;
+  can: {
+    accept: boolean;
+    decline: boolean;
+    cancel: boolean;
+    invoice: boolean;
+    pay: boolean;
+    done: boolean;
+    confirm: boolean;
+    dispute: boolean;
+    refund: boolean;
+    receipt: boolean;
+  };
 };
+
+/** GET /api/bookings/{id}/receipt. Amounts in naira; fee and artisanAmount for the artisan only. */
+export type BookingReceipt = {
+  reference: string;
+  status: BookingStatus;
+  viewer: "customer" | "artisan";
+  trade: string;
+  artisan: { name: string | null; slug: string | null; place: string };
+  customer: { name: string | null };
+  items: { label: string; amount: number }[];
+  total: number;
+  charge: number;
+  paid: number;
+  fee: number | null;
+  artisanAmount: number | null;
+  refunded: number | null;
+  paidAt: string | null;
+  completedAt: string | null;
+  refundedAt: string | null;
+};
+
+/** "₦15,000" from whole naira. */
+export function naira(amount: number): string {
+  return `₦${Math.round(amount).toLocaleString("en-NG")}`;
+}
 
 /** Is this question asked, given the answers so far? */
 export function isAsked(field: BookingField, answers: Record<string, string>): boolean {
@@ -80,6 +173,11 @@ export const meetLabel: Record<ServiceMode, { customer: string; artisan: string 
 export const statusLabel: Record<BookingStatus, { text: string; tone: "wait" | "good" | "off" }> = {
   requested: { text: "Waiting for an answer", tone: "wait" },
   accepted: { text: "Accepted", tone: "good" },
+  quoted: { text: "Waiting for payment", tone: "wait" },
+  paid: { text: "Paid, money held", tone: "good" },
+  disputed: { text: "Problem reported", tone: "wait" },
+  completed: { text: "Completed", tone: "good" },
+  refunded: { text: "Refunded", tone: "off" },
   declined: { text: "Declined", tone: "off" },
   cancelled: { text: "Cancelled", tone: "off" },
   expired: { text: "No answer, closed", tone: "off" },

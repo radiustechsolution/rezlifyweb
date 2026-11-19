@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
+import { BookingMoney } from "@/components/bookings/BookingMoney";
 import { meetLabel, statusLabel, whenLabel, type Booking } from "@/lib/bookings";
 import { isArtisan, useSession, useSessionStatus } from "@/lib/session";
 import { timeAgo } from "@/lib/format";
@@ -15,7 +16,7 @@ type RequestTab = "new" | "upcoming" | "past";
 
 const requestTabs: { id: RequestTab; label: string }[] = [
   { id: "new", label: "New" },
-  { id: "upcoming", label: "Accepted" },
+  { id: "upcoming", label: "Active" },
   { id: "past", label: "Past" },
 ];
 
@@ -40,7 +41,8 @@ function timeLeft(iso: string): string {
 
 /**
  * Bookings in one place. Customers see the requests they sent. Artisans also get "Requests":
- * new ones to accept or decline, accepted ones coming up, and past ones.
+ * new ones to accept or decline, active ones (accepted, priced, paid) and past ones.
+ * The price, payment and payout steps live in BookingMoney.
  */
 export function AccountBookings() {
   const session = useSessionStatus();
@@ -148,7 +150,7 @@ export function AccountBookings() {
           <div className="rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center">
             {side === "requests" ? (
               <p className="text-sm text-muted">
-                {tab === "new" ? "No new requests. Customers book you from your business page." : tab === "upcoming" ? "No accepted bookings coming up." : "Nothing here yet."}
+                {tab === "new" ? "No new requests. Customers book you from your business page." : tab === "upcoming" ? "No active bookings right now." : "Nothing here yet."}
               </p>
             ) : (
               <>
@@ -283,6 +285,8 @@ function BookingCard({ booking: b, onUpdated }: { booking: Booking; onUpdated: (
         ) : null}
         {!artisanView && b.status === "requested" ? <p className="text-xs text-muted">You don&apos;t pay anything until they accept and you agree a price.</p> : null}
       </div>
+
+      <BookingMoney booking={b} onUpdated={onUpdated} />
 
       {b.can.accept || b.can.decline || b.can.cancel ? (
         <div className="border-t border-line px-4 py-3 sm:px-5">
