@@ -16,6 +16,18 @@ export type ArtisanDetails = {
   status?: ServicesStatus;
 };
 
+/** One checked change, old and new side by side. */
+export type ChangeItem = {
+  field: "name" | "location" | "trades" | "storefront" | "cac";
+  label: string;
+  from: string;
+  to: string;
+  fromPhoto?: string | null;
+  toPhoto?: string | null;
+  toPin?: { lat: number; lng: number } | null;
+  hasDocument?: boolean;
+};
+
 /** Services have their own review, so an approved shop can add them later. */
 export type ServicesStatus = "pending" | "active" | "rejected" | null;
 
@@ -29,6 +41,10 @@ export type MyShop = {
   artisan: ArtisanDetails | null;
   servicesStatus: ServicesStatus;
   servicesReason: string | null;
+  /** Edits waiting for our team (name, address, trades, storefront photo, CAC). */
+  pendingChanges: { submittedAt: string | null; items: ChangeItem[] } | null;
+  /** The last edits our team turned down (in the past month). */
+  changesRejected: { reason: string | null; items: string[]; at: string | null } | null;
   rejectionReason: string | null;
   description: string;
   categories: string[];

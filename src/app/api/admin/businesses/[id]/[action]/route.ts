@@ -14,6 +14,8 @@ const ACTIONS: Record<string, string> = {
   "decline-renewal": "renewal/decline",
   "services-approve": "services/approve",
   "services-reject": "services/reject",
+  "changes-approve": "changes/approve",
+  "changes-reject": "changes/reject",
 };
 
 /** POST /api/admin/businesses/{id}/approve | reject | suspend | reinstate | cac | renew | decline-renewal */

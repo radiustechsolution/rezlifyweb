@@ -16,3 +16,8 @@ export async function POST(request: NextRequest) {
   }
   return forwardToLaravel(request, "/me/business", { method: "POST", body: form });
 }
+
+/** PATCH /api/me/business: small edits that go live straight away (description, hours, landmark, pin fix, services). */
+export async function PATCH(request: NextRequest) {
+  return forwardToLaravel(request, "/me/business", { method: "PATCH", body: await request.text() });
+}

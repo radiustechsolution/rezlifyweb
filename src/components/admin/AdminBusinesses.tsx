@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
-import { mapsLink, type ArtisanDetails, type BusinessKind, type BusinessSubscription } from "@/lib/business";
+import { mapsLink, type ArtisanDetails, type BusinessKind, type BusinessSubscription, type ChangeItem } from "@/lib/business";
 import { modeShort } from "@/lib/trades";
 import { rootCategories } from "@/lib/mock/categories";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Status = "pending" | "active" | "rejected" | "suspended";
-type Tab = Status | "renewals" | "services";
+type Tab = Status | "renewals" | "services" | "changes";
 
 type Business = {
   id: number;
@@ -23,6 +23,7 @@ type Business = {
   artisan: ArtisanDetails | null;
   servicesStatus: "pending" | "active" | "rejected" | null;
   servicesReason: string | null;
+  pendingChanges: { submittedAt: string | null; items: ChangeItem[] } | null;
   location: string;
   address: string;
   landmark: string | null;
@@ -44,6 +45,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "pending", label: "Waiting" },
   { id: "renewals", label: "Payments to confirm" },
   { id: "services", label: "Services to check" },
+  { id: "changes", label: "Changes to check" },
   { id: "active", label: "Approved" },
   { id: "rejected", label: "Rejected" },
   { id: "suspended", label: "Suspended" },
@@ -77,7 +79,7 @@ export function AdminBusinesses() {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState<Business[] | null>(null);
-  const [counts, setCounts] = useState<Record<Tab, number>>({ pending: 0, renewals: 0, services: 0, active: 0, rejected: 0, suspended: 0 });
+  const [counts, setCounts] = useState<Record<Tab, number>>({ pending: 0, renewals: 0, services: 0, changes: 0, active: 0, rejected: 0, suspended: 0 });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -119,7 +121,7 @@ export function AdminBusinesses() {
             className={cn("relative -mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold", status === t.id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink")}
           >
             {t.label}
-            <span className={cn("rounded-full px-1.5 text-xs", (t.id === "pending" || t.id === "renewals" || t.id === "services") && counts[t.id] ? "bg-amber-500 text-ink" : "text-subtle")}>
+            <span className={cn("rounded-full px-1.5 text-xs", (t.id === "pending" || t.id === "renewals" || t.id === "services" || t.id === "changes") && counts[t.id] ? "bg-amber-500 text-ink" : "text-subtle")}>
               {counts[t.id] ?? 0}
             </span>
           </button>
@@ -152,7 +154,7 @@ export function AdminBusinesses() {
           <span className="skeleton block h-64 rounded-[20px]" />
         ) : rows.length === 0 ? (
           <p className="rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center text-sm text-muted">
-            {status === "pending" || status === "renewals" || status === "services" ? "Nothing waiting. All caught up." : "Nothing here."}
+            {["pending", "renewals", "services", "changes"].includes(status) ? "Nothing waiting. All caught up." : "Nothing here."}
           </p>
         ) : (
           rows.map((b) => <BusinessCard key={b.id} b={b} onDone={done} />)
@@ -198,7 +200,7 @@ function SubscriptionBox({ s }: { s: BusinessSubscription }) {
 }
 
 function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) => void }) {
-  const [mode, setMode] = useState<"idle" | "reject" | "suspend" | "decline-renewal" | "services-reject">("idle");
+  const [mode, setMode] = useState<"idle" | "reject" | "suspend" | "decline-renewal" | "services-reject" | "changes-reject">("idle");
   const [reason, setReason] = useState("");
   const [cacOk, setCacOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -346,6 +348,49 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
           ) : null}
           {b.status === "active" && b.subscription ? <SubscriptionBox s={b.subscription} /> : null}
 
+          {/* An approved business edited things we check first: old and new side by side */}
+          {b.status === "active" && b.pendingChanges && mode === "idle" ? (
+            <div className="space-y-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
+              <p className="text-sm font-bold">Changes to check</p>
+              <ul className="space-y-2">
+                {b.pendingChanges.items.map((item) => (
+                  <li key={item.field} className="rounded-xl bg-card px-3 py-2 text-sm">
+                    <p className="text-xs font-semibold text-muted">{item.label}</p>
+                    {item.fromPhoto || item.toPhoto ? (
+                      <div className="mt-1.5 flex items-center gap-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {item.fromPhoto ? <img src={item.fromPhoto} alt="Current" className="h-16 w-16 rounded-lg object-cover opacity-60" /> : null}
+                        <span aria-hidden>→</span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {item.toPhoto ? <img src={item.toPhoto} alt="New" className="h-16 w-16 rounded-lg object-cover" /> : null}
+                      </div>
+                    ) : (
+                      <p className="mt-0.5">
+                        <span className="text-muted line-through">{item.from}</span> → <span className="font-semibold">{item.to}</span>
+                      </p>
+                    )}
+                    {item.toPin ? (
+                      <a href={mapsLink(item.toPin.lat, item.toPin.lng)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold underline underline-offset-4">
+                        See the new pin
+                      </a>
+                    ) : null}
+                    {item.field === "cac" && item.hasDocument ? (
+                      <a href={`/api/admin/businesses/${b.id}/cac-document?pending=1`} target="_blank" rel="noopener noreferrer" className="block text-xs font-semibold underline underline-offset-4">
+                        Open the new certificate
+                      </a>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <button type="button" disabled={busy} onClick={() => void run("changes-approve")} className="h-11 w-full rounded-[10px] bg-ink text-sm font-semibold text-white disabled:opacity-60">
+                Approve changes
+              </button>
+              <button type="button" disabled={busy} onClick={() => setMode("changes-reject")} className="h-11 w-full rounded-[10px] border border-line-strong bg-card text-sm font-semibold text-danger-600">
+                Reject changes
+              </button>
+            </div>
+          ) : null}
+
           {/* An approved business added services: check them before it shows among artisans */}
           {b.status === "active" && b.servicesStatus === "pending" && mode === "idle" ? (
             <div className="space-y-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
@@ -436,6 +481,8 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
                     ? "Why suspend this business?"
                     : mode === "services-reject"
                       ? "Why can't we approve these services?"
+                      : mode === "changes-reject"
+                        ? "Why can't we approve these changes?"
                       : "Why can't we confirm the payment?"}
               </p>
               {mode === "reject" ? (
@@ -464,7 +511,7 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
                   onClick={() => void run(mode, { reason })}
                   className="h-10 flex-1 rounded-[10px] bg-danger-600 text-sm font-semibold text-white disabled:opacity-60"
                 >
-                  {mode === "reject" ? "Reject" : mode === "suspend" ? "Suspend" : mode === "services-reject" ? "Reject services" : "Decline payment"}
+                  {mode === "reject" ? "Reject" : mode === "suspend" ? "Suspend" : mode === "services-reject" ? "Reject services" : mode === "changes-reject" ? "Reject changes" : "Decline payment"}
                 </button>
               </div>
             </div>

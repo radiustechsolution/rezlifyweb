@@ -192,10 +192,10 @@ function OwnerBar({ notice }: { notice: ShopPage["ownerNotice"] }) {
             Manage your ads
           </Link>
           <Link
-            href="/account/business"
+            href={warn ? "/account/business" : "/account/business/edit"}
             className="inline-flex h-9 items-center rounded-[10px] bg-ink px-3.5 text-xs font-semibold text-white hover:bg-ink-3"
           >
-            {warn ? "Renew" : "Business account"}
+            {warn ? "Renew" : "Edit page"}
           </Link>
         </div>
       </div>

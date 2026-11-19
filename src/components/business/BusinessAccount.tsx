@@ -131,10 +131,28 @@ function BusinessAccountInner() {
                 View your business page
               </Link>
             ) : null}
+            <Link href="/account/business/edit" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold">
+              Edit business
+            </Link>
             <Link href="/sell" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold">
               Post an ad
             </Link>
           </div>
+          {shop.pendingChanges ? (
+            <p className="mt-4 rounded-xl bg-amber-500/10 px-4 py-2.5 text-sm text-ink-3">
+              Changes waiting for our team: {shop.pendingChanges.items.map((i) => i.label.toLowerCase()).join(", ")}.{" "}
+              <Link href="/account/business/edit" className="font-semibold underline underline-offset-4">
+                See them
+              </Link>
+            </p>
+          ) : shop.changesRejected ? (
+            <p className="mt-4 rounded-xl bg-amber-500/10 px-4 py-2.5 text-sm text-ink-3">
+              Your last changes weren&apos;t approved: {shop.changesRejected.reason}{" "}
+              <Link href="/account/business/edit" className="font-semibold underline underline-offset-4">
+                Edit business
+              </Link>
+            </p>
+          ) : null}
         </section>
         <ServicesCard shop={shop} />
         {shop.subscription ? (
