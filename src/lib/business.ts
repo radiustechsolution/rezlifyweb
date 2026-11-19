@@ -12,7 +12,12 @@ export type ArtisanDetails = {
   modes: ServiceMode[];
   travelKm: number | null;
   yearsExperience: number | null;
+  /** Review of the services: pending, active (showing among artisans) or rejected. */
+  status?: ServicesStatus;
 };
+
+/** Services have their own review, so an approved shop can add them later. */
+export type ServicesStatus = "pending" | "active" | "rejected" | null;
 
 /** A business account (shop or artisan) as its owner sees it. */
 export type MyShop = {
@@ -22,6 +27,8 @@ export type MyShop = {
   status: "pending" | "active" | "rejected" | "suspended";
   kind: BusinessKind;
   artisan: ArtisanDetails | null;
+  servicesStatus: ServicesStatus;
+  servicesReason: string | null;
   rejectionReason: string | null;
   description: string;
   categories: string[];

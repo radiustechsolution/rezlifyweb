@@ -9,7 +9,7 @@ import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Status = "pending" | "active" | "rejected" | "suspended";
-type Tab = Status | "renewals";
+type Tab = Status | "renewals" | "services";
 
 type Business = {
   id: number;
@@ -21,6 +21,8 @@ type Business = {
   categories: string[];
   kind: BusinessKind;
   artisan: ArtisanDetails | null;
+  servicesStatus: "pending" | "active" | "rejected" | null;
+  servicesReason: string | null;
   location: string;
   address: string;
   landmark: string | null;
@@ -41,6 +43,7 @@ type Business = {
 const tabs: { id: Tab; label: string }[] = [
   { id: "pending", label: "Waiting" },
   { id: "renewals", label: "Payments to confirm" },
+  { id: "services", label: "Services to check" },
   { id: "active", label: "Approved" },
   { id: "rejected", label: "Rejected" },
   { id: "suspended", label: "Suspended" },
@@ -74,7 +77,7 @@ export function AdminBusinesses() {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState<Business[] | null>(null);
-  const [counts, setCounts] = useState<Record<Tab, number>>({ pending: 0, renewals: 0, active: 0, rejected: 0, suspended: 0 });
+  const [counts, setCounts] = useState<Record<Tab, number>>({ pending: 0, renewals: 0, services: 0, active: 0, rejected: 0, suspended: 0 });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -116,7 +119,7 @@ export function AdminBusinesses() {
             className={cn("relative -mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold", status === t.id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink")}
           >
             {t.label}
-            <span className={cn("rounded-full px-1.5 text-xs", (t.id === "pending" || t.id === "renewals") && counts[t.id] ? "bg-amber-500 text-ink" : "text-subtle")}>
+            <span className={cn("rounded-full px-1.5 text-xs", (t.id === "pending" || t.id === "renewals" || t.id === "services") && counts[t.id] ? "bg-amber-500 text-ink" : "text-subtle")}>
               {counts[t.id] ?? 0}
             </span>
           </button>
@@ -149,7 +152,7 @@ export function AdminBusinesses() {
           <span className="skeleton block h-64 rounded-[20px]" />
         ) : rows.length === 0 ? (
           <p className="rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center text-sm text-muted">
-            {status === "pending" || status === "renewals" ? "Nothing waiting. All caught up." : "Nothing here."}
+            {status === "pending" || status === "renewals" || status === "services" ? "Nothing waiting. All caught up." : "Nothing here."}
           </p>
         ) : (
           rows.map((b) => <BusinessCard key={b.id} b={b} onDone={done} />)
@@ -195,7 +198,7 @@ function SubscriptionBox({ s }: { s: BusinessSubscription }) {
 }
 
 function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) => void }) {
-  const [mode, setMode] = useState<"idle" | "reject" | "suspend" | "decline-renewal">("idle");
+  const [mode, setMode] = useState<"idle" | "reject" | "suspend" | "decline-renewal" | "services-reject">("idle");
   const [reason, setReason] = useState("");
   const [cacOk, setCacOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -251,7 +254,7 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
           <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">{b.description}</p>
           {b.artisan ? (
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">Artisan</span>
+              <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-white">{b.servicesStatus === "active" ? "Services" : "Services, to check"}</span>
               {[b.artisan.trade, ...b.artisan.extraTrades].filter((t) => t !== null).map((t) => (
                 <span key={t.slug} className="rounded-md bg-sand px-2 py-0.5 text-xs font-semibold text-ink">
                   {t.name}
@@ -343,6 +346,22 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
           ) : null}
           {b.status === "active" && b.subscription ? <SubscriptionBox s={b.subscription} /> : null}
 
+          {/* An approved business added services: check them before it shows among artisans */}
+          {b.status === "active" && b.servicesStatus === "pending" && mode === "idle" ? (
+            <div className="space-y-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
+              <p className="text-sm font-bold">Wants to offer services</p>
+              <p className="text-xs text-ink-3">
+                Check the trades make sense for this business{b.owner && !b.owner.isVerified ? ". The owner's ID isn't verified yet" : ""}.
+              </p>
+              <button type="button" disabled={busy} onClick={() => void run("services-approve")} className="h-11 w-full rounded-[10px] bg-ink text-sm font-semibold text-white disabled:opacity-60">
+                Approve services
+              </button>
+              <button type="button" disabled={busy} onClick={() => setMode("services-reject")} className="h-11 w-full rounded-[10px] border border-line-strong bg-card text-sm font-semibold text-danger-600">
+                Reject services
+              </button>
+            </div>
+          ) : null}
+
           {/* Payments: renew when the money is in the bank */}
           {b.status === "active" && b.subscription && mode === "idle" ? (
             <div className="space-y-2">
@@ -411,7 +430,13 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
           {mode !== "idle" ? (
             <div className="space-y-2">
               <p className="text-sm font-bold">
-                {mode === "reject" ? "Why can't we approve it?" : mode === "suspend" ? "Why suspend this business?" : "Why can't we confirm the payment?"}
+                {mode === "reject"
+                  ? "Why can't we approve it?"
+                  : mode === "suspend"
+                    ? "Why suspend this business?"
+                    : mode === "services-reject"
+                      ? "Why can't we approve these services?"
+                      : "Why can't we confirm the payment?"}
               </p>
               {mode === "reject" ? (
                 <div className="flex flex-col gap-1.5">
@@ -439,7 +464,7 @@ function BusinessCard({ b, onDone }: { b: Business; onDone: (message: string) =>
                   onClick={() => void run(mode, { reason })}
                   className="h-10 flex-1 rounded-[10px] bg-danger-600 text-sm font-semibold text-white disabled:opacity-60"
                 >
-                  {mode === "reject" ? "Reject" : mode === "suspend" ? "Suspend" : "Decline payment"}
+                  {mode === "reject" ? "Reject" : mode === "suspend" ? "Suspend" : mode === "services-reject" ? "Reject services" : "Decline payment"}
                 </button>
               </div>
             </div>

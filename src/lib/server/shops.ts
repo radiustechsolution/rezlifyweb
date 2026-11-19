@@ -45,6 +45,8 @@ export type OwnerNotice = {
   adsHidden: boolean;
   state: "active" | "ending" | "grace" | "lapsed" | null;
   endsAt: string | null;
+  /** Their services' review: null (none yet), pending, active or rejected. */
+  services?: "pending" | "active" | "rejected" | null;
 };
 
 export type ShopPage = {

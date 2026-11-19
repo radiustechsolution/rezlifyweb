@@ -35,15 +35,18 @@ export type SessionUser = {
   business?: {
     slug: string;
     status: "pending" | "active" | "rejected" | "suspended";
-    /** A shop sells items; an artisan takes bookings. */
+    /** How it started: a shop (sells items) or an artisan. Any business can offer services too. */
     kind?: "shop" | "artisan";
+    /** Its services are checked: listed among artisans and takes bookings. */
+    offersServices?: boolean;
+    servicesStatus?: "pending" | "active" | "rejected" | null;
     adsHidden: boolean;
   } | null;
 };
 
-/** An approved artisan: they get booking requests. */
+/** An approved business that offers services: it gets booking requests. */
 export function isArtisan(user: Pick<SessionUser, "business"> | null | undefined): boolean {
-  return user?.business?.status === "active" && user.business.kind === "artisan";
+  return user?.business?.status === "active" && user.business.offersServices === true;
 }
 
 /** An approved business account: "Profile" opens the business page instead of My ads. */

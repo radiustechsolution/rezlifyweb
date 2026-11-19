@@ -19,6 +19,7 @@ import {
 } from "@/lib/server/shops";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { TradeIcon } from "@/components/artisans/TradeIcon";
 import { modeShort } from "@/lib/trades";
 
 type Props = {
@@ -172,7 +173,18 @@ function OwnerBar({ notice }: { notice: ShopPage["ownerNotice"] }) {
             {warn ? warn.text : "This is what buyers see."}
           </span>
         </p>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {/* Selling items and offering services can go together: a shoe shop that also mends shoes. */}
+          {!warn && notice?.services !== "active" ? (
+            <Link
+              href="/account/business/services"
+              className="inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3.5 text-xs font-semibold hover:bg-sand"
+            >
+              {notice?.services === "pending"
+                ? "Services being checked"
+                : "Become an artisan"}
+            </Link>
+          ) : null}
           <Link
             href="/account/ads"
             className="inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3.5 text-xs font-semibold hover:bg-sand"
@@ -317,10 +329,12 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                       {monthYear.format(new Date(shop.businessSince))}
                     </span>
                   ) : null}
-                  <span>
-                    · {shop.activeListings} item
-                    {shop.activeListings === 1 ? "" : "s"} for sale
-                  </span>
+                  {!shop.artisan || shop.activeListings > 0 ? (
+                    <span>
+                      · {shop.activeListings} item
+                      {shop.activeListings === 1 ? "" : "s"} for sale
+                    </span>
+                  ) : null}
                 </p>
               </div>
             </div>
@@ -353,26 +367,6 @@ export default async function ShopPageView({ params, searchParams }: Props) {
               <ShopShare name={shop.name} url={pageUrl} />
             </div>
           </div>
-
-          {shop.artisan ? (
-            <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
-              {[shop.artisan.trade, ...shop.artisan.extraTrades].filter((t) => t !== null).map((t) => (
-                <span key={t.slug} className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white">
-                  {t.name}
-                </span>
-              ))}
-              {shop.artisan.modes.map((m) => (
-                <span key={m} className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-ink-3">
-                  {m === "home" && shop.artisan?.travelKm ? `${modeShort[m]} (up to ${shop.artisan.travelKm} km)` : modeShort[m]}
-                </span>
-              ))}
-              {shop.artisan.yearsExperience ? (
-                <span className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-ink-3">
-                  {shop.artisan.yearsExperience} year{shop.artisan.yearsExperience === 1 ? "" : "s"} experience
-                </span>
-              ) : null}
-            </div>
-          ) : null}
 
           {shop.categories.length ? (
             <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
@@ -414,57 +408,127 @@ export default async function ShopPageView({ params, searchParams }: Props) {
               </section>
             ) : null}
 
-            {/* Ads */}
-            <section id="ads" className="scroll-mt-24">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 className="text-lg font-extrabold">
-                  {data.total} item{data.total === 1 ? "" : "s"} for sale
-                </h2>
-                {data.total > 1 ? (
-                  <nav
-                    className="flex gap-1.5 overflow-x-auto"
-                    aria-label="Sort"
-                  >
-                    {SORTS.map((s) => (
-                      <Link
-                        key={s.id}
-                        href={hrefFor(1, s.id)}
-                        scroll={false}
-                        aria-current={sort === s.id ? "true" : undefined}
-                        className={cn(
-                          "inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold transition-colors",
-                          sort === s.id
-                            ? "bg-ink text-white"
-                            : "bg-card text-ink-3 ring-1 ring-line hover:text-ink",
-                        )}
-                      >
-                        {s.label}
-                      </Link>
-                    ))}
-                  </nav>
-                ) : null}
-              </div>
-
-              {listings.length ? (
-                <ListingGrid
-                  listings={listings}
-                  className="mt-4 lg:grid-cols-3"
-                />
-              ) : (
-                <div className="mt-4 rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center">
-                  <p className="font-bold">No items for sale right now</p>
-                  <p className="mt-1 text-sm text-muted">
-                    Check back soon, or visit the shop.
-                  </p>
+            {/* Services: businesses can sell items, offer services, or both */}
+            {shop.artisan ? (
+              <section
+                aria-labelledby="services-title"
+                className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 id="services-title" className="text-lg font-extrabold">
+                      Services
+                    </h2>
+                    <p className="mt-0.5 text-sm text-muted">
+                      Book them for a job. You don&apos;t pay anything until
+                      they accept.
+                    </p>
+                  </div>
+                  {!data.isOwner ? (
+                    <Link
+                      href={`/shops/${shop.slug}/book`}
+                      className="inline-flex h-10 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
+                    >
+                      Book
+                    </Link>
+                  ) : null}
                 </div>
-              )}
-              <Pagination
-                page={data.page}
-                lastPage={data.lastPage}
-                hrefFor={(p) => hrefFor(p)}
-                className="mt-8"
-              />
-            </section>
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {[shop.artisan.trade, ...shop.artisan.extraTrades]
+                    .filter((t) => t !== null)
+                    .map((t) => (
+                      <li key={t.slug}>
+                        <Link
+                          href={`/artisans/${t.slug}`}
+                          className="flex items-center gap-3 rounded-2xl border border-line px-3 py-2.5 transition-colors hover:border-ink/20"
+                        >
+                          <TradeIcon trade={t.slug} group={t.group} size="md" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-bold">
+                              {t.name}
+                            </span>
+                            <span className="block truncate text-xs text-muted">
+                              {t.groupName}
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {shop.artisan.modes.map((m) => (
+                    <span
+                      key={m}
+                      className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-ink-3"
+                    >
+                      {m === "home" && shop.artisan?.travelKm
+                        ? `${modeShort[m]} (up to ${shop.artisan.travelKm} km)`
+                        : modeShort[m]}
+                    </span>
+                  ))}
+                  {shop.artisan.yearsExperience ? (
+                    <span className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-ink-3">
+                      {shop.artisan.yearsExperience} year
+                      {shop.artisan.yearsExperience === 1 ? "" : "s"} experience
+                    </span>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+
+            {/* Ads (left out for artisans who don't sell anything, except for the owner) */}
+            {!shop.artisan || data.total > 0 || data.isOwner ? (
+              <section id="ads" className="scroll-mt-24">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <h2 className="text-lg font-extrabold">
+                    {data.total} item{data.total === 1 ? "" : "s"} for sale
+                  </h2>
+                  {data.total > 1 ? (
+                    <nav
+                      className="flex gap-1.5 overflow-x-auto"
+                      aria-label="Sort"
+                    >
+                      {SORTS.map((s) => (
+                        <Link
+                          key={s.id}
+                          href={hrefFor(1, s.id)}
+                          scroll={false}
+                          aria-current={sort === s.id ? "true" : undefined}
+                          className={cn(
+                            "inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold transition-colors",
+                            sort === s.id
+                              ? "bg-ink text-white"
+                              : "bg-card text-ink-3 ring-1 ring-line hover:text-ink",
+                          )}
+                        >
+                          {s.label}
+                        </Link>
+                      ))}
+                    </nav>
+                  ) : null}
+                </div>
+
+                {listings.length ? (
+                  <ListingGrid
+                    listings={listings}
+                    className="mt-4 lg:grid-cols-3"
+                  />
+                ) : (
+                  <div className="mt-4 rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center">
+                    <p className="font-bold">No items for sale right now</p>
+                    <p className="mt-1 text-sm text-muted">
+                      Check back soon, or visit the shop.
+                    </p>
+                  </div>
+                )}
+                <Pagination
+                  page={data.page}
+                  lastPage={data.lastPage}
+                  hrefFor={(p) => hrefFor(p)}
+                  className="mt-8"
+                />
+              </section>
+            ) : null}
           </div>
 
           {/* Visit and contact */}
@@ -478,7 +542,11 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                 />
               ) : null}
               <div className="p-5">
-                <h2 className="font-extrabold">Visit the shop</h2>
+                <h2 className="font-extrabold">
+                  {shop.artisan && shop.activeListings === 0
+                    ? "Where to find them"
+                    : "Visit the shop"}
+                </h2>
                 <dl className="mt-3 space-y-3 text-sm">
                   {shop.address ? (
                     <div className="flex gap-3">

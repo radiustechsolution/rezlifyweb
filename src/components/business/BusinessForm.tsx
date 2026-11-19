@@ -14,14 +14,8 @@ import {
 } from "@/lib/business";
 import { rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
-import {
-  findTrade,
-  MAX_EXTRA_TRADES,
-  serviceModes,
-  tradeGroups,
-  travelChoices,
-  type ServiceMode,
-} from "@/lib/trades";
+import { findTrade } from "@/lib/trades";
+import { appendArtisan, ArtisanFields, artisanValue, checkArtisan, type ArtisanValue } from "./ArtisanFields";
 import { cn } from "@/lib/utils";
 
 const MIN_PHOTOS = 3;
@@ -96,17 +90,6 @@ function KindCard({
   );
 }
 
-/** Trade options for the select, grouped (Beauty and grooming → Barber…), leaving out ones already picked. */
-const tradeOptions = (skip: string[]) =>
-  tradeGroups
-    .map((g) => ({
-      label: g.name,
-      options: g.trades
-        .filter((t) => !skip.includes(t.slug))
-        .map((t) => ({ id: t.slug, label: t.name })),
-    }))
-    .filter((g) => g.options.length);
-
 /**
  * Apply for a business account. First: a shop (sells items) or an artisan (offers a service).
  * Then details (categories for shops; trade, how they work and how far they travel for artisans),
@@ -129,22 +112,8 @@ export function BusinessForm({
     previous?.categories ?? [],
   );
   const [kind, setKind] = useState<BusinessKind | "">(previous?.kind ?? initialKind ?? "");
-  const [trade, setTrade] = useState(previous?.artisan?.trade?.slug ?? "");
-  const [extraTrades, setExtraTrades] = useState<string[]>(
-    previous?.artisan?.extraTrades.map((t) => t.slug) ?? [],
-  );
-  const [modes, setModes] = useState<ServiceMode[]>(
-    previous?.artisan?.modes ?? [],
-  );
-  const [modesTouched, setModesTouched] = useState(Boolean(previous?.artisan));
-  const [travelKm, setTravelKm] = useState<number | null>(
-    previous?.artisan?.travelKm ?? null,
-  );
-  const [years, setYears] = useState(
-    previous?.artisan?.yearsExperience != null
-      ? String(previous.artisan.yearsExperience)
-      : "",
-  );
+  // Services, when applying as an artisan.
+  const [svc, setSvc] = useState<ArtisanValue>(() => artisanValue(previous?.artisan));
   const [state, setState] = useState(previous?.state ?? "");
   const [city, setCity] = useState(previous?.city ?? "");
   const [address, setAddress] = useState(previous?.address ?? "");
@@ -178,21 +147,6 @@ export function BusinessForm({
   // Words that change with the kind of business.
   const place = artisan ? "workshop" : "shop";
   const frontLabel = artisan ? "Workshop" : "Storefront";
-
-  function pickTrade(slug: string) {
-    setTrade(slug);
-    setExtraTrades((list) => list.filter((t) => t !== slug));
-    // Until they choose for themselves, tick the ways this trade usually works.
-    const found = findTrade(slug);
-    if (found && !modesTouched) setModes(found.modes);
-  }
-
-  function toggleMode(mode: ServiceMode) {
-    setModesTouched(true);
-    setModes((list) =>
-      list.includes(mode) ? list.filter((m) => m !== mode) : [...list, mode],
-    );
-  }
 
   function addPhotos(list: FileList | null) {
     const files = Array.from(list ?? []).filter(
@@ -319,16 +273,7 @@ export function BusinessForm({
           "Tell customers a little more about your business (at least 30 characters).";
       if (kind === "shop" && !categories.length)
         e.categories = "Pick what your business mainly sells.";
-      if (artisan) {
-        if (!trade) e.trade = "Pick your main trade, e.g. Barber or Tailor.";
-        if (!modes.length)
-          e.service_modes = "Choose how you work with customers.";
-        if (modes.includes("home") && !travelKm)
-          e.travel_km = "Choose how far you can travel to customers.";
-        if (years.trim() && !/^\d{1,2}$/.test(years.trim()))
-          e.years_experience =
-            "Enter your years of experience as a number, e.g. 5.";
-      }
+      if (artisan) Object.assign(e, checkArtisan(svc));
     }
     if (which === 1 && photos.length < MIN_PHOTOS) {
       e.photos = artisan
@@ -412,12 +357,7 @@ export function BusinessForm({
     data.set("name", name.trim());
     data.set("description", description.trim());
     if (artisan) {
-      data.set("trade", trade);
-      extraTrades.forEach((t) => data.append("extra_trades[]", t));
-      modes.forEach((m) => data.append("service_modes[]", m));
-      if (modes.includes("home") && travelKm)
-        data.set("travel_km", String(travelKm));
-      if (years.trim()) data.set("years_experience", years.trim());
+      appendArtisan(data, svc);
     } else {
       categories.forEach((c) => data.append("categories[]", c));
     }
@@ -605,175 +545,7 @@ export function BusinessForm({
                 </div>
 
                 {artisan ? (
-                  <>
-                    <div {...err("trade")}>
-                      <FilterSelect
-                        label="Your main trade"
-                        name="trade"
-                        placeholder="Choose your trade"
-                        value={trade}
-                        onChange={pickTrade}
-                        groups={tradeOptions([])}
-                        clearable={false}
-                      />
-                      <FieldError message={errors.trade} />
-                    </div>
-
-                    {trade ? (
-                      <div {...err("extra_trades")}>
-                        <p className={labelClass}>
-                          Other trades you do{" "}
-                          <span className="font-normal text-muted">
-                            (optional, up to {MAX_EXTRA_TRADES})
-                          </span>
-                        </p>
-                        {extraTrades.length ? (
-                          <div className="mb-2 flex flex-wrap gap-2">
-                            {extraTrades.map((slug) => (
-                              <ChoiceChip
-                                key={slug}
-                                active
-                                onClick={() =>
-                                  setExtraTrades((list) =>
-                                    list.filter((t) => t !== slug),
-                                  )
-                                }
-                              >
-                                {findTrade(slug)?.name ?? slug}
-                                <span aria-hidden className="ml-1.5 opacity-70">
-                                  ×
-                                </span>
-                                <span className="sr-only"> (remove)</span>
-                              </ChoiceChip>
-                            ))}
-                          </div>
-                        ) : null}
-                        {extraTrades.length < MAX_EXTRA_TRADES ? (
-                          <FilterSelect
-                            label="Add another trade"
-                            hideLabel
-                            name="extra_trade"
-                            placeholder="Add another trade"
-                            value=""
-                            onChange={(slug) =>
-                              slug &&
-                              setExtraTrades((list) =>
-                                list.includes(slug) ? list : [...list, slug],
-                              )
-                            }
-                            groups={tradeOptions([trade, ...extraTrades])}
-                            clearable={false}
-                          />
-                        ) : null}
-                        <FieldError message={errors.extra_trades} />
-                      </div>
-                    ) : null}
-
-                    <div {...err("service_modes")}>
-                      <p className={labelClass}>
-                        How do you work with customers?
-                      </p>
-                      <div className="grid gap-2">
-                        {serviceModes.map((m) => {
-                          const on = modes.includes(m.id);
-                          return (
-                            <button
-                              key={m.id}
-                              type="button"
-                              role="checkbox"
-                              aria-checked={on}
-                              onClick={() => toggleMode(m.id)}
-                              className={cn(
-                                "flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
-                                on
-                                  ? "border-ink bg-sand"
-                                  : "border-line-strong bg-card hover:border-ink/30",
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2",
-                                  on
-                                    ? "border-ink bg-ink text-white"
-                                    : "border-line-strong",
-                                )}
-                              >
-                                {on ? (
-                                  <svg
-                                    viewBox="0 0 16 16"
-                                    className="h-3 w-3"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.5"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden
-                                  >
-                                    <path d="m3.5 8.5 3 3 6-7" />
-                                  </svg>
-                                ) : null}
-                              </span>
-                              <span>
-                                <span className="block text-sm font-semibold">
-                                  {m.label}
-                                </span>
-                                <span className="block text-xs text-muted">
-                                  {m.hint}
-                                </span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <FieldError message={errors.service_modes} />
-                    </div>
-
-                    {modes.includes("home") ? (
-                      <div {...err("travel_km")}>
-                        <p className={labelClass}>
-                          How far can you travel to customers?
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {travelChoices.map((km) => (
-                            <ChoiceChip
-                              key={km}
-                              active={travelKm === km}
-                              onClick={() => setTravelKm(km)}
-                            >
-                              Up to {km} km
-                            </ChoiceChip>
-                          ))}
-                        </div>
-                        <p className="mt-1.5 text-xs text-muted">
-                          Customers further away than this won&apos;t see you
-                          for home service.
-                        </p>
-                        <FieldError message={errors.travel_km} />
-                      </div>
-                    ) : null}
-
-                    <div {...err("years_experience")}>
-                      <label htmlFor="biz-years" className={labelClass}>
-                        Years of experience{" "}
-                        <span className="font-normal text-muted">
-                          (optional)
-                        </span>
-                      </label>
-                      <input
-                        id="biz-years"
-                        value={years}
-                        onChange={(e) =>
-                          setYears(
-                            e.target.value.replace(/\D/g, "").slice(0, 2),
-                          )
-                        }
-                        inputMode="numeric"
-                        placeholder="e.g. 5"
-                        className={cn(fieldClass, "max-w-[10rem]")}
-                      />
-                      <FieldError message={errors.years_experience} />
-                    </div>
-                  </>
+                  <ArtisanFields value={svc} onChange={setSvc} errors={errors} />
                 ) : (
                   <div {...err("categories")}>
                     <p className={labelClass}>Main categories (up to 3)</p>
@@ -1206,7 +978,7 @@ export function BusinessForm({
                   <p className="text-muted">
                     {photos.length} photos ·{" "}
                     {artisan
-                      ? [trade, ...extraTrades]
+                      ? [svc.trade, ...svc.extraTrades]
                           .map((t) => findTrade(t)?.name)
                           .filter(Boolean)
                           .join(", ")

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
-import type { MyBusiness } from "@/lib/business";
+import type { MyBusiness, MyShop } from "@/lib/business";
 import { useSessionStatus } from "@/lib/session";
 import { BusinessForm } from "./BusinessForm";
 import { BusinessIntro } from "./BusinessIntro";
@@ -53,6 +53,14 @@ function BusinessAccountInner() {
     if (status === "authenticated") void load();
   }, [status, load, router, here]);
 
+  // "Become an artisan" from an approved business: its page if it already offers services,
+  // otherwise the short form to add them (it doesn't need to apply again).
+  const approved = data?.shop?.status === "active" ? data.shop : null;
+  useEffect(() => {
+    if (!asArtisan || !approved) return;
+    router.replace(approved.servicesStatus === "active" ? `/shops/${approved.slug}` : "/account/business/services");
+  }, [asArtisan, approved, router]);
+
   if (failed) {
     return (
       <div className="container-x py-6 sm:py-10"><div className="mx-auto max-w-2xl rounded-2xl border border-line bg-card p-6 text-center">
@@ -64,7 +72,7 @@ function BusinessAccountInner() {
       </div>
     );
   }
-  if (!data)
+  if (!data || (asArtisan && approved))
     return (
       <div className="container-x py-6 sm:py-10">
         <span className="skeleton mx-auto block h-72 max-w-2xl rounded-2xl" />
@@ -128,6 +136,7 @@ function BusinessAccountInner() {
             </Link>
           </div>
         </section>
+        <ServicesCard shop={shop} />
         {shop.subscription ? (
           <div className="mt-4">
             <SubscriptionPanel sub={shop.subscription} onChanged={load} />
@@ -175,5 +184,43 @@ function BusinessAccountInner() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }}
     />
+  );
+}
+
+/** Approved businesses: offer services too (be found among artisans), or see how that's going. */
+function ServicesCard({ shop }: { shop: MyShop }) {
+  const a = shop.artisan;
+  const trades = a ? [a.trade, ...a.extraTrades].filter((t) => t !== null).map((t) => t.name).join(", ") : "";
+  const status = shop.servicesStatus;
+
+  return (
+    <section className="mt-4 rounded-[20px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
+      {status === "active" ? (
+        <>
+          <p className="font-bold">Services: {trades}</p>
+          <p className="mt-1 text-sm text-muted">You show among artisans, and customers can book you.</p>
+          <Link href="/account/bookings" className="mt-4 inline-flex h-11 items-center rounded-[10px] border border-line-strong px-5 text-sm font-semibold">
+            Booking requests
+          </Link>
+        </>
+      ) : status === "pending" ? (
+        <>
+          <p className="font-bold">We&apos;re checking your services</p>
+          <p className="mt-1 text-sm text-muted">{trades}. Usually within a working day. We&apos;ll email you.</p>
+        </>
+      ) : (
+        <>
+          <p className="font-bold">{status === "rejected" ? "Your services weren't approved" : "Do you also offer a service?"}</p>
+          <p className="mt-1 text-sm text-muted">
+            {status === "rejected"
+              ? shop.servicesReason ?? "Please check them and send them again."
+              : "Repairs, sewing, installing, styling… Add your services to show among artisans and get booked, while you keep selling."}
+          </p>
+          <Link href="/account/business/services" className="mt-4 inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
+            {status === "rejected" ? "Send services again" : "Become an artisan"}
+          </Link>
+        </>
+      )}
+    </section>
   );
 }
