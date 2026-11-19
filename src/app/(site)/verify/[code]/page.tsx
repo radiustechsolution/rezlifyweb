@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { VerifyForm } from "@/components/receipts/VerifyForm";
-import { naira, statusLabel, type VerifiedReceipt } from "@/lib/bookings";
+import { naira, statusLabel } from "@/lib/bookings";
+import { orderStatusLabel, type VerifiedReceipt } from "@/lib/receipts";
 import { clientIp, laravel } from "@/lib/server/laravel";
 import { cn } from "@/lib/utils";
 
@@ -51,8 +52,16 @@ export default async function VerifyCodePage({ params }: Props) {
 }
 
 function Real({ r }: { r: VerifiedReceipt }) {
-  const status = statusLabel[r.status];
+  const status = r.kind === "booking" ? statusLabel[r.status] : orderStatusLabel[r.status];
   const refundedAll = r.refunded !== null && r.refunded >= r.paid;
+  const link = (name: string | null, href: string | null) =>
+    href ? (
+      <Link href={href} className="underline underline-offset-4">
+        {name}
+      </Link>
+    ) : (
+      name ?? ""
+    );
 
   return (
     <article className="overflow-hidden rounded-[20px] border border-line bg-card shadow-[var(--shadow-card)]">
@@ -69,7 +78,7 @@ function Real({ r }: { r: VerifiedReceipt }) {
       </header>
 
       <div className="px-5 py-5">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">Paid through Rezlify</p>
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">{r.kind === "booking" ? "Artisan booking" : "Buy now order"} · paid through Rezlify</p>
         <p className={cn("mt-0.5 text-3xl font-extrabold tabular-nums", refundedAll && "text-muted line-through")}>{naira(r.paid)}</p>
         <p className="mt-1 text-sm text-muted">
           {r.reference} ·{" "}
@@ -79,21 +88,21 @@ function Real({ r }: { r: VerifiedReceipt }) {
         </p>
 
         <dl className="mt-5 space-y-2 border-t border-dashed border-line-strong pt-4 text-sm">
-          <Row label="Service" value={r.trade} />
-          <Row
-            label="Artisan"
-            value={
-              r.artisan.slug ? (
-                <Link href={`/shops/${r.artisan.slug}`} className="underline underline-offset-4">
-                  {r.artisan.name}
-                </Link>
-              ) : (
-                r.artisan.name ?? ""
-              )
-            }
-          />
-          {r.artisan.place ? <Row label="Location" value={r.artisan.place} /> : null}
-          {r.customer ? <Row label="Customer" value={r.customer} /> : null}
+          {r.kind === "booking" ? (
+            <>
+              <Row label="Service" value={r.trade} />
+              <Row label="Artisan" value={link(r.artisan.name, r.artisan.slug ? `/shops/${r.artisan.slug}` : null)} />
+              {r.artisan.place ? <Row label="Location" value={r.artisan.place} /> : null}
+              {r.customer ? <Row label="Customer" value={r.customer} /> : null}
+            </>
+          ) : (
+            <>
+              <Row label="Item" value={`${r.item ?? ""}${r.quantity > 1 ? ` × ${r.quantity}` : ""}`} />
+              <Row label="Seller" value={link(r.seller.name, r.seller.shopSlug ? `/shops/${r.seller.shopSlug}` : null)} />
+              {r.seller.place ? <Row label="Location" value={r.seller.place} /> : null}
+              {r.buyer ? <Row label="Buyer" value={r.buyer} /> : null}
+            </>
+          )}
           {r.paidAt ? <Row label="Paid" value={day.format(new Date(r.paidAt))} /> : null}
           {r.completedAt ? <Row label="Completed" value={day.format(new Date(r.completedAt))} /> : null}
           {r.refunded ? (

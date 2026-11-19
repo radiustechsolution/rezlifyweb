@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { QrCode } from "@/components/ui/QrCode";
+import { ReceiptCheck } from "@/components/receipts/ReceiptCheck";
 import { naira, statusLabel, type BookingReceipt as Receipt } from "@/lib/bookings";
 import { useSessionStatus } from "@/lib/session";
 
@@ -110,14 +110,7 @@ export function BookingReceipt({ id }: { id: string }) {
           ) : null}
         </dl>
 
-        <section className="flex items-center gap-4 border-t border-dashed border-line-strong px-5 py-4">
-          <QrCode value={r.verifyUrl} label={`QR code to check receipt ${r.reference}`} className="h-24 w-24 shrink-0" />
-          <div className="min-w-0 text-xs leading-relaxed text-muted">
-            <p className="text-sm font-bold text-ink">Check this receipt is real</p>
-            <p className="mt-0.5">Scan the code, or go to {verifyHost(r.verifyUrl)}/verify and enter:</p>
-            <p className="mt-1 break-all font-mono text-[13px] font-semibold tracking-wide text-ink">{r.verifyCode}</p>
-          </div>
-        </section>
+        <ReceiptCheck reference={r.reference} code={r.verifyCode} url={r.verifyUrl} />
 
         <footer className="border-t border-line bg-sand px-5 py-3 text-xs text-muted">
           Paid through Rezlify. We held the money until the job was done. Questions? Quote {r.reference}.
@@ -125,15 +118,6 @@ export function BookingReceipt({ id }: { id: string }) {
       </article>
     </div>
   );
-}
-
-/** "rezlify.com" from the verify link, for people typing it in. */
-function verifyHost(url: string): string {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return "rezlify.com";
-  }
 }
 
 function Row({ label, value }: { label: string; value: string }) {

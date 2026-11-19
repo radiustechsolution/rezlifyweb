@@ -203,9 +203,16 @@ export function OrderView({ id }: { id: string }) {
               <p className="mt-2 text-xs font-semibold text-muted">Delivery</p>
               <p className="mt-0.5">{deliveryLabels[order.deliveryMethod]}</p>
               {order.deliveryNote ? <p className="mt-1 whitespace-pre-line text-xs text-muted">{order.deliveryNote}</p> : null}
-              <Link href="/messages" className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-[10px] border border-line-strong text-sm font-semibold hover:bg-sand">
-                Messages
-              </Link>
+              <div className="mt-4 flex gap-2">
+                <Link href="/messages" className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] border border-line-strong text-sm font-semibold hover:bg-sand">
+                  Messages
+                </Link>
+                {order.actions.receipt ? (
+                  <Link href={`/orders/${order.id}/receipt`} className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] border border-line-strong text-sm font-semibold hover:bg-sand">
+                    Receipt
+                  </Link>
+                ) : null}
+              </div>
             </div>
           </section>
         </aside>

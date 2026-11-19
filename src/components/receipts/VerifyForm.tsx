@@ -13,13 +13,15 @@ export function VerifyForm({ initial = "", compact = false }: { initial?: string
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const clean = code.toUpperCase().replace(/[^0-9A-Z]/g, "");
-    // RZK + 6 + 8: put the dashes back so a code typed without them still works.
-    if (!/^RZK[0-9A-Z]{14}$/.test(clean)) {
+    // A prefix (RZK for bookings, RZ for orders), 6 characters, then 8: put the dashes back
+    // so a code typed without them still works.
+    const m = clean.match(/^([A-Z]{2,4}?)([0-9A-Z]{6})([0-9A-Z]{8})$/);
+    if (!m) {
       setError("Enter the full code under the QR, e.g. RZK-7KQ2M9-H4QX8MZT.");
       return;
     }
     setError("");
-    router.push(`/verify/${clean.slice(0, 3)}-${clean.slice(3, 9)}-${clean.slice(9)}`);
+    router.push(`/verify/${m[1]}-${m[2]}-${m[3]}`);
   }
 
   return (

@@ -50,6 +50,7 @@ export type Order = {
     dispute: boolean;
     review: boolean; // buyer can rate (or change their rating)
     replyToReview: boolean; // seller can answer the buyer's review
+    receipt: boolean; // once paid
   };
   review: { id: number; rating: number; comment: string | null; reply: string | null; createdAt: string } | null;
   dispute: {

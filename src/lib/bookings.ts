@@ -170,22 +170,6 @@ export type BookingReceipt = {
   verifyUrl: string;
 };
 
-/** What anyone sees when they check a receipt code: enough to compare, nothing private. */
-export type VerifiedReceipt = {
-  kind: "booking";
-  reference: string;
-  status: BookingStatus;
-  trade: string;
-  artisan: { name: string | null; slug: string | null; place: string };
-  customer: string | null;
-  paid: number;
-  refunded: number | null;
-  paidAt: string | null;
-  completedAt: string | null;
-  refundedAt: string | null;
-  checkedAt: string;
-};
-
 /** "₦15,000" from whole naira. */
 export function naira(amount: number): string {
   return `₦${Math.round(amount).toLocaleString("en-NG")}`;
