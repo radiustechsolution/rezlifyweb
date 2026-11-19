@@ -3,7 +3,7 @@
  * Swapped for the real API later (counts will come from live listings).
  */
 
-export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "shirt" | "book" | "backpack";
+export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "basket" | "shirt" | "book" | "backpack";
 
 export type SubCategory = {
   name: string;
@@ -80,6 +80,23 @@ export const rootCategories: Category[] = [
       { name: "Appliances", slug: "appliances" },
       { name: "Furniture", slug: "furniture" },
       { name: "Kitchenware & Decor", slug: "kitchenware-decor" },
+    ],
+  },
+  {
+    id: 9,
+    name: "Food & Groceries",
+    slug: "food-groceries",
+    icon: "basket",
+    listingCount: 0,
+    children: [
+      { name: "Rice & Grains", slug: "rice-grains-flour" },
+      { name: "Oils & Spices", slug: "oils-spices-seasoning" },
+      { name: "Provisions", slug: "provisions" },
+      { name: "Drinks & Water", slug: "drinks-water" },
+      { name: "Fresh Food", slug: "fresh-food" },
+      { name: "Meat, Fish & Frozen", slug: "meat-fish-frozen" },
+      { name: "Baby Food", slug: "baby-food" },
+      { name: "Household Supplies", slug: "household-supplies" },
     ],
   },
   {

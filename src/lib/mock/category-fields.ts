@@ -10,7 +10,7 @@ import { rootCategories } from "./categories";
  * { type: ["Shoes"] } means "only when Type is Shoes".
  */
 
-export type FieldType = "text" | "number" | "select" | "boolean";
+export type FieldType = "text" | "number" | "select" | "boolean" | "date";
 
 export type CategoryField = {
   key: string;
@@ -33,6 +33,9 @@ const txt = (key: string, label: string, o: Opts = {}): CategoryField => ({
 });
 const num = (key: string, label: string, o: Opts = {}): CategoryField => ({
   key, label, type: "number", required: o.required, filterable: o.filterable ?? false, showWhen: o.when,
+});
+const date = (key: string, label: string, o: Opts = {}): CategoryField => ({
+  key, label, type: "date", required: o.required, filterable: false, showWhen: o.when,
 });
 const bool = (key: string, label: string, o: Opts = {}): CategoryField => ({
   key, label, type: "boolean", filterable: o.filterable ?? true, showWhen: o.when,
@@ -65,7 +68,38 @@ const WITH_SCREEN = ["Monitor", "All-in-one"];
 const HAIR = ["Wig", "Hair extensions / Bundles"];
 const WEARABLE = ["Clothing", "Native wear"];
 
+// Food: how it's sold, including the market measures people use.
+const FOOD_UNITS = [
+  "Bag", "Half bag", "Carton", "Pack", "Crate", "Bottle", "Keg / gallon", "Tin", "Sachet", "Roll", "Piece",
+  "Kg", "Litre", "Mudu", "Derica", "Paint bucket", "Basket", "Tuber", "Bunch", "Dozen", "Other",
+];
+
+/** The questions every grocery has (mirrors CategorySeeder::grocery). */
+const grocery = (types: string[], packaged = true): CategoryField[] =>
+  [
+    sel("type", "Type", types, req),
+    packaged ? txt("brand", "Brand") : null,
+    txt("pack_size", "Size (e.g. 50kg, 25 litres, carton of 40)", { required: packaged }),
+    sel("unit", "Sold per", FOOD_UNITS, req),
+    sel("sale_type", "Retail or wholesale", ["Retail", "Wholesale"], req),
+    num("min_order", "Minimum order (wholesale)", { when: { sale_type: ["Wholesale"] } }),
+    packaged ? date("best_before", "Best before") : null,
+    packaged ? txt("nafdac", "NAFDAC number") : null,
+  ].filter((f): f is CategoryField => f !== null);
+
 export const categoryFields: Record<string, CategoryField[]> = {
+  "rice-grains-flour": grocery(["Rice", "Beans", "Garri", "Semovita", "Flour", "Yam flour (elubo)", "Poundo yam", "Oats", "Corn / maize", "Millet", "Other"]),
+  "oils-spices-seasoning": grocery(["Vegetable oil", "Palm oil", "Groundnut oil", "Seasoning cubes", "Spices", "Tomato paste", "Salt", "Other"]),
+  provisions: grocery(["Noodles", "Pasta / spaghetti", "Cereal", "Milk", "Sugar", "Tea / coffee", "Beverage drinks (Milo, Bournvita…)", "Biscuits & snacks", "Canned food", "Other"]),
+  "drinks-water": grocery(["Soft drinks", "Malt", "Juice", "Energy drinks", "Bottled water", "Sachet water", "Yoghurt", "Other"]),
+  "fresh-food": grocery(["Yam", "Other tubers", "Pepper & tomatoes", "Onions", "Vegetables", "Fruits", "Plantain", "Eggs", "Other"], false),
+  "meat-fish-frozen": [
+    ...grocery(["Frozen chicken", "Turkey", "Frozen fish", "Dried / smoked fish", "Beef / goat meat", "Snails", "Other"], false),
+    sel("kept", "Kept", ["Frozen", "Fresh", "Dried / smoked"], req),
+  ],
+  "baby-food": grocery(["Infant formula", "Baby cereal", "Other"]),
+  "household-supplies": grocery(["Detergent", "Soap", "Tissue", "Cleaning products", "Air freshener", "Other"]),
+
   "mobile-phones": [
     sel("brand", "Brand", PHONE_BRANDS, req),
     txt("model", "Model (e.g. iPhone 13 Pro)", req),
@@ -296,8 +330,20 @@ const STUDENT: ConditionOption[] = [
   { value: "nigerian_used", label: "Used" },
 ];
 
+// Food is only ever new.
+const FOOD: ConditionOption[] = [{ value: "brand_new", label: "New / sealed" }];
+const FRESH: ConditionOption[] = [{ value: "brand_new", label: "Fresh" }];
+
 /** Sub-categories with their own condition list. Everything else uses the standard one. */
 const conditionsByCategory: Record<string, ConditionOption[]> = {
+  "rice-grains-flour": FOOD,
+  "oils-spices-seasoning": FOOD,
+  provisions: FOOD,
+  "drinks-water": FOOD,
+  "fresh-food": FRESH,
+  "meat-fish-frozen": FRESH,
+  "baby-food": FOOD,
+  "household-supplies": FOOD,
   furniture: GOODS,
   "kitchenware-decor": GOODS,
   "mens-fashion": WEAR,

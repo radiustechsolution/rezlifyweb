@@ -41,6 +41,12 @@ const paths: Record<CategoryIconName, React.ReactNode> = {
       <path d="M9 8h6.5" />
     </>
   ),
+  basket: (
+    <>
+      <path d="M3.5 9.5h17l-1.6 9.1a2 2 0 0 1-2 1.65H7.1a2 2 0 0 1-2-1.65L3.5 9.5Z" strokeLinejoin="round" />
+      <path d="m8.5 9.5 2.5-5.5M15.5 9.5 13 4M9.5 13v3.5M14.5 13v3.5" />
+    </>
+  ),
   backpack: (
     <>
       <path d="M6 9.5a6 6 0 0 1 12 0v11H6v-11Z" strokeLinejoin="round" />

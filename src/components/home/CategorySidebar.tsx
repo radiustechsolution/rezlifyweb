@@ -39,7 +39,7 @@ export function CategorySidebar() {
                     </span>
                     <div>
                       <h3 className="text-lg font-extrabold tracking-[-0.01em]">{c.name}</h3>
-                      <p className="text-sm text-muted">{count.format(c.listingCount)} items for sale</p>
+                      <p className="text-sm text-muted">{c.listingCount ? `${count.format(c.listingCount)} items for sale` : "New on Rezlify"}</p>
                     </div>
                   </div>
                   <Link href={`/c/${c.slug}`} className="shrink-0 text-sm font-semibold text-ink underline-offset-4 hover:underline">

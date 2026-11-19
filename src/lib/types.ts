@@ -64,6 +64,9 @@ export type ListingDetail = ListingSummary & {
   viewsCount: number;
   deliveryOptions: ("meetup" | "seller_delivery")[];
   status: ListingStatus;
+  /** Food: its best-before date (YYYY-MM-DD), and whether that has passed (then it's hidden and can't be bought). */
+  bestBefore?: string | null;
+  isPastBestBefore?: boolean;
   seller: SellerSummary & {
     memberSince: string; // ISO
     activeListings: number;

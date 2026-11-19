@@ -134,6 +134,10 @@ export default async function ItemPage({ params }: Props) {
       ? `Moderator preview: this ad is ${staffStatus[listing.status] ?? listing.status.replace(/_/g, " ")}. Buyers can't see it.`
       : listing.status === "sold"
       ? "This item has been sold."
+      : listing.isPastBestBefore
+        ? isOwner
+          ? "This food is past its best-before date, so buyers can't see or buy it. Post fresh stock with a new date."
+          : "This food is past its best-before date, so it can't be bought on Rezlify."
       : isOwner && listing.status === "pending_review"
         ? "Only you can see this ad. It goes live once our team reviews it, usually within a few hours."
         : isOwner && listing.status === "paused"

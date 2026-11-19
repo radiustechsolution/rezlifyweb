@@ -96,6 +96,28 @@ export function StepDetails({ form, errors, set, aiWriting = false }: Props) {
                 );
               }
 
+              if (f.type === "date") {
+                // Best-before dates can't be in the past.
+                const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+                return (
+                  <div key={f.key}>
+                    <label htmlFor={`spec-${f.key}`} className="mb-1.5 block text-xs font-semibold text-muted">
+                      {label}
+                    </label>
+                    <input
+                      id={`spec-${f.key}`}
+                      type="date"
+                      value={value}
+                      min={f.key === "best_before" ? today : undefined}
+                      onChange={(e) => setSpec(f.key, e.target.value)}
+                      className={fieldClass}
+                    />
+                    {f.key === "best_before" ? <p className="mt-1 text-xs text-muted">Your ad is hidden from buyers after this date.</p> : null}
+                    <FieldError message={error} />
+                  </div>
+                );
+              }
+
               if (f.type === "boolean") {
                 return (
                   <div key={f.key} className="sm:pt-6">
