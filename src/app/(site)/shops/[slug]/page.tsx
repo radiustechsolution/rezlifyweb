@@ -9,6 +9,7 @@ import { BusinessBadge, CacBadge } from "@/components/shop/BusinessBadge";
 import { ShopGallery } from "@/components/shop/ShopGallery";
 import { ShopShare } from "@/components/shop/ShopShare";
 import { OwnerPanel } from "@/components/business/OwnerPanel";
+import { PortfolioSection } from "@/components/portfolio/PortfolioSection";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { LoadError } from "@/components/ui/LoadError";
 import {
@@ -342,6 +343,11 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                   {shop.description}
                 </p>
               </section>
+            ) : null}
+
+            {/* Best work: the first thing customers look at when choosing who to hire */}
+            {shop.artisan || data.isOwner || (shop.portfolio?.length ?? 0) > 0 ? (
+              <PortfolioSection projects={shop.portfolio ?? []} isOwner={data.isOwner} name={shop.name} />
             ) : null}
 
             {/* Photos */}

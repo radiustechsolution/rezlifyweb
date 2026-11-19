@@ -20,6 +20,9 @@ export type ArtisanSummary = {
   city: string | null;
   state: string | null;
   coverUrl: string | null;
+  /** First photo of their first three portfolio projects. */
+  workPhotos?: string[];
+  projectsCount?: number;
   isCacVerified: boolean;
   /** Paid jobs customers were happy with (one star each). */
   stars: number;

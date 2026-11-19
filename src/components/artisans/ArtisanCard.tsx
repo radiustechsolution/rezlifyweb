@@ -37,6 +37,20 @@ export function ArtisanCard({ artisan, tradeSlug }: { artisan: ArtisanSummary; t
             Works online
           </span>
         ) : null}
+        {a.workPhotos && a.workPhotos.length ? (
+          // A peek at their best work
+          <span className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
+            {a.workPhotos.map((url) => (
+              <span key={url} className="h-10 w-10 overflow-hidden rounded-lg ring-2 ring-white/90 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
+              </span>
+            ))}
+            {a.projectsCount && a.projectsCount > a.workPhotos.length ? (
+              <span className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">+{a.projectsCount - a.workPhotos.length}</span>
+            ) : null}
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">

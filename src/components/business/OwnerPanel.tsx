@@ -87,6 +87,9 @@ export function OwnerPanel() {
           <Link href="/account/business/edit" className={dark}>
             Edit page
           </Link>
+          <Link href="/account/portfolio" className={btn}>
+            Portfolio
+          </Link>
           <Link href="/account/ads" className={btn}>
             Manage your ads
           </Link>

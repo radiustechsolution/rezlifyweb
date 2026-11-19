@@ -15,6 +15,8 @@ export type ShopPhoto = {
 };
 
 export type ShopProfile = {
+  /** Best work, in the owner's order (up to 10 projects). */
+  portfolio?: import("@/lib/portfolio").PortfolioProject[];
   slug: string;
   name: string;
   kind: BusinessKind;
