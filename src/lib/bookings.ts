@@ -165,6 +165,25 @@ export type BookingReceipt = {
   paidAt: string | null;
   completedAt: string | null;
   refundedAt: string | null;
+  /** The code printed on the receipt, e.g. RZK-7KQ2M9-H4QX8MZT, and the page that checks it. */
+  verifyCode: string;
+  verifyUrl: string;
+};
+
+/** What anyone sees when they check a receipt code: enough to compare, nothing private. */
+export type VerifiedReceipt = {
+  kind: "booking";
+  reference: string;
+  status: BookingStatus;
+  trade: string;
+  artisan: { name: string | null; slug: string | null; place: string };
+  customer: string | null;
+  paid: number;
+  refunded: number | null;
+  paidAt: string | null;
+  completedAt: string | null;
+  refundedAt: string | null;
+  checkedAt: string;
 };
 
 /** "₦15,000" from whole naira. */

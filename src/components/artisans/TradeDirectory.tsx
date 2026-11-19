@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { DescribeProblem } from "@/components/artisans/DescribeProblem";
 import { groupLook, TradeIcon } from "@/components/artisans/TradeIcon";
 import { tradeGroups } from "@/lib/trades";
 import { cn } from "@/lib/utils";
@@ -133,7 +134,15 @@ export function TradeDirectory() {
       </aside>
 
       <div className="min-w-0">
+        <DescribeProblem
+          onSearchInstead={(word) => {
+            setQ(word);
+            window.requestAnimationFrame(() => document.getElementById("trade-search")?.focus());
+          }}
+        />
+
         {/* Search */}
+        <p className="mb-2 mt-6 text-sm font-semibold text-ink-3">Or pick a trade</p>
         <label className="relative block">
           <span className="sr-only">Search trades</span>
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-subtle" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -141,6 +150,7 @@ export function TradeDirectory() {
             <path d="m20 20-3.5-3.5" />
           </svg>
           <input
+            id="trade-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={`Search ${total} trades, e.g. hair, car, AC`}

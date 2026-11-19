@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChoiceChip, FieldError } from "@/components/sell/Fields";
 import { fieldClass, labelClass } from "@/components/sell/types";
 import { FilterSelect } from "@/components/ui/FilterSelect";
+import { clearBookingDraft, readBookingDraft } from "@/lib/bookingDraft";
 import { isAsked, meetLabel, whenLabel, type Booking, type BookingField, type BookingFormData } from "@/lib/bookings";
 import { useSession, useSessionStatus } from "@/lib/session";
 import type { ServiceMode } from "@/lib/trades";
@@ -136,6 +137,17 @@ export function BookingForm({ data }: { data: BookingFormData }) {
   const topRef = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
 
+  const [fromDraft, setFromDraft] = useState(false);
+
+  // What they described on Book an artisan, if it was for one of this artisan's trades.
+  useEffect(() => {
+    const draft = readBookingDraft();
+    if (!draft || !data.trades.some((t) => t.slug === draft.trade)) return;
+    setTradeSlug(draft.trade);
+    setNote((n) => (n.trim() ? n : draft.note.slice(0, 1500)));
+    setFromDraft(true);
+  }, [data.trades]);
+
   const trade = data.trades.find((t) => t.slug === tradeSlug) ?? data.trades[0];
   const form = trade.form;
   const asked = form.fields.filter((f) => isAsked(f, answers));
@@ -209,6 +221,7 @@ export function BookingForm({ data }: { data: BookingFormData }) {
         return;
       }
       setDone(json.data);
+      clearBookingDraft();
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch {
       setErrors({ form: "We couldn't reach the server. Check your connection and try again." });
@@ -314,10 +327,14 @@ export function BookingForm({ data }: { data: BookingFormData }) {
             rows={4}
             value={note}
             maxLength={1500}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setFromDraft(false);
+            }}
             placeholder={form.note.placeholder}
             className={`${fieldClass} h-auto resize-y py-3 leading-relaxed`}
           />
+          {fromDraft ? <p className="mt-1.5 text-xs text-muted">Filled in from what you described. Change anything you like.</p> : null}
           <FieldError message={errors.note} />
         </div>
 
