@@ -11,7 +11,9 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  *
  * 2. rezlify.com/meet… moves to meet.rezlify.com, so old links keep working.
  *
- * 3. Older sign-ins only worked on rezlify.com itself. The first visit swaps that cookie for
+ * 3. name.rezlify.com (any other subdomain) shows that business's webpage (/site-render/{name}).
+ *
+ * 4. Older sign-ins only worked on rezlify.com itself. The first visit swaps that cookie for
  *    one that also works on meet.rezlify.com, so nobody has to sign in again.
  *
  * Localhost and Vercel previews aren't touched: meetings stay on /meet there.
@@ -82,13 +84,37 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
   return response;
 }
 
+/** name.rezlify.com: a business webpage. One page; anything else goes back to it. */
+function businessSite(request: NextRequest, name: string, path: string): NextResponse {
+  if (isAsset(path)) return NextResponse.next();
+  if (path !== "/") return NextResponse.redirect(new URL("/", request.url), 307);
+  return NextResponse.rewrite(new URL(`/site-render/${name}${request.nextUrl.search}`, request.url));
+}
+
+/** The subdomain if this is a business webpage address (not www or meet), else null. */
+function siteName(host: string): string | null {
+  if (!host.endsWith(`.${MAIN_HOST}`)) return null;
+  const name = host.slice(0, -`.${MAIN_HOST}`.length);
+  if (!/^[a-z0-9-]{1,40}$/.test(name) || name === "www" || `${name}.${MAIN_HOST}` === MEET_HOST) return null;
+  return name;
+}
+
 export function proxy(request: NextRequest) {
   const host = cleanHost(request.headers.get("host"));
   const path = request.nextUrl.pathname;
 
   if (host === MEET_HOST) return meetAddress(request, path);
 
+  const site = siteName(host);
+  if (site) return businessSite(request, site, path);
+
   if (host !== MAIN_HOST && host !== `www.${MAIN_HOST}`) return NextResponse.next();
+
+  // The page route behind name.rezlify.com isn't an address on the marketplace itself.
+  if (path.startsWith("/site-render/")) {
+    const name = path.split("/")[2] ?? "";
+    return NextResponse.redirect(`https://${name}.${MAIN_HOST}/`, 307);
+  }
 
   // Meetings moved to their own address.
   if (path === "/meet" || path.startsWith("/meet/")) {
