@@ -17,13 +17,34 @@ import {
 import { useSessionStatus } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const time = new Intl.DateTimeFormat("en-NG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
-const dayTime = new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
-const lagosDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(d);
+const time = new Intl.DateTimeFormat("en-NG", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Africa/Lagos",
+});
+const dayTime = new Intl.DateTimeFormat("en-NG", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Africa/Lagos",
+});
+const lagosDay = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(d);
 
 function Svg({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       <path d={d} />
     </svg>
   );
@@ -48,26 +69,34 @@ export function MeetingsHome() {
   const [today, setToday] = useState<MeetingToday | null>(null);
   const [upcoming, setUpcoming] = useState<MeetingInfo[] | null>(null);
   const [menu, setMenu] = useState(false);
-  const [dialog, setDialog] = useState<"schedule" | { made: MeetingInfo } | null>(null);
+  const [dialog, setDialog] = useState<
+    "schedule" | { made: MeetingInfo } | null
+  >(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
 
   function load() {
-    void fetchToday().then(setToday).catch(() => undefined);
-    void fetchUpcoming().then(setUpcoming).catch(() => setUpcoming([]));
+    void fetchToday()
+      .then(setToday)
+      .catch(() => undefined);
+    void fetchUpcoming()
+      .then(setUpcoming)
+      .catch(() => setUpcoming([]));
   }
 
   useEffect(() => {
-    if (session === "guest") window.location.replace(`/login?next=${encodeURIComponent("/meet")}`);
+    if (session === "guest")
+      window.location.replace(`/login?next=${encodeURIComponent("/meet")}`);
     if (session === "authenticated") load();
   }, [session]);
 
   // Close the menu on an outside tap.
   useEffect(() => {
     if (!menu) return;
-    const close = (e: MouseEvent) => !menuRef.current?.contains(e.target as Node) && setMenu(false);
+    const close = (e: MouseEvent) =>
+      !menuRef.current?.contains(e.target as Node) && setMenu(false);
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [menu]);
@@ -83,7 +112,11 @@ export function MeetingsHome() {
       setBusy(false);
       load();
     } catch (e) {
-      setError(e instanceof MeetingError ? e.message : "We couldn't start a meeting. Please try again.");
+      setError(
+        e instanceof MeetingError
+          ? e.message
+          : "We couldn't start a meeting. Please try again.",
+      );
       setBusy(false);
     }
   }
@@ -96,13 +129,26 @@ export function MeetingsHome() {
       setDialog({ made: res.data });
       load();
     } catch (e) {
-      setError(e instanceof MeetingError ? e.message : "We couldn't make a link. Please try again.");
+      setError(
+        e instanceof MeetingError
+          ? e.message
+          : "We couldn't make a link. Please try again.",
+      );
     }
   }
 
-  const typed = code.trim().replace(/^.*\/meet\//, "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const typed = code
+    .trim()
+    .replace(/^.*\/meet\//, "")
+    .replace(/[^A-Za-z0-9]/g, "")
+    .toUpperCase();
   const todayKey = lagosDay(new Date());
-  const scheduledToday = (upcoming ?? []).filter((m) => m.kind === "scheduled" && m.scheduledFor && lagosDay(new Date(m.scheduledFor)) === todayKey);
+  const scheduledToday = (upcoming ?? []).filter(
+    (m) =>
+      m.kind === "scheduled" &&
+      m.scheduledFor &&
+      lagosDay(new Date(m.scheduledFor)) === todayKey,
+  );
   const laterOnes = (upcoming ?? []).filter((m) => !scheduledToday.includes(m));
   const open = today?.open ?? null;
 
@@ -115,17 +161,22 @@ export function MeetingsHome() {
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage: "linear-gradient(to right, rgb(5 79 49 / 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgb(5 79 49 / 0.07) 1px, transparent 1px)",
+            backgroundImage:
+              "linear-gradient(to right, rgb(5 79 49 / 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgb(5 79 49 / 0.07) 1px, transparent 1px)",
             backgroundSize: "40px 40px",
-            maskImage: "radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%)",
-            WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%)",
+            maskImage:
+              "radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%)",
           }}
         />
         <div
           className="absolute inset-0"
           style={{
-            maskImage: "radial-gradient(ellipse 38% 45% at 50% 42%, rgb(0 0 0 / 0.1), #000 80%)",
-            WebkitMaskImage: "radial-gradient(ellipse 38% 45% at 50% 42%, rgb(0 0 0 / 0.1), #000 80%)",
+            maskImage:
+              "radial-gradient(ellipse 38% 45% at 50% 42%, rgb(0 0 0 / 0.1), #000 80%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse 38% 45% at 50% 42%, rgb(0 0 0 / 0.1), #000 80%)",
           }}
         >
           {/* Faded, so it stays in the background */}
@@ -136,16 +187,18 @@ export function MeetingsHome() {
       </div>
 
       <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-        <span className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-brand-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
-          Free video meetings
-        </span>
         <h1 className="mt-4 text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-5xl">
-          {scheduledToday.length ? "Your meetings today" : "No meetings scheduled for today"}
+          {scheduledToday.length
+            ? "Your meetings today"
+            : "No meetings scheduled for today"}
         </h1>
         <p className="mt-3 max-w-md text-[15px] text-muted">
-          {scheduledToday.length ? "Share the link with the people you're meeting, then join on time." : "Start one now, make a link for later, or schedule one."}
-          {today ? ` You have ${today.minutesLeft} of ${today.minutesPerDay} minutes left today.` : ""}
+          {scheduledToday.length
+            ? "Share the link with the people you're meeting, then join on time."
+            : "Start one now, make a link for later, or schedule one."}
+          {today
+            ? ` You have ${today.minutesLeft} of ${today.minutesPerDay} minutes left today.`
+            : ""}
         </p>
 
         {/* Your meeting that's already open */}
@@ -165,11 +218,18 @@ export function MeetingsHome() {
               {busy ? "Starting…" : "New meeting"}
             </button>
             {menu ? (
-              <div role="menu" className="absolute left-0 right-0 top-[calc(100%+8px)] z-20 min-w-[270px] overflow-hidden rounded-2xl border border-line bg-card py-2 text-left shadow-[0_24px_50px_-20px_rgb(11_15_14/0.35)] sm:right-auto">
+              <div
+                role="menu"
+                className="absolute left-0 right-0 top-[calc(100%+8px)] z-20 min-w-[270px] overflow-hidden rounded-2xl border border-line bg-card py-2 text-left shadow-[0_24px_50px_-20px_rgb(11_15_14/0.35)] sm:right-auto"
+              >
                 <MenuItem d={ic.link} onClick={() => void later()}>
                   Create a meeting for later
                 </MenuItem>
-                <MenuItem d={ic.plus} onClick={() => void instant()} disabled={today ? !today.canStart : false}>
+                <MenuItem
+                  d={ic.plus}
+                  onClick={() => void instant()}
+                  disabled={today ? !today.canStart : false}
+                >
                   Start an instant meeting
                 </MenuItem>
                 <MenuItem
@@ -204,23 +264,37 @@ export function MeetingsHome() {
                 className="h-12 w-full rounded-full border border-line-strong bg-card pl-11 pr-4 text-[15px] focus:border-ink/40 focus:outline-none sm:w-64"
               />
             </label>
-            <button type="submit" disabled={typed.length < 6} className="h-12 shrink-0 rounded-full px-4 text-[15px] font-semibold text-brand-700 disabled:text-subtle">
+            <button
+              type="submit"
+              disabled={typed.length < 6}
+              className="h-12 shrink-0 rounded-full px-4 text-[15px] font-semibold text-brand-700 disabled:text-subtle"
+            >
               Join
             </button>
           </form>
         </div>
-        {error ? <p className="mt-3 text-sm font-medium text-danger-600">{error}</p> : null}
+        {error ? (
+          <p className="mt-3 text-sm font-medium text-danger-600">{error}</p>
+        ) : null}
 
         {/* Today's scheduled meetings, then links made for later */}
         {upcoming && upcoming.length ? (
           <div className="mt-10 w-full space-y-2 text-left">
             {[...scheduledToday, ...laterOnes].map((m) => (
-              <PlannedRow key={m.code} m={m} isToday={scheduledToday.includes(m)} onCancelled={load} />
+              <PlannedRow
+                key={m.code}
+                m={m}
+                isToday={scheduledToday.includes(m)}
+                onCancelled={load}
+              />
             ))}
           </div>
         ) : null}
 
-        <p className="mt-10 text-xs text-muted">Up to {today?.maxPeople ?? 4} people. Share your screen and record from a computer; show photos from a phone.</p>
+        <p className="mt-10 text-xs text-muted">
+          Up to {today?.maxPeople ?? 4} people. Share your screen and record
+          from a computer; show photos from a phone.
+        </p>
       </div>
 
       {dialog === "schedule" ? (
@@ -243,21 +317,46 @@ function OpenMeeting({ m }: { m: MeetingInfo }) {
   const { copied, copy } = useCopy();
   return (
     <div className="mt-5 inline-flex max-w-full items-center gap-1 rounded-full bg-ink p-1 pl-4 text-sm font-semibold text-white">
-      <span className={cn("h-2 w-2 shrink-0 rounded-full", m.status === "live" ? "animate-pulse bg-emerald-400" : "bg-amber-400")} aria-hidden />
+      <span
+        className={cn(
+          "h-2 w-2 shrink-0 rounded-full",
+          m.status === "live" ? "animate-pulse bg-emerald-400" : "bg-amber-400",
+        )}
+        aria-hidden
+      />
       <a href={`/meet/${m.code}`} className="truncate px-2 hover:underline">
-        {m.status === "live" ? "Your meeting is on now" : "Your meeting is waiting for people"}
+        {m.status === "live"
+          ? "Your meeting is on now"
+          : "Your meeting is waiting for people"}
       </a>
-      <button type="button" onClick={() => void copy(meetingUrl(m.code))} className="h-8 shrink-0 rounded-full bg-white/10 px-3 text-xs hover:bg-white/20">
+      <button
+        type="button"
+        onClick={() => void copy(meetingUrl(m.code))}
+        className="h-8 shrink-0 rounded-full bg-white/10 px-3 text-xs hover:bg-white/20"
+      >
         {copied ? "Copied" : "Copy link"}
       </button>
-      <a href={`/meet/${m.code}`} className="inline-flex h-8 shrink-0 items-center rounded-full bg-white px-3 text-xs text-ink">
+      <a
+        href={`/meet/${m.code}`}
+        className="inline-flex h-8 shrink-0 items-center rounded-full bg-white px-3 text-xs text-ink"
+      >
         Go in
       </a>
     </div>
   );
 }
 
-function MenuItem({ d, onClick, disabled, children }: { d: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+function MenuItem({
+  d,
+  onClick,
+  disabled,
+  children,
+}: {
+  d: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -295,7 +394,11 @@ const whatsapp = (m: MeetingInfo) =>
 function googleCalendar(m: MeetingInfo): string {
   const start = new Date(m.scheduledFor!);
   const end = new Date(start.getTime() + 40 * 60_000);
-  const f = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const f = (d: Date) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}/, "");
   const q = new URLSearchParams({
     action: "TEMPLATE",
     text: m.title ?? "Rezlify meeting",
@@ -306,26 +409,59 @@ function googleCalendar(m: MeetingInfo): string {
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 
-function PlannedRow({ m, isToday, onCancelled }: { m: MeetingInfo; isToday: boolean; onCancelled: () => void }) {
+function PlannedRow({
+  m,
+  isToday,
+  onCancelled,
+}: {
+  m: MeetingInfo;
+  isToday: boolean;
+  onCancelled: () => void;
+}) {
   const { copied, copy } = useCopy();
   const at = m.scheduledFor ? new Date(m.scheduledFor) : null;
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-line bg-card/90 px-4 py-3 backdrop-blur">
-      <span className={cn("flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-center", isToday ? "bg-primary-soft text-brand-700" : "bg-sand text-ink-3")}>
+      <span
+        className={cn(
+          "flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-center",
+          isToday ? "bg-primary-soft text-brand-700" : "bg-sand text-ink-3",
+        )}
+      >
         {at ? (
           <>
-            <span className="text-[13px] font-extrabold leading-none">{time.format(at).replace(" ", "")}</span>
-            {!isToday ? <span className="mt-0.5 text-[10px] font-semibold">{new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(at)}</span> : null}
+            <span className="text-[13px] font-extrabold leading-none">
+              {time.format(at).replace(" ", "")}
+            </span>
+            {!isToday ? (
+              <span className="mt-0.5 text-[10px] font-semibold">
+                {new Intl.DateTimeFormat("en-NG", {
+                  day: "numeric",
+                  month: "short",
+                  timeZone: "Africa/Lagos",
+                }).format(at)}
+              </span>
+            ) : null}
           </>
         ) : (
           <Svg d={ic.link} className="h-5 w-5" />
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{m.title ?? (m.kind === "later" ? "Meeting link" : "Meeting")}</span>
-        <span className="block truncate text-xs text-muted">{m.kind === "later" ? `Use any time · rezlify.com/meet/${m.code}` : `rezlify.com/meet/${m.code}`}</span>
+        <span className="block truncate text-sm font-semibold">
+          {m.title ?? (m.kind === "later" ? "Meeting link" : "Meeting")}
+        </span>
+        <span className="block truncate text-xs text-muted">
+          {m.kind === "later"
+            ? `Use any time · rezlify.com/meet/${m.code}`
+            : `rezlify.com/meet/${m.code}`}
+        </span>
       </span>
-      <button type="button" onClick={() => void copy(meetingUrl(m.code))} className="hidden h-9 shrink-0 rounded-full px-3 text-xs font-semibold text-ink-3 hover:bg-sand sm:inline-flex sm:items-center">
+      <button
+        type="button"
+        onClick={() => void copy(meetingUrl(m.code))}
+        className="hidden h-9 shrink-0 rounded-full px-3 text-xs font-semibold text-ink-3 hover:bg-sand sm:inline-flex sm:items-center"
+      >
         {copied ? "Copied" : "Copy link"}
       </button>
       {/* Phones: the share sheet (WhatsApp, SMS…), or copy if there isn't one */}
@@ -333,21 +469,37 @@ function PlannedRow({ m, isToday, onCancelled }: { m: MeetingInfo; isToday: bool
         type="button"
         onClick={() => {
           const url = meetingUrl(m.code);
-          if (navigator.share) void navigator.share({ title: m.title ?? "Rezlify meeting", text: "Join my video meeting on Rezlify", url }).catch(() => undefined);
+          if (navigator.share)
+            void navigator
+              .share({
+                title: m.title ?? "Rezlify meeting",
+                text: "Join my video meeting on Rezlify",
+                url,
+              })
+              .catch(() => undefined);
           else void copy(url);
         }}
         aria-label="Share the link"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-sand sm:hidden"
       >
-        <Svg d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8" className="h-[18px] w-[18px]" />
+        <Svg
+          d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"
+          className="h-[18px] w-[18px]"
+        />
       </button>
-      <a href={`/meet/${m.code}`} className="inline-flex h-9 shrink-0 items-center rounded-full bg-ink px-4 text-xs font-semibold text-white">
+      <a
+        href={`/meet/${m.code}`}
+        className="inline-flex h-9 shrink-0 items-center rounded-full bg-ink px-4 text-xs font-semibold text-white"
+      >
         Start
       </a>
       <button
         type="button"
         onClick={() => {
-          if (window.confirm("Cancel this meeting? The link will stop working.")) void cancelMeeting(m.code).then(onCancelled);
+          if (
+            window.confirm("Cancel this meeting? The link will stop working.")
+          )
+            void cancelMeeting(m.code).then(onCancelled);
         }}
         aria-label="Cancel this meeting"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-ink"
@@ -358,18 +510,40 @@ function PlannedRow({ m, isToday, onCancelled }: { m: MeetingInfo; isToday: bool
   );
 }
 
-function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Dialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/50 backdrop-blur-[2px] sm:items-center sm:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-t-[24px] bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-left shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45)] sm:rounded-[24px] sm:p-6" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/50 backdrop-blur-[2px] sm:items-center sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-md rounded-t-[24px] bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-left shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45)] sm:rounded-[24px] sm:p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-extrabold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-ink">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="-mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-ink"
+          >
             <Svg d={ic.close} className="h-4 w-4" />
           </button>
         </div>
@@ -379,23 +553,37 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
   );
 }
 
-function ScheduleDialog({ onClose, onMade }: { onClose: () => void; onMade: (m: MeetingInfo) => void }) {
+function ScheduleDialog({
+  onClose,
+  onMade,
+}: {
+  onClose: () => void;
+  onMade: (m: MeetingInfo) => void;
+}) {
   const tomorrow = lagosDay(new Date(Date.now() + 86_400_000));
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(tomorrow);
   const [at, setAt] = useState("10:00");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const field = "h-12 w-full rounded-[12px] border border-line-strong bg-card px-3.5 text-[15px] focus:border-ink/40 focus:outline-none";
+  const field =
+    "h-12 w-full rounded-[12px] border border-line-strong bg-card px-3.5 text-[15px] focus:border-ink/40 focus:outline-none";
 
   async function save() {
     setBusy(true);
     setError("");
     try {
-      const res = await planMeeting({ title: title.trim() || undefined, scheduled_for: `${date}T${at}` });
+      const res = await planMeeting({
+        title: title.trim() || undefined,
+        scheduled_for: `${date}T${at}`,
+      });
       onMade(res.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "We couldn't schedule it. Please try again.");
+      setError(
+        e instanceof Error
+          ? e.message
+          : "We couldn't schedule it. Please try again.",
+      );
       setBusy(false);
     }
   }
@@ -404,21 +592,47 @@ function ScheduleDialog({ onClose, onMade }: { onClose: () => void; onMade: (m: 
     <Dialog title="Schedule a meeting" onClose={onClose}>
       <div className="mt-4 space-y-3">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">What&apos;s it about?</span>
-          <input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Logo review with Sweet Crumbs" className={field} />
+          <span className="mb-1.5 block text-sm font-semibold">
+            What&apos;s it about?
+          </span>
+          <input
+            value={title}
+            maxLength={80}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Logo review with Sweet Crumbs"
+            className={field}
+          />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold">Day</span>
-            <input type="date" value={date} min={lagosDay(new Date())} onChange={(e) => setDate(e.target.value)} className={field} />
+            <input
+              type="date"
+              value={date}
+              min={lagosDay(new Date())}
+              onChange={(e) => setDate(e.target.value)}
+              className={field}
+            />
           </label>
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold">Time</span>
-            <input type="time" value={at} onChange={(e) => setAt(e.target.value)} className={field} />
+            <input
+              type="time"
+              value={at}
+              onChange={(e) => setAt(e.target.value)}
+              className={field}
+            />
           </label>
         </div>
-        {error ? <p className="text-sm font-medium text-danger-600">{error}</p> : null}
-        <button type="button" disabled={busy || !date || !at} onClick={() => void save()} className="h-12 w-full rounded-full bg-brand-500 text-[15px] font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
+        {error ? (
+          <p className="text-sm font-medium text-danger-600">{error}</p>
+        ) : null}
+        <button
+          type="button"
+          disabled={busy || !date || !at}
+          onClick={() => void save()}
+          className="h-12 w-full rounded-full bg-brand-500 text-[15px] font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+        >
           {busy ? "Scheduling…" : "Schedule"}
         </button>
       </div>
@@ -429,7 +643,16 @@ function ScheduleDialog({ onClose, onMade }: { onClose: () => void; onMade: (m: 
 function MadeDialog({ m, onClose }: { m: MeetingInfo; onClose: () => void }) {
   const { copied, copy } = useCopy();
   return (
-    <Dialog title={m.kind === "scheduled" ? "Meeting scheduled" : m.kind === "instant" ? "Your meeting is ready" : "Here's your meeting link"} onClose={onClose}>
+    <Dialog
+      title={
+        m.kind === "scheduled"
+          ? "Meeting scheduled"
+          : m.kind === "instant"
+            ? "Your meeting is ready"
+            : "Here's your meeting link"
+      }
+      onClose={onClose}
+    >
       <p className="mt-1 text-sm text-muted">
         {m.kind === "scheduled" && m.scheduledFor
           ? `${dayTime.format(new Date(m.scheduledFor))}. Send the link to the people you're meeting.`
@@ -442,19 +665,36 @@ function MadeDialog({ m, onClose }: { m: MeetingInfo; onClose: () => void }) {
         onClick={() => void copy(meetingUrl(m.code))}
         className="mt-4 flex h-12 w-full items-center justify-between gap-3 rounded-[12px] bg-sand px-4 text-left text-[15px] hover:bg-line"
       >
-        <span className="truncate font-medium">{meetingUrl(m.code).replace(/^https?:\/\//, "")}</span>
-        <span className="shrink-0 text-sm font-semibold text-brand-700">{copied ? "Copied" : "Copy"}</span>
+        <span className="truncate font-medium">
+          {meetingUrl(m.code).replace(/^https?:\/\//, "")}
+        </span>
+        <span className="shrink-0 text-sm font-semibold text-brand-700">
+          {copied ? "Copied" : "Copy"}
+        </span>
       </button>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <a href={whatsapp(m)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong text-sm font-semibold hover:bg-sand">
+        <a
+          href={whatsapp(m)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong text-sm font-semibold hover:bg-sand"
+        >
           Send on WhatsApp
         </a>
         {m.kind === "scheduled" && m.scheduledFor ? (
-          <a href={googleCalendar(m)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong text-sm font-semibold hover:bg-sand">
+          <a
+            href={googleCalendar(m)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong text-sm font-semibold hover:bg-sand"
+          >
             Add to Google Calendar
           </a>
         ) : (
-          <a href={`/meet/${m.code}`} className="inline-flex h-11 items-center justify-center rounded-full bg-brand-500 text-sm font-semibold text-white hover:bg-brand-600">
+          <a
+            href={`/meet/${m.code}`}
+            className="inline-flex h-11 items-center justify-center rounded-full bg-brand-500 text-sm font-semibold text-white hover:bg-brand-600"
+          >
             {m.kind === "instant" ? "Join now" : "Start it now"}
           </a>
         )}
