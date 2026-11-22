@@ -5,8 +5,7 @@ export const metadata: Metadata = { title: "Video meetings", robots: { index: fa
 
 export default function MeetPage() {
   return (
-    <div className="container-x py-6 sm:py-10">
-      <MeetingsHome />
-    </div>
+    // Edge to edge: the page is one full-width section.
+    <MeetingsHome />
   );
 }

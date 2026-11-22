@@ -107,7 +107,7 @@ export function MeetingsHome() {
   const open = today?.open ?? null;
 
   return (
-    <section className="relative isolate -mx-4 min-h-[calc(100dvh-9rem)] overflow-hidden px-4 py-10 sm:mx-0 sm:rounded-[28px] sm:border sm:border-line sm:bg-card sm:py-16">
+    <section className="relative isolate min-h-[calc(100dvh-4rem)] overflow-hidden bg-card px-4 py-12 sm:py-20">
       {/* Background: soft green glows, a faint grid and the moving particles */}
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
         <div className="absolute -right-32 -top-40 h-[520px] w-[680px] rounded-full bg-[radial-gradient(closest-side,var(--color-brand-100),transparent)]" />
@@ -128,7 +128,10 @@ export function MeetingsHome() {
             WebkitMaskImage: "radial-gradient(ellipse 38% 45% at 50% 42%, rgb(0 0 0 / 0.1), #000 80%)",
           }}
         >
-          <ParticleField colorVar="--color-brand-500" />
+          {/* Faded, so it stays in the background */}
+          <div className="absolute inset-0 opacity-45">
+            <ParticleField colorVar="--color-brand-500" />
+          </div>
         </div>
       </div>
 
