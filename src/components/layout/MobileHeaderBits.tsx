@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { CategoryIcon } from "@/components/icons/CategoryIcon";
 import { useUnreadCount } from "@/lib/chat";
-import { MEET_HOME_HREF } from "@/lib/meet-host";
 import { rootCategories } from "@/lib/mock/categories";
 import { useFeature } from "@/lib/features-client";
 import { useSavedIds } from "@/lib/saved";
@@ -144,7 +143,7 @@ function HeaderIcon({
   );
 }
 
-/** Phones: Top this month, Video meetings, Saved and Messages on the right of the top bar, one tap away from any page. */
+/** Phones: Top this month, Saved and Messages on the right of the top bar, one tap away from any page. */
 export function MobileHeaderActions() {
   const path = usePathname();
   const user = useSession();
@@ -157,11 +156,6 @@ export function MobileHeaderActions() {
       <HeaderIcon href="/hire/rankings" label="Top this month" tone="ink" active={/^\/hire\/(?:[^/]+\/)?rankings/.test(path)}>
         <path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0V4Z" />
         <path d="M16.5 6h2.5v1.5a3 3 0 0 1-3 3M7.5 6H5v1.5a3 3 0 0 0 3 3M12 13.5V17M8.5 20h7M9.5 20l.5-3h4l.5 3" />
-      </HeaderIcon>
-      {/* Video meetings */}
-      <HeaderIcon href={MEET_HOME_HREF} label="Video meetings" tone="ink" active={path.startsWith("/meet")}>
-        <rect x="3" y="6.5" width="12.5" height="11" rx="2.5" />
-        <path d="m15.5 10.5 5-3v9l-5-3" />
       </HeaderIcon>
       <HeaderIcon
         href="/saved"

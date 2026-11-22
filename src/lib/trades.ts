@@ -12,7 +12,12 @@ export type ServiceMode = "home" | "walk_in" | "drop_off" | "online";
 export type Side = "artisan" | "professional";
 
 export type Trade = { slug: string; name: string; modes: ServiceMode[] };
-export type TradeGroup = { slug: string; name: string; side?: Side; trades: Trade[] };
+export type TradeGroup = {
+  slug: string;
+  name: string;
+  side?: Side;
+  trades: Trade[];
+};
 
 /** Most services a business can add on top of its main one, from either side. */
 export const MAX_EXTRA_TRADES = 4;
@@ -227,11 +232,23 @@ export const tradeGroups: TradeGroup[] = [
       { slug: "graphic-designer", name: "Graphic designer", modes: ["online"] },
       { slug: "ui-ux-designer", name: "UI/UX designer", modes: ["online"] },
       { slug: "video-editor", name: "Video editor", modes: ["online"] },
-      { slug: "animator", name: "Animator and motion designer", modes: ["online"] },
-      { slug: "photographer", name: "Photographer", modes: ["home", "walk_in"] },
+      {
+        slug: "animator",
+        name: "Animator and motion designer",
+        modes: ["online"],
+      },
+      {
+        slug: "photographer",
+        name: "Photographer",
+        modes: ["home", "walk_in"],
+      },
       { slug: "videographer", name: "Videographer", modes: ["home"] },
       { slug: "ai-video-creator", name: "AI video creator", modes: ["online"] },
-      { slug: "ai-content-creator", name: "AI image and content creator", modes: ["online"] },
+      {
+        slug: "ai-content-creator",
+        name: "AI image and content creator",
+        modes: ["online"],
+      },
     ],
   },
   {
@@ -240,10 +257,22 @@ export const tradeGroups: TradeGroup[] = [
     side: "professional",
     trades: [
       { slug: "web-developer", name: "Web developer", modes: ["online"] },
-      { slug: "app-developer", name: "Mobile app developer", modes: ["online"] },
-      { slug: "it-support", name: "IT support and networking", modes: ["home", "online"] },
+      {
+        slug: "app-developer",
+        name: "Mobile app developer",
+        modes: ["online"],
+      },
+      {
+        slug: "it-support",
+        name: "IT support and networking",
+        modes: ["home", "online"],
+      },
       { slug: "data-analyst", name: "Data analyst", modes: ["online"] },
-      { slug: "cybersecurity", name: "Cybersecurity consultant", modes: ["online"] },
+      {
+        slug: "cybersecurity",
+        name: "Cybersecurity consultant",
+        modes: ["online"],
+      },
     ],
   },
   {
@@ -251,12 +280,32 @@ export const tradeGroups: TradeGroup[] = [
     name: "Business and marketing",
     side: "professional",
     trades: [
-      { slug: "hr-consultant", name: "HR consultant", modes: ["online", "walk_in"] },
-      { slug: "accountant", name: "Accountant and bookkeeper", modes: ["online", "walk_in"] },
-      { slug: "tax-consultant", name: "Tax consultant", modes: ["online", "walk_in"] },
-      { slug: "business-plan-writer", name: "Business plan writer", modes: ["online"] },
+      {
+        slug: "hr-consultant",
+        name: "HR consultant",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "accountant",
+        name: "Accountant and bookkeeper",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "tax-consultant",
+        name: "Tax consultant",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "business-plan-writer",
+        name: "Business plan writer",
+        modes: ["online"],
+      },
       { slug: "digital-marketer", name: "Digital marketer", modes: ["online"] },
-      { slug: "social-media-manager", name: "Social media manager", modes: ["online"] },
+      {
+        slug: "social-media-manager",
+        name: "Social media manager",
+        modes: ["online"],
+      },
     ],
   },
   {
@@ -264,12 +313,36 @@ export const tradeGroups: TradeGroup[] = [
     name: "Legal and compliance",
     side: "professional",
     trades: [
-      { slug: "cac-agent", name: "Business registration (CAC)", modes: ["online", "walk_in"] },
-      { slug: "scuml-agent", name: "SCUML registration", modes: ["online", "walk_in"] },
-      { slug: "trademark-agent", name: "Trademark and patent registration", modes: ["online", "walk_in"] },
-      { slug: "nafdac-agent", name: "NAFDAC and SON registration", modes: ["online", "walk_in"] },
-      { slug: "compliance-consultant", name: "Compliance consultant", modes: ["online", "walk_in"] },
-      { slug: "company-secretary", name: "Company secretary", modes: ["online", "walk_in"] },
+      {
+        slug: "cac-agent",
+        name: "Business registration (CAC)",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "scuml-agent",
+        name: "SCUML registration",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "trademark-agent",
+        name: "Trademark and patent registration",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "nafdac-agent",
+        name: "NAFDAC and SON registration",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "compliance-consultant",
+        name: "Compliance consultant",
+        modes: ["online", "walk_in"],
+      },
+      {
+        slug: "company-secretary",
+        name: "Company secretary",
+        modes: ["online", "walk_in"],
+      },
     ],
   },
   {
@@ -277,8 +350,16 @@ export const tradeGroups: TradeGroup[] = [
     name: "Writing and translation",
     side: "professional",
     trades: [
-      { slug: "copywriter", name: "Copywriter and content writer", modes: ["online"] },
-      { slug: "cv-writer", name: "CV and cover letter writer", modes: ["online"] },
+      {
+        slug: "copywriter",
+        name: "Copywriter and content writer",
+        modes: ["online"],
+      },
+      {
+        slug: "cv-writer",
+        name: "CV and cover letter writer",
+        modes: ["online"],
+      },
       { slug: "translator", name: "Translator", modes: ["online"] },
     ],
   },
@@ -288,17 +369,28 @@ export const tradeGroups: TradeGroup[] = [
     side: "professional",
     trades: [
       { slug: "home-tutor", name: "Home tutor", modes: ["home", "online"] },
-      { slug: "music-teacher", name: "Music teacher", modes: ["home", "walk_in", "online"] },
-      { slug: "coding-teacher", name: "Coding teacher", modes: ["online", "walk_in"] },
+      {
+        slug: "music-teacher",
+        name: "Music teacher",
+        modes: ["home", "walk_in", "online"],
+      },
+      {
+        slug: "coding-teacher",
+        name: "Coding teacher",
+        modes: ["online", "walk_in"],
+      },
     ],
   },
 ];
 
 /** Which side a group is on (groups without one are artisans). */
-export const sideOf = (group: Pick<TradeGroup, "side">): Side => group.side ?? "artisan";
+export const sideOf = (group: Pick<TradeGroup, "side">): Side =>
+  group.side ?? "artisan";
 
 export const artisanGroups = tradeGroups.filter((g) => sideOf(g) === "artisan");
-export const professionalGroups = tradeGroups.filter((g) => sideOf(g) === "professional");
+export const professionalGroups = tradeGroups.filter(
+  (g) => sideOf(g) === "professional",
+);
 
 export function findTrade(
   slug: string | null | undefined,

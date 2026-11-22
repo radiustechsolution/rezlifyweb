@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/SafeImage";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -214,11 +214,14 @@ function BookingCard({
     <article id={`booking-${b.id}`} className="scroll-mt-24 overflow-hidden rounded-[20px] border border-line bg-card shadow-[var(--shadow-card)]">
       <div className="flex items-start gap-3 p-4 sm:p-5">
         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-sand">
-          {(artisanView ? b.customer.avatarUrl : b.shop.coverUrl) ? (
-            <Image src={(artisanView ? b.customer.avatarUrl : b.shop.coverUrl) as string} alt="" fill sizes="48px" className="object-cover" />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-base font-bold text-ink-3">{who.charAt(0)}</span>
-          )}
+          <SafeImage
+            src={(artisanView ? b.customer.avatarUrl : b.shop.coverUrl) ?? ""}
+            alt=""
+            fill
+            sizes="48px"
+            className="object-cover"
+            fallback={<span className="flex h-full w-full items-center justify-center text-base font-bold text-ink-3">{who.charAt(0).toUpperCase()}</span>}
+          />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -270,7 +273,7 @@ function BookingCard({
           <div className="flex flex-wrap gap-2">
             {b.photos.map((p) => (
               <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" className="relative block h-20 w-20 overflow-hidden rounded-xl bg-sand">
-                <Image src={p.url} alt="" fill sizes="80px" className="object-cover" />
+                <SafeImage src={p.url} alt="" fill sizes="80px" className="object-cover" fallback={<span className="block h-full w-full bg-sand" />} />
               </a>
             ))}
           </div>

@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       // Listing photos and profile photos from the live API (stored on the server for now)
       { protocol: "https", hostname: "api.rezlify.com", pathname: "/storage/**" },
+      // Profile photos from Google sign-in
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
       // Listing photos later (Cloudflare R2 behind our CDN domain)
       { protocol: "https", hostname: "cdn.rezlify.com" },
       // Local Laravel storage while developing
