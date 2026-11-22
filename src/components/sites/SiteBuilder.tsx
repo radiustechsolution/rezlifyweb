@@ -19,10 +19,13 @@ import {
   startSite,
   stateLabel,
   submitSite,
+  uploadSitePhoto,
   type MySite,
   type MySiteResponse,
   type SiteContent,
   type SiteOptions,
+  type SiteTestimonial,
+  type SocialKey,
 } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +40,28 @@ const dark = "inline-flex h-10 items-center justify-center rounded-[10px] bg-ink
 const outline = "inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/30 disabled:opacity-50";
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
-type Tab = "design" | "words" | "sections" | "contact" | "address";
+type Tab = "design" | "words" | "testimonials" | "extras" | "sections" | "contact" | "address";
+
+/** Only complete items are saved (the API checks each one); half-written ones wait in the builder. */
+function readyToSave(d: SiteContent) {
+  return {
+    highlights: d.highlights.filter((h) => h.value.trim() && h.label.trim()),
+    offerings: d.offerings.filter((o) => o.title.trim()).map((o) => ({ ...o, price: o.price && o.price > 0 ? o.price : null })),
+    gallery: d.gallery,
+    testimonials: d.testimonials
+      .filter((t) => t.name.trim() && t.quote.trim().length >= 10)
+      .map((t) => ({
+        name: t.name,
+        role: t.role,
+        quote: t.quote,
+        photo: t.photo,
+        rating: t.rating,
+        social: t.social?.url?.trim() ? { network: t.social.network, handle: t.social.url } : null,
+      })),
+    faq: d.faq.filter((f) => f.q.trim() && f.a.trim()),
+    cta: d.cta?.title.trim() ? d.cta : null,
+  };
+}
 
 export function SiteBuilder() {
   const status = useSessionStatus();
@@ -222,6 +246,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           about: next.about,
           heroPhotoId: next.heroPhotoId,
           sections: next.sections,
+          ...readyToSave(next),
           contact: next.contact,
           socials: next.socials,
           seo: next.seo,
@@ -255,6 +280,12 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       ...draft,
       theme: { ...draft.theme, accent: options.colors.find((c) => c.key === draft.theme.color)?.hex },
       heroPhotoUrl: options.photos.find((p) => p.id === draft.heroPhotoId)?.url ?? null,
+      galleryPhotos: draft.gallery
+        .map((id) => options.photos.find((p) => p.id === id))
+        .filter((p): p is { id: number; url: string | null } => Boolean(p))
+        .map((p) => ({ ...p, width: null, height: null })),
+      // Half-written testimonials and questions don't show until they're complete.
+      ...{ ...readyToSave(draft), testimonials: draft.testimonials.filter((t) => t.name.trim() && t.quote.trim().length >= 10) },
     }),
     [draft, options],
   );
@@ -347,6 +378,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               [
                 ["design", "Design"],
                 ["words", "Words"],
+                ["testimonials", "Testimonials"],
+                ["extras", "More"],
                 ["sections", "Sections"],
                 ["contact", "Contact"],
                 ["address", "Address"],
@@ -360,6 +393,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           <div className="space-y-5 p-4">
             {tab === "design" ? <DesignTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "words" ? <WordsTab draft={draft} edit={edit} /> : null}
+            {tab === "testimonials" ? <TestimonialsTab draft={draft} options={options} edit={edit} /> : null}
+            {tab === "extras" ? <ExtrasTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "sections" ? <SectionsTab draft={draft} edit={edit} /> : null}
             {tab === "contact" ? <ContactTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "address" ? <AddressTab site={site} onChange={onChange} /> : null}
@@ -461,7 +496,201 @@ function DesignTab({ draft, options, edit }: EditProps & { options: SiteOptions 
           </p>
         )}
       </div>
+      {options.photos.length ? (
+        <div>
+          <span className={label}>Gallery</span>
+          <p className="-mt-1 mb-2 text-xs text-muted">Tap photos to show them in a gallery (up to {options.limits.gallery}).</p>
+          <div className="grid grid-cols-4 gap-2">
+            {options.photos.map((p) => {
+              const at = draft.gallery.indexOf(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() =>
+                    edit({ gallery: at >= 0 ? draft.gallery.filter((id) => id !== p.id) : draft.gallery.length < options.limits.gallery ? [...draft.gallery, p.id] : draft.gallery })
+                  }
+                  className={cn("relative aspect-square overflow-hidden rounded-xl", at >= 0 ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line opacity-70")}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {p.url ? <img src={p.url} alt="" className="h-full w-full object-cover" /> : null}
+                  {at >= 0 ? <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-white">{at + 1}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </>
+  );
+}
+
+/* Testimonials: name, role, quote, photo, stars, their social page. */
+function TestimonialsTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const list = draft.testimonials;
+  const [uploading, setUploading] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  function set(i: number, patch: Partial<SiteTestimonial>) {
+    edit({ testimonials: list.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
+  }
+
+  async function photo(i: number, file: File | undefined) {
+    if (!file) return;
+    setUploading(i);
+    setError("");
+    try {
+      const up = await uploadSitePhoto(file);
+      set(i, { photo: up.path, photoUrl: up.url });
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "We couldn't upload that photo.");
+    } finally {
+      setUploading(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">Words from happy clients, with their photo and social page if they agree. We check these with your next review.</p>
+      {list.map((t, i) => {
+        const incomplete = !t.name.trim() || t.quote.trim().length < 10;
+        return (
+          <div key={i} className="space-y-2.5 rounded-xl border border-line p-3">
+            <div className="flex items-center gap-3">
+              <label className="relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-sand text-xs font-semibold text-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {t.photoUrl ? <img src={t.photoUrl} alt="" className="h-full w-full object-cover" /> : uploading === i ? "…" : "Photo"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void photo(i, e.target.files?.[0])} />
+              </label>
+              <div className="grid min-w-0 flex-1 gap-2">
+                <input value={t.name} maxLength={60} onChange={(e) => set(i, { name: e.target.value })} placeholder="Their name" className={field} />
+                <input value={t.role ?? ""} maxLength={60} onChange={(e) => set(i, { role: e.target.value || null })} placeholder="Role or business (optional)" className={field} />
+              </div>
+            </div>
+            <textarea value={t.quote} maxLength={400} rows={3} onChange={(e) => set(i, { quote: e.target.value })} placeholder="What they said about you" className="w-full rounded-[10px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] focus:border-ink/40 focus:outline-none" />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-muted">Stars</span>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" onClick={() => set(i, { rating: t.rating === n ? null : n })} aria-label={`${n} stars`} className={cn("text-lg leading-none", (t.rating ?? 0) >= n ? "text-amber-500" : "text-line-strong")}>
+                  ★
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <select
+                value={t.social?.network ?? "instagram"}
+                onChange={(e) => set(i, { social: { network: e.target.value as SocialKey, url: t.social?.url ?? null } })}
+                className="h-11 rounded-[10px] border border-line-strong bg-card px-2 text-sm"
+              >
+                {options.socials.map((k) => (
+                  <option key={k} value={k}>
+                    {socialLabel[k]}
+                  </option>
+                ))}
+              </select>
+              <input value={t.social?.url ?? ""} onChange={(e) => set(i, { social: { network: t.social?.network ?? "instagram", url: e.target.value } })} placeholder="@handle or link (optional)" className={field} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted">{incomplete ? "Add a name and at least 10 characters to save this one." : ""}</span>
+              <button type="button" onClick={() => edit({ testimonials: list.filter((_, j) => j !== i) })} className="text-sm font-semibold text-danger-600">
+                Remove
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      {error ? <p className="text-sm text-danger-600">{error}</p> : null}
+      {list.length < options.limits.testimonials ? (
+        <button type="button" onClick={() => edit({ testimonials: [...list, { name: "", role: null, quote: "", photo: null, photoUrl: null, rating: 5, social: null }] })} className={outline}>
+          + Add a testimonial
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/* Highlights, offers, FAQ and the closing band. */
+function ExtrasTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const ctaLabels: Record<string, string> = { whatsapp: "Chat on WhatsApp", book: "Book on Rezlify", shop: "Shop on Rezlify", call: "Call" };
+  return (
+    <div className="space-y-6">
+      <div>
+        <span className={label}>Highlights</span>
+        <p className="-mt-1 mb-2 text-xs text-muted">Big numbers under your headline, like &ldquo;6+&rdquo; years in business.</p>
+        {draft.highlights.map((h, i) => (
+          <div key={i} className="mb-2 flex gap-2">
+            <input value={h.value} maxLength={12} onChange={(e) => edit({ highlights: draft.highlights.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} placeholder="500+" className={cn(field, "w-24")} />
+            <input value={h.label} maxLength={40} onChange={(e) => edit({ highlights: draft.highlights.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} placeholder="happy clients" className={field} />
+            <button type="button" aria-label="Remove" onClick={() => edit({ highlights: draft.highlights.filter((_, j) => j !== i) })} className="px-2 text-muted hover:text-danger-600">
+              ✕
+            </button>
+          </div>
+        ))}
+        {draft.highlights.length < options.limits.highlights ? (
+          <button type="button" onClick={() => edit({ highlights: [...draft.highlights, { value: "", label: "" }] })} className="text-sm font-semibold text-brand-700">
+            + Add a highlight
+          </button>
+        ) : null}
+      </div>
+
+      <div>
+        <span className={label}>What you offer</span>
+        <p className="-mt-1 mb-2 text-xs text-muted">Your own offer cards, with a price if you like.</p>
+        {draft.offerings.map((o, i) => (
+          <div key={i} className="mb-3 space-y-2 rounded-xl border border-line p-3">
+            <input value={o.title} maxLength={60} onChange={(e) => edit({ offerings: draft.offerings.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} placeholder="e.g. Logo design" className={field} />
+            <textarea value={o.description ?? ""} maxLength={240} rows={2} onChange={(e) => edit({ offerings: draft.offerings.map((x, j) => (j === i ? { ...x, description: e.target.value || null } : x)) })} placeholder="A line or two about it" className="w-full rounded-[10px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] focus:border-ink/40 focus:outline-none" />
+            <div className="flex items-center gap-2">
+              <input value={o.price ?? ""} inputMode="numeric" onChange={(e) => edit({ offerings: draft.offerings.map((x, j) => (j === i ? { ...x, price: e.target.value ? Number(e.target.value.replace(/\D/g, "")) : null } : x)) })} placeholder="Price in ₦ (optional)" className={field} />
+              <label className="flex shrink-0 items-center gap-1.5 text-sm">
+                <input type="checkbox" checked={o.from} onChange={(e) => edit({ offerings: draft.offerings.map((x, j) => (j === i ? { ...x, from: e.target.checked } : x)) })} className="h-4 w-4 accent-[var(--color-ink)]" />
+                &ldquo;From&rdquo;
+              </label>
+              <button type="button" onClick={() => edit({ offerings: draft.offerings.filter((_, j) => j !== i) })} className="shrink-0 px-1 text-sm font-semibold text-danger-600">
+                Remove
+              </button>
+            </div>
+          </div>
+        ))}
+        {draft.offerings.length < options.limits.offerings ? (
+          <button type="button" onClick={() => edit({ offerings: [...draft.offerings, { title: "", description: null, price: null, from: false }] })} className="text-sm font-semibold text-brand-700">
+            + Add an offer
+          </button>
+        ) : null}
+      </div>
+
+      <div>
+        <span className={label}>Questions people ask</span>
+        {draft.faq.map((f, i) => (
+          <div key={i} className="mb-3 space-y-2 rounded-xl border border-line p-3">
+            <input value={f.q} maxLength={120} onChange={(e) => edit({ faq: draft.faq.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)) })} placeholder="Question" className={field} />
+            <textarea value={f.a} maxLength={600} rows={2} onChange={(e) => edit({ faq: draft.faq.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)) })} placeholder="Answer" className="w-full rounded-[10px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] focus:border-ink/40 focus:outline-none" />
+            <button type="button" onClick={() => edit({ faq: draft.faq.filter((_, j) => j !== i) })} className="text-sm font-semibold text-danger-600">
+              Remove
+            </button>
+          </div>
+        ))}
+        {draft.faq.length < options.limits.faq ? (
+          <button type="button" onClick={() => edit({ faq: [...draft.faq, { q: "", a: "" }] })} className="text-sm font-semibold text-brand-700">
+            + Add a question
+          </button>
+        ) : null}
+      </div>
+
+      <div className="rounded-xl bg-paper p-3">
+        <span className={label}>Closing band</span>
+        <p className="-mt-1 mb-2 text-xs text-muted">A bold line near the end of your page with one button. Leave the title empty to hide it.</p>
+        <input value={draft.cta?.title ?? ""} maxLength={80} onChange={(e) => edit({ cta: { title: e.target.value, text: draft.cta?.text ?? null, button: draft.cta?.button ?? "whatsapp" } })} placeholder="e.g. Ready to look the part?" className={field} />
+        <input value={draft.cta?.text ?? ""} maxLength={160} onChange={(e) => edit({ cta: { title: draft.cta?.title ?? "", text: e.target.value || null, button: draft.cta?.button ?? "whatsapp" } })} placeholder="A short line under it (optional)" className={cn(field, "mt-2")} />
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {options.ctaButtons.map((b) => (
+            <button key={b} type="button" onClick={() => edit({ cta: { title: draft.cta?.title ?? "", text: draft.cta?.text ?? null, button: b } })} className={cn("h-8 rounded-full px-3 text-xs font-semibold", (draft.cta?.button ?? "whatsapp") === b ? "bg-ink text-white" : "bg-card ring-1 ring-line")}>
+              {ctaLabels[b]}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

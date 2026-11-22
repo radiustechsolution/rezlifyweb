@@ -3,7 +3,37 @@
  * The page's content (products, services, portfolio, reviews…) comes from the business page.
  */
 
-export type SiteSection = "about" | "products" | "services" | "packages" | "portfolio" | "lawyer" | "reviews" | "contact";
+export type SiteSection =
+  | "about"
+  | "highlights"
+  | "products"
+  | "services"
+  | "packages"
+  | "offerings"
+  | "portfolio"
+  | "gallery"
+  | "lawyer"
+  | "testimonials"
+  | "reviews"
+  | "faq"
+  | "cta"
+  | "contact";
+
+export type SiteHighlight = { value: string; label: string };
+export type SiteOffering = { title: string; description: string | null; price: number | null; from: boolean };
+export type SiteTestimonial = {
+  name: string;
+  role: string | null;
+  quote: string;
+  /** Storage path of an uploaded photo (sent back when saving). */
+  photo: string | null;
+  photoUrl?: string | null;
+  rating: number | null;
+  /** From the API: { network, url }. While editing, url holds whatever they typed (handle or link). */
+  social: { network: SocialKey; url: string | null } | null;
+};
+export type SiteFaq = { q: string; a: string };
+export type SiteCta = { title: string; text: string | null; button: "whatsapp" | "book" | "shop" | "call" };
 export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "linkedin";
 
 export type SiteContent = {
@@ -13,6 +43,13 @@ export type SiteContent = {
   heroPhotoId: number | null;
   heroPhotoUrl?: string | null;
   sections: { key: SiteSection; on: boolean }[];
+  highlights: SiteHighlight[];
+  offerings: SiteOffering[];
+  gallery: number[];
+  galleryPhotos?: { id: number; url: string | null; width: number | null; height: number | null }[];
+  testimonials: SiteTestimonial[];
+  faq: SiteFaq[];
+  cta: SiteCta | null;
   contact: { whatsapp: string | null; phone: string | null; email: string | null; hours: string | null; showAddress: boolean };
   socials: Record<SocialKey, string | null>;
   seo: { title: string | null; description: string | null };
@@ -36,6 +73,8 @@ export type SiteOptions = {
   socials: SocialKey[];
   photos: { id: number; url: string | null }[];
   nameRules: { min: number; max: number; holdHours: number };
+  limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number };
+  ctaButtons: SiteCta["button"][];
   domain: string;
 };
 
@@ -95,12 +134,18 @@ export type SitePublic = {
 
 export const sectionLabel: Record<SiteSection, string> = {
   about: "About",
+  highlights: "Highlights",
   products: "Products",
   services: "Services",
   packages: "Packages",
+  offerings: "What we offer",
   portfolio: "Portfolio",
+  gallery: "Gallery",
   lawyer: "Practice",
-  reviews: "Reviews",
+  testimonials: "Testimonials",
+  reviews: "Rezlify reviews",
+  faq: "Questions",
+  cta: "Closing band",
   contact: "Contact",
 };
 
@@ -142,11 +187,30 @@ type Saved = { data: MySite; message: string };
 
 export const fetchMySite = () => call<MySiteResponse>("/api/me/site");
 export const startSite = (name: string) => call<Saved>("/api/me/site", { method: "POST", body: JSON.stringify({ name }) });
-export const saveSite = (draft: Partial<SiteContent>) => call<Saved>("/api/me/site", { method: "PUT", body: JSON.stringify(draft) });
+/** Saves the draft. Testimonials' social links go as { network, handle } (a handle or a link). */
+export const saveSite = (draft: Record<string, unknown>) => call<Saved>("/api/me/site", { method: "PUT", body: JSON.stringify(draft) });
 export const renameSite = (name: string) => call<Saved>("/api/me/site/name", { method: "PATCH", body: JSON.stringify({ name }) });
 export const submitSite = () => call<Saved>("/api/me/site/submit", { method: "POST", body: "{}" });
 export const sitePreviewLink = () => call<{ url: string; expiresAt: string; message: string }>("/api/me/site/preview-link", { method: "POST", body: "{}" });
 export const paySite = (body: { payer_name?: string; note?: string }) => call<Saved>("/api/me/site/payment", { method: "POST", body: JSON.stringify(body) });
+/** A photo for the page (a testimonial's face): stored, then saved in the draft by its path. */
+export async function uploadSitePhoto(file: File): Promise<{ path: string; url: string }> {
+  const data = new FormData();
+  data.set("photo", file);
+  let res: Response;
+  try {
+    res = await fetch("/api/me/site/photos", { method: "POST", body: data, headers: { Accept: "application/json" } });
+  } catch {
+    throw new SiteError("No internet connection. Please check and try again.", 0);
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors: Record<string, string[]> = body?.errors ?? {};
+    throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "We couldn't upload that photo.", res.status, errors);
+  }
+  return body as { path: string; url: string };
+}
+
 export const checkSiteName = (name: string) =>
   call<{ name: string; available: boolean; reason: string | null }>(`/api/sites/name-check?name=${encodeURIComponent(name)}`);
 
