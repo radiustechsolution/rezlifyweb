@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { RemoveServiceWorker } from "@/components/pwa/RemoveServiceWorker";
 import { site } from "@/lib/site";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+// Plus Jakarta Sans (variable, weights 200–800), kept in the project so builds never need
+// to reach Google Fonts. Licence: SIL Open Font License (fonts/PlusJakartaSans-OFL.txt).
+const jakarta = localFont({
+  src: "./fonts/PlusJakartaSans-latin-variable.woff2",
+  weight: "200 800",
+  style: "normal",
   variable: "--font-jakarta",
   display: "swap",
 });
