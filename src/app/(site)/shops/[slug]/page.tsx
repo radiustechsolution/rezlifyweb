@@ -413,7 +413,7 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                     .map((t) => (
                       <li key={t.slug}>
                         <Link
-                          href={`/artisans/${t.slug}`}
+                          href={`/hire/${t.slug}`}
                           className="flex items-center gap-3 rounded-2xl border border-line px-3 py-2.5 transition-colors hover:border-ink/20"
                         >
                           <TradeIcon trade={t.slug} group={t.group} size="md" />
@@ -644,7 +644,7 @@ function ShopStanding({
     const q = new URLSearchParams({ level });
     if (level !== "nigeria" && state) q.set("state", slugify(state));
     if (level === "town" && city) q.set("city", slugify(city));
-    return `/artisans/${trade?.slug}/rankings?${q}`;
+    return `/hire/${trade?.slug}/rankings?${q}`;
   };
   return (
     <div className="mt-4 rounded-2xl bg-[#FFF8DC] px-4 py-3 text-[#5C4400]">

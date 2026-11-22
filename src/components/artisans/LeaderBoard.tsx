@@ -99,7 +99,7 @@ export function LeaderBoard() {
                     <div className="flex items-center gap-2.5">
                       <TradeIcon trade={trade.slug} group={trade.group} size="sm" />
                       <h2 className="min-w-0 flex-1 truncate font-extrabold">{trade.name}</h2>
-                      <Link href={`/artisans/${trade.slug}/rankings?${carry}`} className="shrink-0 text-xs font-semibold text-muted hover:text-ink">
+                      <Link href={`/hire/${trade.slug}/rankings?${carry}`} className="shrink-0 text-xs font-semibold text-muted hover:text-ink">
                         See all →
                       </Link>
                     </div>

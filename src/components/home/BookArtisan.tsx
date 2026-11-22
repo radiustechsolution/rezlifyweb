@@ -21,7 +21,7 @@ export function BookArtisan({ className }: { className?: string }) {
               <h2 className="text-lg font-extrabold tracking-[-0.01em] sm:text-xl">Need a barber, tailor or plumber?</h2>
               <p className="mt-0.5 text-sm text-muted">Book artisans near you. See who&apos;s closest and who comes to you.</p>
             </div>
-            <Link href="/artisans" className="hidden shrink-0 text-sm font-semibold text-ink underline-offset-4 hover:underline sm:block">
+            <Link href="/hire" className="hidden shrink-0 text-sm font-semibold text-ink underline-offset-4 hover:underline sm:block">
               All trades
             </Link>
           </div>
@@ -33,7 +33,7 @@ export function BookArtisan({ className }: { className?: string }) {
               return (
                 <Link
                   key={slug}
-                  href={`/artisans/${slug}`}
+                  href={`/hire/${slug}`}
                   className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-card pl-1.5 pr-4 text-sm font-semibold text-ink-3 transition-colors hover:border-ink/30 hover:text-ink"
                 >
                   <TradeIcon trade={slug} group={trade.group.slug} size="sm" className="!h-7 !w-7 !rounded-full" />
@@ -41,7 +41,7 @@ export function BookArtisan({ className }: { className?: string }) {
                 </Link>
               );
             })}
-            <Link href="/artisans" className="inline-flex h-10 shrink-0 items-center px-2 text-sm font-semibold text-ink underline-offset-4 hover:underline sm:hidden">
+            <Link href="/hire" className="inline-flex h-10 shrink-0 items-center px-2 text-sm font-semibold text-ink underline-offset-4 hover:underline sm:hidden">
               All trades
             </Link>
           </div>

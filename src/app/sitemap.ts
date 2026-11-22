@@ -32,8 +32,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // "Book an artisan" and a page per trade (Barber, Tailor…).
   const trades: MetadataRoute.Sitemap = [
-    { url: `${base}/artisans`, changeFrequency: "daily" as const, priority: 0.8, lastModified: now },
-    ...tradeGroups.flatMap((g) => g.trades.map((t) => ({ url: `${base}/artisans/${t.slug}`, changeFrequency: "daily" as const, priority: 0.7, lastModified: now }))),
+    { url: `${base}/hire`, changeFrequency: "daily" as const, priority: 0.8, lastModified: now },
+    ...tradeGroups.flatMap((g) => g.trades.map((t) => ({ url: `${base}/hire/${t.slug}`, changeFrequency: "daily" as const, priority: 0.7, lastModified: now }))),
   ];
 
   let data: ApiSitemap = { listings: [], sellers: [] };

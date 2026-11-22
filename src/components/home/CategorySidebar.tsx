@@ -84,7 +84,7 @@ export function CategorySidebar() {
         {/* Services sit apart from the item categories, so buying and selling stays the main thing. */}
         <div className="mt-1 border-t border-line pt-1">
           <Link
-            href="/artisans"
+            href="/hire"
             className="group flex h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink-3 transition-colors hover:bg-sand hover:text-ink"
           >
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-subtle transition-colors group-hover:text-ink" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

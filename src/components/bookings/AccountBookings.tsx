@@ -156,7 +156,7 @@ export function AccountBookings() {
             ) : (
               <>
                 <p className="text-sm text-muted">You haven&apos;t booked anyone yet.</p>
-                <Link href="/artisans" className="mt-5 inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
+                <Link href="/hire" className="mt-5 inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
                   Book an artisan
                 </Link>
               </>

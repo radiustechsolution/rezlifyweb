@@ -150,7 +150,7 @@ export function PostCard({ post, onDeleted, commentsOpen = false }: { post: Post
       {post.trade || a.type === "business" || !post.mine ? (
         <footer className="space-y-3 px-4 pb-4 pt-3 sm:px-5">
           {post.trade ? (
-            <Link href={`/artisans/${post.trade.slug}`} className="inline-flex h-7 items-center rounded-full bg-sand px-3 text-xs font-semibold text-ink-3 hover:text-ink">
+            <Link href={`/hire/${post.trade.slug}`} className="inline-flex h-7 items-center rounded-full bg-sand px-3 text-xs font-semibold text-ink-3 hover:text-ink">
               {post.trade.name}
             </Link>
           ) : null}
@@ -181,7 +181,7 @@ export function PostCard({ post, onDeleted, commentsOpen = false }: { post: Post
                 </Link>
               ) : post.trade ? (
                 <Link
-                  href={`/artisans/${post.trade.slug}`}
+                  href={`/hire/${post.trade.slug}`}
                   className="inline-flex h-10 flex-1 items-center justify-center truncate rounded-[10px] border border-line-strong px-3 text-sm font-semibold hover:bg-sand"
                 >
                   Find {post.trade.name.toLowerCase().split(" / ")[0]}s

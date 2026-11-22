@@ -21,11 +21,11 @@ export default function LawyersPage() {
   return (
     <div className="container-x py-6 sm:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/artisans" className="hover:text-ink">
+        <Link href="/hire" className="hover:text-ink">
           Hire
         </Link>
         <span aria-hidden> / </span>
-        <Link href="/artisans?side=professionals" className="hover:text-ink">
+        <Link href="/hire?side=professionals" className="hover:text-ink">
           Professionals
         </Link>
       </nav>

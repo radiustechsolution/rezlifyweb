@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Trophy } from "@/components/artisans/Star";
 import { TradeDirectory } from "@/components/artisans/TradeDirectory";
 import { ScalesIcon } from "@/components/lawyers/LawyerParts";
 import { artisanGroups, professionalGroups, type Side } from "@/lib/trades";
@@ -14,20 +13,20 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     ? {
         title: "Hire a professional · Rezlify",
         description: "Graphic designers, web developers, HR consultants, accountants, CAC agents, tutors and more. Online or near you, paid safely through Rezlify.",
-        alternates: { canonical: "/artisans?side=professionals" },
+        alternates: { canonical: "/hire?side=professionals" },
       }
     : {
         title: "Book an artisan near you · Rezlify",
         description: "Barbers, tailors, plumbers, electricians, makeup artists, mechanics and more across Nigeria. See who's closest and who comes to you.",
-        alternates: { canonical: "/artisans" },
+        alternates: { canonical: "/hire" },
       };
 }
 
 const count = (groups: typeof artisanGroups) => groups.reduce((n, g) => n + g.trades.length, 0);
 
 const tabs: { side: Side; href: string; label: string; hint: string; total: number }[] = [
-  { side: "artisan", href: "/artisans", label: "Artisans", hint: "Hands-on work near you", total: count(artisanGroups) },
-  { side: "professional", href: "/artisans?side=professionals", label: "Professionals", hint: "Online or near you", total: count(professionalGroups) },
+  { side: "artisan", href: "/hire", label: "Artisans", hint: "Hands-on work near you", total: count(artisanGroups) },
+  { side: "professional", href: "/hire?side=professionals", label: "Professionals", hint: "Online or near you", total: count(professionalGroups) },
 ];
 
 const promises = ["Your money is held until the job is done", "ID-checked people", "Reviews only from paid jobs"];
@@ -35,7 +34,7 @@ const promises = ["Your money is held until the job is done", "ID-checked people
 const quiet =
   "group inline-flex h-10 items-center gap-2 rounded-full border border-line bg-card pl-1.5 pr-4 text-sm font-semibold text-ink-3 transition-colors hover:border-ink/20 hover:text-ink";
 
-/** Hire: artisans and professionals. One switch, one search, then the trades as calm tiles. */
+/** Hire: artisans and professionals. Artisans by default; one switch, one search, then the trades as calm tiles. */
 export default async function HirePage({ searchParams }: Props) {
   const side: Side = (await searchParams).side === "professionals" ? "professional" : "artisan";
   const pro = side === "professional";
@@ -90,18 +89,9 @@ export default async function HirePage({ searchParams }: Props) {
         ))}
       </p>
 
-      {/* Shortcuts */}
-      <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-        <Link href="/artisans/rankings" className={cn(quiet, "shrink-0")}>
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sand text-ink">
-            <Trophy className="h-3.5 w-3.5" />
-          </span>
-          Top {pro ? "professionals" : "artisans"} this month
-          <span aria-hidden className="text-subtle transition-transform group-hover:translate-x-0.5">
-            →
-          </span>
-        </Link>
-        {pro ? (
+      {/* Lawyers have their own directory */}
+      {pro ? (
+        <div className="mt-4">
           <Link href="/lawyers" className={cn(quiet, "shrink-0")}>
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sand text-ink">
               <ScalesIcon className="h-3.5 w-3.5" />
@@ -111,8 +101,8 @@ export default async function HirePage({ searchParams }: Props) {
               →
             </span>
           </Link>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <div className="mt-6 sm:mt-8">
         <TradeDirectory key={side} side={side} />

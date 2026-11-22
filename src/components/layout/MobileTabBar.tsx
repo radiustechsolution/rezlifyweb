@@ -83,7 +83,7 @@ export function MobileTabBar() {
       >
         <div className="mx-auto flex h-16 max-w-md items-stretch px-1">
           <Tab href="/" label="Home" active={is("/")} icon={icons.home} />
-          <Tab href="/artisans" label="Hire" active={is("/artisans") || /^\/shops\/[^/]+\/book/.test(path)} icon={icons.hire} />
+          <Tab href="/hire" label="Hire" active={is("/hire") || /^\/shops\/[^/]+\/book/.test(path)} icon={icons.hire} />
 
           {/* Sell: the main action, raised in the middle */}
           <Link href="/sell" className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink" aria-label="Post an ad">

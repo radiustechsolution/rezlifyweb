@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Trophy } from "@/components/artisans/Star";
 import { useFeature } from "@/lib/features-client";
 import { cn } from "@/lib/utils";
 
@@ -11,18 +12,23 @@ const link = (active: boolean) =>
     active ? "bg-sand text-ink" : "text-ink-3 hover:bg-sand hover:text-ink",
   );
 
-/** Tablets and computers: Hire (and Feed, while staff have it on) in the header, next to the account icons. */
+/** Tablets and computers: Hire, Top this month (and Feed, while staff have it on), next to the account icons. */
 export function HeaderNavLinks() {
   const path = usePathname();
   const feedOn = useFeature("feed");
-  const hire = path.startsWith("/artisans") || /^\/shops\/[^/]+\/book/.test(path);
+  const top = path === "/hire/rankings" || /^\/hire\/[^/]+\/rankings/.test(path);
+  const hire = !top && (path.startsWith("/hire") || /^\/shops\/[^/]+\/book/.test(path));
   const feed = path === "/feed" || path.startsWith("/posts/");
 
   return (
     <>
-      <Link href="/artisans" aria-current={hire ? "page" : undefined} className={link(hire)}>
+      <Link href="/hire" aria-current={hire ? "page" : undefined} className={link(hire)}>
         <HireIcon className="h-5 w-5" />
         Hire
+      </Link>
+      <Link href="/hire/rankings" aria-current={top ? "page" : undefined} className={link(top)}>
+        <Trophy className="h-[18px] w-[18px]" />
+        Top this month
       </Link>
       {feedOn ? (
         <Link href="/feed" aria-current={feed ? "page" : undefined} className={link(feed)}>

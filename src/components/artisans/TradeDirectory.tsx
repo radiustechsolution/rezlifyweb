@@ -229,23 +229,6 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
           </div>
         ) : null}
 
-        {/* Not sure who to call? Hidden while searching so the results stay in view */}
-        {!term ? (
-          <div className="mt-5">
-          <DescribeProblem
-            examples={
-              side === "professional"
-                ? ["I need a logo for my bakery", "Build a website for my school", "Recruit 3 sales reps", "Register my business with CAC"]
-                : undefined
-            }
-            onSearchInstead={(word) => {
-              setQ(word);
-              window.requestAnimationFrame(() => document.getElementById("trade-search")?.focus());
-            }}
-          />
-          </div>
-        ) : null}
-
         {/* Trades */}
         <div className="mt-8 space-y-10">
           {groups.length === 0 ? (
@@ -254,6 +237,13 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
               <p className="mt-1 text-sm text-muted">Try another word, like &quot;repair&quot; or &quot;hair&quot;.</p>
               <button type="button" onClick={() => setQ("")} className="mt-4 text-sm font-semibold underline underline-offset-4">
                 See all trades
+              </button>
+              <button
+                type="button"
+                onClick={() => document.getElementById("describe")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="mt-2 block w-full text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
+              >
+                Or describe the problem and we&apos;ll find who can help
               </button>
             </div>
           ) : (
@@ -283,7 +273,7 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
                   {g.trades.map((t) => (
                     <li key={t.slug}>
                       <Link
-                        href={`/artisans/${t.slug}`}
+                        href={`/hire/${t.slug}`}
                         className="group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-line bg-card px-2 pb-3.5 pt-4 text-center transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink/15 hover:shadow-[var(--shadow-card)] active:scale-[0.98]"
                       >
                         <TradeIcon trade={t.slug} group={g.slug} size="lg" className="transition-transform duration-300 group-hover:scale-105" />
@@ -297,27 +287,39 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
           )}
         </div>
 
+        {/* Still not sure? Describe the problem (last, after the tiles and search) */}
+        <div id="describe" className="mt-12 scroll-mt-28">
+          <DescribeProblem
+            examples={
+              side === "professional"
+                ? ["I need a logo for my bakery", "Build a website for my school", "Recruit 3 sales reps", "Register my business with CAC"]
+                : undefined
+            }
+            onSearchInstead={(word) => {
+              setQ(word);
+              window.requestAnimationFrame(() => document.getElementById("trade-search")?.focus());
+            }}
+          />
+        </div>
+
         <BecomeCard side={side} className="mt-10 lg:hidden" />
       </div>
     </div>
   );
 }
 
-function BecomeCard({ side, className }: { side: Side; className?: string }) {
-  const pro = side === "professional";
+function BecomeCard({ className }: { side: Side; className?: string }) {
   return (
     <div className={cn("rounded-[20px] border border-line bg-card p-5", className)}>
-      <p className="text-[15px] font-extrabold">{pro ? "Are you a professional?" : "Are you an artisan?"}</p>
+      <p className="text-[15px] font-extrabold">Do you offer a service?</p>
       <p className="mt-1 text-sm leading-relaxed text-muted">
-        {pro
-          ? "Get hired by clients across Nigeria. Show your best work, get paid safely through Rezlify and climb the rankings."
-          : "Get booked by customers near you. Show your work, get reviews, and climb the rankings in your town."}
+        Artisans and professionals: get hired by customers near you or anywhere in Nigeria, show your best work and get paid safely through Rezlify.
       </p>
       <Link
-        href={pro ? "/account/business?as=professional" : "/account/business?as=artisan"}
+        href="/account/business"
         className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold text-ink transition-colors hover:bg-sand"
       >
-        {pro ? "Join as a professional" : "Become an artisan"}
+        Get hired on Rezlify
       </Link>
     </div>
   );

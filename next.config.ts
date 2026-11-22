@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Hire moved from /artisans to /hire. Old links (emails, shares, search results) keep working.
+  async redirects() {
+    return [
+      { source: "/artisans", destination: "/hire", permanent: true },
+      { source: "/artisans/:path*", destination: "/hire/:path*", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       // Listing photos and profile photos from the live API (stored on the server for now)

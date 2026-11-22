@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: pro
       ? `Hire a trusted ${trade.name.toLowerCase()} on Rezlify, online or near you. See their work, reviews and stars, and pay safely.`
       : `Find a ${trade.name.toLowerCase()} close to you on Rezlify. See how far they are and who comes to you.`,
-    alternates: { canonical: `/artisans/${trade.slug}` },
+    alternates: { canonical: `/hire/${trade.slug}` },
   };
 }
 
@@ -33,11 +33,11 @@ export default async function TradePage({ params }: Props) {
   return (
     <div className="container-x py-6 sm:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/artisans" className="hover:text-ink">
+        <Link href="/hire" className="hover:text-ink">
           Hire
         </Link>
         <span aria-hidden> / </span>
-        <Link href={pro ? "/artisans?side=professionals" : "/artisans"} className="hover:text-ink">
+        <Link href={pro ? "/hire?side=professionals" : "/hire"} className="hover:text-ink">
           {pro ? "Professionals" : "Artisans"}
         </Link>
         <span aria-hidden> / </span>
@@ -54,7 +54,7 @@ export default async function TradePage({ params }: Props) {
           </p>
         </div>
         <Link
-          href={`/artisans/${trade.slug}/rankings`}
+          href={`/hire/${trade.slug}/rankings`}
           className="inline-flex h-10 items-center gap-2 rounded-full bg-[#FFF3C4] px-4 text-sm font-bold text-[#7A5A00] transition-colors hover:bg-[#FFE98F]"
         >
           <Trophy className="h-4 w-4" />
@@ -75,7 +75,7 @@ export default async function TradePage({ params }: Props) {
             {others.map((t) => (
               <Link
                 key={t.slug}
-                href={`/artisans/${t.slug}`}
+                href={`/hire/${t.slug}`}
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong bg-card pl-1.5 pr-4 text-sm font-semibold text-ink-3 transition-colors hover:border-ink/30 hover:text-ink"
               >
                 <TradeIcon trade={t.slug} group={trade.group.slug} size="sm" className="!h-7 !w-7 !rounded-full" />

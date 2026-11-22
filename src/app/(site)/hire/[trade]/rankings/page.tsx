@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `Top ${trade.name} this month · Rezlify rankings`,
     description: `The most booked ${trade.name.toLowerCase()} in your town, your state and across Nigeria, ranked by paid jobs customers were happy with.`,
-    alternates: { canonical: `/artisans/${trade.slug}/rankings` },
+    alternates: { canonical: `/hire/${trade.slug}/rankings` },
   };
 }
 
@@ -26,11 +26,11 @@ export default async function TradeRankingsPage({ params }: Props) {
   return (
     <div className="container-x py-6 sm:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/artisans" className="hover:text-ink">
+        <Link href="/hire" className="hover:text-ink">
           Book an artisan
         </Link>
         <span aria-hidden> / </span>
-        <Link href={`/artisans/${trade.slug}`} className="hover:text-ink">
+        <Link href={`/hire/${trade.slug}`} className="hover:text-ink">
           {trade.name}
         </Link>
         <span aria-hidden> / </span>

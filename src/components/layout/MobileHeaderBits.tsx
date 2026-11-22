@@ -152,6 +152,11 @@ export function MobileHeaderActions() {
 
   return (
     <div className="ml-auto flex items-center gap-0.5 md:hidden">
+      {/* Top this month: the leaders in every trade */}
+      <HeaderIcon href="/hire/rankings" label="Top this month" tone="ink" active={/^\/hire\/(?:[^/]+\/)?rankings/.test(path)}>
+        <path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0V4Z" />
+        <path d="M16.5 6h2.5v1.5a3 3 0 0 1-3 3M7.5 6H5v1.5a3 3 0 0 0 3 3M12 13.5V17M8.5 20h7M9.5 20l.5-3h4l.5 3" />
+      </HeaderIcon>
       <HeaderIcon
         href="/saved"
         label="Saved items"

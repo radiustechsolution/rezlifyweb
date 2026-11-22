@@ -64,7 +64,7 @@ export function DescribeProblem({ onSearchInstead, examples = EXAMPLES }: { onSe
             <path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
           </svg>
         </span>
-        <h2 className="text-[15px] font-extrabold sm:text-base">Not sure who to call? Describe the problem</h2>
+        <h2 className="text-[15px] font-extrabold sm:text-base">Still not sure who you need? Describe the problem</h2>
       </div>
 
       <form
@@ -139,7 +139,7 @@ export function DescribeProblem({ onSearchInstead, examples = EXAMPLES }: { onSe
                 {result.trades.map((t) => (
                   <li key={t.slug}>
                     <Link
-                      href={`/artisans/${t.slug}`}
+                      href={`/hire/${t.slug}`}
                       onClick={() => pick(t.slug)}
                       className="group flex h-full items-center gap-3 rounded-2xl border border-line bg-paper px-3 py-2.5 transition-colors hover:border-ink/25 hover:bg-card"
                     >
@@ -166,7 +166,7 @@ export function DescribeProblem({ onSearchInstead, examples = EXAMPLES }: { onSe
           ) : (
             <div>
               <p className="text-sm font-semibold">We couldn&apos;t tell which artisan fits.</p>
-              <p className="mt-0.5 text-sm text-muted">Add a little more detail, like what broke or what you want made, or pick from the trades below.</p>
+              <p className="mt-0.5 text-sm text-muted">Add a little more detail, like what broke or what you want made, or pick from the list above.</p>
               <button type="button" onClick={() => onSearchInstead(text.trim().split(/\s+/).slice(-1)[0] ?? "")} className="mt-2 text-sm font-semibold underline underline-offset-4">
                 Search the trades instead
               </button>

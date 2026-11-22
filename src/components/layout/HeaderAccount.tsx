@@ -7,7 +7,6 @@ import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
 import { isBusiness, profileHref, signOut, useSession, useSessionStatus, type SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { adminUrl } from "@/lib/site";
 
 export type HeaderUser = {
   name: string;
@@ -243,12 +242,6 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
                 Get verified
               </Link>
             )}
-            {user.isStaff ? (
-              <Link href={adminUrl} role="menuitem" className={item}>
-                <Svg className="h-5 w-5 text-subtle">{Icon.shield}</Svg>
-                Moderation
-              </Link>
-            ) : null}
           </div>
           <div className="mt-1 border-t border-line pt-1.5">
             {/* Once approved, the business is reached through Profile instead. */}
@@ -328,11 +321,6 @@ export function HeaderAccount({ user: preview }: { user?: HeaderUser | null }) {
 
   return (
     <>
-      {user.isStaff ? (
-        <IconLink href={adminUrl} label="Moderation" className="hidden sm:flex">
-          <Svg>{Icon.shield}</Svg>
-        </IconLink>
-      ) : null}
       <IconLink href="/messages" label="Messages" count={user.unreadMessages}>
         <Svg>{Icon.messages}</Svg>
       </IconLink>

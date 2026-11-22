@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Top artisans this month · Rezlify rankings",
   description:
     "The most trusted barbers, tailors, plumbers, electricians, makeup artists and more in your town, your state and across Nigeria, ranked by paid jobs customers were happy with.",
-  alternates: { canonical: "/artisans/rankings" },
+  alternates: { canonical: "/hire/rankings" },
 };
 
 /** Who's on top in every trade, for a town, a state or all of Nigeria. */
@@ -16,7 +16,7 @@ export default function TopArtisansPage() {
   return (
     <div className="container-x py-6 sm:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/artisans" className="hover:text-ink">
+        <Link href="/hire" className="hover:text-ink">
           Book an artisan
         </Link>
         <span aria-hidden> / </span>
