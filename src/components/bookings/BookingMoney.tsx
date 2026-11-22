@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ChangeForm, DeliveryHistory, HandOverForm } from "@/components/bookings/BookingDelivery";
 import { disputeReasons, dueLabel, naira, type Booking, type BookingTerms } from "@/lib/bookings";
 import { cn } from "@/lib/utils";
 
@@ -37,13 +38,16 @@ const dateTime = new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "nume
  * done, and the artisan being paid. Also reporting a problem and refunds.
  */
 export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUpdated: (b: Booking, message: string) => void }) {
-  const [open, setOpen] = useState<"invoice" | "dispute" | "refund" | "confirm" | null>(null);
+  const [open, setOpen] = useState<"invoice" | "dispute" | "refund" | "confirm" | "handover" | "changes" | null>(null);
   const [busy, setBusy] = useState<MoneyAction | null>(null);
   const [error, setError] = useState("");
   const [agreed, setAgreed] = useState(false);
   const artisanView = b.viewer === "artisan";
   // Paying agrees to the terms, so the customer ticks first (once per quote).
   const mustAgree = Boolean(b.terms && !b.terms.acceptedAt);
+  // Online work (and any professional's) is handed over through Rezlify rather than just marked done.
+  const handsOver = b.mode === "online" || b.termsRequired;
+  const delivered = b.deliveries.length > 0;
 
   async function run(action: MoneyAction, body: object = {}) {
     setBusy(action);
@@ -82,6 +86,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
     <div className="space-y-3 border-t border-line px-4 py-4 text-sm sm:px-5">
       {b.invoice && open !== "invoice" ? <InvoiceView booking={b} /> : null}
       {b.terms && open !== "invoice" ? <TermsView terms={b.terms} viewer={b.viewer} /> : null}
+      <DeliveryHistory booking={b} />
 
       {/* Artisan: send or change the price. */}
       {b.can.invoice ? (
@@ -138,19 +143,24 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
           {artisanView ? (
             b.doneAt ? (
               <p>
-                You marked the job done. You&apos;ll be paid when the customer confirms
-                {b.releaseAt ? <>, or automatically on {dateTime.format(new Date(b.releaseAt))} if they report no problem</> : null}.
+                {delivered ? "You handed over the work." : "You marked the job done."} You&apos;ll be paid when the customer {delivered ? "accepts" : "confirms"}
+                {b.releaseAt ? <>, or automatically on {dateTime.format(new Date(b.releaseAt))} if they don&apos;t answer</> : null}.
               </p>
+            ) : delivered ? (
+              <p>They asked for a change. Make it, then hand over again. The money stays held.</p>
             ) : (
-              <p>Paid. The money is held by Rezlify. Do the job, then mark it done.</p>
+              <p>Paid. The money is held by Rezlify. Do the work, then {handsOver ? "hand it over here" : "mark it done"}.</p>
             )
           ) : b.doneAt ? (
             <p>
-              {b.shop.name} says the job is done. Confirm if you&apos;re happy
-              {b.releaseAt ? <>, or report a problem before {dateTime.format(new Date(b.releaseAt))}. After that they&apos;re paid automatically</> : null}.
+              {delivered ? `${b.shop.name} handed over the work. Check it, then accept it` : `${b.shop.name} says the job is done. Confirm if you're happy`}
+              {delivered && b.can.requestChanges ? " or ask for a change" : ""}
+              {b.releaseAt ? <>. If you don&apos;t answer by {dateTime.format(new Date(b.releaseAt))}, they&apos;re paid automatically</> : null}.
             </p>
+          ) : delivered ? (
+            <p>You asked for a change. We&apos;ll tell you when {b.shop.name} hands over again. Your money stays held.</p>
           ) : (
-            <p>Paid. We&apos;re holding your money until you confirm the job is done.</p>
+            <p>Paid. We&apos;re holding your money until you {handsOver ? "accept the work" : "confirm the job is done"}.</p>
           )}
         </div>
       ) : null}
@@ -182,6 +192,12 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
         </p>
       ) : null}
 
+      {/* Provider: hand over online work (always open when that's how the work is delivered). */}
+      {b.can.deliver && (handsOver || open === "handover") ? (
+        <HandOverForm booking={b} onDone={(nb, msg) => { setOpen(null); onUpdated(nb, msg); }} onCancel={handsOver ? undefined : () => setOpen(null)} />
+      ) : null}
+      {open === "changes" ? <ChangeForm booking={b} onDone={(nb, msg) => { setOpen(null); onUpdated(nb, msg); }} onCancel={() => setOpen(null)} /> : null}
+
       {/* Report a problem / refund / confirm. */}
       {open === "dispute" ? (
         <DisputeForm busy={busy === "dispute"} error={error} onCancel={() => setOpen(null)} onSend={(body) => void run("dispute", body)} />
@@ -191,12 +207,16 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
           <p className="font-semibold">
             {open === "refund"
               ? `Refund ${naira(b.invoice?.total ?? 0)} to ${b.customer.name}?`
-              : `Pay ${b.shop.name} now?`}
+              : delivered
+                ? `Accept the work and pay ${b.shop.name}?`
+                : `Pay ${b.shop.name} now?`}
           </p>
           <p className="mt-0.5 text-muted">
             {open === "refund"
               ? "Do this if you can't do the job. The customer gets the full price back and the booking closes."
-              : "Only confirm once the job is done and you're happy. This can't be undone."}
+              : delivered
+                ? "Only accept once you've downloaded and checked everything. This can't be undone."
+                : "Only confirm once the job is done and you're happy. This can't be undone."}
           </p>
           {error ? <p className="mt-1.5 text-danger-600">{error}</p> : null}
           <div className="mt-2.5 flex gap-2">
@@ -206,7 +226,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
               onClick={() => void run(open)}
               className={cn(dark, open === "refund" && "bg-danger-600")}
             >
-              {busy ? "Saving…" : open === "refund" ? "Refund the customer" : "Yes, the job is done"}
+              {busy ? "Saving…" : open === "refund" ? "Refund the customer" : delivered ? "Yes, accept the work" : "Yes, the job is done"}
             </button>
             <button type="button" onClick={() => setOpen(null)} className="px-3 font-semibold text-muted hover:text-ink">
               Back
@@ -217,14 +237,24 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
 
       {open === null && (b.can.done || b.can.confirm || b.can.dispute || b.can.refund || b.can.receipt || b.can.contract) ? (
         <div className="flex flex-wrap items-center gap-2">
-          {b.can.done ? (
+          {b.can.done && !handsOver ? (
             <button type="button" disabled={busy === "done"} onClick={() => void run("done")} className={dark}>
               {busy === "done" ? "Saving…" : "The job is done"}
             </button>
           ) : null}
-          {b.can.confirm ? (
+          {b.can.deliver && !handsOver ? (
+            <button type="button" onClick={() => setOpen("handover")} className={outline}>
+              Hand over files
+            </button>
+          ) : null}
+          {b.can.confirm && (!delivered || b.doneAt) ? (
             <button type="button" onClick={() => setOpen("confirm")} className={dark}>
-              Confirm job done
+              {delivered ? "Accept the work" : "Confirm job done"}
+            </button>
+          ) : null}
+          {b.can.requestChanges ? (
+            <button type="button" onClick={() => setOpen("changes")} className={outline}>
+              Ask for a change ({b.changes.allowed - b.changes.used} left)
             </button>
           ) : null}
           {b.can.dispute ? (

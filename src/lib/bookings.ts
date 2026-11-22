@@ -81,6 +81,23 @@ export type BookingTerms = {
   overdue: boolean;
 };
 
+/** Work handed over online. File links download straight from the API and work for 2 hours. */
+export type BookingDelivery = {
+  id: number;
+  number: number;
+  message: string | null;
+  links: string[];
+  files: { id: number; name: string; size: number; url: string }[];
+  status: "submitted" | "accepted" | "changes_requested";
+  /** What the customer asked to change. */
+  response: string | null;
+  respondedAt: string | null;
+  createdAt: string | null;
+};
+
+/** POST /api/bookings/{id}/upload-url : where the browser uploads delivery files (30 minutes). */
+export type DeliveryUploadUrl = { url: string; expiresAt: string; maxFiles: number; maxFileMb: number; extensions: string[] };
+
 /** Where the customer transfers to, while the invoice waits to be paid. */
 export type BookingPaymentAccount = {
   accountNumber: string;
@@ -132,6 +149,9 @@ export type Booking = {
   /** Professionals must add terms to their quote. */
   termsRequired: boolean;
   payment: BookingPaymentAccount | null;
+  deliveries: BookingDelivery[];
+  /** Rounds of changes the customer has asked for, and how many the agreement allows. */
+  changes: { used: number; allowed: number };
   paidAt: string | null;
   doneAt: string | null;
   /** When the artisan gets paid automatically if nobody reports a problem. */
@@ -160,6 +180,10 @@ export type Booking = {
     dispute: boolean;
     refund: boolean;
     receipt: boolean;
+    /** Provider: hand over the work (files and links). */
+    deliver: boolean;
+    /** Customer: ask for a change to the latest delivery. */
+    requestChanges: boolean;
     /** Either side: the agreement, once the terms were agreed and paid. */
     contract: boolean;
     /** Customer: write the review, or change it (for 7 days). */
