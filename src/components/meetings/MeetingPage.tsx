@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import {
+  canRecord,
   canShareScreen,
   endMeeting,
   fetchMeeting,
@@ -133,7 +134,8 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-subtle">Video meeting</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.02em]">{info.title ?? `${info.host.name}'s meeting`}</h1>
           <p className="mt-1 text-sm text-muted">
-            {info.isHost ? "You started this meeting." : `Started by ${info.host.name}.`} Up to {info.maxPeople} people, {info.minutes} minutes.
+            {info.isHost ? "You started this meeting." : `Started by ${info.host.name}.`} Up to {info.maxPeople} people
+            {info.status === "live" && info.endsAt ? `, ends ${new Date(info.endsAt).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}` : `, ${info.minutes} minutes`}.
           </p>
 
           <div className="mt-4 flex items-center gap-2">
@@ -153,6 +155,11 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
             )}
           </div>
 
+          {info.youAreIn ? (
+            <p className="mt-4 rounded-xl bg-sand px-4 py-3 text-sm text-ink-3">
+              You&apos;re already in this meeting, maybe in another tab or on another device. Joining here moves you here and closes it there.
+            </p>
+          ) : null}
           {info.full ? (
             <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">This meeting is full ({info.maxPeople} people). Try again if someone leaves.</p>
           ) : (
@@ -162,7 +169,7 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
               onClick={() => void join()}
               className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-ink px-6 text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-60 sm:w-auto"
             >
-              {busy ? "Joining…" : info.youAreIn ? "Rejoin meeting" : "Join meeting"}
+              {busy ? "Joining…" : info.youAreIn ? "Move here and join" : "Join meeting"}
             </button>
           )}
           {error ? <p className="mt-3 text-sm font-medium text-danger-600">{error}</p> : null}
@@ -205,7 +212,8 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
     mounted.current = true;
     room.open();
     const t = window.setInterval(() => setNow(Date.now()), 1000);
-    const bye = () => leaveMeeting(info.code);
+    // Not after it ended here (e.g. moved to another tab): that would take you out there too.
+    const bye = () => room.state.phase !== "ended" && leaveMeeting(info.code);
     window.addEventListener("pagehide", bye);
     return () => {
       mounted.current = false;
@@ -301,6 +309,14 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
         </div>
       </header>
 
+      {s.recording || s.peers.some((p) => p.recording) ? (
+        <p className="mx-4 mb-2 flex items-center justify-center gap-2 rounded-xl bg-danger-600/90 px-4 py-2 text-center text-xs font-semibold sm:mx-6">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-white" aria-hidden />
+          {s.recording
+            ? "You're recording this meeting. Everyone can see this."
+            : `${s.peers.filter((p) => p.recording).map((p) => p.name).join(" and ")} ${s.peers.filter((p) => p.recording).length === 1 ? "is" : "are"} recording this meeting.`}
+        </p>
+      ) : null}
       {warning ? (
         <p role="status" className="mx-4 mb-2 rounded-xl bg-amber-400 px-4 py-2.5 text-center text-sm font-semibold text-ink sm:mx-6">
           5 minutes left. The meeting ends for everyone at 0:00.
@@ -345,12 +361,17 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
         <RoundButton on={s.mic} disabled={!s.hasMic} label={s.mic ? "Mute" : "Unmute"} onClick={() => room.toggleMic()}>
           {s.mic ? <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" /> : <path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.9-.7M5 11a7 7 0 0 0 11.9 5M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18" />}
         </RoundButton>
-        <RoundButton on={s.cam} disabled={!s.hasCam} label={s.cam ? "Turn camera off" : "Turn camera on"} onClick={() => room.toggleCam()}>
+        <RoundButton on={s.cam} disabled={!s.hasCam || s.screen} label={s.screen ? "Camera is off while you share your screen" : s.cam ? "Turn camera off" : "Turn camera on"} onClick={() => room.toggleCam()}>
           {s.cam ? <path d="M3 7h12v10H3zM15 10l6-3v10l-6-3" /> : <path d="M15 10l6-3v10l-6-3M3 7h5M15 13.5V17H6M3 3l18 18M3 7v10h3" />}
         </RoundButton>
         {canShareScreen() ? (
           <RoundButton on={!s.screen} highlight={s.screen} label={s.screen ? "Stop sharing" : "Share your screen"} onClick={() => void room.shareScreen()}>
             <path d="M3 5h18v11H3zM8 20h8M12 16v4M9 11l3-3 3 3M12 8v6" />
+          </RoundButton>
+        ) : null}
+        {canRecord() ? (
+          <RoundButton on={!s.recording} highlight={s.recording} label={s.recording ? "Stop recording (the file downloads)" : "Record this meeting"} onClick={() => (s.recording ? room.stopRecording() : void room.startRecording())}>
+            {s.recording ? <path d="M8 8h8v8H8z" /> : <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" fill="currentColor" /></>}
           </RoundButton>
         ) : null}
         <button type="button" onClick={leave} className="inline-flex h-12 items-center rounded-full bg-danger-600 px-5 text-sm font-semibold hover:bg-danger-600/90">

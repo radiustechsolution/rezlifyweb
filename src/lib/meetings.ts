@@ -7,9 +7,11 @@ import { getEcho, liveEnabled, socketId } from "@/lib/echo";
  *
  * Everyone in a meeting joins the presence channel meeting.{code}, so each browser knows who's in.
  * Each pair of people gets its own video line (a "mesh"). To set a line up, the browsers whisper
- * on the channel, always addressed to one person:
+ * on the channel, always addressed to one person (and, once known, one tab: "sid"):
  *   the newcomer sends an "offer" to each person already there; they reply with an "answer";
- *   both send network "candidates". Mic, camera and screen-share changes are whispered too.
+ *   both send network "candidates". Mic, camera, screen-share and recording changes are whispered too.
+ * One account is in a meeting once: opening it in another tab or device moves you there, and the
+ * old one closes (it hears a "hello" from the same account with a different sid).
  */
 
 /* --------------------------------- types --------------------------------- */
@@ -35,22 +37,25 @@ export type MeetingInfo = {
   full: boolean;
 };
 
-export type MeetingToday = { perDay: number; used: number; canStart: boolean; open: MeetingInfo | null; minutes: number; maxPeople: number };
+/** Each account can host minutesPerDay of meetings a day; one that ends early leaves time for another. */
+export type MeetingToday = { on: boolean; minutesPerDay: number; minutesLeft: number; canStart: boolean; open: MeetingInfo | null; maxPeople: number };
 
 export type Peer = MeetingPerson & {
   stream: MediaStream | null;
   mic: boolean;
   cam: boolean;
   screen: boolean;
+  recording: boolean;
   connection: RTCPeerConnectionState | "new";
 };
 
+type Addressed = { from: string; sid: string; to: string; toSid?: string };
 type Signal =
-  | { kind: "offer"; from: string; to: string; sdp: string }
-  | { kind: "answer"; from: string; to: string; sdp: string }
-  | { kind: "candidate"; from: string; to: string; candidate: RTCIceCandidateInit };
+  | (Addressed & { kind: "offer"; sdp: string })
+  | (Addressed & { kind: "answer"; sdp: string })
+  | (Addressed & { kind: "candidate"; candidate: RTCIceCandidateInit });
 
-type MediaState = { from: string; mic: boolean; cam: boolean; screen: boolean };
+type MediaState = { from: string; mic: boolean; cam: boolean; screen: boolean; recording: boolean };
 
 export class MeetingError extends Error {
   constructor(
@@ -100,6 +105,9 @@ export const meetingsAvailable = () =>
 
 export const canShareScreen = () => typeof navigator !== "undefined" && !!navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices;
 
+/** Recording needs screen capture and MediaRecorder (computers). */
+export const canRecord = () => canShareScreen() && typeof window !== "undefined" && "MediaRecorder" in window;
+
 /* ------------------------------ local media ------------------------------ */
 
 /**
@@ -142,6 +150,7 @@ export type RoomState = {
   mic: boolean;
   cam: boolean;
   screen: boolean;
+  recording: boolean;
   hasCam: boolean;
   hasMic: boolean;
   endsAt: string | null;
@@ -162,7 +171,14 @@ export class MeetingRoom {
   private channelName: string;
   private screenTrack: MediaStreamTrack | null = null;
   private screenMedia: MediaStream | null = null;
+  private camBeforeScreen = false;
   private closed = false;
+  /** This tab's own id, so one account in two tabs can be told apart. */
+  private sid = Math.random().toString(36).slice(2, 12);
+  /** The tab each person is connected from. */
+  private peerSid = new Map<string, string>();
+  private recorder: MediaRecorder | null = null;
+  private recordingCleanup: (() => void) | null = null;
 
   constructor(
     private meeting: MeetingInfo,
@@ -178,6 +194,7 @@ export class MeetingRoom {
       mic: media.hasMic,
       cam: media.hasCam,
       screen: false,
+      recording: false,
       hasCam: media.hasCam,
       hasMic: media.hasMic,
       endsAt: meeting.endsAt,
@@ -200,7 +217,7 @@ export class MeetingRoom {
     const exists = this.state.peers.some((p) => p.id === id);
     const peers = exists
       ? this.state.peers.map((p) => (p.id === id ? { ...p, ...patch } : p))
-      : [...this.state.peers, { id, name: null, avatarUrl: null, stream: null, mic: true, cam: true, screen: false, connection: "new" as const, ...patch }];
+      : [...this.state.peers, { id, name: null, avatarUrl: null, stream: null, mic: true, cam: true, screen: false, recording: false, connection: "new" as const, ...patch }];
     this.set({ peers });
   }
 
@@ -218,6 +235,7 @@ export class MeetingRoom {
     // Already in the room when we arrive: we call each of them.
     ch.here((members) => {
       this.set({ phase: "in" });
+      this.whisper("hello", { from: this.me.id, sid: this.sid });
       for (const m of members) {
         if (m.id === this.me.id) continue;
         this.setPeer(m.id, { name: m.name, avatarUrl: m.avatarUrl });
@@ -233,10 +251,14 @@ export class MeetingRoom {
     });
     ch.leaving((m) => this.dropPeer(m.id, true));
     ch.listenForWhisper("signal", (s: Signal) => {
-      if (s.to === this.me.id) void this.onSignal(s);
+      if (s.to === this.me.id && (!s.toSid || s.toSid === this.sid)) void this.onSignal(s);
     });
     ch.listenForWhisper("media", (m: MediaState) => {
-      if (m.from !== this.me.id && this.state.peers.some((p) => p.id === m.from)) this.setPeer(m.from, { mic: m.mic, cam: m.cam, screen: m.screen });
+      if (m.from !== this.me.id && this.state.peers.some((p) => p.id === m.from)) this.setPeer(m.from, { mic: m.mic, cam: m.cam, screen: m.screen, recording: m.recording });
+    });
+    // The same account opened the meeting somewhere else: that one wins, this one closes.
+    ch.listenForWhisper("hello", (h: { from: string; sid: string }) => {
+      if (h.from === this.me.id && h.sid !== this.sid) this.finish("You opened this meeting in another tab or device, so we closed it here.");
     });
     ch.listen(".meeting.started", (e: { endsAt: string | null }) => this.set({ endsAt: e.endsAt }));
     ch.listen(".meeting.ended", (e: { reason: string | null }) =>
@@ -254,7 +276,7 @@ export class MeetingRoom {
   }
 
   private broadcastMedia() {
-    this.whisper("media", { from: this.me.id, mic: this.state.mic, cam: this.state.cam, screen: this.state.screen } satisfies MediaState);
+    this.whisper("media", { from: this.me.id, mic: this.state.mic, cam: this.state.cam, screen: this.state.screen, recording: this.state.recording } satisfies MediaState);
   }
 
   private peerConnection(id: string): RTCPeerConnection {
@@ -265,11 +287,17 @@ export class MeetingRoom {
     this.pcs.set(id, pc);
 
     pc.onicecandidate = (e) => {
-      if (e.candidate) this.whisper("signal", { kind: "candidate", from: this.me.id, to: id, candidate: e.candidate.toJSON() } satisfies Signal);
+      if (e.candidate) this.whisper("signal", { kind: "candidate", from: this.me.id, sid: this.sid, to: id, toSid: this.peerSid.get(id), candidate: e.candidate.toJSON() } satisfies Signal);
     };
+    // Sound and picture arrive as separate tracks: keep both in one stream per person.
     pc.ontrack = (e) => {
-      const stream = e.streams[0] ?? new MediaStream([e.track]);
-      this.setPeer(id, { stream });
+      const current = this.state.peers.find((p) => p.id === id)?.stream;
+      const others = current ? current.getTracks().filter((t) => t.kind !== e.track.kind) : [];
+      this.setPeer(id, { stream: new MediaStream([...others, e.track]) });
+      e.track.onunmute = () => {
+        const now = this.state.peers.find((p) => p.id === id)?.stream;
+        if (now) this.setPeer(id, { stream: new MediaStream(now.getTracks()) });
+      };
     };
     pc.onconnectionstatechange = () => {
       this.setPeer(id, { connection: pc.connectionState });
@@ -291,6 +319,8 @@ export class MeetingRoom {
       if (free) {
         free.direction = "sendrecv";
         if (track) void free.sender.replaceTrack(track);
+        // Keep sound and picture together on the other side.
+        (free.sender as RTCRtpSender & { setStreams?: (...s: MediaStream[]) => void }).setStreams?.(this.local);
       } else if (track) {
         pc.addTrack(track, this.local);
       } else {
@@ -304,7 +334,7 @@ export class MeetingRoom {
     this.addLocalTracks(pc);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    this.whisper("signal", { kind: "offer", from: this.me.id, to: id, sdp: offer.sdp ?? "" } satisfies Signal);
+    this.whisper("signal", { kind: "offer", from: this.me.id, sid: this.sid, to: id, sdp: offer.sdp ?? "" } satisfies Signal);
   }
 
   private async onSignal(s: Signal) {
@@ -312,21 +342,26 @@ export class MeetingRoom {
       if (s.kind === "offer") {
         // We never renegotiate, so an offer always means a fresh line (e.g. they rejoined).
         if (this.pcs.has(s.from)) this.dropPeer(s.from);
+        this.peerSid.set(s.from, s.sid);
         const pc = this.peerConnection(s.from);
         await pc.setRemoteDescription({ type: "offer", sdp: s.sdp });
         this.addLocalTracks(pc);
         await this.flush(s.from);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        this.whisper("signal", { kind: "answer", from: this.me.id, to: s.from, sdp: answer.sdp ?? "" } satisfies Signal);
+        this.whisper("signal", { kind: "answer", from: this.me.id, sid: this.sid, to: s.from, toSid: s.sid, sdp: answer.sdp ?? "" } satisfies Signal);
         this.broadcastMedia();
       } else if (s.kind === "answer") {
         const pc = this.pcs.get(s.from);
         if (pc && pc.signalingState === "have-local-offer") {
+          this.peerSid.set(s.from, s.sid);
           await pc.setRemoteDescription({ type: "answer", sdp: s.sdp });
           await this.flush(s.from);
         }
       } else if (s.kind === "candidate") {
+        // From a tab we're not connected to (e.g. their old one): ignore.
+        const known = this.peerSid.get(s.from);
+        if (known && known !== s.sid) return;
         const pc = this.pcs.get(s.from);
         if (pc?.remoteDescription) await pc.addIceCandidate(s.candidate).catch(() => undefined);
         else this.pending.set(s.from, [...(this.pending.get(s.from) ?? []), s.candidate]);
@@ -346,6 +381,7 @@ export class MeetingRoom {
     this.pcs.get(id)?.close();
     this.pcs.delete(id);
     this.pending.delete(id);
+    if (remove) this.peerSid.delete(id);
     if (remove) this.set({ peers: this.state.peers.filter((p) => p.id !== id) });
     else if (this.state.peers.some((p) => p.id === id)) this.setPeer(id, { stream: null, connection: "new" });
   }
@@ -360,7 +396,7 @@ export class MeetingRoom {
   }
 
   toggleCam() {
-    if (!this.state.hasCam) return;
+    if (!this.state.hasCam || this.state.screen) return;
     const on = !this.state.cam;
     this.local.getVideoTracks().forEach((t) => (t.enabled = on));
     this.set({ cam: on });
@@ -384,8 +420,11 @@ export class MeetingRoom {
       track.onended = () => void this.stopScreen();
       this.screenTrack = track;
       this.screenMedia = new MediaStream([track]);
+      // The screen takes the camera's place; the camera goes off until sharing stops.
+      this.camBeforeScreen = this.state.cam;
+      this.local.getVideoTracks().forEach((t) => (t.enabled = false));
       await this.replaceVideo(track);
-      this.set({ screen: true });
+      this.set({ screen: true, cam: false });
       this.broadcastMedia();
     } catch {
       /* they cancelled the picker */
@@ -396,8 +435,79 @@ export class MeetingRoom {
     this.screenTrack?.stop();
     this.screenTrack = null;
     this.screenMedia = null;
+    const camOn = this.camBeforeScreen && this.state.hasCam;
+    this.local.getVideoTracks().forEach((t) => (t.enabled = camOn));
     await this.replaceVideo(this.local.getVideoTracks()[0] ?? null);
-    this.set({ screen: false });
+    this.set({ screen: false, cam: camOn });
+    this.broadcastMedia();
+  }
+
+  /**
+   * Record the meeting on this computer: the browser asks which tab or screen to record (choose
+   * this tab, with its sound). Everyone's voices are mixed in, including yours. Everyone sees a
+   * "Recording" mark while it runs. The file downloads when recording stops.
+   */
+  async startRecording(): Promise<void> {
+    if (this.recorder || !canRecord()) return;
+    let display: MediaStream;
+    try {
+      display = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 15, max: 24 } },
+        audio: true,
+        // Chrome: offer this tab first, and keep the meeting's own sound.
+        ...({ preferCurrentTab: true, selfBrowserSurface: "include", systemAudio: "include" } as object),
+      } as DisplayMediaStreamOptions);
+    } catch {
+      return; // they cancelled
+    }
+
+    // Mix the captured sound (the others) with your own microphone, which the tab doesn't play.
+    const ctx = new AudioContext();
+    const mix = ctx.createMediaStreamDestination();
+    for (const s of [display, this.local]) {
+      if (s.getAudioTracks().length) ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(mix);
+    }
+    // Voices of people whose sound the capture missed (e.g. a whole screen picked without sound).
+    if (!display.getAudioTracks().length) {
+      for (const p of this.state.peers) if (p.stream?.getAudioTracks().length) ctx.createMediaStreamSource(new MediaStream(p.stream.getAudioTracks())).connect(mix);
+    }
+
+    const tracks = [...display.getVideoTracks(), ...mix.stream.getAudioTracks()];
+    const type = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+    const recorder = new MediaRecorder(new MediaStream(tracks), type ? { mimeType: type, videoBitsPerSecond: 1_500_000 } : undefined);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+      const ext = (recorder.mimeType || "").includes("mp4") ? "mp4" : "webm";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `rezlify-meeting-${this.meeting.code}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    };
+    this.recordingCleanup = () => {
+      display.getTracks().forEach((t) => t.stop());
+      void ctx.close().catch(() => undefined);
+    };
+    // Stopping from the browser's own "Stop sharing" bar stops the recording too.
+    display.getVideoTracks()[0]?.addEventListener("ended", () => this.stopRecording());
+
+    recorder.start(1000);
+    this.recorder = recorder;
+    this.set({ recording: true });
+    this.broadcastMedia();
+  }
+
+  stopRecording() {
+    if (!this.recorder) return;
+    if (this.recorder.state !== "inactive") this.recorder.stop();
+    this.recorder = null;
+    this.recordingCleanup?.();
+    this.recordingCleanup = null;
+    this.set({ recording: false });
     this.broadcastMedia();
   }
 
@@ -409,6 +519,7 @@ export class MeetingRoom {
   finish(text: string | null = null) {
     if (this.closed) return;
     this.closed = true;
+    this.stopRecording();
     for (const id of [...this.pcs.keys()]) this.dropPeer(id);
     this.screenTrack?.stop();
     this.local.getTracks().forEach((t) => t.stop());

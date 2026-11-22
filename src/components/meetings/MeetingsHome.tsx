@@ -25,7 +25,7 @@ export function MeetingsHome() {
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Video meetings</h1>
       <p className="mt-1 text-sm text-muted">
-        Talk face to face and share your screen, right here. {today ? `Up to ${today.maxPeople} people, ${today.minutes} minutes.` : null} Free.
+        Talk face to face and share your screen, right here. {today ? `Up to ${today.maxPeople} people, ${today.minutesPerDay} minutes a day.` : null} Free.
       </p>
 
       {!meetingsAvailable() && typeof window !== "undefined" ? (
@@ -77,14 +77,15 @@ export function MeetingsHome() {
               <StartMeeting title={title} label="Start meeting" className="h-11 border-ink bg-ink px-5 text-white hover:bg-ink-3" />
             </div>
             <p className="mt-3 text-xs text-muted">
-              You can start {today.perDay === 1 ? "one meeting" : `${today.perDay} meetings`} a day. It counts once someone joins, and the {today.minutes} minutes start then.
+              You have <span className="font-semibold text-ink-3">{today.minutesLeft} of {today.minutesPerDay} minutes</span> of meetings left today. Time only counts once
+              someone joins, and a meeting that ends early leaves the rest for another.
             </p>
           </div>
         ) : (
           <p className="mt-2 rounded-xl bg-sand px-4 py-3 text-sm text-ink-3">
-            {today.perDay === 0
+            {!today.on
               ? "Starting meetings is switched off right now. You can still join with a link."
-              : "You've had your meeting for today. You can start another tomorrow, and you can still join other people's."}
+              : `You've used your ${today.minutesPerDay} minutes of meetings for today. You get ${today.minutesPerDay} more tomorrow, and you can still join other people's.`}
           </p>
         )}
       </section>
