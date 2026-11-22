@@ -114,14 +114,15 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
 
   const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices };
   const on = c.sections.filter((s) => s.on && hasContent(s.key, ctx)).map((s) => s.key);
-  const wrap = compact ? "px-5" : "mx-auto max-w-6xl px-5 sm:px-8";
+  const wrap = compact ? "px-5" : "mx-auto max-w-6xl px-5 @2xl:px-8";
   const navKeys = on.filter((k) => ["services", "products", "offerings", "packages", "portfolio", "gallery", "testimonials", "faq", "contact"].includes(k)).slice(0, 6);
 
   // Alternate soft backgrounds between plain sections, so the page has rhythm.
   let shade = false;
 
   return (
-    <div style={{ ["--site-accent" as string]: accent }} className={cn("min-h-full font-sans antialiased", dark ? "bg-[#0E1312] text-white" : "bg-white text-[#141917]")}>
+    // @container: the page adapts to its own width (the builder's preview box, or the whole window).
+    <div style={{ ["--site-accent" as string]: accent }} className={cn("@container min-h-full font-sans antialiased", dark ? "bg-[#0E1312] text-white" : "bg-white text-[#141917]")}>
       {/* Top bar */}
       <header className={cn("sticky top-0 z-20 border-b backdrop-blur-md", dark ? "border-white/10 bg-[#0E1312]/80" : "border-black/[0.06] bg-white/80")}>
         <div className={cn(wrap, "flex h-16 items-center gap-3")}>
@@ -132,7 +133,7 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
           )}
           <span className="truncate text-[15px] font-bold tracking-tight">{name}</span>
           {!compact ? (
-            <nav className="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+            <nav className="ml-auto hidden items-center gap-6 text-sm font-medium @5xl:flex">
               {navKeys.map((k) => (
                 <a key={k} href={`#${k}`} className={dark ? "text-white/65 hover:text-white" : "text-black/55 hover:text-black"}>
                   {navLabel(k)}
@@ -140,7 +141,7 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
               ))}
             </nav>
           ) : null}
-          <a href={primary.href} target="_blank" rel="noopener noreferrer" className={cn("ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm", !compact && "lg:ml-2")}>
+          <a href={primary.href} target="_blank" rel="noopener noreferrer" className={cn("ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm", !compact && "@5xl:ml-2")}>
             <Icon name={primary.icon} />
             {c.contact.whatsapp ? "WhatsApp" : offersServices ? "Book" : "Shop"}
           </a>
@@ -159,7 +160,7 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
             id={key}
             className={cn(
               "scroll-mt-20",
-              ownBg ? "" : compact ? "py-12" : "py-16 sm:py-24",
+              ownBg ? "" : compact ? "py-12" : "py-16 @2xl:py-24",
               !ownBg && !shade ? (dark ? "bg-white/[0.025]" : "bg-[#F7F8F6]") : "",
             )}
           >
@@ -169,7 +170,7 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
       })}
 
       <footer className={cn("border-t py-10 text-sm", dark ? "border-white/10 text-white/55" : "border-black/[0.06] text-black/50")}>
-        <div className={cn(wrap, "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between")}>
+        <div className={cn(wrap, "flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between")}>
           <div className="flex items-center gap-3">
             <span>
               © {new Date().getFullYear()} {name}
@@ -250,14 +251,14 @@ function Hero({
       ) : null}
     </div>
   );
-  const big = compact ? "text-[34px]" : "text-[42px] sm:text-6xl";
+  const big = compact ? "text-[34px]" : "text-[42px] @2xl:text-6xl";
 
   if (c.theme.layout === "bold") {
     return (
       <div className={cn("relative isolate overflow-hidden", compact ? "min-h-[440px]" : "min-h-[620px]")}>
         {c.heroPhotoUrl ? <Img src={c.heroPhotoUrl} className="absolute inset-0 -z-10 h-full w-full object-cover" /> : <span className="absolute inset-0 -z-10 bg-[var(--site-accent)]" />}
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
-        <div className={cn(wrap, "flex flex-col justify-end py-14 text-white", compact ? "min-h-[440px]" : "min-h-[620px] sm:py-20")}>
+        <div className={cn(wrap, "flex flex-col justify-end py-14 text-white", compact ? "min-h-[440px]" : "min-h-[620px] @2xl:py-20")}>
           {proof}
           <h1 className={cn("mt-5 max-w-4xl font-extrabold leading-[1.02] tracking-[-0.035em]", big)}>{headline}</h1>
           {sub ? <p className="mt-4 text-lg text-white/80">{headline !== name ? `${name} · ${sub}` : sub}</p> : null}
@@ -270,7 +271,7 @@ function Hero({
   if (c.theme.layout === "minimal") {
     return (
       <div className={cn("relative overflow-hidden", dark ? "" : "bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--site-accent)_9%,white),white_60%)]")}>
-        <div className={cn(wrap, "py-20 text-center", !compact && "sm:py-32")}>
+        <div className={cn(wrap, "py-20 text-center", !compact && "@2xl:py-32")}>
           {proof}
           <h1 className={cn("mx-auto mt-6 max-w-4xl font-extrabold leading-[1.04] tracking-[-0.035em]", big)}>{headline}</h1>
           {headline !== name ? <p className={cn("mt-4 text-lg font-semibold", dark ? "text-white/75" : "text-black/70")}>{name}</p> : null}
@@ -283,7 +284,7 @@ function Hero({
 
   // classic: words on one side, the photo on the other
   return (
-    <div className={cn(wrap, "grid items-center gap-10 py-14", !compact && "sm:py-24 lg:grid-cols-[1.05fr_1fr] lg:gap-16")}>
+    <div className={cn(wrap, "grid items-center gap-10 py-14", !compact && "@2xl:py-24 @5xl:grid-cols-[1.05fr_1fr] @5xl:gap-16")}>
       <div>
         {proof}
         <h1 className={cn("mt-6 font-extrabold leading-[1.04] tracking-[-0.035em]", big)}>{headline}</h1>
@@ -294,7 +295,7 @@ function Hero({
       {c.heroPhotoUrl ? (
         <div className="relative">
           <span className="absolute -inset-3 -z-0 rounded-[36px] bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)]" aria-hidden />
-          <Img src={c.heroPhotoUrl} className={cn("relative w-full rounded-[30px] object-cover shadow-2xl shadow-black/15", compact ? "aspect-[4/3]" : "aspect-[4/3] lg:aspect-[5/6]")} />
+          <Img src={c.heroPhotoUrl} className={cn("relative w-full rounded-[30px] object-cover shadow-2xl shadow-black/15", compact ? "aspect-[4/3]" : "aspect-[4/3] @5xl:aspect-[5/6]")} />
         </div>
       ) : null}
     </div>
@@ -308,7 +309,7 @@ function Title({ kicker, children, dark, center = false, action }: { kicker: str
     <div className={cn("mb-10 flex flex-wrap items-end justify-between gap-4", center && "justify-center text-center")}>
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--site-accent)]">{kicker}</p>
-        <h2 className={cn("mt-2 max-w-2xl text-3xl font-extrabold leading-tight tracking-[-0.025em] sm:text-4xl", dark ? "text-white" : "text-[#141917]")}>{children}</h2>
+        <h2 className={cn("mt-2 max-w-2xl text-3xl font-extrabold leading-tight tracking-[-0.025em] @2xl:text-4xl", dark ? "text-white" : "text-[#141917]")}>{children}</h2>
       </div>
       {action}
     </div>
@@ -320,14 +321,14 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
   const shop = page?.shop;
   const muted = dark ? "text-white/65" : "text-black/60";
   const card = cn("rounded-3xl ring-1", dark ? "bg-white/[0.04] ring-white/10" : "bg-white ring-black/[0.07] shadow-[0_1px_2px_rgb(0_0_0/0.04)]");
-  const grid3 = compact ? "grid gap-4" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3";
+  const grid3 = compact ? "grid gap-4" : "grid gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3";
   const accentBtn = "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white";
 
   switch (k) {
     case "about": {
       const photo = c.galleryPhotos?.[0]?.url;
       return (
-        <div className={cn(wrap, "grid gap-10", !compact && photo && "lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16")}>
+        <div className={cn(wrap, "grid gap-10", !compact && photo && "@5xl:grid-cols-[1fr_1fr] @5xl:items-center @5xl:gap-16")}>
           <div>
             <Title kicker="About" dark={dark}>
               Who we are
@@ -342,10 +343,10 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
     case "highlights":
       return (
         <div className={cn("py-12", dark ? "bg-white/[0.04]" : "bg-[color-mix(in_srgb,var(--site-accent)_7%,white)]")}>
-          <div className={cn(wrap, "grid gap-8", compact ? "grid-cols-2" : c.highlights.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
+          <div className={cn(wrap, "grid gap-8", compact ? "grid-cols-2" : c.highlights.length >= 4 ? "grid-cols-2 @5xl:grid-cols-4" : "grid-cols-2 @2xl:grid-cols-3")}>
             {c.highlights.map((h) => (
               <div key={`${h.value}${h.label}`}>
-                <p className="text-4xl font-extrabold tracking-[-0.03em] text-[var(--site-accent)] sm:text-5xl">{h.value}</p>
+                <p className="text-4xl font-extrabold tracking-[-0.03em] text-[var(--site-accent)] @2xl:text-5xl">{h.value}</p>
                 <p className={cn("mt-1 text-sm font-medium", muted)}>{h.label}</p>
               </div>
             ))}
@@ -359,7 +360,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Shop" dark={dark} action={(page?.total ?? 0) > 8 ? <a href={shopUrl} target="_blank" rel="noopener noreferrer" className={cn("inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--site-accent)]")}>See all {page?.total}<Icon name="arrow" /></a> : undefined}>
             Products
           </Title>
-          <div className={compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4"}>
+          <div className={compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-5 @2xl:grid-cols-3 @5xl:grid-cols-4"}>
             {(page?.listings ?? []).slice(0, 8).map((l) => (
               <a key={l.id} href={`${rezlify}/item/${l.slug}-${l.id}`} target="_blank" rel="noopener noreferrer" className={cn(card, "group overflow-hidden")}>
                 <span className="block overflow-hidden">
@@ -506,7 +507,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Gallery" dark={dark}>
             A look inside
           </Title>
-          <div className={compact ? "columns-2 gap-3" : "columns-2 gap-4 md:columns-3"}>
+          <div className={compact ? "columns-2 gap-3" : "columns-2 gap-4 @3xl:columns-3"}>
             {(c.galleryPhotos ?? []).map((p, i) => (
               <Img key={p.id} src={p.url} className={cn("mb-4 w-full break-inside-avoid rounded-2xl object-cover", i % 3 === 0 ? "aspect-[3/4]" : i % 3 === 1 ? "aspect-square" : "aspect-[4/3]")} />
             ))}
@@ -543,7 +544,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Testimonials" dark={dark}>
             What our clients say
           </Title>
-          <div className={compact ? "grid gap-4" : "columns-1 gap-5 sm:columns-2 lg:columns-3"}>
+          <div className={compact ? "grid gap-4" : "columns-1 gap-5 @2xl:columns-2 @5xl:columns-3"}>
             {c.testimonials.map((t, i) => (
               <figure key={`${t.name}${i}`} className={cn(card, "mb-5 break-inside-avoid p-6")}>
                 <span className="block font-serif text-5xl leading-[0.6] text-[var(--site-accent)]" aria-hidden>
@@ -586,7 +587,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Verified reviews" dark={dark}>
             Rated on Rezlify
           </Title>
-          <div className={cn("grid gap-6", !compact && "lg:grid-cols-[280px_1fr]")}>
+          <div className={cn("grid gap-6", !compact && "@5xl:grid-cols-[280px_1fr]")}>
             <div className={cn(card, "p-6")}>
               <p className="text-5xl font-extrabold tracking-tight">{avg.toFixed(1)}</p>
               <div className="mt-2">
@@ -597,7 +598,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
               </p>
             </div>
             {r?.latest?.length ? (
-              <div className={compact ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
+              <div className={compact ? "grid gap-4" : "grid gap-4 @2xl:grid-cols-2"}>
                 {r.latest.slice(0, 4).map((rv) => (
                   <figure key={rv.id} className={cn(card, "p-5")}>
                     <Stars value={rv.rating} />
@@ -645,11 +646,11 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
                 ? { href: shopUrl, label: "Shop on Rezlify", icon: "bag" as const }
                 : ctx.primary;
       return (
-        <div className={compact ? "px-5 py-10" : "mx-auto max-w-6xl px-5 py-16 sm:px-8"}>
-          <div className="relative isolate overflow-hidden rounded-[32px] bg-[var(--site-accent)] px-8 py-14 text-center text-white sm:px-16">
+        <div className={compact ? "px-5 py-10" : "mx-auto max-w-6xl px-5 py-16 @2xl:px-8"}>
+          <div className="relative isolate overflow-hidden rounded-[32px] bg-[var(--site-accent)] px-8 py-14 text-center text-white @2xl:px-16">
             <span className="absolute -right-16 -top-16 -z-10 h-64 w-64 rounded-full bg-white/10" aria-hidden />
             <span className="absolute -bottom-20 -left-10 -z-10 h-56 w-56 rounded-full bg-black/10" aria-hidden />
-            <h2 className={cn("mx-auto max-w-2xl font-extrabold leading-tight tracking-[-0.025em]", compact ? "text-2xl" : "text-3xl sm:text-4xl")}>{cta.title}</h2>
+            <h2 className={cn("mx-auto max-w-2xl font-extrabold leading-tight tracking-[-0.025em]", compact ? "text-2xl" : "text-3xl @2xl:text-4xl")}>{cta.title}</h2>
             {cta.text ? <p className="mx-auto mt-3 max-w-xl text-white/85">{cta.text}</p> : null}
             <a href={button.href} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#141917] shadow-lg">
               <Icon name={button.icon} />
@@ -667,7 +668,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Contact" dark={dark}>
             Let&apos;s talk
           </Title>
-          <div className={compact ? "grid gap-3" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
+          <div className={compact ? "grid gap-3" : "grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3"}>
             {c.contact.whatsapp ? <ContactRow icon="whatsapp" label="WhatsApp" value={c.contact.whatsapp} href={waLink(c.contact.whatsapp)} card={card} /> : null}
             {c.contact.phone ? <ContactRow icon="phone" label="Call" value={c.contact.phone} href={`tel:${c.contact.phone}`} card={card} /> : null}
             {c.contact.email ? <ContactRow icon="mail" label="Email" value={c.contact.email} href={`mailto:${c.contact.email}`} card={card} /> : null}
