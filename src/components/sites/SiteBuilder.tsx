@@ -267,7 +267,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       const next = { ...d, ...patch };
       dirty.current = true;
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => void save(next), 900);
+      timer.current = window.setTimeout(() => void save(next), 1500);
       return next;
     });
   }

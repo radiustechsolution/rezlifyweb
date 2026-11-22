@@ -178,6 +178,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const errors: Record<string, string[]> = body?.errors ?? {};
+    if (res.status === 429) throw new SiteError("That's a lot of changes at once. Wait a minute, then try again; your work is kept.", 429);
     throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "Something went wrong. Please try again.", res.status, errors);
   }
   return body as T;
