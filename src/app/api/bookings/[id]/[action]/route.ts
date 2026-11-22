@@ -3,10 +3,10 @@ import { forwardToLaravel } from "@/lib/server/proxy";
 
 type Ctx = { params: Promise<{ id: string; action: string }> };
 
-const ACTIONS = ["accept", "decline", "cancel", "invoice", "pay", "simulate-payment", "done", "confirm", "dispute", "refund", "deliveries", "changes", "upload-url"];
+const ACTIONS = ["accept", "discuss", "decline", "cancel", "invoice", "pay", "simulate-payment", "done", "confirm", "dispute", "refund", "deliveries", "changes", "upload-url"];
 
 /**
- * POST /api/bookings/{id}/accept | decline | cancel | invoice | pay | done | confirm | dispute | refund
+ * POST /api/bookings/{id}/accept | discuss | decline | cancel | invoice | pay | done | confirm | dispute | refund
  * | deliveries | changes | upload-url (simulate-payment: local testing)
  */
 export async function POST(request: NextRequest, { params }: Ctx) {

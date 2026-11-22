@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { BookingMoney } from "@/components/bookings/BookingMoney";
 import { BookingReview } from "@/components/bookings/BookingReview";
+import { BookingTalk } from "@/components/bookings/BookingTalk";
 import { meetLabel, statusLabel, whenLabel, type Booking } from "@/lib/bookings";
 import { isArtisan, useSession, useSessionStatus } from "@/lib/session";
 import { timeAgo } from "@/lib/format";
@@ -21,7 +22,7 @@ const requestTabs: { id: RequestTab; label: string }[] = [
   { id: "past", label: "Past" },
 ];
 
-async function act(id: string, action: "accept" | "decline" | "cancel", body: object) {
+async function act(id: string, action: "decline" | "cancel", body: object) {
   const res = await fetch(`/api/bookings/${id}/${action}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -42,7 +43,7 @@ function timeLeft(iso: string): string {
 
 /**
  * Bookings in one place. Customers see the requests they sent. Artisans also get "Requests":
- * new ones to accept or decline, active ones (accepted, priced, paid) and past ones.
+ * new ones (discuss, quote or decline), active ones (in discussion, priced, paid) and past ones.
  * The price, payment and payout steps live in BookingMoney.
  */
 export function AccountBookings() {
@@ -185,7 +186,7 @@ function BookingCard({
   /** Arrived from the "Rate them" email for this booking. */
   reviewNow?: boolean;
 }) {
-  const [open, setOpen] = useState<"accept" | "decline" | "cancel" | null>(null);
+  const [open, setOpen] = useState<"decline" | "cancel" | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -194,7 +195,7 @@ function BookingCard({
   const status = statusLabel[b.status];
   const who = artisanView ? b.customer.name : b.shop.name;
 
-  async function run(action: "accept" | "decline" | "cancel") {
+  async function run(action: "decline" | "cancel") {
     setBusy(true);
     setError("");
     try {
@@ -202,7 +203,7 @@ function BookingCard({
       const next = await act(b.id, action, body);
       setOpen(null);
       setText("");
-      onUpdated(next, action === "accept" ? "Accepted. We've told the customer." : action === "decline" ? "Declined. We've told the customer." : "Request cancelled.");
+      onUpdated(next, action === "decline" ? "Declined. We've told the customer." : "Request cancelled.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -298,22 +299,23 @@ function BookingCard({
             {b.reply}
           </p>
         ) : null}
-        {artisanView && b.can.accept && b.expiresAt ? (
+        {artisanView && b.status === "requested" && b.can.decline && b.expiresAt ? (
           <p className="text-xs font-semibold text-amber-900">Answer within {timeLeft(b.expiresAt)}, or the request closes.</p>
         ) : null}
-        {!artisanView && b.status === "requested" ? <p className="text-xs text-muted">You don&apos;t pay anything until they accept and you agree a price.</p> : null}
+        {!artisanView && b.status === "requested" ? <p className="text-xs text-muted">You don&apos;t pay anything until you agree the details and a price.</p> : null}
       </div>
 
+      <BookingTalk booking={b} />
       <BookingMoney booking={b} onUpdated={onUpdated} />
       <BookingReview booking={b} autoOpen={reviewNow} onUpdated={onUpdated} />
 
-      {b.can.accept || b.can.decline || b.can.cancel ? (
+      {b.can.decline || b.can.cancel ? (
         <div className="border-t border-line px-4 py-3 sm:px-5">
           {open ? (
             <div>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold">
-                  {open === "accept" ? "Message to the customer (optional)" : open === "decline" ? "Why can't you take it?" : "Why are you cancelling? (optional)"}
+                  {open === "decline" ? "Why can't you take it?" : "Why are you cancelling? (optional)"}
                 </span>
                 <textarea
                   rows={2}
@@ -321,7 +323,7 @@ function BookingCard({
                   maxLength={1000}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={
-                    open === "accept" ? "e.g. See you on Saturday by 10am." : open === "decline" ? "e.g. I'm fully booked that week." : "e.g. I found someone closer."
+                    open === "decline" ? "e.g. I'm fully booked that week." : "e.g. I found someone closer."
                   }
                   className="w-full rounded-[10px] border border-line-strong bg-card px-3 py-2.5 text-sm focus:border-ink/40 focus:outline-none"
                 />
@@ -334,10 +336,10 @@ function BookingCard({
                   onClick={() => void run(open)}
                   className={cn(
                     "inline-flex h-10 items-center rounded-[10px] px-4 text-sm font-semibold disabled:opacity-60",
-                    open === "accept" ? "bg-ink text-white" : "bg-danger-600 text-white",
+                    "bg-danger-600 text-white",
                   )}
                 >
-                  {busy ? "Saving…" : open === "accept" ? "Accept request" : open === "decline" ? "Decline request" : "Cancel request"}
+                  {busy ? "Saving…" : open === "decline" ? "Decline request" : "Cancel request"}
                 </button>
                 <button
                   type="button"
@@ -353,11 +355,6 @@ function BookingCard({
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
-              {b.can.accept ? (
-                <button type="button" onClick={() => setOpen("accept")} className="inline-flex h-10 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
-                  Accept
-                </button>
-              ) : null}
               {b.can.decline ? (
                 <button
                   type="button"

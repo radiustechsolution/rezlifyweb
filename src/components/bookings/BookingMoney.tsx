@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChangeForm, DeliveryHistory, HandOverForm } from "@/components/bookings/BookingDelivery";
-import { StartMeeting } from "@/components/meetings/StartMeeting";
 import { disputeReasons, dueLabel, naira, type Booking, type BookingTerms } from "@/lib/bookings";
 import { cn } from "@/lib/utils";
 
@@ -98,17 +97,23 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
             {!b.invoice ? (
               <p className="mb-2 text-muted">
                 {b.termsRequired
-                  ? "Send your quote: the price, what's included and when it'll be ready. Once they agree and pay, it's your agreement, and we hold the money until you hand over."
-                  : "Agree the price with the customer, then send it here. They pay Rezlify, and we hold the money until the job is done."}
+                  ? "Ready to price it? Send your quote: the price, what's included and when it'll be ready. Once they agree and pay, it's your agreement, and we hold the money until you hand over."
+                  : "Ready to price it? Send it here. They pay Rezlify, and we hold the money until the job is done."}
               </p>
             ) : (
               <p className="mb-2 text-muted">Waiting for the customer to pay. You can still change the price.</p>
             )}
-            <button type="button" onClick={() => setOpen("invoice")} className={b.invoice ? outline : dark}>
+            {/* A new request: talking comes first (Discuss is the main button), so the quote is secondary. */}
+            <button type="button" onClick={() => setOpen("invoice")} className={b.invoice || b.status === "requested" ? outline : dark}>
               {b.invoice ? (b.termsRequired ? "Change the quote" : "Change the price") : b.termsRequired ? "Send your quote" : "Send your price"}
             </button>
           </div>
         )
+      ) : null}
+
+      {/* Customer: still talking it through, no price yet. */}
+      {!artisanView && b.status === "accepted" && !b.invoice ? (
+        <p className="text-muted">{b.shop.name} is talking it through with you. Once you agree the details, they&apos;ll send a quote here, and you only pay when you accept it.</p>
       ) : null}
 
       {/* Customer: pay. */}
@@ -236,7 +241,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
         </div>
       ) : null}
 
-      {open === null && (b.can.done || b.can.confirm || b.can.dispute || b.can.refund || b.can.receipt || b.can.contract || ["accepted", "quoted", "paid", "disputed"].includes(b.status)) ? (
+      {open === null && (b.can.done || b.can.confirm || b.can.dispute || b.can.refund || b.can.receipt || b.can.contract || b.can.deliver || b.can.requestChanges) ? (
         <div className="flex flex-wrap items-center gap-2">
           {b.can.done && !handsOver ? (
             <button type="button" disabled={busy === "done"} onClick={() => void run("done")} className={dark}>
@@ -263,7 +268,6 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
               Report a problem
             </button>
           ) : null}
-          {["accepted", "quoted", "paid", "disputed"].includes(b.status) ? <StartMeeting bookingId={b.id} className="h-10" /> : null}
           {b.can.contract ? (
             <Link href={`/bookings/${b.id}/contract`} className="px-2 font-semibold text-ink underline-offset-4 hover:underline">
               Agreement

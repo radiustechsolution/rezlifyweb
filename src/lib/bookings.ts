@@ -144,6 +144,8 @@ export type Booking = {
   expiresAt: string | null;
   respondedAt: string | null;
   viewer: "customer" | "artisan";
+  /** The booking's chat, once someone has opened it. */
+  conversationId: number | null;
   shop: { slug: string; name: string; coverUrl: string | null; place: string; address: string | null };
   customer: { id: string; name: string; avatarUrl: string | null; isVerified: boolean };
   invoice: BookingInvoice | null;
@@ -172,7 +174,12 @@ export type Booking = {
     editableUntil: string | null;
   } | null;
   can: {
+    /** Old "Accept" step: no longer shown (talking or quoting answers a request). */
     accept: boolean;
+    /** Open the booking's chat (for the artisan, this answers a new request). */
+    discuss: boolean;
+    /** Start or schedule a video meeting about the booking. */
+    meet: boolean;
     decline: boolean;
     cancel: boolean;
     invoice: boolean;
@@ -271,7 +278,7 @@ export const meetLabel: Record<ServiceMode, { customer: string; artisan: string 
 
 export const statusLabel: Record<BookingStatus, { text: string; tone: "wait" | "good" | "off" }> = {
   requested: { text: "Waiting for an answer", tone: "wait" },
-  accepted: { text: "Accepted", tone: "good" },
+  accepted: { text: "In discussion", tone: "good" },
   quoted: { text: "Waiting for payment", tone: "wait" },
   paid: { text: "Paid, money held", tone: "good" },
   disputed: { text: "Problem reported", tone: "wait" },

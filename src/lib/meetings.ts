@@ -108,7 +108,7 @@ export type RecentMeeting = {
 
 export const fetchUpcoming = async () => (await call<{ data: MeetingInfo[] }>("/api/meetings/upcoming")).data;
 /** A meeting made ahead: with scheduledFor ("2026-11-23T14:30", Lagos time) it's scheduled; without, a link for later. */
-export const planMeeting = (body: { title?: string; scheduled_for?: string }) => call<{ data: MeetingInfo; message: string }>("/api/meetings/plan", { method: "POST", body: JSON.stringify(body) });
+export const planMeeting = (body: { title?: string; scheduled_for?: string; booking_id?: string }) => call<{ data: MeetingInfo; message: string }>("/api/meetings/plan", { method: "POST", body: JSON.stringify(body) });
 export const cancelMeeting = (code: string) => endMeeting(code);
 export const fetchRecent = async () => (await call<{ data: RecentMeeting[] }>("/api/meetings/recent")).data;
 export const fetchToday = async () => (await call<{ data: MeetingToday }>("/api/meetings/today")).data;
