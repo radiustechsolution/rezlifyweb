@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChangeForm, DeliveryHistory, HandOverForm } from "@/components/bookings/BookingDelivery";
+import { StartMeeting } from "@/components/meetings/StartMeeting";
 import { disputeReasons, dueLabel, naira, type Booking, type BookingTerms } from "@/lib/bookings";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +80,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
     }
   }
 
-  const showsAnything = b.invoice || b.can.invoice || b.can.receipt;
+  const showsAnything = b.invoice || b.can.invoice || b.can.receipt || ["accepted", "quoted", "paid", "disputed"].includes(b.status);
   if (!showsAnything) return null;
 
   return (
@@ -235,7 +236,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
         </div>
       ) : null}
 
-      {open === null && (b.can.done || b.can.confirm || b.can.dispute || b.can.refund || b.can.receipt || b.can.contract) ? (
+      {open === null && (b.can.done || b.can.confirm || b.can.dispute || b.can.refund || b.can.receipt || b.can.contract || ["accepted", "quoted", "paid", "disputed"].includes(b.status)) ? (
         <div className="flex flex-wrap items-center gap-2">
           {b.can.done && !handsOver ? (
             <button type="button" disabled={busy === "done"} onClick={() => void run("done")} className={dark}>
@@ -262,6 +263,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
               Report a problem
             </button>
           ) : null}
+          {["accepted", "quoted", "paid", "disputed"].includes(b.status) ? <StartMeeting bookingId={b.id} className="h-10" /> : null}
           {b.can.contract ? (
             <Link href={`/bookings/${b.id}/contract`} className="px-2 font-semibold text-ink underline-offset-4 hover:underline">
               Agreement

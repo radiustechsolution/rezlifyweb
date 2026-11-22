@@ -71,6 +71,7 @@ function IconLink({
 }
 
 const Icon = {
+  video: <path d="M3 7h12v10H3zM15 10l6-3v10l-6-3" />,
   messages: (
     <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-8Z" />
   ),
@@ -216,6 +217,10 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
             <Link href="/account/bookings" role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.calendar}</Svg>
               Bookings
+            </Link>
+            <Link href="/meet" role="menuitem" className={item}>
+              <Svg className="h-5 w-5 text-subtle">{Icon.video}</Svg>
+              Video meetings
             </Link>
             <Link href="/messages" role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.messages}</Svg>
