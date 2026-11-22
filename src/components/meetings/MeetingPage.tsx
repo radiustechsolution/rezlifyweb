@@ -22,7 +22,7 @@ import {
 import { useSession, useSessionStatus } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-/** /meet/{code}: the lobby (check your camera, see who's in), then the room, then the end. */
+/** /meet/{code}: the lobby (check your camera, choose mic and camera), then the room, then the end. */
 export function MeetingPage({ code }: { code: string }) {
   const session = useSessionStatus();
   const user = useSession();
@@ -63,10 +63,33 @@ function Notice({ title, text }: { title: string; text: string }) {
   );
 }
 
+/* --------------------------------- icons --------------------------------- */
+
+const paths = {
+  micOn: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3",
+  micOff: "M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.9-.7M5 11a7 7 0 0 0 11.9 5M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18",
+  camOn: "M3 7h12v10H3zM15 10l6-3v10l-6-3",
+  camOff: "M15 10l6-3v10l-6-3M3 7h5M15 13.5V17H6M3 3l18 18M3 7v10h3",
+  screen: "M3 5h18v11H3zM8 20h8M12 16v4M9 11l3-3 3 3M12 8v6",
+  leave: "M4.5 14.5c4.5-4.5 10.5-4.5 15 0l-2 2.5-3-1.5v-2a9 9 0 0 0-5 0v2l-3 1.5z",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+};
+
+function Svg({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+
 /* ---------------------------------- lobby ---------------------------------- */
 
 function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; name: string; avatarUrl: string | null }; onJoined: (r: MeetingRoom) => void }) {
   const [media, setMedia] = useState<{ stream: MediaStream; hasCam: boolean; hasMic: boolean } | null>(null);
+  const [mic, setMic] = useState(true);
+  const [cam, setCam] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const video = useRef<HTMLVideoElement>(null);
@@ -86,13 +109,19 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
   }, [supported]);
 
   // Stop the preview camera if they leave the lobby without joining.
-  useEffect(() => () => {
-    if (!handedOff.current) media?.stream.getTracks().forEach((t) => t.stop());
-  }, [media]);
+  useEffect(
+    () => () => {
+      if (!handedOff.current) media?.stream.getTracks().forEach((t) => t.stop());
+    },
+    [media],
+  );
 
+  // The preview follows their choice.
   useEffect(() => {
+    media?.stream.getVideoTracks().forEach((t) => (t.enabled = cam));
+    media?.stream.getAudioTracks().forEach((t) => (t.enabled = mic));
     if (video.current && media) video.current.srcObject = media.stream;
-  }, [media]);
+  }, [media, cam, mic]);
 
   async function join() {
     if (!media) return;
@@ -100,7 +129,7 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
     setError("");
     try {
       const res = await joinMeeting(info.code);
-      const room = new MeetingRoom(res.data, me, media.stream, res.iceServers, media);
+      const room = new MeetingRoom(res.data, me, media.stream, res.iceServers, media, { mic, cam });
       handedOff.current = true;
       onJoined(room);
     } catch (e) {
@@ -110,21 +139,32 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
   }
 
   const others = info.people.filter((p) => p.id !== me.id);
+  const showCam = media?.hasCam && cam;
 
   return (
-    <div className="container-x py-6 sm:py-10">
-      <div className="mx-auto grid max-w-4xl gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
-        <div className="relative aspect-video overflow-hidden rounded-[22px] bg-ink">
-          {media?.hasCam ? (
+    <div className="container-x py-5 sm:py-10">
+      <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1.4fr_1fr] lg:items-center lg:gap-8">
+        <div className="relative aspect-[4/5] max-h-[58vh] w-full overflow-hidden rounded-[22px] bg-ink sm:aspect-video sm:max-h-none">
+          {showCam ? (
             <video ref={video} autoPlay playsInline muted className="h-full w-full -scale-x-100 object-cover" />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-white/70">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center text-white/70">
               <ChatAvatar name={me.name} url={me.avatarUrl} className="h-20 w-20 text-2xl" />
-              <p className="text-sm">{!supported ? "Your browser can't do video meetings" : media ? "No camera. You can still talk and listen." : "Starting your camera…"}</p>
+              <p className="text-sm">
+                {!supported ? "Your browser can't do video meetings" : !media ? "Starting your camera…" : !media.hasCam ? "No camera. You can still talk and listen." : "Your camera is off"}
+              </p>
             </div>
           )}
+
+          {/* Join with the mic and camera on or off */}
+          {media ? (
+            <div className="absolute inset-x-0 bottom-4 flex justify-center gap-3">
+              <LobbyToggle on={mic && media.hasMic} disabled={!media.hasMic} onClick={() => setMic((v) => !v)} label={mic ? "Join muted" : "Join with mic on"} d={mic && media.hasMic ? paths.micOn : paths.micOff} />
+              <LobbyToggle on={cam && media.hasCam} disabled={!media.hasCam} onClick={() => setCam((v) => !v)} label={cam ? "Join with camera off" : "Join with camera on"} d={cam && media.hasCam ? paths.camOn : paths.camOff} />
+            </div>
+          ) : null}
           {media && !media.hasMic ? (
-            <p className="absolute inset-x-3 bottom-3 rounded-lg bg-black/60 px-3 py-2 text-center text-xs text-white">
+            <p className="absolute inset-x-3 top-3 rounded-lg bg-black/60 px-3 py-2 text-center text-xs text-white">
               We can&apos;t use your microphone. Allow it in your browser&apos;s site settings so people can hear you.
             </p>
           ) : null}
@@ -155,6 +195,13 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
             )}
           </div>
 
+          {media ? (
+            <p className="mt-3 text-sm text-ink-3">
+              You&apos;ll join with your mic <strong>{mic && media.hasMic ? "on" : "off"}</strong> and camera <strong>{cam && media.hasCam ? "on" : "off"}</strong>. You can change
+              either inside.
+            </p>
+          ) : null}
+
           {info.youAreIn ? (
             <p className="mt-4 rounded-xl bg-sand px-4 py-3 text-sm text-ink-3">
               You&apos;re already in this meeting, maybe in another tab or on another device. Joining here moves you here and closes it there.
@@ -182,6 +229,25 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
   );
 }
 
+function LobbyToggle({ on, disabled, onClick, label, d }: { on: boolean; disabled: boolean; onClick: () => void; label: string; d: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      aria-pressed={on}
+      className={cn(
+        "flex h-12 w-12 items-center justify-center rounded-full backdrop-blur transition-colors disabled:opacity-40",
+        on ? "bg-white/20 text-white hover:bg-white/30" : "bg-danger-600 text-white",
+      )}
+    >
+      <Svg d={d} />
+    </button>
+  );
+}
+
 /* ---------------------------------- room ---------------------------------- */
 
 function useRoom(room: MeetingRoom): RoomState {
@@ -197,15 +263,36 @@ function clock(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Full screen for the shared screen: the whole stage where allowed, the video itself on iPhone. */
+async function goFullscreen(box: HTMLElement | null) {
+  if (!box) return;
+  const video = box.querySelector("video") as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (box.requestFullscreen) {
+      await box.requestFullscreen();
+      // Phones: turn sideways for a wide screen, where the browser allows it.
+      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => undefined);
+      return;
+    }
+  } catch {
+    /* fall through to the video's own full screen */
+  }
+  video?.webkitEnterFullscreen?.();
+}
+
 function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; onClose: () => void }) {
   const s = useRoom(room);
   const user = useSession();
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
-  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const warned = useRef(false);
   const [warning, setWarning] = useState(false);
-
+  const stage = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -242,6 +329,12 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
     }
     if (left <= 0) room.finish("Time's up. The meeting has ended.");
   }, [left, s.phase, room]);
+
+  // Leaving full screen when sharing stops.
+  const sharerId = s.screen ? "me" : (s.peers.find((p) => p.screen)?.id ?? null);
+  useEffect(() => {
+    if (!sharerId && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }, [sharerId]);
 
   async function copy() {
     try {
@@ -283,73 +376,103 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
     );
   }
 
-  const sharer = s.screen ? "me" : s.peers.find((p) => p.screen)?.id ?? null;
-  const tiles: { key: string; peer: Peer | null }[] = [{ key: "me", peer: null }, ...s.peers.map((p) => ({ key: p.id, peer: p }))];
-  const count = tiles.length;
+  const me = <MeTile room={room} s={s} name={user?.name ?? "You"} avatarUrl={user?.avatarUrl ?? null} />;
+  const count = 1 + s.peers.length;
+  const sharerName = sharerId === "me" ? "You" : s.peers.find((p) => p.id === sharerId)?.name;
+  const recorders = s.peers.filter((p) => p.recording);
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#0E1211] text-white">
       {/* Top bar */}
-      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="flex items-center justify-between gap-2 px-3 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6 sm:py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{info.title ?? `${info.host.name}'s meeting`}</p>
-          <p className="text-xs text-white/60">
-            {count} of {info.maxPeople} in · {s.phase === "connecting" ? "Connecting…" : s.endsAt ? "Live" : "Waiting for others"}
+          <p className="truncate text-xs text-white/60">
+            {count} of {info.maxPeople} · {s.phase === "connecting" ? "Connecting…" : s.endsAt ? "Live" : "Waiting for others"}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {left !== null ? (
-            <span className={cn("rounded-full px-3 py-1.5 text-sm font-bold tabular-nums", left <= 5 * 60_000 ? "bg-amber-400 text-ink" : "bg-white/10")}>{clock(left)}</span>
+            <span className={cn("rounded-full px-2.5 py-1.5 text-sm font-bold tabular-nums sm:px-3", left <= 5 * 60_000 ? "bg-amber-400 text-ink" : "bg-white/10")}>{clock(left)}</span>
           ) : (
-            <span className="hidden rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/80 sm:inline">The clock starts when someone joins</span>
+            <span className="hidden rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/80 md:inline">The clock starts when someone joins</span>
           )}
-          <button type="button" onClick={() => void copy()} className="inline-flex h-9 items-center rounded-full bg-white/10 px-3.5 text-xs font-semibold hover:bg-white/20">
-            {copied ? "Link copied" : "Copy link"}
+          <button
+            type="button"
+            onClick={() => void copy()}
+            aria-label="Copy the meeting link"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-xs font-semibold hover:bg-white/20 sm:px-3.5"
+          >
+            <Svg d={paths.link} className="h-4 w-4" />
+            <span className="hidden sm:inline">{copied ? "Link copied" : "Copy link"}</span>
+            {copied ? <span className="sm:hidden">Copied</span> : null}
           </button>
         </div>
       </header>
 
-      {s.recording || s.peers.some((p) => p.recording) ? (
-        <p className="mx-4 mb-2 flex items-center justify-center gap-2 rounded-xl bg-danger-600/90 px-4 py-2 text-center text-xs font-semibold sm:mx-6">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-white" aria-hidden />
-          {s.recording
-            ? "You're recording this meeting. Everyone can see this."
-            : `${s.peers.filter((p) => p.recording).map((p) => p.name).join(" and ")} ${s.peers.filter((p) => p.recording).length === 1 ? "is" : "are"} recording this meeting.`}
-        </p>
-      ) : null}
-      {warning ? (
-        <p role="status" className="mx-4 mb-2 rounded-xl bg-amber-400 px-4 py-2.5 text-center text-sm font-semibold text-ink sm:mx-6">
-          5 minutes left. The meeting ends for everyone at 0:00.
-        </p>
-      ) : null}
-      {s.error ? <p className="mx-4 mb-2 rounded-xl bg-danger-600 px-4 py-2.5 text-center text-sm font-semibold sm:mx-6">{s.error}</p> : null}
+      {/* Notices */}
+      <div className="space-y-1.5 px-3 empty:hidden sm:px-6">
+        {s.recording || recorders.length ? (
+          <p className="flex items-center justify-center gap-2 rounded-xl bg-danger-600/90 px-3 py-2 text-center text-xs font-semibold">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" aria-hidden />
+            {s.recording ? "You're recording this meeting. Everyone can see this." : `${recorders.map((p) => p.name).join(" and ")} ${recorders.length === 1 ? "is" : "are"} recording this meeting.`}
+          </p>
+        ) : null}
+        {warning ? (
+          <p role="status" className="rounded-xl bg-amber-400 px-3 py-2 text-center text-xs font-semibold text-ink sm:text-sm">
+            5 minutes left. The meeting ends for everyone at 0:00.
+          </p>
+        ) : null}
+        {s.camPaused ? <p className="rounded-xl bg-white/10 px-3 py-2 text-center text-xs text-white/80">Cameras are paused while {sharerName} shares their screen.</p> : null}
+        {s.error ? <p className="rounded-xl bg-danger-600 px-3 py-2 text-center text-xs font-semibold sm:text-sm">{s.error}</p> : null}
+      </div>
 
       {/* Videos */}
-      <main className="min-h-0 flex-1 px-3 pb-3 sm:px-6">
-        {sharer ? (
-          <div className="flex h-full flex-col gap-3 lg:flex-row">
-            <div className="min-h-0 flex-1">
-              {sharer === "me" ? (
+      <main className="relative min-h-0 flex-1 p-2 sm:px-6 sm:pb-3 sm:pt-2">
+        {sharerId ? (
+          // Someone is sharing: their screen is the stage, everyone else in a strip.
+          <div className="flex h-full flex-col gap-2 lg:flex-row lg:gap-3">
+            <div ref={stage} className="relative min-h-0 flex-1 bg-black lg:rounded-2xl">
+              {sharerId === "me" ? (
                 <VideoBox stream={room.screenStream} label="Your screen" muted contain />
               ) : (
-                <PeerTile peer={s.peers.find((p) => p.id === sharer)!} contain />
+                <PeerTile peer={s.peers.find((p) => p.id === sharerId)!} contain />
               )}
+              <button
+                type="button"
+                onClick={() => void goFullscreen(stage.current)}
+                aria-label="Full screen"
+                className="absolute right-2 top-2 inline-flex h-10 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold backdrop-blur hover:bg-black/75"
+              >
+                <Svg d={paths.expand} className="h-4 w-4" />
+                Full screen
+              </button>
             </div>
-            <div className="flex shrink-0 gap-3 overflow-x-auto lg:w-56 lg:flex-col">
-              {tiles
-                .filter((t) => t.key !== sharer)
-                .map((t) => (
-                  <div key={t.key} className="aspect-video w-44 shrink-0 lg:w-full">
-                    {t.peer ? <PeerTile peer={t.peer} /> : <MeTile room={room} s={s} name={user?.name ?? "You"} avatarUrl={user?.avatarUrl ?? null} />}
+            <div className="no-scrollbar flex h-20 shrink-0 gap-2 overflow-x-auto sm:h-24 lg:h-auto lg:w-56 lg:flex-col lg:gap-3">
+              {sharerId !== "me" ? <div className="aspect-video h-full shrink-0 lg:h-auto lg:w-full">{me}</div> : null}
+              {s.peers
+                .filter((p) => p.id !== sharerId)
+                .map((p) => (
+                  <div key={p.id} className="aspect-video h-full shrink-0 lg:h-auto lg:w-full">
+                    <PeerTile peer={p} small />
                   </div>
                 ))}
             </div>
           </div>
+        ) : count === 2 ? (
+          // Two people: the other person fills the screen, you in a small corner window.
+          <div className="relative h-full">
+            <PeerTile peer={s.peers[0]} />
+            <div className="absolute bottom-3 right-3 aspect-[3/4] w-24 overflow-hidden rounded-xl shadow-[0_8px_30px_rgb(0_0_0/0.5)] ring-1 ring-white/15 sm:aspect-video sm:w-56">
+              {me}
+            </div>
+          </div>
         ) : (
-          <div className={cn("grid h-full gap-3", count === 1 ? "grid-cols-1" : count === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2", count > 2 && "grid-rows-2")}>
-            {tiles.map((t) => (
-              <div key={t.key} className="min-h-0">
-                {t.peer ? <PeerTile peer={t.peer} /> : <MeTile room={room} s={s} name={user?.name ?? "You"} avatarUrl={user?.avatarUrl ?? null} />}
+          <div className={cn("grid h-full gap-2 sm:gap-3", count === 1 ? "grid-cols-1" : "grid-cols-1 grid-rows-3 sm:grid-cols-2 sm:grid-rows-2", count === 4 && "grid-cols-2 grid-rows-2")}>
+            <div className="min-h-0">{me}</div>
+            {s.peers.map((p) => (
+              <div key={p.id} className="min-h-0">
+                <PeerTile peer={p} />
               </div>
             ))}
           </div>
@@ -357,43 +480,93 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
       </main>
 
       {/* Controls */}
-      <footer className="flex items-center justify-center gap-2.5 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1 sm:gap-3">
+      <footer className="flex items-center justify-center gap-2 px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-1.5 sm:gap-3">
         <RoundButton on={s.mic} disabled={!s.hasMic} label={s.mic ? "Mute" : "Unmute"} onClick={() => room.toggleMic()}>
-          {s.mic ? <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" /> : <path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.9-.7M5 11a7 7 0 0 0 11.9 5M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18" />}
+          <path d={s.mic ? paths.micOn : paths.micOff} />
         </RoundButton>
-        <RoundButton on={s.cam} disabled={!s.hasCam || s.screen} label={s.screen ? "Camera is off while you share your screen" : s.cam ? "Turn camera off" : "Turn camera on"} onClick={() => room.toggleCam()}>
-          {s.cam ? <path d="M3 7h12v10H3zM15 10l6-3v10l-6-3" /> : <path d="M15 10l6-3v10l-6-3M3 7h5M15 13.5V17H6M3 3l18 18M3 7v10h3" />}
+        <RoundButton
+          on={s.cam}
+          disabled={!s.hasCam || s.screen || s.camPaused}
+          label={s.screen ? "Camera is off while you share your screen" : s.camPaused ? "Cameras are paused while someone shares their screen" : s.cam ? "Turn camera off" : "Turn camera on"}
+          onClick={() => room.toggleCam()}
+        >
+          <path d={s.cam ? paths.camOn : paths.camOff} />
         </RoundButton>
         {canShareScreen() ? (
-          <RoundButton on={!s.screen} highlight={s.screen} label={s.screen ? "Stop sharing" : "Share your screen"} onClick={() => void room.shareScreen()}>
-            <path d="M3 5h18v11H3zM8 20h8M12 16v4M9 11l3-3 3 3M12 8v6" />
+          <RoundButton
+            on={!s.screen}
+            highlight={s.screen}
+            disabled={!s.screen && s.peers.some((p) => p.screen)}
+            label={s.screen ? "Stop sharing" : "Share your screen"}
+            onClick={() => void room.shareScreen()}
+          >
+            <path d={paths.screen} />
           </RoundButton>
         ) : null}
         {canRecord() ? (
-          <RoundButton on={!s.recording} highlight={s.recording} label={s.recording ? "Stop recording (the file downloads)" : "Record this meeting"} onClick={() => (s.recording ? room.stopRecording() : void room.startRecording())}>
-            {s.recording ? <path d="M8 8h8v8H8z" /> : <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" fill="currentColor" /></>}
+          <RoundButton on={!s.recording} danger={s.recording} label={s.recording ? "Stop recording (the file downloads)" : "Record this meeting"} onClick={() => (s.recording ? room.stopRecording() : void room.startRecording())}>
+            {s.recording ? (
+              <path d="M8 8h8v8H8z" />
+            ) : (
+              <>
+                <circle cx="12" cy="12" r="8" />
+                <circle cx="12" cy="12" r="3.5" fill="currentColor" />
+              </>
+            )}
           </RoundButton>
         ) : null}
-        <button type="button" onClick={leave} className="inline-flex h-12 items-center rounded-full bg-danger-600 px-5 text-sm font-semibold hover:bg-danger-600/90">
-          Leave
+        <button
+          type="button"
+          onClick={() => (info.isHost ? setLeaving(true) : leave())}
+          aria-label="Leave"
+          className="inline-flex h-12 items-center gap-2 rounded-full bg-danger-600 px-4 text-sm font-semibold hover:bg-danger-600/90 sm:px-5"
+        >
+          <Svg d={paths.leave} />
+          <span className="hidden sm:inline">Leave</span>
         </button>
-        {info.isHost ? (
-          confirmEnd ? (
-            <button type="button" onClick={() => void endForAll()} className="inline-flex h-12 items-center rounded-full bg-white px-4 text-sm font-semibold text-ink">
-              Yes, end for all
-            </button>
-          ) : (
-            <button type="button" onClick={() => setConfirmEnd(true)} className="hidden h-12 items-center rounded-full border border-white/25 px-4 text-sm font-semibold sm:inline-flex">
-              End for all
-            </button>
-          )
-        ) : null}
       </footer>
+
+      {/* Host leaving: just you, or end it for everyone */}
+      {leaving ? (
+        <div className="absolute inset-0 z-10 flex items-end justify-center bg-black/60 sm:items-center" onClick={() => setLeaving(false)}>
+          <div className="w-full max-w-sm rounded-t-[24px] bg-[#1A1F1D] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[24px]" onClick={(e) => e.stopPropagation()}>
+            <p className="text-base font-extrabold">Leave the meeting?</p>
+            <p className="mt-1 text-sm text-white/60">You started it. You can leave and let the others carry on, or end it for everyone.</p>
+            <div className="mt-4 grid gap-2">
+              <button type="button" onClick={() => void endForAll()} className="h-12 rounded-[12px] bg-danger-600 text-sm font-semibold">
+                End for everyone
+              </button>
+              <button type="button" onClick={leave} className="h-12 rounded-[12px] bg-white/10 text-sm font-semibold hover:bg-white/15">
+                Just leave
+              </button>
+              <button type="button" onClick={() => setLeaving(false)} className="h-11 text-sm font-semibold text-white/60">
+                Stay
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function RoundButton({ on, disabled, highlight, label, onClick, children }: { on: boolean; disabled?: boolean; highlight?: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
+function RoundButton({
+  on,
+  disabled,
+  highlight,
+  danger,
+  label,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  disabled?: boolean;
+  highlight?: boolean;
+  danger?: boolean;
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -402,8 +575,8 @@ function RoundButton({ on, disabled, highlight, label, onClick, children }: { on
       aria-label={label}
       title={label}
       className={cn(
-        "flex h-12 w-12 items-center justify-center rounded-full transition-colors disabled:opacity-40",
-        highlight ? "bg-brand-500 text-white" : on ? "bg-white/10 hover:bg-white/20" : "bg-white text-ink",
+        "flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40",
+        danger ? "bg-danger-600 text-white" : highlight ? "bg-brand-500 text-white" : on ? "bg-white/10 hover:bg-white/20" : "bg-white text-ink",
       )}
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -419,18 +592,18 @@ function VideoBox({ stream, label, muted = false, mirror = false, contain = fals
     if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream;
   }, [stream]);
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-2xl bg-white/5">
+    <div className={cn("relative h-full w-full overflow-hidden", contain ? "bg-black" : "rounded-2xl bg-white/5")}>
       <video ref={ref} autoPlay playsInline muted={muted} className={cn("h-full w-full", contain ? "object-contain" : "object-cover", mirror && "-scale-x-100")} />
-      <span className="absolute bottom-2 left-2 rounded-md bg-black/55 px-2 py-0.5 text-xs font-semibold">{label}</span>
+      <span className="absolute bottom-2 left-2 max-w-[80%] truncate rounded-md bg-black/55 px-2 py-0.5 text-xs font-semibold">{label}</span>
     </div>
   );
 }
 
-function Placeholder({ name, avatarUrl, note }: { name: string; avatarUrl: string | null; note?: string }) {
+function Placeholder({ name, avatarUrl, note, small = false }: { name: string; avatarUrl: string | null; note?: string; small?: boolean }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-2xl bg-white/5">
-      <ChatAvatar name={name} url={avatarUrl} className="h-16 w-16 text-xl" />
-      {note ? <p className="text-xs text-white/60">{note}</p> : null}
+    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/5 px-2 text-center">
+      <ChatAvatar name={name} url={avatarUrl} className={small ? "h-9 w-9 text-xs" : "h-16 w-16 text-xl"} />
+      {note ? <p className="max-w-full truncate text-xs text-white/60">{note}</p> : null}
     </div>
   );
 }
@@ -438,9 +611,7 @@ function Placeholder({ name, avatarUrl, note }: { name: string; avatarUrl: strin
 function MicOff() {
   return (
     <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/55" title="Muted">
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-        <path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.9-.7M5 11a7 7 0 0 0 11.9 5M3 3l18 18" />
-      </svg>
+      <Svg d={paths.micOff} className="h-4 w-4" />
     </span>
   );
 }
@@ -448,13 +619,13 @@ function MicOff() {
 function MeTile({ room, s, name, avatarUrl }: { room: MeetingRoom; s: RoomState; name: string; avatarUrl: string | null }) {
   return (
     <div className="relative h-full w-full">
-      {s.cam && s.hasCam ? <VideoBox stream={room.local} label="You" muted mirror /> : <Placeholder name={name} avatarUrl={avatarUrl} note="You" />}
+      {s.cam && s.hasCam ? <VideoBox stream={room.local} label="You" muted mirror /> : <Placeholder name={name} avatarUrl={avatarUrl} note="You" small />}
       {!s.mic ? <MicOff /> : null}
     </div>
   );
 }
 
-function PeerTile({ peer: p, contain = false }: { peer: Peer; contain?: boolean }) {
+function PeerTile({ peer: p, contain = false, small = false }: { peer: Peer; contain?: boolean; small?: boolean }) {
   const connecting = p.connection === "new" || p.connection === "connecting";
   const showVideo = p.stream && (p.cam || p.screen);
   return (
@@ -463,7 +634,7 @@ function PeerTile({ peer: p, contain = false }: { peer: Peer; contain?: boolean 
         <VideoBox stream={p.stream} label={p.screen ? `${p.name}'s screen` : (p.name ?? "")} contain={contain || p.screen} />
       ) : (
         <>
-          <Placeholder name={p.name ?? ""} avatarUrl={p.avatarUrl} note={connecting ? "Connecting…" : p.name ?? undefined} />
+          <Placeholder name={p.name ?? ""} avatarUrl={p.avatarUrl} note={connecting ? "Connecting…" : (p.name ?? undefined)} small={small} />
           {/* Keep their sound playing even with their camera off. */}
           {p.stream ? <AudioOnly stream={p.stream} /> : null}
         </>

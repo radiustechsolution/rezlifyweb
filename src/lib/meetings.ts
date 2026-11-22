@@ -151,6 +151,8 @@ export type RoomState = {
   cam: boolean;
   screen: boolean;
   recording: boolean;
+  /** Someone else is sharing their screen: everyone's camera is paused to keep the screen clear and fast. */
+  camPaused: boolean;
   hasCam: boolean;
   hasMic: boolean;
   endsAt: string | null;
@@ -172,6 +174,8 @@ export class MeetingRoom {
   private screenTrack: MediaStreamTrack | null = null;
   private screenMedia: MediaStream | null = null;
   private camBeforeScreen = false;
+  /** Our camera was on when someone else started sharing (turn it back on when they stop). */
+  private camBeforePause = false;
   private closed = false;
   /** This tab's own id, so one account in two tabs can be told apart. */
   private sid = Math.random().toString(36).slice(2, 12);
@@ -186,15 +190,22 @@ export class MeetingRoom {
     public local: MediaStream,
     private iceServers: RTCIceServer[],
     media: { hasCam: boolean; hasMic: boolean },
+    /** What they chose in the lobby: join with the mic and camera on or off. */
+    start: { mic: boolean; cam: boolean } = { mic: true, cam: true },
   ) {
     this.channelName = `meeting.${meeting.code}`;
+    const micOn = media.hasMic && start.mic;
+    const camOn = media.hasCam && start.cam;
+    local.getAudioTracks().forEach((t) => (t.enabled = micOn));
+    local.getVideoTracks().forEach((t) => (t.enabled = camOn));
     this.state = {
       phase: "connecting",
       peers: [],
-      mic: media.hasMic,
-      cam: media.hasCam,
+      mic: micOn,
+      cam: camOn,
       screen: false,
       recording: false,
+      camPaused: false,
       hasCam: media.hasCam,
       hasMic: media.hasMic,
       endsAt: meeting.endsAt,
@@ -254,7 +265,10 @@ export class MeetingRoom {
       if (s.to === this.me.id && (!s.toSid || s.toSid === this.sid)) void this.onSignal(s);
     });
     ch.listenForWhisper("media", (m: MediaState) => {
-      if (m.from !== this.me.id && this.state.peers.some((p) => p.id === m.from)) this.setPeer(m.from, { mic: m.mic, cam: m.cam, screen: m.screen, recording: m.recording });
+      if (m.from !== this.me.id && this.state.peers.some((p) => p.id === m.from)) {
+        this.setPeer(m.from, { mic: m.mic, cam: m.cam, screen: m.screen, recording: m.recording });
+        this.followScreenShare();
+      }
     });
     // The same account opened the meeting somewhere else: that one wins, this one closes.
     ch.listenForWhisper("hello", (h: { from: string; sid: string }) => {
@@ -377,12 +391,32 @@ export class MeetingRoom {
     for (const c of list) await this.pcs.get(id)?.addIceCandidate(c).catch(() => undefined);
   }
 
+  /** While anyone else shares their screen, our camera pauses; it comes back when they stop. */
+  private followScreenShare() {
+    const othersSharing = this.state.peers.some((p) => p.screen);
+    if (othersSharing && !this.state.camPaused) {
+      this.camBeforePause = this.state.cam;
+      this.local.getVideoTracks().forEach((t) => (t.enabled = false));
+      this.set({ camPaused: true, cam: false });
+      this.broadcastMedia();
+    } else if (!othersSharing && this.state.camPaused) {
+      const on = this.camBeforePause && this.state.hasCam && !this.state.screen;
+      this.local.getVideoTracks().forEach((t) => (t.enabled = on));
+      this.set({ camPaused: false, cam: on });
+      this.broadcastMedia();
+    }
+  }
+
   private dropPeer(id: string, remove = false) {
     this.pcs.get(id)?.close();
     this.pcs.delete(id);
     this.pending.delete(id);
     if (remove) this.peerSid.delete(id);
-    if (remove) this.set({ peers: this.state.peers.filter((p) => p.id !== id) });
+    if (remove) {
+      this.set({ peers: this.state.peers.filter((p) => p.id !== id) });
+      // The person sharing left: cameras come back.
+      this.followScreenShare();
+    }
     else if (this.state.peers.some((p) => p.id === id)) this.setPeer(id, { stream: null, connection: "new" });
   }
 
@@ -396,7 +430,7 @@ export class MeetingRoom {
   }
 
   toggleCam() {
-    if (!this.state.hasCam || this.state.screen) return;
+    if (!this.state.hasCam || this.state.screen || this.state.camPaused) return;
     const on = !this.state.cam;
     this.local.getVideoTracks().forEach((t) => (t.enabled = on));
     this.set({ cam: on });
@@ -412,6 +446,8 @@ export class MeetingRoom {
 
   async shareScreen() {
     if (this.state.screen) return this.stopScreen();
+    // One screen at a time.
+    if (this.state.peers.some((p) => p.screen)) return;
     try {
       const display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 10, max: 15 } }, audio: false });
       const track = display.getVideoTracks()[0];
