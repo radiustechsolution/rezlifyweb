@@ -21,6 +21,7 @@ import {
   type Peer,
   type RoomState,
 } from "@/lib/meetings";
+import { SignInPanel } from "@/components/auth/SignInSheet";
 import { MAIN_ORIGIN, onMeetHost } from "@/lib/meet-host";
 import { useSession, useSessionStatus } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -41,17 +42,41 @@ export function MeetingPage({ code }: { code: string }) {
     }
   }, [code]);
 
+  // Guests see an invitation and sign in right here; then the lobby loads.
   useEffect(() => {
-    if (session === "guest") window.location.replace(meetLoginHref());
     if (session === "authenticated") void load();
   }, [session, code, load]);
 
+  if (session === "guest") return <GuestInvite code={code} />;
   if (error) return <Notice title="Meeting not found" text={error} />;
   if (!info || !user) return <p className="container-x py-10 text-sm text-muted">Loading…</p>;
   if (room) return <Room room={room} info={info} onClose={() => setRoom(null)} />;
   if (!info.live) return <Notice title="This meeting has ended" text="Ask whoever shared the link to start a new one." />;
 
   return <Lobby info={info} me={{ id: user.id, name: user.name, avatarUrl: user.avatarUrl }} onJoined={setRoom} />;
+}
+
+/** Opened a meeting link without being signed in: sign in here (Google is one tap), then the lobby. */
+function GuestInvite({ code }: { code: string }) {
+  return (
+    <div className="container-x py-10 sm:py-16">
+      <div className="mx-auto max-w-sm rounded-[24px] border border-line bg-card p-6 shadow-[var(--shadow-card)]">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-brand-700">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 7h12v10H3zM15 10l6-3v10l-6-3" />
+          </svg>
+        </span>
+        <h1 className="mt-4 text-xl font-extrabold">You&apos;re invited to a video meeting</h1>
+        <p className="mt-1 text-sm text-muted">
+          Sign in to join meeting <span className="font-semibold text-ink">{code}</span>. It&apos;s free, and with Google there&apos;s no password to remember.
+        </p>
+        <div className="mt-5">
+          <SignInPanel emailHref={meetLoginHref()} onSignedIn={() => undefined} />
+        </div>
+        <p className="mt-4 text-center text-xs text-muted">A computer works best for sharing your screen.</p>
+      </div>
+    </div>
+  );
 }
 
 function Notice({ title, text }: { title: string; text: string }) {

@@ -1,57 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { decodeGoogleToken, GOOGLE_CLIENT_ID, loadGoogleScript } from "@/lib/google-id";
 
 type GoogleProfile = { email: string; name: string; picture?: string; credential: string };
-
-type GoogleCredentialResponse = { credential: string };
-
-type GoogleIdApi = {
-  initialize: (config: { client_id: string; callback: (r: GoogleCredentialResponse) => void; ux_mode?: "popup" | "redirect" }) => void;
-  renderButton: (
-    el: HTMLElement,
-    options: { type?: "standard"; theme?: "outline" | "filled_blue" | "filled_black"; size?: "large"; text?: "continue_with" | "signin_with"; shape?: "rectangular" | "pill"; width?: number; logo_alignment?: "left" | "center" },
-  ) => void;
-};
-
-declare global {
-  interface Window {
-    google?: { accounts: { id: GoogleIdApi } };
-  }
-}
-
-const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
-
-/** Read the name, email and photo from Google's sign-in token (display only; the API verifies it properly). */
-function decode(credential: string): Omit<GoogleProfile, "credential"> | null {
-  try {
-    const payload = credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const json = JSON.parse(decodeURIComponent(escape(window.atob(payload))));
-    return { email: json.email, name: json.name ?? json.given_name ?? "", picture: json.picture };
-  } catch {
-    return null;
-  }
-}
-
-function loadScript(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (window.google?.accounts?.id) return resolve();
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
-    if (existing) {
-      existing.addEventListener("load", () => resolve());
-      existing.addEventListener("error", () => reject());
-      return;
-    }
-    const s = document.createElement("script");
-    s.src = SCRIPT_SRC;
-    s.async = true;
-    s.defer = true;
-    s.onload = () => resolve();
-    s.onerror = () => reject();
-    document.head.appendChild(s);
-  });
-}
 
 function GoogleLogo() {
   return (
@@ -79,21 +31,22 @@ export function GoogleButton({ onSignedIn }: { onSignedIn: (profile: GoogleProfi
   }, [onSignedIn]);
 
   useEffect(() => {
-    if (!CLIENT_ID) return;
+    if (!GOOGLE_CLIENT_ID) return;
     let cancelled = false;
 
-    loadScript()
-      .then(() => {
-        if (cancelled || !holderRef.current || !window.google) return;
-        window.google.accounts.id.initialize({
-          client_id: CLIENT_ID,
+    loadGoogleScript()
+      .then((google) => {
+        if (cancelled || !holderRef.current) return;
+        // Also takes over One Tap's callback while this button is on screen: either way, it signs in here.
+        google.initialize({
+          client_id: GOOGLE_CLIENT_ID as string,
           ux_mode: "popup",
           callback: ({ credential }) => {
-            const profile = decode(credential);
+            const profile = decodeGoogleToken(credential);
             if (profile?.email) callbackRef.current({ ...profile, credential });
           },
         });
-        window.google.accounts.id.renderButton(holderRef.current, {
+        google.renderButton(holderRef.current, {
           type: "standard",
           theme: "outline",
           size: "large",
@@ -110,7 +63,7 @@ export function GoogleButton({ onSignedIn }: { onSignedIn: (profile: GoogleProfi
     };
   }, []);
 
-  if (CLIENT_ID && !failed) {
+  if (GOOGLE_CLIENT_ID && !failed) {
     return <div ref={holderRef} className="flex min-h-11 w-full justify-center [&>div]:w-full" />;
   }
 

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { MeetHeader } from "@/components/meetings/MeetHeader";
 import { NavLoader } from "@/components/layout/NavLoader";
+import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { cleanHost, MAIN_ORIGIN, MEET_HOST } from "@/lib/meet-host";
 
 /**
@@ -17,6 +18,8 @@ export default async function MeetLayout({ children }: Readonly<{ children: Reac
       <MeetHeader site={site} homeHref={onMeet ? "/" : "/meet"} />
       <main>{children}</main>
       <NavLoader />
+      {/* Not signed in: Google's 'Continue as' box in the corner */}
+      <GoogleOneTap />
     </>
   );
 }

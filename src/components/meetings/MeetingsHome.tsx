@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { SignInSheet } from "@/components/auth/SignInSheet";
 import { ParticleField } from "@/components/home/ParticleField";
 import {
   cancelMeeting,
@@ -55,14 +56,16 @@ export function MeetingsHome() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
+  /** A guest tried to start or join: sign in right here, then carry on. */
+  const [ask, setAsk] = useState<{ then: "menu" } | { then: "join"; code: string } | null>(null);
 
   function load() {
     void fetchToday().then(setToday).catch(() => undefined);
     void fetchUpcoming().then(setUpcoming).catch(() => setUpcoming([]));
   }
 
+  // Guests can look around; they sign in when they start or join a meeting.
   useEffect(() => {
-    if (session === "guest") window.location.replace(meetLoginHref());
     if (session === "authenticated") load();
   }, [session]);
 
@@ -154,7 +157,7 @@ export function MeetingsHome() {
           <div ref={menuRef} className="relative">
             <button
               type="button"
-              onClick={() => setMenu((v) => !v)}
+              onClick={() => (session === "authenticated" ? setMenu((v) => !v) : setAsk({ then: "menu" }))}
               disabled={busy || today?.on === false}
               aria-expanded={menu}
               className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand-500 px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(5_79_49/0.7)] transition-colors hover:bg-brand-600 disabled:opacity-60 sm:w-auto"
@@ -186,7 +189,9 @@ export function MeetingsHome() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (typed.length >= 6) router.push(meetingPath(typed));
+              if (typed.length < 6) return;
+              if (session === "authenticated") router.push(meetingPath(typed));
+              else setAsk({ then: "join", code: typed });
             }}
             className="flex items-center gap-2"
           >
@@ -220,6 +225,21 @@ export function MeetingsHome() {
 
         <p className="mt-10 text-xs text-muted">Up to {today?.maxPeople ?? 4} people. Share your screen and record from a computer; show photos from a phone.</p>
       </div>
+
+      {ask ? (
+        <SignInSheet
+          title={ask.then === "join" ? "Sign in to join" : "Sign in to start a meeting"}
+          text="It's free. Continue with Google and you're in, no password needed."
+          emailHref={meetLoginHref()}
+          onClose={() => setAsk(null)}
+          onSignedIn={() => {
+            const next = ask;
+            setAsk(null);
+            if (next.then === "join") router.push(meetingPath(next.code));
+            else setMenu(true);
+          }}
+        />
+      ) : null}
 
       {dialog === "schedule" ? (
         <ScheduleDialog
