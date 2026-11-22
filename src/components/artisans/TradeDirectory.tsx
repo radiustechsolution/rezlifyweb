@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DescribeProblem } from "@/components/artisans/DescribeProblem";
 import { ScalesIcon } from "@/components/lawyers/LawyerParts";
-import { groupLook, TradeIcon } from "@/components/artisans/TradeIcon";
+import { TradeIcon } from "@/components/artisans/TradeIcon";
 import { artisanGroups, professionalGroups, type Side } from "@/lib/trades";
 import { cn } from "@/lib/utils";
 
@@ -99,15 +99,18 @@ const alsoKnownAs: Record<string, string> = {
 };
 
 /**
- * Every trade as a tile: an icon on its group's colour, the name under it.
- * Search by any word ("hair", "car", "AC"), or jump to a group. On wide screens the
- * groups sit in a menu on the left that follows you as you scroll.
+ * Every trade as a calm neutral tile with its name under it.
+ * Search comes first (any word: "hair", "car", "AC"); then jump to a group. On wide screens the
+ * groups sit in a menu on the left that follows you as you scroll and marks where you are.
  */
 export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
   const tradeGroups = side === "professional" ? professionalGroups : artisanGroups;
   const [q, setQ] = useState("");
   const [active, setActive] = useState(tradeGroups[0].slug);
   const term = q.trim().toLowerCase();
+
+  // Lawyers have their own directory, so "lawyer" finds that tile too.
+  const lawyerMatch = !term || "lawyer legal solicitor barrister advocate court".includes(term) || term.includes("lawyer");
 
   const groups = useMemo(() => {
     if (!term) return tradeGroups;
@@ -116,8 +119,8 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
         ...g,
         trades: g.trades.filter((t) => `${t.name} ${alsoKnownAs[t.slug] ?? ""} ${g.name}`.toLowerCase().includes(term)),
       }))
-      .filter((g) => g.trades.length);
-  }, [term, tradeGroups]);
+      .filter((g) => g.trades.length || (g.slug === "legal-compliance" && lawyerMatch));
+  }, [term, tradeGroups, lawyerMatch]);
 
   // Highlight the group being read.
   useEffect(() => {
@@ -147,6 +150,7 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
       {/* Wide screens: group menu that stays in view */}
       <aside className="hidden lg:block">
         <div className="sticky top-24">
+          <p className="mb-2 px-2.5 text-xs font-bold uppercase tracking-[0.1em] text-subtle">Browse</p>
           <nav aria-label="Trade groups" className="space-y-0.5">
             {tradeGroups.map((g) => {
               const on = !term && active === g.slug;
@@ -161,7 +165,7 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
                     on ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-ink-3 hover:bg-card/70 hover:text-ink",
                   )}
                 >
-                  <TradeIcon group={g.slug} size="sm" />
+                  <TradeIcon group={g.slug} size="sm" className={on ? "!bg-ink !text-white" : undefined} />
                   <span className="flex-1 truncate">{shortGroup[g.slug] ?? g.name}</span>
                   <span className="text-xs font-medium text-subtle">{g.trades.length}</span>
                 </button>
@@ -173,22 +177,9 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
       </aside>
 
       <div className="min-w-0">
-        <DescribeProblem
-          examples={
-            side === "professional"
-              ? ["I need a logo for my bakery", "Build a website for my school", "Recruit 3 sales reps", "Register my business with CAC"]
-              : undefined
-          }
-          onSearchInstead={(word) => {
-            setQ(word);
-            window.requestAnimationFrame(() => document.getElementById("trade-search")?.focus());
-          }}
-        />
-
-        {/* Search */}
-        <p className="mb-2 mt-6 text-sm font-semibold text-ink-3">{side === "professional" ? "Or pick a service" : "Or pick a trade"}</p>
+        {/* Search first: most people know what they need */}
         <label className="relative block">
-          <span className="sr-only">Search trades</span>
+          <span className="sr-only">{side === "professional" ? "Search services" : "Search trades"}</span>
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-subtle" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
@@ -216,7 +207,7 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
 
         {/* Phones and tablets: group shortcuts */}
         {!term ? (
-          <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:hidden">
+          <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 lg:hidden">
             {tradeGroups.map((g) => {
               const on = active === g.slug;
               return (
@@ -224,6 +215,7 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
                   key={g.slug}
                   type="button"
                   onClick={() => jump(g.slug)}
+                  aria-current={on ? "true" : undefined}
                   className={cn(
                     "flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-sm font-semibold transition-colors",
                     on ? "border-ink bg-ink text-white" : "border-line bg-card text-ink-3",
@@ -237,8 +229,25 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
           </div>
         ) : null}
 
+        {/* Not sure who to call? Hidden while searching so the results stay in view */}
+        {!term ? (
+          <div className="mt-5">
+          <DescribeProblem
+            examples={
+              side === "professional"
+                ? ["I need a logo for my bakery", "Build a website for my school", "Recruit 3 sales reps", "Register my business with CAC"]
+                : undefined
+            }
+            onSearchInstead={(word) => {
+              setQ(word);
+              window.requestAnimationFrame(() => document.getElementById("trade-search")?.focus());
+            }}
+          />
+          </div>
+        ) : null}
+
         {/* Trades */}
-        <div className="mt-6 space-y-9 sm:mt-8">
+        <div className="mt-8 space-y-10">
           {groups.length === 0 ? (
             <div className="rounded-[20px] border border-dashed border-line-strong bg-card px-6 py-12 text-center">
               <p className="font-bold">No trade matches &quot;{q.trim()}&quot;</p>
@@ -250,22 +259,21 @@ export function TradeDirectory({ side = "artisan" }: { side?: Side }) {
           ) : (
             groups.map((g) => (
               <section key={g.slug} id={`group-${g.slug}`} className="scroll-mt-28" aria-labelledby={`title-${g.slug}`}>
-                <div className="flex items-center gap-2.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: groupLook[g.slug]?.fg }} aria-hidden />
+                <div className="flex items-baseline gap-2 border-b border-line pb-2.5">
                   <h2 id={`title-${g.slug}`} className="text-base font-extrabold tracking-[-0.01em] sm:text-lg">
                     {g.name}
                   </h2>
-                  <span className="text-sm text-subtle">{g.trades.length}</span>
+                  <span className="text-sm text-subtle">{g.trades.length + (g.slug === "legal-compliance" && lawyerMatch ? 1 : 0)}</span>
                 </div>
-                <ul className="mt-3.5 grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 xl:grid-cols-6">
+                <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 xl:grid-cols-6">
                   {/* Lawyers have their own directory: checked profiles, no bookings */}
-                  {g.slug === "legal-compliance" && (!term || "lawyer legal solicitor barrister advocate court".includes(term) || term.includes("lawyer")) ? (
+                  {g.slug === "legal-compliance" && lawyerMatch ? (
                     <li>
                       <Link
                         href="/lawyers"
-                        className="group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-[#E6D9C4] bg-[#FBF7F0] px-2 pb-3.5 pt-4 text-center transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-[#2B2118]/25 hover:shadow-[var(--shadow-card)] active:scale-[0.98]"
+                        className="group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-line bg-card px-2 pb-3.5 pt-4 text-center transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink/15 hover:shadow-[var(--shadow-card)] active:scale-[0.98]"
                       >
-                        <span className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#2B2118] text-[#E9D8BE] transition-transform duration-300 group-hover:scale-105" aria-hidden>
+                        <span className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#F1F0EC] text-[#1F2421] transition-transform duration-300 group-hover:scale-105" aria-hidden>
                           <ScalesIcon className="h-7 w-7" />
                         </span>
                         <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink sm:text-sm">Lawyers</span>
@@ -307,7 +315,7 @@ function BecomeCard({ side, className }: { side: Side; className?: string }) {
       </p>
       <Link
         href={pro ? "/account/business?as=professional" : "/account/business?as=artisan"}
-        className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-3"
+        className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold text-ink transition-colors hover:bg-sand"
       >
         {pro ? "Join as a professional" : "Become an artisan"}
       </Link>

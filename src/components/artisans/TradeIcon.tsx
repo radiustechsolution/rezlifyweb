@@ -1,25 +1,12 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Each group's soft colour (tile background) and deep colour (the icon), so groups are easy to tell apart. */
-export const groupLook: Record<string, { bg: string; fg: string }> = {
-  "home-building": { bg: "#FBEADF", fg: "#B0521C" },
-  vehicles: { bg: "#E4EDF8", fg: "#2C5A8C" },
-  "phones-appliances": { bg: "#E2F1F2", fg: "#21707C" },
-  fashion: { bg: "#FBE7EC", fg: "#A23756" },
-  beauty: { bg: "#F1E7F7", fg: "#7E3F98" },
-  "home-care": { bg: "#E5F2E8", fg: "#2D7444" },
-  "events-food": { bg: "#FFF2D2", fg: "#8A6400" },
-  // Professionals
-  "design-creative": { bg: "#E8E7FB", fg: "#4B44B8" },
-  tech: { bg: "#E6EAF0", fg: "#334155" },
-  business: { bg: "#DFF2EC", fg: "#0F766E" },
-  "legal-compliance": { bg: "#F4EEE4", fg: "#7A5230" },
-  writing: { bg: "#EEF4DD", fg: "#4D6B12" },
-  learning: { bg: "#FDE8E6", fg: "#B4342A" },
-};
-
-const fallbackLook = { bg: "#F1F0EC", fg: "#2B2B2B" };
+/**
+ * Icon tiles use one calm neutral everywhere: the icon and the name tell trades apart, not colour.
+ * Kept as an export so older imports still work.
+ */
+const neutral = { bg: "#F1F0EC", fg: "#1F2421" };
+export const groupLook: Record<string, { bg: string; fg: string }> = new Proxy({}, { get: () => neutral });
 
 /** Simple line drawings, one per trade (24×24, stroked). */
 const paths: Record<string, ReactNode> = {
@@ -480,7 +467,7 @@ const groupIcon: Record<string, string> = {
   learning: "home-tutor",
 };
 
-/** A trade's icon on its group's soft colour. Pass `group` to show a group's icon instead. */
+/** A trade's icon on a neutral tile. Pass `group` alone to show the group's icon instead. */
 export function TradeIcon({
   trade,
   group,
@@ -492,13 +479,12 @@ export function TradeIcon({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const look = groupLook[group] ?? fallbackLook;
   const key = trade ?? groupIcon[group] ?? "";
   const box = size === "lg" ? "h-14 w-14 rounded-[18px]" : size === "md" ? "h-11 w-11 rounded-[14px]" : "h-8 w-8 rounded-[10px]";
   const icon = size === "lg" ? "h-7 w-7" : size === "md" ? "h-[22px] w-[22px]" : "h-4 w-4";
 
   return (
-    <span className={cn("flex shrink-0 items-center justify-center", box, className)} style={{ backgroundColor: look.bg, color: look.fg }}>
+    <span className={cn("flex shrink-0 items-center justify-center bg-[#F1F0EC] text-[#1F2421]", box, className)}>
       <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         {paths[key] ?? proPaths[key]}
       </svg>
