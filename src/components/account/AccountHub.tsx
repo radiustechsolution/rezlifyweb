@@ -185,6 +185,7 @@ export function AccountHub() {
 
       <Group title="Account">
         {!isBusiness(user) ? <Row href="/account/business" label="Business account" hint="Get a business page for your shop" ico={icon.ads} /> : null}
+        {isBusiness(user) ? <Row href="/account/website" label="Business webpage" hint="Your own website: yourname.rezlify.com" ico={icon.ads} /> : null}
         <Row href="/account/settings" label="Settings" hint="Profile, photo, password, emails" ico={icon.settings} />
         {user.isStaff ? <Row href={adminUrl} label="Moderation" ico={icon.shield} /> : null}
       </Group>

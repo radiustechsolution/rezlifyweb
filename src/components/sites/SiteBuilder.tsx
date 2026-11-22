@@ -1,0 +1,687 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SitePage } from "@/components/sites/SitePage";
+import type { ShopPage } from "@/lib/server/shops";
+import { useSession, useSessionStatus } from "@/lib/session";
+import {
+  checkSiteName,
+  fetchMySite,
+  paySite,
+  renameSite,
+  saveSite,
+  sectionLabel,
+  SiteError,
+  sitePreviewLink,
+  socialLabel,
+  startSite,
+  stateLabel,
+  submitSite,
+  type MySite,
+  type MySiteResponse,
+  type SiteContent,
+  type SiteOptions,
+} from "@/lib/sites";
+import { cn } from "@/lib/utils";
+
+/**
+ * Get your business webpage: choose a name, make it yours with a live preview, send it for review,
+ * then pay to go live. Every change is checked before it goes live; the approved version stays up meanwhile.
+ */
+
+const field = "h-11 w-full rounded-[10px] border border-line-strong bg-card px-3.5 text-[15px] focus:border-ink/40 focus:outline-none";
+const label = "mb-1.5 block text-sm font-semibold";
+const dark = "inline-flex h-10 items-center justify-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white disabled:opacity-50";
+const outline = "inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/30 disabled:opacity-50";
+const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
+
+type Tab = "design" | "words" | "sections" | "contact" | "address";
+
+export function SiteBuilder() {
+  const status = useSessionStatus();
+  const user = useSession();
+  const router = useRouter();
+  const [res, setRes] = useState<MySiteResponse | null>(null);
+  const [error, setError] = useState("");
+  const [shopPage, setShopPage] = useState<ShopPage | null>(null);
+
+  useEffect(() => {
+    if (status === "guest") router.replace(`/login?next=${encodeURIComponent("/account/website")}`);
+  }, [status, router]);
+
+  const load = useCallback(async () => {
+    try {
+      setRes(await fetchMySite());
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "We couldn't load your webpage.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (status === "authenticated") void load();
+  }, [status, load]);
+
+  // The business's own content (products, services, reviews…) for the preview.
+  const slug = user?.business?.slug;
+  useEffect(() => {
+    if (!slug) return;
+    fetch(`/api/shops/${slug}`, { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => {
+        if (!b?.shop) return;
+        setShopPage({ shop: b.shop, isOwner: true, ownerNotice: null, listings: b.data ?? [], page: 1, lastPage: b.meta?.last_page ?? 1, total: b.meta?.total ?? 0 });
+      })
+      .catch(() => undefined);
+  }, [slug]);
+
+  if (status !== "authenticated" || (!res && !error)) return <p className="text-sm text-muted">Loading…</p>;
+  if (error && !res) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl border border-line bg-card p-6 text-center">
+        <p className="font-semibold">{error}</p>
+        <Link href="/account/business" className={cn(dark, "mt-4")}>
+          Your business
+        </Link>
+      </div>
+    );
+  }
+  if (!res) return null;
+
+  if (!res.data) return <Start res={res} onStarted={(site) => setRes({ ...res, data: site })} />;
+
+  return <Builder site={res.data} options={res.data.options} shopPage={shopPage} onChange={(site) => setRes({ ...res, data: site })} />;
+}
+
+/* ---------------------------------- start ---------------------------------- */
+
+function NameField({ value, onChange, current }: { value: string; onChange: (v: string) => void; current?: string | null }) {
+  const [check, setCheck] = useState<{ name: string; available: boolean; reason: string | null } | null>(null);
+  const clean = value.trim().toLowerCase();
+
+  useEffect(() => {
+    if (clean.length < 3 || clean === current) {
+      setCheck(null);
+      return;
+    }
+    const t = window.setTimeout(() => {
+      checkSiteName(clean)
+        .then(setCheck)
+        .catch(() => setCheck(null));
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [clean, current]);
+
+  return (
+    <div>
+      <div className="flex items-center overflow-hidden rounded-[10px] border border-line-strong bg-card focus-within:border-ink/40">
+        <span className="pl-3.5 text-[15px] text-muted">https://</span>
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 30))}
+          placeholder="yourbusiness"
+          className="h-11 min-w-0 flex-1 bg-transparent px-1 text-[15px] font-semibold focus:outline-none"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
+        <span className="pr-3.5 text-[15px] text-muted">.rezlify.com</span>
+      </div>
+      {check && check.name === clean ? (
+        <p className={cn("mt-1.5 text-sm font-medium", check.available ? "text-brand-700" : "text-danger-600")}>{check.available ? "Available" : check.reason}</p>
+      ) : (
+        <p className="mt-1.5 text-xs text-muted">3 to 30 letters, numbers or hyphens.</p>
+      )}
+    </div>
+  );
+}
+
+function Start({ res, onStarted }: { res: MySiteResponse; onStarted: (site: MySite) => void }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function go() {
+    setBusy(true);
+    setError("");
+    try {
+      onStarted((await startSite(name.trim().toLowerCase())).data);
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "We couldn't start your webpage.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Business webpage</p>
+      <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">Your own website, built from your Rezlify page</h1>
+      <p className="mt-3 text-[15px] text-muted">
+        Your products, services, work and reviews, on a page with your colours and your name. It updates itself whenever you add things on Rezlify, and buying or
+        booking stays protected.
+      </p>
+
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        {[
+          ["Your address", "yourbusiness.rezlify.com, and your own domain later, at no extra cost"],
+          ["Looks like you", "Your colours, layout, photos and words"],
+          ["See it first", "Build it and preview it before you pay anything"],
+          ["Checked by us", "We review every version, so your page always looks right"],
+        ].map(([t, d]) => (
+          <li key={t} className="rounded-2xl border border-line bg-card p-4">
+            <p className="font-semibold">{t}</p>
+            <p className="mt-0.5 text-sm text-muted">{d}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-6 rounded-2xl border border-line bg-card p-5">
+        {res.open ? (
+          <>
+            <label className={label}>Choose your address</label>
+            <NameField value={name} onChange={setName} />
+            {error ? <p className="mt-2 text-sm text-danger-600">{error}</p> : null}
+            <button type="button" disabled={busy || name.trim().length < 3} onClick={() => void go()} className={cn(dark, "mt-4 h-11 w-full sm:w-auto")}>
+              {busy ? "Starting…" : "Start building"}
+            </button>
+            <p className="mt-3 text-xs text-muted">
+              We hold the name for {res.options.nameRules.holdHours} hours while you build. When you&apos;re happy, send it for review; once approved, it&apos;s {naira(res.price.feeNaira)} for{" "}
+              {res.price.periodMonths} months.
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted">New webpages are paused right now. Please check back soon.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------- builder --------------------------------- */
+
+function Builder({ site, options, shopPage, onChange }: { site: MySite; options: SiteOptions; shopPage: ShopPage | null; onChange: (s: MySite) => void }) {
+  const [draft, setDraft] = useState<SiteContent>(site.draft);
+  const [tab, setTab] = useState<Tab>("design");
+  const [device, setDevice] = useState<"phone" | "computer">("computer");
+  const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState("");
+  const dirty = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  // Save a second after the last change. Nothing goes live until it's reviewed.
+  const save = useCallback(
+    async (next: SiteContent) => {
+      setSaving("saving");
+      setError("");
+      try {
+        const { data } = await saveSite({
+          theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout },
+          headline: next.headline,
+          about: next.about,
+          heroPhotoId: next.heroPhotoId,
+          sections: next.sections,
+          contact: next.contact,
+          socials: next.socials,
+          seo: next.seo,
+        });
+        dirty.current = false;
+        onChange(data);
+        setSaving("saved");
+      } catch (e) {
+        setSaving("error");
+        setError(e instanceof SiteError ? e.message : "We couldn't save. Check your connection.");
+      }
+    },
+    [onChange],
+  );
+
+  function edit(patch: Partial<SiteContent>) {
+    setDraft((d) => {
+      const next = { ...d, ...patch };
+      dirty.current = true;
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => void save(next), 900);
+      return next;
+    });
+  }
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // What the preview draws: the draft with the chosen colour and photo filled in.
+  const preview = useMemo<SiteContent>(
+    () => ({
+      ...draft,
+      theme: { ...draft.theme, accent: options.colors.find((c) => c.key === draft.theme.color)?.hex },
+      heroPhotoUrl: options.photos.find((p) => p.id === draft.heroPhotoId)?.url ?? null,
+    }),
+    [draft, options],
+  );
+
+  async function act(kind: "submit" | "link") {
+    setBusy(kind);
+    setError("");
+    setNotice("");
+    try {
+      if (dirty.current) {
+        window.clearTimeout(timer.current);
+        await save(draft);
+      }
+      if (kind === "submit") {
+        const r = await submitSite();
+        onChange(r.data);
+        setNotice(r.message);
+      } else {
+        const r = await sitePreviewLink();
+        try {
+          await navigator.clipboard.writeText(r.url);
+          setNotice(`Link copied. ${r.message}`);
+        } catch {
+          setNotice(`${r.message} ${r.url}`);
+        }
+      }
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "That didn't work. Please try again.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const st = stateLabel[site.state];
+  const canSubmit = !site.suspended && (site.hasUnsubmittedChanges || Boolean(site.requestedName)) && site.review.status !== "in_review";
+  const inReview = site.review.status === "in_review";
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+      {/* Controls */}
+      <div className="min-w-0 space-y-4">
+        <div className="rounded-2xl border border-line bg-card p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-lg font-extrabold">Your webpage</h1>
+            <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", st.tone === "good" ? "bg-primary-soft text-brand-700" : st.tone === "wait" ? "bg-amber-100 text-amber-900" : "bg-sand text-muted")}>
+              {st.text}
+            </span>
+          </div>
+          {site.url ? (
+            site.live ? (
+              <a href={site.url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm font-semibold text-brand-700 hover:underline">
+                {site.url.replace("https://", "")}
+              </a>
+            ) : (
+              <p className="mt-1 truncate text-sm font-semibold text-ink-3">{site.url.replace("https://", "")}</p>
+            )
+          ) : (
+            <p className="mt-1 text-sm text-danger-600">Your address was released. Choose one under Address.</p>
+          )}
+          {site.nameHeldUntil ? <p className="mt-1 text-xs text-muted">Held for you until {new Date(site.nameHeldUntil).toLocaleString("en-NG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}. Send it for review to keep it.</p> : null}
+
+          {site.review.status === "rejected" && site.review.note ? (
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+              <span className="font-semibold">What to change: </span>
+              {site.review.note}
+            </p>
+          ) : null}
+          {inReview ? <p className="mt-3 rounded-xl bg-sand px-3 py-2.5 text-sm text-ink-3">We&apos;re checking your page. {site.live ? "Your current page stays live meanwhile." : "We'll email you."} You can keep editing; send again after we decide.</p> : null}
+          {site.suspended ? <p className="mt-3 rounded-xl bg-danger-50 px-3 py-2.5 text-sm text-danger-600">Suspended: {site.suspended.reason}</p> : null}
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={!canSubmit || busy !== ""} onClick={() => void act("submit")} className={dark}>
+              {busy === "submit" ? "Sending…" : site.published ? "Send changes for review" : "Send for review"}
+            </button>
+            <button type="button" disabled={!site.name || busy !== ""} onClick={() => void act("link")} className={outline}>
+              {busy === "link" ? "Making link…" : "Share a preview"}
+            </button>
+            <span className="text-xs text-muted">{saving === "saving" ? "Saving…" : saving === "saved" ? "Saved" : saving === "error" ? "Not saved" : ""}</span>
+          </div>
+          {notice ? <p className="mt-3 text-sm font-medium text-brand-700">{notice}</p> : null}
+          {error ? <p className="mt-3 text-sm font-medium text-danger-600">{error}</p> : null}
+        </div>
+
+        <PaymentBox site={site} onChange={onChange} />
+
+        {/* Tabs */}
+        <div className="rounded-2xl border border-line bg-card">
+          <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line p-1.5">
+            {(
+              [
+                ["design", "Design"],
+                ["words", "Words"],
+                ["sections", "Sections"],
+                ["contact", "Contact"],
+                ["address", "Address"],
+              ] as [Tab, string][]
+            ).map(([id, text]) => (
+              <button key={id} type="button" onClick={() => setTab(id)} className={cn("h-9 shrink-0 rounded-lg px-3 text-sm font-semibold", tab === id ? "bg-sand text-ink" : "text-muted hover:text-ink")}>
+                {text}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-5 p-4">
+            {tab === "design" ? <DesignTab draft={draft} options={options} edit={edit} /> : null}
+            {tab === "words" ? <WordsTab draft={draft} edit={edit} /> : null}
+            {tab === "sections" ? <SectionsTab draft={draft} edit={edit} /> : null}
+            {tab === "contact" ? <ContactTab draft={draft} options={options} edit={edit} /> : null}
+            {tab === "address" ? <AddressTab site={site} onChange={onChange} /> : null}
+          </div>
+        </div>
+      </div>
+
+      {/* Live preview */}
+      <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-ink-3">Preview</p>
+          <div className="inline-flex rounded-lg bg-sand p-1">
+            {(["computer", "phone"] as const).map((d) => (
+              <button key={d} type="button" onClick={() => setDevice(d)} className={cn("h-8 rounded-md px-3 text-xs font-semibold capitalize", device === d ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-muted")}>
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={cn("mx-auto overflow-hidden rounded-[22px] border border-line bg-card shadow-[var(--shadow-card)]", device === "phone" ? "max-w-[390px]" : "w-full")}>
+          <div className="flex items-center gap-1.5 border-b border-line bg-paper px-3 py-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+            <span className="ml-2 truncate rounded-md bg-card px-2 py-0.5 text-[11px] text-muted">{site.name ? `${site.name}.${options.domain}` : "yourbusiness.rezlify.com"}</span>
+          </div>
+          <div className="h-[72vh] overflow-y-auto">
+            <SitePage
+              content={preview}
+              site={{ shop: { slug: shopPage?.shop.slug ?? "", name: shopPage?.shop.name ?? "", kind: shopPage?.shop.kind ?? "shop", logoUrl: shopPage?.shop.profilePhotoUrl ?? null, place: [shopPage?.shop.city, shopPage?.shop.state].filter(Boolean).join(", "), address: draft.contact.showAddress ? (shopPage?.shop.address ?? null) : null, isVerified: Boolean(shopPage?.shop.owner.isVerified), isBusinessVerified: Boolean(shopPage?.shop.isCacVerified) } }}
+              page={shopPage}
+              rezlify={typeof window !== "undefined" ? window.location.origin : "https://www.rezlify.com"}
+              compact={device === "phone"}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------- tabs ---------------------------------- */
+
+type EditProps = { draft: SiteContent; edit: (patch: Partial<SiteContent>) => void };
+
+function DesignTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  return (
+    <>
+      <div>
+        <span className={label}>Colour</span>
+        <div className="flex flex-wrap gap-2">
+          {options.colors.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-label={c.key}
+              onClick={() => edit({ theme: { ...draft.theme, color: c.key } })}
+              className={cn("h-9 w-9 rounded-full ring-offset-2 ring-offset-card", draft.theme.color === c.key ? "ring-2 ring-ink" : "ring-1 ring-line")}
+              style={{ background: c.hex }}
+            />
+          ))}
+        </div>
+      </div>
+      <div>
+        <span className={label}>Layout</span>
+        <div className="grid grid-cols-3 gap-2">
+          {options.layouts.map((l) => (
+            <button key={l} type="button" onClick={() => edit({ theme: { ...draft.theme, layout: l } })} className={cn("rounded-xl border p-2.5 text-left", draft.theme.layout === l ? "border-ink bg-sand" : "border-line hover:border-ink/30")}>
+              <span className="block text-sm font-semibold capitalize">{l}</span>
+              <span className="block text-[11px] text-muted">{l === "classic" ? "Words and photo" : l === "bold" ? "Big photo" : "Clean, centred"}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <span className={label}>Background</span>
+        <div className="inline-flex rounded-lg bg-sand p-1">
+          {options.modes.map((m) => (
+            <button key={m} type="button" onClick={() => edit({ theme: { ...draft.theme, mode: m } })} className={cn("h-8 rounded-md px-4 text-sm font-semibold capitalize", draft.theme.mode === m ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-muted")}>
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <span className={label}>Main photo</span>
+        {options.photos.length ? (
+          <div className="grid grid-cols-4 gap-2">
+            {options.photos.map((p) => (
+              <button key={p.id} type="button" onClick={() => edit({ heroPhotoId: draft.heroPhotoId === p.id ? null : p.id })} className={cn("aspect-square overflow-hidden rounded-xl", draft.heroPhotoId === p.id ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {p.url ? <img src={p.url} alt="" className="h-full w-full object-cover" /> : null}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">
+            Add photos to your <Link href="/account/business/edit" className="font-semibold underline">business page</Link> to use one here.
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function WordsTab({ draft, edit }: EditProps) {
+  return (
+    <>
+      <label className="block">
+        <span className={label}>Headline</span>
+        <input value={draft.headline ?? ""} maxLength={80} onChange={(e) => edit({ headline: e.target.value })} placeholder="e.g. Brand kits that make small businesses look big" className={field} />
+        <span className="mt-1 block text-xs text-muted">Leave empty to show your business name.</span>
+      </label>
+      <label className="block">
+        <span className={label}>About you</span>
+        <textarea value={draft.about ?? ""} maxLength={1500} rows={6} onChange={(e) => edit({ about: e.target.value })} className="w-full rounded-[10px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] focus:border-ink/40 focus:outline-none" />
+        <span className="mt-1 block text-right text-xs text-muted">{(draft.about ?? "").length}/1500</span>
+      </label>
+      <div className="rounded-xl bg-paper p-3">
+        <p className="text-sm font-semibold">On Google and WhatsApp previews</p>
+        <label className="mt-2 block">
+          <span className="mb-1 block text-xs font-semibold text-muted">Title</span>
+          <input value={draft.seo.title ?? ""} maxLength={60} onChange={(e) => edit({ seo: { ...draft.seo, title: e.target.value } })} placeholder="Your business name and what you do" className={field} />
+        </label>
+        <label className="mt-2 block">
+          <span className="mb-1 block text-xs font-semibold text-muted">Description</span>
+          <input value={draft.seo.description ?? ""} maxLength={160} onChange={(e) => edit({ seo: { ...draft.seo, description: e.target.value } })} placeholder="One sentence about what you offer" className={field} />
+        </label>
+      </div>
+    </>
+  );
+}
+
+function SectionsTab({ draft, edit }: EditProps) {
+  const list = draft.sections;
+  function move(i: number, by: -1 | 1) {
+    const next = [...list];
+    const j = i + by;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]];
+    edit({ sections: next });
+  }
+  return (
+    <div>
+      <p className="mb-3 text-sm text-muted">Turn parts on or off and change their order. Products, services, work and reviews come from Rezlify and stay up to date by themselves.</p>
+      <ul className="space-y-2">
+        {list.map((s, i) => (
+          <li key={s.key} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2">
+            <label className="flex flex-1 cursor-pointer items-center gap-2.5">
+              <input type="checkbox" checked={s.on} onChange={(e) => edit({ sections: list.map((x) => (x.key === s.key ? { ...x, on: e.target.checked } : x)) })} className="h-4 w-4 accent-[var(--color-ink)]" />
+              <span className={cn("text-sm font-semibold", !s.on && "text-muted")}>{sectionLabel[s.key]}</span>
+            </label>
+            <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 hover:bg-sand disabled:opacity-30">
+              ↑
+            </button>
+            <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move down" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 hover:bg-sand disabled:opacity-30">
+              ↓
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ContactTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const c = draft.contact;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className={label}>WhatsApp</span>
+          <input value={c.whatsapp ?? ""} inputMode="tel" onChange={(e) => edit({ contact: { ...c, whatsapp: e.target.value } })} placeholder="0803 123 4567" className={field} />
+        </label>
+        <label className="block">
+          <span className={label}>Phone</span>
+          <input value={c.phone ?? ""} inputMode="tel" onChange={(e) => edit({ contact: { ...c, phone: e.target.value } })} placeholder="0803 123 4567" className={field} />
+        </label>
+      </div>
+      <label className="block">
+        <span className={label}>Email</span>
+        <input value={c.email ?? ""} type="email" onChange={(e) => edit({ contact: { ...c, email: e.target.value } })} className={field} />
+      </label>
+      <label className="block">
+        <span className={label}>Opening hours</span>
+        <input value={c.hours ?? ""} maxLength={200} onChange={(e) => edit({ contact: { ...c, hours: e.target.value } })} placeholder="Mon to Sat, 9am to 6pm" className={field} />
+      </label>
+      <label className="flex items-center gap-2.5 text-sm font-semibold">
+        <input type="checkbox" checked={c.showAddress} onChange={(e) => edit({ contact: { ...c, showAddress: e.target.checked } })} className="h-4 w-4 accent-[var(--color-ink)]" />
+        Show my business address
+      </label>
+      <div>
+        <span className={label}>Social pages</span>
+        <div className="space-y-2">
+          {options.socials.map((k) => (
+            <input key={k} value={draft.socials[k] ?? ""} onChange={(e) => edit({ socials: { ...draft.socials, [k]: e.target.value } })} placeholder={`${socialLabel[k]}: @username or link`} className={field} />
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function AddressTab({ site, onChange }: { site: MySite; onChange: (s: MySite) => void }) {
+  const [name, setName] = useState(site.requestedName ?? site.name ?? "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await renameSite(name.trim().toLowerCase());
+      onChange(r.data);
+      setMsg({ ok: true, text: r.message });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof SiteError ? e.message : "We couldn't change it." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div>
+        <span className={label}>Your address</span>
+        <NameField value={name} onChange={setName} current={site.requestedName ?? site.name} />
+      </div>
+      {site.requestedName ? <p className="text-sm text-muted">Changing to {site.requestedName}.rezlify.com once your next version is approved.</p> : null}
+      {site.previousName ? <p className="text-sm text-muted">{site.previousName}.rezlify.com forwards here for a while.</p> : null}
+      <button type="button" disabled={busy || name.trim().toLowerCase() === (site.requestedName ?? site.name)} onClick={() => void save()} className={outline}>
+        {busy ? "Saving…" : "Use this address"}
+      </button>
+      {msg ? <p className={cn("text-sm font-medium", msg.ok ? "text-brand-700" : "text-danger-600")}>{msg.text}</p> : null}
+      <div className="rounded-xl bg-paper p-3 text-sm text-muted">
+        <p className="font-semibold text-ink">Your own domain</p>
+        <p className="mt-0.5">Connect a domain you own (like yourbusiness.com) once your page is live. It&apos;s included at no extra cost.</p>
+      </div>
+    </>
+  );
+}
+
+/* --------------------------------- payment --------------------------------- */
+
+function PaymentBox({ site, onChange }: { site: MySite; onChange: (s: MySite) => void }) {
+  const p = site.payment;
+  const [open, setOpen] = useState(false);
+  const [payer, setPayer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const renewSoon = site.paidUntil && new Date(`${site.paidUntil}T23:59:59+01:00`).getTime() - Date.now() < 14 * 86_400_000;
+
+  if (!site.published) {
+    return (
+      <div className="rounded-2xl border border-dashed border-line-strong bg-card p-4 text-sm text-muted">
+        <p className="font-semibold text-ink">
+          {naira(p.feeNaira)} for {p.periodMonths} months
+        </p>
+        <p className="mt-0.5">Build it, send it for review, and pay only once we approve it. Your own domain is included.</p>
+      </div>
+    );
+  }
+  if (site.live && !renewSoon && !p.pending) {
+    return (
+      <div className="rounded-2xl border border-line bg-card p-4 text-sm">
+        <p className="font-semibold">Live until {new Date(`${site.paidUntil}T00:00:00`).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}</p>
+        <p className="mt-0.5 text-muted">We&apos;ll remind you before it ends.</p>
+      </div>
+    );
+  }
+
+  async function paid() {
+    setBusy(true);
+    setError("");
+    try {
+      onChange((await paySite({ payer_name: payer.trim() || undefined })).data);
+      setOpen(false);
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "That didn't work.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl border border-brand-200 bg-primary-soft/40 p-4 text-sm">
+      <p className="font-bold">{site.live ? "Renew your webpage" : "Approved! Pay to go live"}</p>
+      {p.pending ? (
+        <p className="mt-1 text-ink-3">Thanks, we&apos;re checking your payment of {naira(p.pending.amountNaira)}. We&apos;ll email you once it&apos;s confirmed.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-ink-3">
+            Transfer {naira(p.feeNaira)} for {p.periodMonths} months, then tell us.
+          </p>
+          {p.lastDeclined ? <p className="mt-2 text-danger-600">Last payment not confirmed: {p.lastDeclined.reason}</p> : null}
+          {p.bank ? (
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl bg-card p-3">
+              <dt className="text-muted">Bank</dt>
+              <dd className="font-semibold">{p.bank.name}</dd>
+              <dt className="text-muted">Account</dt>
+              <dd className="font-semibold">{p.bank.accountNumber}</dd>
+              <dt className="text-muted">Name</dt>
+              <dd className="font-semibold">{p.bank.accountName}</dd>
+              <dt className="text-muted">Reference</dt>
+              <dd className="font-semibold">{p.reference}</dd>
+            </dl>
+          ) : null}
+          {open ? (
+            <div className="mt-3 space-y-2">
+              <input value={payer} onChange={(e) => setPayer(e.target.value)} placeholder="Name on the account you paid from" className={field} />
+              {error ? <p className="text-danger-600">{error}</p> : null}
+              <button type="button" disabled={busy} onClick={() => void paid()} className={cn(dark, "w-full")}>
+                {busy ? "Sending…" : "I've paid"}
+              </button>
+            </div>
+          ) : (
+            <button type="button" disabled={!p.canPay} onClick={() => setOpen(true)} className={cn(dark, "mt-3 w-full")}>
+              I&apos;ve paid
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
