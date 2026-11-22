@@ -90,6 +90,11 @@ export function OwnerPanel() {
           <Link href="/account/portfolio" className={btn}>
             Portfolio
           </Link>
+          {services === "active" ? (
+            <Link href="/account/packages" className={btn}>
+              Packages
+            </Link>
+          ) : null}
           <Link href="/account/ads" className={btn}>
             Manage your ads
           </Link>

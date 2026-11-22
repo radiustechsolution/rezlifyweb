@@ -11,6 +11,7 @@ import { ShopShare } from "@/components/shop/ShopShare";
 import { OwnerPanel } from "@/components/business/OwnerPanel";
 import { PortfolioSection } from "@/components/portfolio/PortfolioSection";
 import { LawyerBlock } from "@/components/lawyers/LawyerBlock";
+import { PackageCards } from "@/components/packages/PackageCards";
 import { LawyerOwnerPanel } from "@/components/lawyers/LawyerOwnerPanel";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { LoadError } from "@/components/ui/LoadError";
@@ -348,6 +349,9 @@ export default async function ShopPageView({ params, searchParams }: Props) {
                 </p>
               </section>
             ) : null}
+
+            {/* Fixed-price offers: order and pay straight away */}
+            {shop.packages?.length ? <PackageCards packages={shop.packages} shopName={shop.name} isOwner={data.isOwner} /> : null}
 
             {/* A checked lawyer, while their listing is paid for */}
             {shop.lawyer ? <LawyerBlock lawyer={shop.lawyer} /> : null}

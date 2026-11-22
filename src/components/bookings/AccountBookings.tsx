@@ -74,6 +74,11 @@ export function AccountBookings() {
       const body = (await res.json()) as { data: Booking[]; meta: { counts?: { new: number; upcoming: number } } };
       setRows(body.data);
       if (body.meta.counts) setCounts(body.meta.counts);
+      // Straight to one booking, e.g. after ordering a package: ?booking={id}
+      const focus = new URLSearchParams(window.location.search).get("booking");
+      if (focus && /^[0-9A-Za-z]{26}$/.test(focus)) {
+        window.setTimeout(() => document.getElementById(`booking-${focus}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+      }
     } catch {
       setError("We couldn't load your bookings. Please try again.");
       setRows([]);
@@ -206,7 +211,7 @@ function BookingCard({
   }
 
   return (
-    <article className="overflow-hidden rounded-[20px] border border-line bg-card shadow-[var(--shadow-card)]">
+    <article id={`booking-${b.id}`} className="scroll-mt-24 overflow-hidden rounded-[20px] border border-line bg-card shadow-[var(--shadow-card)]">
       <div className="flex items-start gap-3 p-4 sm:p-5">
         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-sand">
           {(artisanView ? b.customer.avatarUrl : b.shop.coverUrl) ? (

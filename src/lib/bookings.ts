@@ -128,6 +128,8 @@ export type Booking = {
   reference: string;
   status: BookingStatus;
   trade: { slug: string; name: string };
+  /** Bought as a package: already priced, no request to answer. */
+  fromPackage?: boolean;
   mode: ServiceMode;
   details: { key: string; label: string; value: string | number }[];
   note: string;
