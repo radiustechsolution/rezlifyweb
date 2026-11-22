@@ -30,6 +30,7 @@ import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ChatAvatar } from "./ChatAvatar";
 import { MessageMenu, type MenuAction, type MenuTarget } from "./MessageMenu";
+import { BookingNote, BookingSheet, MeetingCard, ProjectBar, QuoteCard } from "./ProjectChat";
 
 /** A message being sent: shown straight away, swapped for the real one when the server confirms. */
 type Pending = {
@@ -313,6 +314,8 @@ export function ChatThread({ id }: { id: number }) {
   const [notice, setNotice] = useState("");
   const [text, setText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Project chats: the job opened over the chat (quote, terms, payment). */
+  const [sheet, setSheet] = useState(false);
   const [typing, setTyping] = useState(false);
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
@@ -640,7 +643,10 @@ export function ChatThread({ id }: { id: number }) {
   const other = conversation.otherUser;
   const status2 = presence(other.lastSeenAt);
   const listing = conversation.listing;
-  const lastMine = [...messages].reverse().find((m) => m.isMine && !m.call && !m.order);
+  const lastMine = [...messages].reverse().find((m) => m.isMine && !m.call && !m.order && !m.quote && !m.meeting && !m.booking);
+  const project = conversation.booking ?? null;
+  // Only the newest quote is the one to pay; older ones show as replaced.
+  const latestQuoteId = [...messages].reverse().find((m) => m.quote)?.id;
   const canCall = !conversation.iBlockedThem && activeCall.phase === "idle";
   const seenUpTo = conversation.theirLastReadId ?? 0;
 
@@ -676,7 +682,7 @@ export function ChatThread({ id }: { id: number }) {
                 setNotice("Calls need the live connection. Make sure Reverb is running, then refresh.");
                 return;
               }
-              void startCall(conversation.id, other, listing?.title ?? null);
+              void startCall(conversation.id, other, listing?.title ?? (project ? `${project.trade} · ${project.reference}` : null));
             }}
             aria-label={`Voice call ${other.name}`}
             title={conversation.iBlockedThem ? "Unblock to call" : "Voice call"}
@@ -746,6 +752,8 @@ export function ChatThread({ id }: { id: number }) {
             </span>
             <span className="shrink-0 text-xs font-semibold text-ink underline-offset-2">View post</span>
           </Link>
+        ) : project ? (
+          <ProjectBar booking={project} onOpen={() => setSheet(true)} />
         ) : conversation.about === "post" ? (
           <p className="border-t border-line bg-paper px-4 py-2.5 text-xs text-muted">The post this chat started from was deleted.</p>
         ) : null}
@@ -754,7 +762,10 @@ export function ChatThread({ id }: { id: number }) {
       {/* Messages */}
       <div ref={scrollRef} onScroll={onScroll} className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden overscroll-contain bg-paper px-3 py-4 sm:px-5">
         <p className="mx-auto max-w-sm rounded-xl bg-card px-3 py-2 text-center text-[11px] leading-relaxed text-muted ring-1 ring-line">
-          <span className="font-semibold text-ink">Stay safe:</span> keep chats and payments on {site.name}. Meet in a public place and check the item before you pay.
+          <span className="font-semibold text-ink">Stay safe:</span>{" "}
+          {project
+            ? `agree the details here and pay only through the quote on ${site.name}. We hold the money until the work is done.`
+            : `keep chats and payments on ${site.name}. Meet in a public place and check the item before you pay.`}
         </p>
 
         {hasMore ? (
@@ -781,6 +792,12 @@ export function ChatThread({ id }: { id: number }) {
                 <CallNote m={m} meId={me?.id} />
               ) : m.order ? (
                 <OrderNote m={m} />
+              ) : m.quote && !m.deleted ? (
+                <QuoteCard m={m} viewer={project?.viewer} current={m.id === latestQuoteId} payable={project?.status === "quoted"} onOpen={() => setSheet(true)} />
+              ) : m.meeting && !m.deleted ? (
+                <MeetingCard m={m} />
+              ) : m.booking ? (
+                <BookingNote m={m} onOpen={() => project && setSheet(true)} />
               ) : (
                 <Bubble
                   m={m}
@@ -922,6 +939,7 @@ export function ChatThread({ id }: { id: number }) {
         )}
       </div>
       {menu ? <MessageMenu target={menu} actions={actionsFor(menu.message)} onPick={pick} onClose={closeMenu} /> : null}
+      {sheet && project ? <BookingSheet bookingId={project.id} onClose={() => setSheet(false)} onChanged={() => void refresh()} /> : null}
     </div>
   );
 }

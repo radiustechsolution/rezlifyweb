@@ -15,6 +15,7 @@ const filters: { id: InboxFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "buying", label: "Buying" },
   { id: "selling", label: "Selling" },
+  { id: "projects", label: "Jobs" },
   { id: "unread", label: "Unread" },
 ];
 
@@ -38,6 +39,12 @@ function Row({ c, active }: { c: Conversation; active: boolean }) {
             ) : c.post?.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={c.post.photoUrl} alt="" className="h-full w-full object-cover" />
+            ) : c.booking ? (
+              <span className="flex h-full w-full items-center justify-center text-ink-3" aria-hidden>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8ZM4 12h16" />
+                </svg>
+              </span>
             ) : c.about === "post" ? (
               <span className="flex h-full w-full items-center justify-center text-ink-3" aria-hidden>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -63,7 +70,12 @@ function Row({ c, active }: { c: Conversation; active: boolean }) {
             <span className="ml-auto shrink-0 text-[11px] text-subtle">{timeAgo(c.updatedAt)}</span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            {c.about === "post" ? (
+            {c.booking ? (
+              <>
+                <span className="mr-1 rounded bg-primary-soft px-1 py-px text-[10px] font-bold uppercase text-brand-700">Job</span>
+                {c.booking.trade} · {c.booking.reference}
+              </>
+            ) : c.about === "post" ? (
               <>
                 <span className="mr-1 rounded bg-sand px-1 py-px text-[10px] font-bold uppercase text-ink-3">{c.post?.isMine ? "Your post" : "Post"}</span>
                 {c.post?.excerpt ?? "Post deleted"}

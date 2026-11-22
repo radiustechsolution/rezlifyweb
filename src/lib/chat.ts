@@ -17,6 +17,20 @@ export type ChatListing = {
   photoUrl: string | null;
 };
 
+export type ChatBooking = {
+  id: string;
+  reference: string;
+  status: string;
+  trade: string;
+  mode: string;
+  shopName: string | null;
+  shopSlug: string | null;
+  /** You send quotes (artisan or professional), or you pay (customer). */
+  viewer: "artisan" | "customer";
+  /** Naira: the artisan's price, or what the customer pays. Null before a quote. */
+  quote: number | null;
+};
+
 export type ChatUser = {
   id: string;
   name: string;
@@ -31,7 +45,9 @@ export type Conversation = {
   listing: ChatListing | null;
   /** Started from a feed post instead of an ad. */
   post: { id: string; excerpt: string; photoUrl: string | null; byBusiness: string | null; isMine: boolean } | null;
-  about: "listing" | "post" | "none";
+  /** A project chat: the booking it's about (the full booking comes from /api/bookings/{id}). */
+  booking?: ChatBooking | null;
+  about: "listing" | "post" | "booking" | "none";
   otherUser: ChatUser;
   lastMessage: { preview: string; isMine: boolean; createdAt: string } | null;
   unread: boolean;
@@ -42,13 +58,19 @@ export type Conversation = {
 
 export type ChatMessage = {
   id: number;
-  type: "text" | "image" | "offer" | "system";
+  type: "text" | "image" | "offer" | "system" | "quote" | "meeting";
   body: string | null;
   image: { url: string; width: number | null; height: number | null } | null;
   /** Voice call notes: "Missed voice call", "Voice call · 02:34". */
   call: { status: string; durationSeconds: number; callerId: string | null } | null;
   /** Buy now updates ("Paid…", "Order complete…"): a note that links to the order. */
   order?: { id: string; status: string | null } | null;
+  /** Project chats: a quote card (naira; the booking says if it's still current or paid). */
+  quote?: { bookingId: string; total: number; customerTotal: number; lines: number; dueOn: string | null; sentAt: string | null } | null;
+  /** Project chats: a video meeting card. */
+  meeting?: { code: string; title: string | null; kind: string | null; scheduledFor: string | null; url: string | null } | null;
+  /** Project chats: a note about the booking ("Paid ₦…", "Chat about…"). */
+  booking?: { id: string; event: string | null } | null;
   /** The message this one replies to, shown as a quote. */
   replyTo: { id: number; senderId: string; preview: string } | null;
   /** Deleted for everyone: body and image are empty. */
@@ -63,7 +85,7 @@ export type ChatMessage = {
   createdAt: string;
 };
 
-export type InboxFilter = "all" | "buying" | "selling" | "unread";
+export type InboxFilter = "all" | "buying" | "selling" | "projects" | "unread";
 
 export class ChatError extends Error {
   constructor(
