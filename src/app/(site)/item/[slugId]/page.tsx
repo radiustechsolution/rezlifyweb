@@ -26,13 +26,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const price = formatNaira(listing.price);
   const description = `${price} · ${listing.location.city}, ${listing.location.state}. ${listing.description.slice(0, 140)}`;
   // A JPEG made by the API: WhatsApp, Facebook and X can't show WebP previews.
-  const shareImage = { url: `${site.apiUrl}/listings/${listing.id}/share.jpg`, width: 1200, height: 630, alt: listing.title };
+  const shareImage = {
+    url: `${site.apiUrl}/listings/${listing.id}/share.jpg`,
+    width: 1200,
+    height: 630,
+    alt: listing.title,
+  };
   const shareTitle = `${listing.title} · ${price}`;
   return {
     title: `${listing.title} for ${price}`,
     description,
     alternates: { canonical: listingHref(listing) },
-    robots: listing.status === "active" ? undefined : { index: false, follow: false },
+    robots:
+      listing.status === "active" ? undefined : { index: false, follow: false },
     openGraph: {
       title: shareTitle,
       description,
@@ -69,16 +75,25 @@ function productJsonLd(listing: ListingDetail) {
     image: listing.photos.map((p) => p.url),
     sku: listing.id,
     category: listing.category.name,
-    ...(listing.brand ? { brand: { "@type": "Brand", name: listing.brand } } : {}),
+    ...(listing.brand
+      ? { brand: { "@type": "Brand", name: listing.brand } }
+      : {}),
     offers: {
       "@type": "Offer",
       url,
       price: (listing.price / 100).toFixed(2),
       priceCurrency: "NGN",
       itemCondition: schemaCondition[listing.condition],
-      availability: listing.status === "sold" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+      availability:
+        listing.status === "sold"
+          ? "https://schema.org/SoldOut"
+          : "https://schema.org/InStock",
       areaServed: { "@type": "State", name: listing.location.state },
-      seller: { "@type": "Person", name: listing.seller.name, url: `${site.url.replace(/\/$/, "")}/u/${listing.seller.id}` },
+      seller: {
+        "@type": "Person",
+        name: listing.seller.name,
+        url: `${site.url.replace(/\/$/, "")}/u/${listing.seller.id}`,
+      },
     },
   };
 }
@@ -90,12 +105,17 @@ const safetyTips = [
   "For phones, check that iCloud or Google account is signed out and the IMEI matches.",
 ];
 
-const deliveryLabels = { meetup: "Meet in person", seller_delivery: "Seller can deliver" } as const;
+const deliveryLabels = {
+  meetup: "Meet in person",
+  seller_delivery: "Seller can deliver",
+} as const;
 
 function Step({ n, title, body }: { n: number; title: string; body: string }) {
   return (
     <li className="flex gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white">{n}</span>
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white">
+        {n}
+      </span>
       <span className="text-sm leading-snug">
         <span className="font-semibold text-ink">{title}</span>
         <span className="block text-xs text-muted">{body}</span>
@@ -112,7 +132,10 @@ export default async function ItemPage({ params }: Props) {
   if (!page) {
     return (
       <div className="container-x py-10">
-        <LoadError title="We couldn't load this item" retryHref={`/item/${slugId}`} />
+        <LoadError
+          title="We couldn't load this item"
+          retryHref={`/item/${slugId}`}
+        />
       </div>
     );
   }
@@ -120,7 +143,8 @@ export default async function ItemPage({ params }: Props) {
   const { listing, similar, isOwner, isStaffPreview } = page;
 
   // Old or shortened links go to the proper address (e.g. after the seller edits the title).
-  if (`${listing.slug}-${listing.id}` !== slugId) permanentRedirect(listingHref(listing));
+  if (`${listing.slug}-${listing.id}` !== slugId)
+    permanentRedirect(listingHref(listing));
 
   const staffStatus: Record<string, string> = {
     pending_review: "waiting for review",
@@ -129,22 +153,21 @@ export default async function ItemPage({ params }: Props) {
     removed: "taken down",
   };
 
-  const statusNote =
-    isStaffPreview
-      ? `Moderator preview: this ad is ${staffStatus[listing.status] ?? listing.status.replace(/_/g, " ")}. Buyers can't see it.`
-      : listing.status === "sold"
+  const statusNote = isStaffPreview
+    ? `Moderator preview: this ad is ${staffStatus[listing.status] ?? listing.status.replace(/_/g, " ")}. Buyers can't see it.`
+    : listing.status === "sold"
       ? "This item has been sold."
       : listing.isPastBestBefore
         ? isOwner
           ? "This food is past its best-before date, so buyers can't see or buy it. Post fresh stock with a new date."
           : "This food is past its best-before date, so it can't be bought on Rezlify."
-      : isOwner && listing.status === "pending_review"
-        ? "Only you can see this ad. It goes live once our team reviews it, usually within a few hours."
-        : isOwner && listing.status === "paused"
-          ? "This ad is paused. Buyers can't see it until you reactivate it from My ads."
-          : isOwner && listing.status === "rejected"
-            ? "This ad wasn't approved. Check My ads for the reason."
-            : null;
+        : isOwner && listing.status === "pending_review"
+          ? "Only you can see this ad. It goes live once our team reviews it, usually within a few hours."
+          : isOwner && listing.status === "paused"
+            ? "This ad is paused. Buyers can't see it until you reactivate it from My ads."
+            : isOwner && listing.status === "rejected"
+              ? "This ad wasn't approved. Check My ads for the reason."
+              : null;
 
   return (
     <div className="container-x pb-28 pt-5 sm:pt-6 lg:pb-12">
@@ -152,12 +175,21 @@ export default async function ItemPage({ params }: Props) {
         <script
           type="application/ld+json"
           // "<" is escaped so nothing in a seller's text can break out of the script tag.
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(listing)).replace(/</g, "\\u003c") }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(productJsonLd(listing)).replace(
+              /</g,
+              "\\u003c",
+            ),
+          }}
         />
       ) : null}
-      {!isOwner ? <TrackInterest category={listing.category.slug} view={listing.id} /> : null}
+      {!isOwner ? (
+        <TrackInterest category={listing.category.slug} view={listing.id} />
+      ) : null}
       {statusNote ? (
-        <div className="mb-4 rounded-2xl border border-line bg-sand px-4 py-3 text-sm font-medium text-ink-3">{statusNote}</div>
+        <div className="mb-4 rounded-2xl border border-line bg-sand px-4 py-3 text-sm font-medium text-ink-3">
+          {statusNote}
+        </div>
       ) : null}
 
       {/* Breadcrumb */}
@@ -170,14 +202,20 @@ export default async function ItemPage({ params }: Props) {
           </li>
           <li aria-hidden>/</li>
           <li>
-            <Link href={`/search?category=${listing.category.slug}`} className="hover:text-ink">
+            <Link
+              href={`/search?category=${listing.category.slug}`}
+              className="hover:text-ink"
+            >
               {listing.category.name}
             </Link>
           </li>
           <li aria-hidden className="hidden sm:block">
             /
           </li>
-          <li className="hidden max-w-[40ch] truncate text-ink-3 sm:block" aria-current="page">
+          <li
+            className="hidden max-w-[40ch] truncate text-ink-3 sm:block"
+            aria-current="page"
+          >
             {listing.title}
           </li>
         </ol>
@@ -193,26 +231,43 @@ export default async function ItemPage({ params }: Props) {
         <aside className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
           <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <ConditionBadge condition={listing.condition} label={listing.conditionLabel} />
+              <ConditionBadge
+                condition={listing.condition}
+                label={listing.conditionLabel}
+              />
               {listing.isBoosted ? (
-                <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Boosted</span>
+                <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                  Boosted
+                </span>
               ) : null}
             </div>
 
-            <h1 className="mt-3 text-xl font-bold leading-snug tracking-[-0.01em] sm:text-2xl">{listing.title}</h1>
+            <h1 className="mt-3 text-xl font-bold leading-snug tracking-[-0.01em] sm:text-2xl">
+              {listing.title}
+            </h1>
 
             <div className="mt-3 flex flex-wrap items-baseline gap-x-2.5">
-              <span className="text-3xl font-extrabold tracking-[-0.02em]">{formatNaira(listing.price)}</span>
-              {listing.isNegotiable ? <span className="text-sm font-medium text-subtle">Negotiable</span> : null}
+              <span className="text-3xl font-extrabold tracking-[-0.02em]">
+                {formatNaira(listing.price)}
+              </span>
+              {listing.isNegotiable ? (
+                <span className="text-sm font-medium text-subtle">
+                  Negotiable
+                </span>
+              ) : null}
             </div>
 
             <p className="mt-2 text-sm text-muted">
-              {listing.location.city}, {listing.location.state} · {timeAgo(listing.publishedAt)} · {listing.viewsCount} views
+              {listing.location.city}, {listing.location.state} ·{" "}
+              {timeAgo(listing.publishedAt)} · {listing.viewsCount} views
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
               {listing.deliveryOptions.map((d) => (
-                <span key={d} className="rounded-md bg-sand px-2 py-1 text-xs font-medium text-ink-3">
+                <span
+                  key={d}
+                  className="rounded-md bg-sand px-2 py-1 text-xs font-medium text-ink-3"
+                >
                   {deliveryLabels[d]}
                 </span>
               ))}
@@ -220,7 +275,15 @@ export default async function ItemPage({ params }: Props) {
 
             {listing.status === "active" && !isStaffPreview ? (
               <div className="mt-4 lg:hidden">
-                <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="share" />
+                <ItemActions
+                  listingId={listing.id}
+                  title={listing.title}
+                  price={listing.price}
+                  canBuyNow={listing.canBuyNow}
+                  initialSaved={listing.isSaved}
+                  isOwner={isOwner}
+                  variant="share"
+                />
               </div>
             ) : null}
 
@@ -234,7 +297,14 @@ export default async function ItemPage({ params }: Props) {
             ) : null}
 
             <div className={isStaffPreview ? "hidden" : "mt-5 hidden lg:block"}>
-              <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} />
+              <ItemActions
+                listingId={listing.id}
+                title={listing.title}
+                price={listing.price}
+                canBuyNow={listing.canBuyNow}
+                initialSaved={listing.isSaved}
+                isOwner={isOwner}
+              />
             </div>
 
             {listing.canBuyNow ? (
@@ -246,9 +316,21 @@ export default async function ItemPage({ params }: Props) {
                   How Buy now protects you
                 </p>
                 <ol className="mt-3 space-y-3">
-                  <Step n={1} title={`You pay ${site.name}`} body="The seller doesn't get the money yet." />
-                  <Step n={2} title="Seller delivers" body="Check the item properly." />
-                  <Step n={3} title="You confirm, seller gets paid" body="Something wrong? Open a dispute and we step in." />
+                  <Step
+                    n={1}
+                    title={`You pay ${site.name}`}
+                    body="The seller doesn't get the money yet."
+                  />
+                  <Step
+                    n={2}
+                    title="Seller delivers"
+                    body="Check the item properly."
+                  />
+                  <Step
+                    n={3}
+                    title="You confirm, seller gets paid"
+                    body="Something wrong? Open a dispute and we step in."
+                  />
                 </ol>
               </div>
             ) : (
@@ -260,7 +342,8 @@ export default async function ItemPage({ params }: Props) {
                   Meet before you pay
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Chat with the seller, meet in a busy public place and check the item well. Only pay once it&apos;s in your hands.
+                  Chat with the seller, meet in a busy public place and check
+                  the item well. Only pay once it&apos;s in your hands.
                 </p>
               </div>
             )}
@@ -272,7 +355,9 @@ export default async function ItemPage({ params }: Props) {
         {/* Details */}
         <div className="space-y-6 lg:col-start-1 lg:row-start-2">
           <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
-            <h2 className="text-lg font-extrabold tracking-[-0.01em]">Description</h2>
+            <h2 className="text-lg font-extrabold tracking-[-0.01em]">
+              Description
+            </h2>
             <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-ink-3">
               {listing.description.split("\n\n").map((para, i) => (
                 <p key={i}>{para}</p>
@@ -282,12 +367,19 @@ export default async function ItemPage({ params }: Props) {
 
           {listing.specs.length ? (
             <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
-              <h2 className="text-lg font-extrabold tracking-[-0.01em]">Details</h2>
+              <h2 className="text-lg font-extrabold tracking-[-0.01em]">
+                Details
+              </h2>
               <dl className="mt-3 grid gap-x-8 sm:grid-cols-2">
                 {listing.specs.map((row) => (
-                  <div key={row.label} className="flex items-center justify-between gap-4 border-b border-line py-3 text-sm">
+                  <div
+                    key={row.label}
+                    className="flex items-center justify-between gap-4 border-b border-line py-3 text-sm"
+                  >
                     <dt className="text-muted">{row.label}</dt>
-                    <dd className="text-right font-semibold text-ink">{row.value}</dd>
+                    <dd className="text-right font-semibold text-ink">
+                      {row.value}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -297,10 +389,15 @@ export default async function ItemPage({ params }: Props) {
           {/* Safety tips and reporting are for buyers, not the seller looking at their own ad. */}
           {!isOwner ? (
             <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
-              <h2 className="text-lg font-extrabold tracking-[-0.01em]">Stay safe</h2>
+              <h2 className="text-lg font-extrabold tracking-[-0.01em]">
+                Stay safe
+              </h2>
               <ul className="mt-3 space-y-2.5">
                 {safetyTips.map((tip) => (
-                  <li key={tip} className="flex gap-2.5 text-sm leading-relaxed text-ink-3">
+                  <li
+                    key={tip}
+                    className="flex gap-2.5 text-sm leading-relaxed text-ink-3"
+                  >
                     <span className="mt-0.5 shrink-0 text-brand-500">
                       <ShieldCheck className="h-4 w-4" />
                     </span>
@@ -312,7 +409,16 @@ export default async function ItemPage({ params }: Props) {
                 href={`/report?listing=${listing.id}`}
                 className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-danger-600 underline-offset-4 hover:underline"
               >
-                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <svg
+                  viewBox="0 0 20 20"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
                   <path d="M4.5 17.5v-14M4.5 3.5h9l-1.75 3.5 1.75 3.5h-9" />
                 </svg>
                 Report this listing
@@ -325,7 +431,9 @@ export default async function ItemPage({ params }: Props) {
       {/* Similar items */}
       {similar.length ? (
         <section className="mt-12">
-          <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Similar items</h2>
+          <h2 className="text-2xl font-extrabold tracking-[-0.02em]">
+            Similar items
+          </h2>
           <ListingGrid listings={similar} className="mt-5" />
         </section>
       ) : null}
@@ -335,11 +443,23 @@ export default async function ItemPage({ params }: Props) {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 backdrop-blur-sm lg:hidden">
           <div className="mx-auto flex max-w-xl items-center gap-3">
             <div className="max-w-[38%] shrink-0">
-              <p className="text-[11px] leading-tight text-muted">{listing.isNegotiable ? "Negotiable" : "Price"}</p>
-              <p className="truncate text-[15px] font-extrabold leading-tight tabular-nums sm:text-base">{formatNaira(listing.price)}</p>
+              <p className="text-[11px] leading-tight text-muted">
+                {listing.isNegotiable ? "Negotiable" : "Price"}
+              </p>
+              <p className="truncate text-[15px] font-extrabold leading-tight tabular-nums sm:text-base">
+                {formatNaira(listing.price)}
+              </p>
             </div>
             <div className="min-w-0 flex-1">
-              <ItemActions listingId={listing.id} title={listing.title} price={listing.price} canBuyNow={listing.canBuyNow} initialSaved={listing.isSaved} isOwner={isOwner} variant="bar" />
+              <ItemActions
+                listingId={listing.id}
+                title={listing.title}
+                price={listing.price}
+                canBuyNow={listing.canBuyNow}
+                initialSaved={listing.isSaved}
+                isOwner={isOwner}
+                variant="bar"
+              />
             </div>
           </div>
         </div>
