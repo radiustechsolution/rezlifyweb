@@ -21,6 +21,9 @@ export type MeetingPerson = { id: string; name: string | null; avatarUrl: string
 export type MeetingInfo = {
   code: string;
   title: string | null;
+  /** Started now, a link for later, or scheduled for a day and time. */
+  kind: "instant" | "later" | "scheduled";
+  scheduledFor: string | null;
   host: MeetingPerson;
   isHost: boolean;
   booking: { id: string; reference: string } | null;
@@ -89,6 +92,25 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 
 type Joined = { data: MeetingInfo; iceServers: RTCIceServer[]; message: string };
 
+export type RecentMeeting = {
+  code: string;
+  title: string | null;
+  isHost: boolean;
+  host: MeetingPerson;
+  live: boolean;
+  status: "waiting" | "live" | "ended";
+  endReason: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  minutes: number;
+  people: MeetingPerson[];
+};
+
+export const fetchUpcoming = async () => (await call<{ data: MeetingInfo[] }>("/api/meetings/upcoming")).data;
+/** A meeting made ahead: with scheduledFor ("2026-11-23T14:30", Lagos time) it's scheduled; without, a link for later. */
+export const planMeeting = (body: { title?: string; scheduled_for?: string }) => call<{ data: MeetingInfo; message: string }>("/api/meetings/plan", { method: "POST", body: JSON.stringify(body) });
+export const cancelMeeting = (code: string) => endMeeting(code);
+export const fetchRecent = async () => (await call<{ data: RecentMeeting[] }>("/api/meetings/recent")).data;
 export const fetchToday = async () => (await call<{ data: MeetingToday }>("/api/meetings/today")).data;
 export const fetchMeeting = async (code: string) => (await call<{ data: MeetingInfo }>(`/api/meetings/${code}`)).data;
 export const startMeeting = (body: { title?: string; booking_id?: string }) => call<Joined>("/api/meetings", { method: "POST", body: JSON.stringify(body) });
