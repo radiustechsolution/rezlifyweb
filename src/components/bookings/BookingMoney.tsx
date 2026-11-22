@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { disputeReasons, naira, type Booking } from "@/lib/bookings";
+import { disputeReasons, dueLabel, naira, type Booking, type BookingTerms } from "@/lib/bookings";
 import { cn } from "@/lib/utils";
 
 const DEV = process.env.NODE_ENV !== "production";
@@ -40,7 +40,10 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
   const [open, setOpen] = useState<"invoice" | "dispute" | "refund" | "confirm" | null>(null);
   const [busy, setBusy] = useState<MoneyAction | null>(null);
   const [error, setError] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const artisanView = b.viewer === "artisan";
+  // Paying agrees to the terms, so the customer ticks first (once per quote).
+  const mustAgree = Boolean(b.terms && !b.terms.acceptedAt);
 
   async function run(action: MoneyAction, body: object = {}) {
     setBusy(action);
@@ -78,6 +81,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
   return (
     <div className="space-y-3 border-t border-line px-4 py-4 text-sm sm:px-5">
       {b.invoice && open !== "invoice" ? <InvoiceView booking={b} /> : null}
+      {b.terms && open !== "invoice" ? <TermsView terms={b.terms} viewer={b.viewer} /> : null}
 
       {/* Artisan: send or change the price. */}
       {b.can.invoice ? (
@@ -86,12 +90,16 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
         ) : (
           <div>
             {!b.invoice ? (
-              <p className="mb-2 text-muted">Agree the price with the customer, then send it here. They pay Rezlify, and we hold the money until the job is done.</p>
+              <p className="mb-2 text-muted">
+                {b.termsRequired
+                  ? "Send your quote: the price, what's included and when it'll be ready. Once they agree and pay, it's your agreement, and we hold the money until you hand over."
+                  : "Agree the price with the customer, then send it here. They pay Rezlify, and we hold the money until the job is done."}
+              </p>
             ) : (
               <p className="mb-2 text-muted">Waiting for the customer to pay. You can still change the price.</p>
             )}
             <button type="button" onClick={() => setOpen("invoice")} className={b.invoice ? outline : dark}>
-              {b.invoice ? "Change the price" : "Send your price"}
+              {b.invoice ? (b.termsRequired ? "Change the quote" : "Change the price") : b.termsRequired ? "Send your quote" : "Send your price"}
             </button>
           </div>
         )
@@ -103,8 +111,21 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
           <PayBox booking={b} busy={busy} onSimulate={() => void run("simulate-payment")} onRefresh={() => void refresh()} />
         ) : (
           <div>
-            <button type="button" disabled={busy === "pay"} onClick={() => void run("pay")} className={cn(dark, "w-full sm:w-auto")}>
-              {busy === "pay" ? "Getting account…" : `Pay ${naira(b.invoice?.customerTotal ?? 0)}`}
+            {mustAgree ? (
+              <label className="mb-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-line-strong px-3.5 py-3">
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-ink)]" />
+                <span>
+                  I&apos;ve read the price and the terms above, and I agree to them. <span className="text-muted">Once you pay, this is your agreement with {b.shop.name}.</span>
+                </span>
+              </label>
+            ) : null}
+            <button
+              type="button"
+              disabled={busy === "pay" || (mustAgree && !agreed)}
+              onClick={() => void run("pay", mustAgree ? { accept_terms: true } : {})}
+              className={cn(dark, "w-full sm:w-auto")}
+            >
+              {busy === "pay" ? "Getting account…" : mustAgree ? `Agree and pay ${naira(b.invoice?.customerTotal ?? 0)}` : `Pay ${naira(b.invoice?.customerTotal ?? 0)}`}
             </button>
             <p className="mt-2 text-xs text-muted">Your money is held by Rezlify. {b.shop.name} is only paid after you confirm the job is done.</p>
           </div>
@@ -194,7 +215,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
         </div>
       ) : null}
 
-      {open === null && (b.can.done || b.can.confirm || b.can.dispute || b.can.refund || b.can.receipt) ? (
+      {open === null && (b.can.done || b.can.confirm || b.can.dispute || b.can.refund || b.can.receipt || b.can.contract) ? (
         <div className="flex flex-wrap items-center gap-2">
           {b.can.done ? (
             <button type="button" disabled={busy === "done"} onClick={() => void run("done")} className={dark}>
@@ -210,6 +231,11 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
             <button type="button" onClick={() => setOpen("dispute")} className={outline}>
               Report a problem
             </button>
+          ) : null}
+          {b.can.contract ? (
+            <Link href={`/bookings/${b.id}/contract`} className="px-2 font-semibold text-ink underline-offset-4 hover:underline">
+              Agreement
+            </Link>
           ) : null}
           {b.can.receipt ? (
             <Link href={`/bookings/${b.id}/receipt`} className="px-2 font-semibold text-ink underline-offset-4 hover:underline">
@@ -285,13 +311,16 @@ function InvoiceForm({
   booking: Booking;
   busy: boolean;
   error: string;
-  onSend: (body: { items: { label: string; amount: number }[]; note?: string }) => void;
+  onSend: (body: { items: { label: string; amount: number }[]; note?: string; terms?: TermsBody }) => void;
   onCancel: () => void;
 }) {
   const [lines, setLines] = useState<Line[]>(
     b.invoice?.items.map((i) => ({ label: i.label, amount: String(i.amount) })) ?? [{ label: `${b.trade.name}`, amount: "" }],
   );
   const [note, setNote] = useState(b.invoice?.note ?? "");
+  const [terms, setTerms] = useState<TermsDraft>(() => draftFrom(b.terms));
+  const [withTerms, setWithTerms] = useState(b.termsRequired || b.terms !== null);
+  const termsReady = !withTerms || termsComplete(terms, b.termsRequired);
   const total = lines.reduce((sum, l) => sum + (Number(l.amount.replace(/[^\d]/g, "")) || 0), 0);
   const ready = lines.every((l) => l.label.trim().length >= 2 && Number(l.amount.replace(/[^\d]/g, "")) > 0);
 
@@ -303,16 +332,19 @@ function InvoiceForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ready) return;
+        if (!ready || !termsReady) return;
         onSend({
           items: lines.map((l) => ({ label: l.label.trim(), amount: Number(l.amount.replace(/[^\d]/g, "")) })),
           note: note.trim() || undefined,
+          terms: withTerms ? termsBody(terms) : undefined,
         });
       }}
       className="rounded-xl border border-line-strong p-3.5"
     >
       <p className="font-semibold">Your price</p>
-      <p className="text-xs text-muted">One line per thing you charge for, e.g. sewing, materials, transport.</p>
+      <p className="text-xs text-muted">
+        {b.termsRequired ? "One line per thing you charge for, e.g. design, printing, a monthly fee." : "One line per thing you charge for, e.g. sewing, materials, transport."}
+      </p>
       <div className="mt-3 space-y-2">
         {lines.map((l, n) => (
           <div key={n} className="flex items-center gap-2">
@@ -320,7 +352,7 @@ function InvoiceForm({
               value={l.label}
               maxLength={80}
               onChange={(e) => set(n, { label: e.target.value })}
-              placeholder="e.g. Sewing: 2 senators"
+              placeholder={b.termsRequired ? "e.g. Logo design" : "e.g. Sewing: 2 senators"}
               aria-label="What it's for"
               className={cn(field, "min-w-0 flex-1")}
             />
@@ -356,7 +388,7 @@ function InvoiceForm({
 
       <label className="mt-3 block">
         <span className="mb-1.5 block text-sm font-semibold">Note (optional)</span>
-        <textarea rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Ready 5 days after you pay." className={field} />
+        <textarea rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={b.termsRequired ? "e.g. I start the day you pay." : "e.g. Ready 5 days after you pay."} className={field} />
       </label>
 
       <div className="mt-3 flex items-center justify-between rounded-lg bg-sand px-3 py-2 font-extrabold">
@@ -365,16 +397,231 @@ function InvoiceForm({
       </div>
       <p className="mt-1.5 text-xs text-muted">Rezlify&apos;s small fee comes off what you receive. You&apos;ll see the exact amount after sending.</p>
 
+      {withTerms ? (
+        <TermsFields terms={terms} setTerms={setTerms} required={b.termsRequired} onRemove={b.termsRequired ? undefined : () => setWithTerms(false)} />
+      ) : (
+        <button type="button" onClick={() => setWithTerms(true)} className="mt-3 text-sm font-semibold text-brand-700 hover:underline">
+          + Add terms: what&apos;s included and when it&apos;s ready (optional)
+        </button>
+      )}
+
       {error ? <p className="mt-2 text-danger-600">{error}</p> : null}
       <div className="mt-3 flex gap-2">
-        <button type="submit" disabled={busy || !ready} className={dark}>
-          {busy ? "Sending…" : b.invoice ? "Send new price" : "Send price"}
+        <button type="submit" disabled={busy || !ready || !termsReady} className={dark}>
+          {busy ? "Sending…" : withTerms ? (b.invoice ? "Send new quote" : "Send quote") : b.invoice ? "Send new price" : "Send price"}
         </button>
         <button type="button" onClick={onCancel} className="px-3 font-semibold text-muted hover:text-ink">
           Back
         </button>
       </div>
     </form>
+  );
+}
+
+/* ---------------------------------- terms ---------------------------------- */
+
+type TermsDraft = { scope: string; deliverables: string[]; dueOn: string; revisions: string; excluded: string };
+type TermsBody = { scope: string | null; deliverables: string[]; due_on: string | null; revisions: number | null; excluded: string | null };
+
+const MAX_DELIVERABLES = 10;
+
+function draftFrom(t: BookingTerms | null): TermsDraft {
+  return {
+    scope: t?.scope ?? "",
+    deliverables: t?.deliverables.length ? [...t.deliverables] : [""],
+    dueOn: t?.dueOn ?? "",
+    revisions: t?.revisions === null || t?.revisions === undefined ? "" : String(t.revisions),
+    excluded: t?.excluded ?? "",
+  };
+}
+
+function termsComplete(t: TermsDraft, required: boolean): boolean {
+  const deliverables = t.deliverables.filter((d) => d.trim().length >= 2);
+  if (!required) return t.dueOn === "" || /^\d{4}-\d{2}-\d{2}$/.test(t.dueOn);
+  return t.scope.trim().length >= 10 && deliverables.length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.dueOn);
+}
+
+function termsBody(t: TermsDraft): TermsBody {
+  return {
+    scope: t.scope.trim() || null,
+    deliverables: t.deliverables.map((d) => d.trim()).filter(Boolean),
+    due_on: t.dueOn || null,
+    revisions: t.revisions === "" ? null : Number(t.revisions),
+    excluded: t.excluded.trim() || null,
+  };
+}
+
+/** Today in Lagos, as "2026-11-22", for the date picker's earliest day. */
+function todayInLagos(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+}
+
+function TermsFields({
+  terms: t,
+  setTerms,
+  required,
+  onRemove,
+}: {
+  terms: TermsDraft;
+  setTerms: (fn: (t: TermsDraft) => TermsDraft) => void;
+  required: boolean;
+  onRemove?: () => void;
+}) {
+  const set = (patch: Partial<TermsDraft>) => setTerms((x) => ({ ...x, ...patch }));
+  const setDeliverable = (n: number, v: string) => setTerms((x) => ({ ...x, deliverables: x.deliverables.map((d, i) => (i === n ? v : d)) }));
+
+  return (
+    <div className="mt-4 rounded-xl bg-sand/60 p-3.5 ring-1 ring-line">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">Terms</p>
+          <p className="text-xs text-muted">
+            {required ? "Clients see these before paying. Once they pay, your quote and these terms are your agreement." : "Optional. Once they pay, these are your agreement."}
+          </p>
+        </div>
+        {onRemove ? (
+          <button type="button" onClick={onRemove} className="shrink-0 text-xs font-semibold text-muted hover:text-ink">
+            Remove
+          </button>
+        ) : null}
+      </div>
+
+      <label className="mt-3 block">
+        <span className="mb-1.5 block text-sm font-semibold">What the work covers</span>
+        <textarea
+          rows={3}
+          value={t.scope}
+          maxLength={1500}
+          onChange={(e) => set({ scope: e.target.value })}
+          placeholder="e.g. A logo and one A5 flyer for Sweet Crumbs bakery, in warm colours. Two logo ideas to choose from."
+          className={field}
+        />
+      </label>
+
+      <div className="mt-3">
+        <span className="mb-1.5 block text-sm font-semibold">What you&apos;ll hand over</span>
+        <div className="space-y-2">
+          {t.deliverables.map((d, n) => (
+            <div key={n} className="flex items-center gap-2">
+              <input
+                value={d}
+                maxLength={120}
+                onChange={(e) => setDeliverable(n, e.target.value)}
+                placeholder={n === 0 ? "e.g. Logo in PNG and SVG" : "e.g. A5 flyer, print-ready PDF"}
+                aria-label={`Thing to hand over ${n + 1}`}
+                className={cn(field, "min-w-0 flex-1")}
+              />
+              {t.deliverables.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setTerms((x) => ({ ...x, deliverables: x.deliverables.filter((_, i) => i !== n) }))}
+                  aria-label="Remove"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg text-muted hover:bg-card hover:text-ink"
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        {t.deliverables.length < MAX_DELIVERABLES ? (
+          <button type="button" onClick={() => setTerms((x) => ({ ...x, deliverables: [...x.deliverables, ""] }))} className="mt-2 text-sm font-semibold text-brand-700 hover:underline">
+            + Add another
+          </button>
+        ) : null}
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold">Ready by</span>
+          <input type="date" value={t.dueOn} min={todayInLagos()} onChange={(e) => set({ dueOn: e.target.value })} className={cn(field, "h-11")} />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold">Rounds of changes included</span>
+          <select value={t.revisions} onChange={(e) => set({ revisions: e.target.value })} className={cn(field, "h-11")}>
+            <option value="">Don&apos;t say</option>
+            <option value="0">None</option>
+            {[1, 2, 3, 4, 5].map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+            <option value="10">Up to 10</option>
+          </select>
+        </label>
+      </div>
+
+      <label className="mt-3 block">
+        <span className="mb-1.5 block text-sm font-semibold">
+          Not included <span className="font-normal text-muted">(optional)</span>
+        </span>
+        <textarea
+          rows={2}
+          value={t.excluded}
+          maxLength={600}
+          onChange={(e) => set({ excluded: e.target.value })}
+          placeholder="e.g. Printing isn't included. You send your photos and menu before I start."
+          className={field}
+        />
+      </label>
+    </div>
+  );
+}
+
+/** The terms on a quote, as both sides see them. */
+function TermsView({ terms: t, viewer }: { terms: BookingTerms; viewer: Booking["viewer"] }) {
+  return (
+    <div className="rounded-xl border border-line">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-2">
+        <p className="text-xs font-bold uppercase tracking-[0.1em] text-subtle">Terms</p>
+        {t.acceptedAt ? (
+          <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-brand-700">Agreed</span>
+        ) : viewer === "artisan" ? (
+          <span className="text-[11px] font-semibold text-muted">Agreed when they pay</span>
+        ) : null}
+      </div>
+      <div className="space-y-3 px-3.5 py-3">
+        {t.scope ? <p className="whitespace-pre-line text-ink-3">{t.scope}</p> : null}
+        {t.deliverables.length ? (
+          <div>
+            <p className="text-xs text-muted">{viewer === "artisan" ? "You hand over" : "You get"}</p>
+            <ul className="mt-1 space-y-1">
+              {t.deliverables.map((d) => (
+                <li key={d} className="flex gap-2">
+                  <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="m3.5 8.5 3 3 6-7" />
+                  </svg>
+                  {d}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <dl className="flex flex-wrap gap-x-6 gap-y-1.5">
+          {t.dueOn ? (
+            <div>
+              <dt className="text-xs text-muted">Ready by</dt>
+              <dd className="font-semibold">
+                {dueLabel(t.dueOn)}
+                {t.overdue ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Overdue</span> : null}
+              </dd>
+            </div>
+          ) : null}
+          {t.revisions !== null ? (
+            <div>
+              <dt className="text-xs text-muted">Rounds of changes</dt>
+              <dd className="font-semibold">{t.revisions === 0 ? "None" : t.revisions}</dd>
+            </div>
+          ) : null}
+        </dl>
+        {t.excluded ? (
+          <p className="text-ink-3">
+            <span className="block text-xs text-muted">Not included</span>
+            {t.excluded}
+          </p>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

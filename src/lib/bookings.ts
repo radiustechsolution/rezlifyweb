@@ -64,6 +64,23 @@ export type BookingInvoice = {
   sentAt: string | null;
 };
 
+/**
+ * What a quote covers, by when. Professionals always add these; once the customer agrees by
+ * paying, the quote and its terms are the agreement between them.
+ */
+export type BookingTerms = {
+  scope: string | null;
+  deliverables: string[];
+  /** "2026-12-01" */
+  dueOn: string | null;
+  /** Rounds of changes included; null when not said. */
+  revisions: number | null;
+  excluded: string | null;
+  acceptedAt: string | null;
+  /** Paid, not handed over, and the date has passed. */
+  overdue: boolean;
+};
+
 /** Where the customer transfers to, while the invoice waits to be paid. */
 export type BookingPaymentAccount = {
   accountNumber: string;
@@ -111,6 +128,9 @@ export type Booking = {
   shop: { slug: string; name: string; coverUrl: string | null; place: string; address: string | null };
   customer: { id: string; name: string; avatarUrl: string | null; isVerified: boolean };
   invoice: BookingInvoice | null;
+  terms: BookingTerms | null;
+  /** Professionals must add terms to their quote. */
+  termsRequired: boolean;
   payment: BookingPaymentAccount | null;
   paidAt: string | null;
   doneAt: string | null;
@@ -140,6 +160,8 @@ export type Booking = {
     dispute: boolean;
     refund: boolean;
     receipt: boolean;
+    /** Either side: the agreement, once the terms were agreed and paid. */
+    contract: boolean;
     /** Customer: write the review, or change it (for 7 days). */
     review: boolean;
     /** Artisan: reply to the review (once). */
@@ -169,6 +191,39 @@ export type BookingReceipt = {
   verifyCode: string;
   verifyUrl: string;
 };
+
+/** GET /api/bookings/{id}/contract. Amounts in naira; fee and providerAmount for the provider only. */
+export type BookingContract = {
+  reference: string;
+  status: BookingStatus;
+  viewer: "customer" | "provider";
+  service: string;
+  mode: ServiceMode;
+  provider: { business: string | null; slug: string | null; name: string | null; place: string };
+  customer: { name: string | null };
+  terms: BookingTerms;
+  items: { label: string; amount: number }[];
+  note: string | null;
+  total: number;
+  charge: number;
+  customerTotal: number;
+  fee: number | null;
+  providerAmount: number | null;
+  quotedAt: string | null;
+  acceptedAt: string;
+  paidAt: string | null;
+  doneAt: string | null;
+  completedAt: string | null;
+  refundedAt: string | null;
+  /** Hours the customer has to report a problem once the work is marked done. */
+  releaseHours: number;
+};
+
+/** "Tue 1 Dec 2026" from "2026-12-01". */
+export function dueLabel(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+}
 
 /** "₦15,000" from whole naira. */
 export function naira(amount: number): string {
