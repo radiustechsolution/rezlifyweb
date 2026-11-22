@@ -78,7 +78,10 @@ export function MeetingsHome() {
     setError("");
     try {
       const res = await startMeeting({});
-      router.push(`/meet/${res.data.code}`);
+      // Show the link first, so it can be copied and sent before going in.
+      setDialog({ made: res.data });
+      setBusy(false);
+      load();
     } catch (e) {
       setError(e instanceof MeetingError ? e.message : "We couldn't start a meeting. Please try again.");
       setBusy(false);
@@ -143,15 +146,7 @@ export function MeetingsHome() {
         </p>
 
         {/* Your meeting that's already open */}
-        {open ? (
-          <a
-            href={`/meet/${open.code}`}
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink-3"
-          >
-            <span className={cn("h-2 w-2 rounded-full", open.status === "live" ? "animate-pulse bg-emerald-400" : "bg-amber-400")} aria-hidden />
-            {open.status === "live" ? "Your meeting is on now. Go back in" : "Your meeting is waiting. Go back in"}
-          </a>
-        ) : null}
+        {open ? <OpenMeeting m={open} /> : null}
 
         {/* New meeting + join with a code */}
         <div className="mt-7 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -237,6 +232,25 @@ export function MeetingsHome() {
         <MadeDialog m={dialog.made} onClose={() => setDialog(null)} />
       ) : null}
     </section>
+  );
+}
+
+/** Your meeting that's already open: go back in, or copy its link. */
+function OpenMeeting({ m }: { m: MeetingInfo }) {
+  const { copied, copy } = useCopy();
+  return (
+    <div className="mt-5 inline-flex max-w-full items-center gap-1 rounded-full bg-ink p-1 pl-4 text-sm font-semibold text-white">
+      <span className={cn("h-2 w-2 shrink-0 rounded-full", m.status === "live" ? "animate-pulse bg-emerald-400" : "bg-amber-400")} aria-hidden />
+      <a href={`/meet/${m.code}`} className="truncate px-2 hover:underline">
+        {m.status === "live" ? "Your meeting is on now" : "Your meeting is waiting for people"}
+      </a>
+      <button type="button" onClick={() => void copy(meetingUrl(m.code))} className="h-8 shrink-0 rounded-full bg-white/10 px-3 text-xs hover:bg-white/20">
+        {copied ? "Copied" : "Copy link"}
+      </button>
+      <a href={`/meet/${m.code}`} className="inline-flex h-8 shrink-0 items-center rounded-full bg-white px-3 text-xs text-ink">
+        Go in
+      </a>
+    </div>
   );
 }
 
@@ -412,11 +426,13 @@ function ScheduleDialog({ onClose, onMade }: { onClose: () => void; onMade: (m: 
 function MadeDialog({ m, onClose }: { m: MeetingInfo; onClose: () => void }) {
   const { copied, copy } = useCopy();
   return (
-    <Dialog title={m.kind === "scheduled" ? "Meeting scheduled" : "Here's your meeting link"} onClose={onClose}>
+    <Dialog title={m.kind === "scheduled" ? "Meeting scheduled" : m.kind === "instant" ? "Your meeting is ready" : "Here's your meeting link"} onClose={onClose}>
       <p className="mt-1 text-sm text-muted">
         {m.kind === "scheduled" && m.scheduledFor
           ? `${dayTime.format(new Date(m.scheduledFor))}. Send the link to the people you're meeting.`
-          : "Copy this link and send it to the people you want to meet. Save it so you can use it later, too."}
+          : m.kind === "instant"
+            ? "Send this link to the people you want to meet, then join. Your time starts when someone joins."
+            : "Copy this link and send it to the people you want to meet. Save it so you can use it later, too."}
       </p>
       <button
         type="button"
@@ -435,8 +451,8 @@ function MadeDialog({ m, onClose }: { m: MeetingInfo; onClose: () => void }) {
             Add to Google Calendar
           </a>
         ) : (
-          <a href={`/meet/${m.code}`} className="inline-flex h-11 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white">
-            Start it now
+          <a href={`/meet/${m.code}`} className="inline-flex h-11 items-center justify-center rounded-full bg-brand-500 text-sm font-semibold text-white hover:bg-brand-600">
+            {m.kind === "instant" ? "Join now" : "Start it now"}
           </a>
         )}
       </div>

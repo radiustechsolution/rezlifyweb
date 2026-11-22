@@ -306,6 +306,7 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
   const warned = useRef(false);
   const [warning, setWarning] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const [sidewaysTip, setSidewaysTip] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
   const swipe = useRef<number | null>(null);
   const mounted = useRef(false);
@@ -349,6 +350,14 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
   const sharerId = s.screen ? "me" : (s.peers.find((p) => p.screen)?.id ?? null);
   useEffect(() => {
     if (!sharerId && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }, [sharerId]);
+
+  // iPhones can't turn the screen for us: suggest it when someone starts sharing (while upright).
+  useEffect(() => {
+    if (!sharerId || sharerId === "me" || !isIOS() || window.matchMedia("(orientation: landscape)").matches) return;
+    setSidewaysTip(true);
+    const t = window.setTimeout(() => setSidewaysTip(false), 8000);
+    return () => window.clearTimeout(t);
   }, [sharerId]);
 
   async function copy() {
@@ -453,10 +462,18 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
               ) : (
                 <PeerTile peer={s.peers.find((p) => p.id === sharerId)!} contain />
               )}
+              {sidewaysTip ? (
+                <p className="absolute inset-x-3 bottom-3 rounded-xl bg-black/70 px-3 py-2 text-center text-xs font-semibold backdrop-blur">
+                  Turn your phone sideways for a bigger view, then tap Full screen.
+                </p>
+              ) : null}
               {sharerId !== "me" ? (
                 <button
                   type="button"
-                  onClick={() => void goFullscreen(stage.current)}
+                  onClick={() => {
+                    setSidewaysTip(false);
+                    void goFullscreen(stage.current);
+                  }}
                   aria-label="Full screen"
                   className="absolute right-2 top-2 inline-flex h-10 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold backdrop-blur hover:bg-black/75"
                 >
