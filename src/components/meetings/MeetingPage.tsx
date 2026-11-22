@@ -74,7 +74,12 @@ const paths = {
   leave: "M4.5 14.5c4.5-4.5 10.5-4.5 15 0l-2 2.5-3-1.5v-2a9 9 0 0 0-5 0v2l-3 1.5z",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  photos: "M4 5h16v14H4zM4 15l4.5-4.5L13 15M12 13l2.5-2.5L20 16M15.5 8.5h.01",
 };
+
+/** iPhones and iPads stop the mic when the browser is minimised; Android keeps the sound going. */
+const isIOS = () => typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+const isPhone = () => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent);
 
 function Svg({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   return (
@@ -220,6 +225,14 @@ function Lobby({ info, me, onJoined }: { info: MeetingInfo; me: { id: string; na
             </button>
           )}
           {error ? <p className="mt-3 text-sm font-medium text-danger-600">{error}</p> : null}
+          {isPhone() ? (
+            <p className="mt-4 rounded-xl bg-sand px-4 py-3 text-xs leading-relaxed text-ink-3">
+              {isIOS()
+                ? "On iPhone, keep this page open during the meeting. If you leave it, your mic and camera pause until you come back."
+                : "You can leave this page and still hear everyone. Your camera pauses while you're away."}{" "}
+              To show something on your phone, use <strong>Show photos</strong> inside the meeting.
+            </p>
+          ) : null}
           <p className="mt-4 text-xs leading-relaxed text-muted">
             Video goes straight between the people in the meeting. Rezlify doesn&apos;t record it. Be kind, and keep payments on Rezlify.
           </p>
@@ -293,6 +306,8 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
   const warned = useRef(false);
   const [warning, setWarning] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const swipe = useRef<number | null>(null);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -434,19 +449,55 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
           <div className="flex h-full flex-col gap-2 lg:flex-row lg:gap-3">
             <div ref={stage} className="relative min-h-0 flex-1 bg-black lg:rounded-2xl">
               {sharerId === "me" ? (
-                <VideoBox stream={room.screenStream} label="Your screen" muted contain />
+                <VideoBox stream={room.screenStream} label={s.presenting ? "" : "Your screen"} muted contain />
               ) : (
                 <PeerTile peer={s.peers.find((p) => p.id === sharerId)!} contain />
               )}
-              <button
-                type="button"
-                onClick={() => void goFullscreen(stage.current)}
-                aria-label="Full screen"
-                className="absolute right-2 top-2 inline-flex h-10 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold backdrop-blur hover:bg-black/75"
-              >
-                <Svg d={paths.expand} className="h-4 w-4" />
-                Full screen
-              </button>
+              {sharerId !== "me" ? (
+                <button
+                  type="button"
+                  onClick={() => void goFullscreen(stage.current)}
+                  aria-label="Full screen"
+                  className="absolute right-2 top-2 inline-flex h-10 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold backdrop-blur hover:bg-black/75"
+                >
+                  <Svg d={paths.expand} className="h-4 w-4" />
+                  Full screen
+                </button>
+              ) : null}
+
+              {/* Showing photos: next/previous (or swipe), add more, stop */}
+              {s.presenting ? (
+                <>
+                  <div
+                    className="absolute inset-0"
+                    onTouchStart={(e) => (swipe.current = e.touches[0].clientX)}
+                    onTouchEnd={(e) => {
+                      const start = swipe.current;
+                      swipe.current = null;
+                      if (start === null) return;
+                      const dx = e.changedTouches[0].clientX - start;
+                      if (Math.abs(dx) > 40) room.showSlide(s.presenting!.index + (dx < 0 ? 1 : -1));
+                    }}
+                  />
+                  <div className="absolute inset-x-0 bottom-2 flex items-center justify-center gap-2">
+                    <button type="button" onClick={() => room.showSlide(s.presenting!.index - 1)} aria-label="Previous photo" className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-lg backdrop-blur">
+                      ‹
+                    </button>
+                    <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold tabular-nums backdrop-blur">
+                      {s.presenting.index + 1} of {s.presenting.count}
+                    </span>
+                    <button type="button" onClick={() => room.showSlide(s.presenting!.index + 1)} aria-label="Next photo" className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-lg backdrop-blur">
+                      ›
+                    </button>
+                    <button type="button" onClick={() => photoInput.current?.click()} className="h-10 rounded-full bg-black/60 px-3 text-xs font-semibold backdrop-blur">
+                      + Add
+                    </button>
+                    <button type="button" onClick={() => void room.stopScreen()} className="h-10 rounded-full bg-white px-3.5 text-xs font-semibold text-ink">
+                      Stop
+                    </button>
+                  </div>
+                </>
+              ) : null}
             </div>
             <div className="no-scrollbar flex h-20 shrink-0 gap-2 overflow-x-auto sm:h-24 lg:h-auto lg:w-56 lg:flex-col lg:gap-3">
               {sharerId !== "me" ? <div className="aspect-video h-full shrink-0 lg:h-auto lg:w-full">{me}</div> : null}
@@ -503,6 +554,15 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
             <path d={paths.screen} />
           </RoundButton>
         ) : null}
+        <RoundButton
+          on={!s.presenting}
+          highlight={!!s.presenting}
+          disabled={(!s.presenting && s.screen) || (!s.screen && s.peers.some((p) => p.screen))}
+          label={s.presenting ? "Stop showing photos" : "Show photos (screenshots or pictures from your phone)"}
+          onClick={() => (s.presenting ? void room.stopScreen() : photoInput.current?.click())}
+        >
+          <path d={paths.photos} />
+        </RoundButton>
         {canRecord() ? (
           <RoundButton on={!s.recording} danger={s.recording} label={s.recording ? "Stop recording (the file downloads)" : "Record this meeting"} onClick={() => (s.recording ? room.stopRecording() : void room.startRecording())}>
             {s.recording ? (
@@ -525,6 +585,23 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
           <span className="hidden sm:inline">Leave</span>
         </button>
       </footer>
+
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (files.length) void room.presentPhotos(files);
+        }}
+      />
+
+      {/* Everyone's voice plays here, not through the videos, so it keeps going with the page in the
+          background (Android) and while tiles move around. */}
+      {s.peers.map((p) => (p.stream ? <PeerAudio key={p.id} stream={p.stream} /> : null))}
 
       {/* Host leaving: just you, or end it for everyone */}
       {leaving ? (
@@ -594,7 +671,7 @@ function VideoBox({ stream, label, muted = false, mirror = false, contain = fals
   return (
     <div className={cn("relative h-full w-full overflow-hidden", contain ? "bg-black" : "rounded-2xl bg-white/5")}>
       <video ref={ref} autoPlay playsInline muted={muted} className={cn("h-full w-full", contain ? "object-contain" : "object-cover", mirror && "-scale-x-100")} />
-      <span className="absolute bottom-2 left-2 max-w-[80%] truncate rounded-md bg-black/55 px-2 py-0.5 text-xs font-semibold">{label}</span>
+      {label ? <span className="absolute bottom-2 left-2 max-w-[80%] truncate rounded-md bg-black/55 px-2 py-0.5 text-xs font-semibold">{label}</span> : null}
     </div>
   );
 }
@@ -627,27 +704,36 @@ function MeTile({ room, s, name, avatarUrl }: { room: MeetingRoom; s: RoomState;
 
 function PeerTile({ peer: p, contain = false, small = false }: { peer: Peer; contain?: boolean; small?: boolean }) {
   const connecting = p.connection === "new" || p.connection === "connecting";
+  const reconnecting = p.connection === "disconnected" || p.connection === "failed";
   const showVideo = p.stream && (p.cam || p.screen);
   return (
     <div className="relative h-full w-full">
       {showVideo ? (
-        <VideoBox stream={p.stream} label={p.screen ? `${p.name}'s screen` : (p.name ?? "")} contain={contain || p.screen} />
+        <VideoBox stream={p.stream} label={p.screen ? `${p.name} is sharing` : (p.name ?? "")} contain={contain || p.screen} muted />
       ) : (
-        <>
-          <Placeholder name={p.name ?? ""} avatarUrl={p.avatarUrl} note={connecting ? "Connecting…" : (p.name ?? undefined)} small={small} />
-          {/* Keep their sound playing even with their camera off. */}
-          {p.stream ? <AudioOnly stream={p.stream} /> : null}
-        </>
+        <Placeholder name={p.name ?? ""} avatarUrl={p.avatarUrl} note={connecting ? "Connecting…" : (p.name ?? undefined)} small={small} />
       )}
       {!p.mic ? <MicOff /> : null}
+      {p.away ? (
+        <span className="absolute inset-x-2 top-2 truncate rounded-lg bg-black/65 px-2 py-1 text-center text-[11px] font-semibold text-white/90">
+          {p.name?.split(" ")[0]} stepped away
+        </span>
+      ) : reconnecting ? (
+        <span className="absolute inset-x-2 top-2 truncate rounded-lg bg-black/65 px-2 py-1 text-center text-[11px] font-semibold text-white/90">Reconnecting…</span>
+      ) : null}
     </div>
   );
 }
 
-function AudioOnly({ stream }: { stream: MediaStream }) {
+/** One person's voice. Separate from their video, so it keeps playing in the background. */
+function PeerAudio({ stream }: { stream: MediaStream }) {
   const ref = useRef<HTMLAudioElement>(null);
   useEffect(() => {
-    if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream;
+    const el = ref.current;
+    if (!el) return;
+    const audio = new MediaStream(stream.getAudioTracks());
+    el.srcObject = audio;
+    void el.play().catch(() => undefined);
   }, [stream]);
-  return <audio ref={ref} autoPlay />;
+  return <audio ref={ref} autoPlay playsInline className="hidden" />;
 }

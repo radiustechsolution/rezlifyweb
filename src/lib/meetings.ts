@@ -46,6 +46,8 @@ export type Peer = MeetingPerson & {
   cam: boolean;
   screen: boolean;
   recording: boolean;
+  /** They left the page (e.g. minimised the browser on their phone). */
+  away: boolean;
   connection: RTCPeerConnectionState | "new";
 };
 
@@ -55,7 +57,7 @@ type Signal =
   | (Addressed & { kind: "answer"; sdp: string })
   | (Addressed & { kind: "candidate"; candidate: RTCIceCandidateInit });
 
-type MediaState = { from: string; mic: boolean; cam: boolean; screen: boolean; recording: boolean };
+type MediaState = { from: string; mic: boolean; cam: boolean; screen: boolean; recording: boolean; away: boolean };
 
 export class MeetingError extends Error {
   constructor(
@@ -153,6 +155,8 @@ export type RoomState = {
   recording: boolean;
   /** Someone else is sharing their screen: everyone's camera is paused to keep the screen clear and fast. */
   camPaused: boolean;
+  /** Showing photos instead of a screen (phones can't share their screen): which one, of how many. */
+  presenting: { index: number; count: number } | null;
   hasCam: boolean;
   hasMic: boolean;
   endsAt: string | null;
@@ -182,6 +186,12 @@ export class MeetingRoom {
   /** The tab each person is connected from. */
   private peerSid = new Map<string, string>();
   private recorder: MediaRecorder | null = null;
+  private wakeLock: { release: () => Promise<void> } | null = null;
+  private slides: ImageBitmap[] = [];
+  private slideCanvas: HTMLCanvasElement | null = null;
+  private slideTimer: number | undefined;
+  private reconnectTimers = new Map<string, number>();
+  private onVisibility = () => this.visibilityChanged();
   private recordingCleanup: (() => void) | null = null;
 
   constructor(
@@ -206,6 +216,7 @@ export class MeetingRoom {
       screen: false,
       recording: false,
       camPaused: false,
+      presenting: null,
       hasCam: media.hasCam,
       hasMic: media.hasMic,
       endsAt: meeting.endsAt,
@@ -228,7 +239,7 @@ export class MeetingRoom {
     const exists = this.state.peers.some((p) => p.id === id);
     const peers = exists
       ? this.state.peers.map((p) => (p.id === id ? { ...p, ...patch } : p))
-      : [...this.state.peers, { id, name: null, avatarUrl: null, stream: null, mic: true, cam: true, screen: false, recording: false, connection: "new" as const, ...patch }];
+      : [...this.state.peers, { id, name: null, avatarUrl: null, stream: null, mic: true, cam: true, screen: false, recording: false, away: false, connection: "new" as const, ...patch }];
     this.set({ peers });
   }
 
@@ -243,12 +254,16 @@ export class MeetingRoom {
     const ch = echo.join(this.channelName) as unknown as EchoPresence;
     this.channel = ch;
 
-    // Already in the room when we arrive: we call each of them.
+    // Already in the room when we arrive: we call each of them. This also runs again after the
+    // live connection drops and comes back, so every line is rebuilt fresh.
     ch.here((members) => {
-      this.set({ phase: "in" });
+      this.set({ phase: "in", error: null });
       this.whisper("hello", { from: this.me.id, sid: this.sid });
+      const ids = new Set(members.map((m) => m.id));
+      for (const p of this.state.peers) if (!ids.has(p.id)) this.dropPeer(p.id, true);
       for (const m of members) {
         if (m.id === this.me.id) continue;
+        this.dropPeer(m.id);
         this.setPeer(m.id, { name: m.name, avatarUrl: m.avatarUrl });
         void this.offerTo(m.id);
       }
@@ -266,7 +281,7 @@ export class MeetingRoom {
     });
     ch.listenForWhisper("media", (m: MediaState) => {
       if (m.from !== this.me.id && this.state.peers.some((p) => p.id === m.from)) {
-        this.setPeer(m.from, { mic: m.mic, cam: m.cam, screen: m.screen, recording: m.recording });
+        this.setPeer(m.from, { mic: m.mic, cam: m.cam, screen: m.screen, recording: m.recording, away: !!m.away });
         this.followScreenShare();
       }
     });
@@ -279,6 +294,54 @@ export class MeetingRoom {
       this.finish(e.reason === "time" ? "Time's up. The meeting has ended." : e.reason === "host" ? "The host ended the meeting." : "The meeting has ended."),
     );
     ch.error(() => this.set({ error: "We couldn't connect you to the meeting. It may have ended. Please refresh." }));
+
+    document.addEventListener("visibilitychange", this.onVisibility);
+    void this.keepAwake();
+    // Android shows "meeting in progress" with the page in the background, and keeps the sound going.
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: this.meeting.title ?? "Video meeting", artist: "Rezlify meeting" });
+        navigator.mediaSession.playbackState = "playing";
+      } catch {
+        /* not supported */
+      }
+    }
+  }
+
+  /** Stop the screen dimming or locking during the meeting (it's taken back when you leave the page). */
+  private async keepAwake() {
+    try {
+      const lock = await (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen");
+      this.wakeLock = lock ?? null;
+    } catch {
+      /* not supported, or the page is hidden */
+    }
+  }
+
+  /** Leaving the page (minimising) shows you as away; coming back reconnects anything that dropped. */
+  private visibilityChanged() {
+    if (this.closed) return;
+    const away = document.visibilityState === "hidden";
+    this.broadcastMedia(away);
+    if (away) return;
+    void this.keepAwake();
+    // Peers whose line dropped, or who we have no line to at all.
+    const stale = this.state.peers
+      .map((p) => p.id)
+      .filter((id) => {
+        const st = this.pcs.get(id)?.connectionState;
+        return st !== "connected" && st !== "connecting" && st !== "new";
+      });
+    for (const id of stale) this.reconnect(id);
+  }
+
+  /** Rebuild the line to one person: we offer again, and they drop their old line when it arrives. */
+  private reconnect(id: string) {
+    window.clearTimeout(this.reconnectTimers.get(id));
+    this.reconnectTimers.delete(id);
+    if (this.closed || !this.state.peers.some((p) => p.id === id)) return;
+    this.dropPeer(id);
+    void this.offerTo(id);
   }
 
   private whisper(event: string, data: unknown) {
@@ -289,8 +352,8 @@ export class MeetingRoom {
     }
   }
 
-  private broadcastMedia() {
-    this.whisper("media", { from: this.me.id, mic: this.state.mic, cam: this.state.cam, screen: this.state.screen, recording: this.state.recording } satisfies MediaState);
+  private broadcastMedia(away = typeof document !== "undefined" && document.visibilityState === "hidden") {
+    this.whisper("media", { from: this.me.id, mic: this.state.mic, cam: this.state.cam, screen: this.state.screen, recording: this.state.recording, away } satisfies MediaState);
   }
 
   private peerConnection(id: string): RTCPeerConnection {
@@ -314,8 +377,18 @@ export class MeetingRoom {
       };
     };
     pc.onconnectionstatechange = () => {
+      if (this.pcs.get(id) !== pc) return; // an old line we already replaced
       this.setPeer(id, { connection: pc.connectionState });
-      if (pc.connectionState === "failed") pc.restartIce?.();
+      const st = pc.connectionState;
+      if (st === "connected") {
+        window.clearTimeout(this.reconnectTimers.get(id));
+        this.reconnectTimers.delete(id);
+      } else if (st === "disconnected" || st === "failed") {
+        // Short drops (changing networks) often recover. If not, one side rebuilds the line:
+        // whoever has the larger id, so both don't do it at once.
+        window.clearTimeout(this.reconnectTimers.get(id));
+        if (this.me.id > id) this.reconnectTimers.set(id, window.setTimeout(() => this.reconnect(id), st === "failed" ? 500 : 6000));
+      }
     };
 
     return pc;
@@ -468,6 +541,11 @@ export class MeetingRoom {
   }
 
   async stopScreen() {
+    window.clearInterval(this.slideTimer);
+    this.slides.forEach((b) => b.close());
+    this.slides = [];
+    this.slideCanvas = null;
+    if (this.state.presenting) this.set({ presenting: null });
     this.screenTrack?.stop();
     this.screenTrack = null;
     this.screenMedia = null;
@@ -547,6 +625,75 @@ export class MeetingRoom {
     this.broadcastMedia();
   }
 
+  /**
+   * Show photos (screenshots, pictures) to everyone, like a shared screen. Phones can't share their
+   * screen from a browser, so this is how to show something on your phone. One at a time.
+   */
+  async presentPhotos(files: File[]): Promise<void> {
+    const images = files.filter((f) => f.type.startsWith("image/")).slice(0, 20);
+    if (!images.length) return;
+    if (!this.state.presenting && (this.state.screen || this.state.peers.some((p) => p.screen))) return;
+
+    const bitmaps = (await Promise.all(images.map((f) => createImageBitmap(f).catch(() => null)))).filter((b): b is ImageBitmap => b !== null);
+    if (!bitmaps.length) return;
+
+    // Adding to what's already showing.
+    if (this.state.presenting) {
+      this.slides.push(...bitmaps);
+      this.set({ presenting: { index: this.state.presenting.index, count: this.slides.length } });
+      return;
+    }
+
+    this.slides = bitmaps;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1280;
+    canvas.height = 720;
+    this.slideCanvas = canvas;
+    this.drawSlide(0);
+    const track = canvas.captureStream(5).getVideoTracks()[0];
+    if (!track) return;
+    track.contentHint = "detail";
+    // Redraw now and then, so people who join later get a picture too.
+    this.slideTimer = window.setInterval(() => this.drawSlide(this.state.presenting?.index ?? 0), 1000);
+
+    this.screenTrack = track;
+    this.screenMedia = new MediaStream([track]);
+    this.camBeforeScreen = this.state.cam;
+    this.local.getVideoTracks().forEach((t) => (t.enabled = false));
+    await this.replaceVideo(track);
+    this.set({ screen: true, cam: false, presenting: { index: 0, count: this.slides.length } });
+    this.broadcastMedia();
+  }
+
+  /** Go to another photo (wraps round). */
+  showSlide(index: number) {
+    if (!this.state.presenting || !this.slides.length) return;
+    const i = ((index % this.slides.length) + this.slides.length) % this.slides.length;
+    this.drawSlide(i);
+    this.set({ presenting: { index: i, count: this.slides.length } });
+  }
+
+  private drawSlide(i: number) {
+    const canvas = this.slideCanvas;
+    const img = this.slides[i];
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !img || !ctx) return;
+    // Portrait phone screenshots get a tall canvas, so they aren't tiny.
+    const portrait = img.height > img.width;
+    const w = portrait ? 720 : 1280;
+    const h = portrait ? 1280 : 720;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    const scale = Math.min(w / img.width, h / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
   get screenStream(): MediaStream | null {
     return this.screenMedia;
   }
@@ -556,6 +703,14 @@ export class MeetingRoom {
     if (this.closed) return;
     this.closed = true;
     this.stopRecording();
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    void this.wakeLock?.release().catch(() => undefined);
+    this.wakeLock = null;
+    for (const t of this.reconnectTimers.values()) window.clearTimeout(t);
+    window.clearInterval(this.slideTimer);
+    this.slides.forEach((b) => b.close());
+    this.slides = [];
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
     for (const id of [...this.pcs.keys()]) this.dropPeer(id);
     this.screenTrack?.stop();
     this.local.getTracks().forEach((t) => t.stop());
