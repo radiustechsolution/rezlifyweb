@@ -122,7 +122,8 @@ export function leaveMeeting(code: string) {
   void fetch(`/api/meetings/${code}/leave`, { method: "POST", keepalive: true, headers: { Accept: "application/json", "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
 }
 
-export const meetingUrl = (code: string) => `${typeof window !== "undefined" ? window.location.origin : "https://rezlify.com"}/meet/${code}`;
+/** Links to a meeting: meet.rezlify.com/CODE on the live site (see lib/meet-host.ts). */
+export { meetingUrl, meetingPath, meetHomePath, meetLoginHref } from "./meet-host";
 
 export const meetingsAvailable = () =>
   liveEnabled && typeof window !== "undefined" && "RTCPeerConnection" in window && !!navigator.mediaDevices?.getUserMedia;

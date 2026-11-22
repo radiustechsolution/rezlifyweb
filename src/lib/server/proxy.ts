@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { API_URL, TOKEN_COOKIE, clientIp } from "./laravel";
+import { clearTokenCookie } from "./token-cookie";
 
 /**
  * Passes a signed-in browser request on to Laravel with the login token from the
@@ -46,7 +47,7 @@ export async function forwardToLaravel(
     );
   }
 
-  if (res.status === 401) jar.delete(TOKEN_COOKIE);
+  if (res.status === 401) await clearTokenCookie();
 
   const data = await res.json().catch(() => ({ message: "Something went wrong. Please try again." }));
   return NextResponse.json(data, { status: res.status });

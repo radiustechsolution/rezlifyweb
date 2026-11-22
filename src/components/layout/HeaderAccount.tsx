@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
+import { MEET_HOME_HREF } from "@/lib/meet-host";
 import { isBusiness, profileHref, signOut, useSession, useSessionStatus, type SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -218,7 +219,7 @@ function AccountMenu({ user, preview }: { user: HeaderUser; preview: boolean }) 
               <Svg className="h-5 w-5 text-subtle">{Icon.calendar}</Svg>
               Bookings
             </Link>
-            <Link href="/meet" role="menuitem" className={item}>
+            <Link href={MEET_HOME_HREF} role="menuitem" className={item}>
               <Svg className="h-5 w-5 text-subtle">{Icon.video}</Svg>
               Video meetings
             </Link>

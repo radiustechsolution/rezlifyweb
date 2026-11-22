@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { disconnectLive } from "@/lib/echo";
+import { isMeetReturn } from "./meet-host";
 
 /**
  * The signed-in user on the website.
@@ -193,7 +194,9 @@ export function onSessionChange(fn: (user: SessionUser | null, status: SessionSt
   };
 }
 
-/** Only allow redirects to our own pages. */
+/** Only allow redirects to our own pages (or back to a meeting on meet.rezlify.com). */
 export function safeNext(next: string | null | undefined, fallback = "/account/ads") {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  if (!next) return fallback;
+  if (next.startsWith("/") && !next.startsWith("//")) return next;
+  return isMeetReturn(next) ? next : fallback;
 }

@@ -13,12 +13,15 @@ import {
   leaveMeeting,
   MeetingError,
   meetingsAvailable,
+  meetHomePath,
   meetingUrl,
+  meetLoginHref,
   MeetingRoom,
   type MeetingInfo,
   type Peer,
   type RoomState,
 } from "@/lib/meetings";
+import { MAIN_ORIGIN, onMeetHost } from "@/lib/meet-host";
 import { useSession, useSessionStatus } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +42,7 @@ export function MeetingPage({ code }: { code: string }) {
   }, [code]);
 
   useEffect(() => {
-    if (session === "guest") window.location.replace(`/login?next=${encodeURIComponent(`/meet/${code}`)}`);
+    if (session === "guest") window.location.replace(meetLoginHref());
     if (session === "authenticated") void load();
   }, [session, code, load]);
 
@@ -56,7 +59,7 @@ function Notice({ title, text }: { title: string; text: string }) {
     <div className="container-x py-16 text-center">
       <h1 className="text-xl font-extrabold">{title}</h1>
       <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{text}</p>
-      <Link href="/meet" className="mt-5 inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
+      <Link href={meetHomePath()} className="mt-5 inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white">
         Your meetings
       </Link>
     </div>
@@ -387,11 +390,11 @@ function Room({ room, info, onClose }: { room: MeetingRoom; info: MeetingInfo; o
           <p className="text-xl font-extrabold">{s.endedText ?? "The meeting has ended."}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             {info.booking ? (
-              <Link href="/account/bookings" className="inline-flex h-11 items-center rounded-[10px] bg-white px-5 text-sm font-semibold text-ink">
+              <a href={onMeetHost() ? `${MAIN_ORIGIN}/account/bookings` : "/account/bookings"} className="inline-flex h-11 items-center rounded-[10px] bg-white px-5 text-sm font-semibold text-ink">
                 Back to the booking
-              </Link>
+              </a>
             ) : null}
-            <Link href="/meet" onClick={onClose} className="inline-flex h-11 items-center rounded-[10px] border border-white/25 px-5 text-sm font-semibold">
+            <Link href={meetHomePath()} onClick={onClose} className="inline-flex h-11 items-center rounded-[10px] border border-white/25 px-5 text-sm font-semibold">
               Your meetings
             </Link>
           </div>

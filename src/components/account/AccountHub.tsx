@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { useUnreadCount } from "@/lib/chat";
+import { MEET_HOME_HREF } from "@/lib/meet-host";
 import { isArtisan, isBusiness, signOut, useSession, useSessionStatus } from "@/lib/session";
 import { adminUrl, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -151,7 +152,7 @@ export function AccountHub() {
       <Group title="Buying">
         <Row href="/account/orders" label="Orders" hint="Buy now purchases and their status" ico={icon.orders} />
         <Row href="/account/bookings" label="Bookings" hint={isArtisan(user) ? "Requests to you, and artisans you booked" : "Artisans you booked"} ico={icon.calendar} />
-        <Row href="/meet" label="Video meetings" hint="Talk face to face and share your screen" ico={icon.video} />
+        <Row href={MEET_HOME_HREF} label="Video meetings" hint="Talk face to face and share your screen" ico={icon.video} />
         <Row href="/saved" label="Saved items" ico={icon.heart} />
         <Row
           href="/messages"

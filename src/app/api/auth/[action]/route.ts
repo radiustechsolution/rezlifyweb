@@ -1,10 +1,12 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
-import { TOKEN_COOKIE, TOKEN_MAX_AGE, clientIp, laravel } from "@/lib/server/laravel";
+import { TOKEN_COOKIE, clientIp, laravel } from "@/lib/server/laravel";
+import { clearTokenCookie, setTokenCookie } from "@/lib/server/token-cookie";
 
 /**
  * The browser talks to these routes; they talk to Laravel.
  * The login token lives in an httpOnly cookie, so page scripts can never read it.
+ * On the live site it covers rezlify.com and meet.rezlify.com (see lib/server/token-cookie.ts).
  *
  *   POST /api/auth/login     { email, password }
  *   POST /api/auth/register  { name, email, phone?, password }
@@ -19,13 +21,6 @@ type Ctx = { params: Promise<{ action: string }> };
 
 const SIGN_IN_ACTIONS = new Set(["login", "register", "google"]);
 const PASSWORD_ACTIONS = new Set(["forgot-password", "reset-password"]);
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-};
 
 async function readJson(res: Response) {
   return res.json().catch(() => ({ message: "Something went wrong. Please try again." }));
@@ -47,7 +42,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     if (token) {
       await laravel("/auth/logout", { method: "POST", token }).catch(() => null);
     }
-    jar.delete(TOKEN_COOKIE);
+    await clearTokenCookie();
     return NextResponse.json({ ok: true });
   }
 
@@ -86,7 +81,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     return NextResponse.json(data, { status: res.status });
   }
 
-  jar.set(TOKEN_COOKIE, data.token, { ...cookieOptions, maxAge: TOKEN_MAX_AGE });
+  await setTokenCookie(data.token);
   return NextResponse.json({ user: data.user }, { status: res.status });
 }
 
@@ -110,7 +105,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
   }
 
   if (res.status === 401) {
-    jar.delete(TOKEN_COOKIE);
+    await clearTokenCookie();
     return NextResponse.json({ user: null }, { status: 401 });
   }
 

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MeetingError, meetingsAvailable, startMeeting } from "@/lib/meetings";
+import { MeetingError, meetingPath, meetingsAvailable, startMeeting } from "@/lib/meetings";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +21,10 @@ export function StartMeeting({ bookingId, title, className, label = "Video meeti
     setError("");
     try {
       const res = await startMeeting({ booking_id: bookingId, title: title?.trim() || undefined });
-      router.push(`/meet/${res.data.code}`);
+      // On the live site the room is on meet.rezlify.com, so this is a full page change.
+      const to = meetingPath(res.data.code);
+      if (to.startsWith("http")) window.location.assign(to);
+      else router.push(to);
     } catch (e) {
       setError(e instanceof MeetingError ? e.message : "We couldn't start a meeting. Please try again.");
       setBusy(false);
