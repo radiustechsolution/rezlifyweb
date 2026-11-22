@@ -15,6 +15,8 @@ export type ChatListing = {
   status: string;
   isAvailable: boolean;
   photoUrl: string | null;
+  /** The buyer can pay with Buy now (Rezlify holds the money). */
+  canBuyNow?: boolean;
 };
 
 export type ChatBooking = {
