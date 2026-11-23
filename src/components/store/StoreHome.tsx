@@ -51,7 +51,7 @@ export function StoreHome() {
     <main className={cn(look === "mega" ? "pb-16" : "pb-20 @3xl:pb-28")}>
       <Hero />
       <PromiseBar wrap={wrap} />
-      <div className={cn(look === "mega" ? "space-y-4 @3xl:space-y-6" : "space-y-20 @3xl:space-y-28", look === "mega" ? "mt-4 @3xl:mt-6" : "mt-16 @3xl:mt-24")}>
+      <div className={cn(look === "mega" ? "space-y-8 @3xl:space-y-12" : "space-y-20 @3xl:space-y-28", look === "mega" ? "mt-8 @3xl:mt-12" : "mt-16 @3xl:mt-24")}>
         {sections}
         {!shelves.length && !ownSections.length ? <EmptyShop wrap={wrap} /> : null}
       </div>
@@ -575,7 +575,7 @@ function Spotlight({ wrap, col, items, anchor }: { wrap: string; col: StoreColle
       <div className={cn(look === "mega" && "overflow-hidden rounded-xl bg-[var(--st-surface)] pb-3")}>
         <SectionTitle kicker="Spotlight" title={col.title} />
         {col.text ? <p className={cn("-mt-4 mb-8 max-w-2xl text-[15px] text-[var(--st-muted)] @3xl:-mt-6", look === "mega" && "mx-4 mb-3 mt-3")}>{col.text}</p> : null}
-        <div className={cn("grid gap-6 @5xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @5xl:gap-10", look === "mega" && "px-3")}>
+        <div className={cn("grid gap-6 @5xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @5xl:gap-10", look === "mega" && "gap-3 px-3 pt-3 @5xl:gap-3")}>
           {/* The star */}
           <div className={cn("relative grid self-start overflow-hidden @3xl:grid-cols-2 @5xl:grid-cols-1", look === "mega" ? "rounded-lg bg-[var(--st-soft)]" : "bg-[var(--st-soft)]")}>
             <a href={href} {...linkProps} className="group block overflow-hidden">
