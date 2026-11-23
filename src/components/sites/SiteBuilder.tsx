@@ -220,6 +220,15 @@ function Start({ res, onStarted }: { res: MySiteResponse; onStarted: (site: MySi
           <p className="text-sm text-muted">New webpages are paused right now. Please check back soon.</p>
         )}
       </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sand p-4">
+        <div>
+          <p className="font-semibold">Need something bigger?</p>
+          <p className="text-sm text-muted">Online payments, bookings, your own design or an app: our team can build and host it.</p>
+        </div>
+        <Link href="/custom-website" className={outline}>
+          Talk to our experts
+        </Link>
+      </div>
     </div>
   );
 }
@@ -393,6 +402,13 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
         </div>
 
         <PaymentBox site={site} onChange={onChange} />
+
+        <p className="px-1 text-xs text-muted">
+          Need online payments, bookings or your own design?{" "}
+          <Link href="/custom-website" className="font-semibold text-brand-700 hover:underline">
+            Talk to our experts
+          </Link>
+        </p>
 
         {/* Tabs */}
         <div className="rounded-2xl border border-line bg-card">
