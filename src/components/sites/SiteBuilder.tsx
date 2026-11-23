@@ -428,6 +428,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               page={shopPage}
               rezlify={typeof window !== "undefined" ? window.location.origin : "https://www.rezlify.com"}
               compact={device === "phone"}
+              framed
             />
           </div>
         </div>

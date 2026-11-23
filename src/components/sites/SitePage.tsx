@@ -12,6 +12,11 @@ import { cn } from "@/lib/utils";
  * A business webpage: the owner's settings (colours, layout, texts, sections, testimonials…) around
  * what the business already has on Rezlify. Buying, booking and chatting go back to Rezlify, so
  * payments stay protected. Used for the public page (name.rezlify.com) and the builder's live preview.
+ *
+ * Layout follows the page's own width (container queries: @2xl ≈ tablet, @3xl, @5xl ≈ desktop),
+ * so the preview box shows exactly what a phone or computer would.
+ * Motion: a glowing grid in the hero that follows the pointer, drifting colour, a moving strip,
+ * sections that rise in, counting highlights. All of it stops for people who turn motion off.
  */
 
 type Props = {
@@ -20,11 +25,13 @@ type Props = {
   page: ShopPage | null;
   /** Where Rezlify links go: https://www.rezlify.com on the live site. */
   rezlify: string;
-  /** The builder's phone preview: one column. */
+  /** The builder's phone preview: tighter spacing. */
   compact?: boolean;
+  /** Inside the builder's preview box: nothing pinned to the browser window. */
+  framed?: boolean;
 };
 
-type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "quote" | "bag";
+type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "bag" | "spark";
 
 const icons: Record<IconName, string> = {
   instagram: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.5-1.5h.01",
@@ -42,9 +49,25 @@ const icons: Record<IconName, string> = {
   star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z",
   arrow: "M5 12h14M13 6l6 6-6 6",
   plus: "M12 5v14M5 12h14",
-  quote: "M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6",
   bag: "M6 8h12l-1 12H7L6 8Zm3 0V6a3 3 0 0 1 6 0v2",
+  spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
 };
+
+/** The page's own keyframes (kept here so every webpage works on its own). */
+const KEYFRAMES = `
+@keyframes sp-drift { 0%,100% { transform: translate3d(0,0,0) scale(1) } 50% { transform: translate3d(4%, -6%, 0) scale(1.08) } }
+@keyframes sp-drift2 { 0%,100% { transform: translate3d(0,0,0) scale(1) } 50% { transform: translate3d(-6%, 4%, 0) scale(1.12) } }
+@keyframes sp-marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes sp-rise { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+@keyframes sp-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--site-accent) 45%, transparent) } 50% { box-shadow: 0 0 0 10px transparent } }
+.sp-rise { animation: sp-rise .8s cubic-bezier(.2,.7,.2,1) both }
+.sp-reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1) }
+.sp-reveal[data-in="1"] { opacity: 1; transform: none }
+@media (prefers-reduced-motion: reduce) {
+  .sp-motion, .sp-rise { animation: none !important }
+  .sp-reveal { opacity: 1 !important; transform: none !important; transition: none !important }
+}
+`;
 
 function Icon({ name, className = "h-4 w-4", fill = false }: { name: IconName; className?: string; fill?: boolean }) {
   return (
@@ -62,7 +85,7 @@ function Img({ src, alt = "", className }: { src: string | null | undefined; alt
     const el = ref.current;
     if (el && el.complete && el.naturalWidth === 0) setFailed(true);
   }, [src]);
-  if (!src || failed) return <span className={cn("block bg-black/5", className)} aria-hidden />;
+  if (!src || failed) return <span className={cn("block bg-[color-mix(in_srgb,var(--site-accent)_10%,#eef0ee)]", className)} aria-hidden />;
   return <img ref={ref} src={src} alt={alt} className={className} onError={() => setFailed(true)} referrerPolicy="no-referrer" loading="lazy" />;
 }
 
@@ -72,6 +95,77 @@ function Stars({ value, className = "h-4 w-4" }: { value: number; className?: st
       {[1, 2, 3, 4, 5].map((i) => (
         <Icon key={i} name="star" className={className} fill={i <= Math.round(value)} />
       ))}
+    </span>
+  );
+}
+
+/** Fades and rises in when scrolled into view (works inside the builder's preview box too). */
+function Reveal({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} data-in={inView ? "1" : "0"} className={cn("sp-reveal", className)} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  );
+}
+
+/** "500+" counts up from 0 when it comes into view; words ("24/7") stay as they are. */
+function CountUp({ value }: { value: string }) {
+  const m = value.match(/^(\D*)(\d[\d,]*)(.*)$/);
+  const target = m ? Number(m[2].replace(/,/g, "")) : NaN;
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(Number.isFinite(target) ? 0 : NaN);
+
+  useEffect(() => {
+    if (!Number.isFinite(target) || !ref.current) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") {
+      setShown(target);
+      return;
+    }
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (t: number) => {
+        const p = Math.min(1, (t - start) / 1400);
+        setShown(Math.round(target * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    });
+    io.observe(ref.current);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [target]);
+
+  if (!m || !Number.isFinite(target)) return <span>{value}</span>;
+  return (
+    <span ref={ref}>
+      {m[1]}
+      {shown.toLocaleString("en-NG")}
+      {m[3]}
     </span>
   );
 }
@@ -88,12 +182,11 @@ type Ctx = {
   shopUrl: string;
   address: string | null;
   place: string;
-  /** The main way to get in touch: WhatsApp if they gave it, else book/shop on Rezlify. */
   primary: { href: string; label: string; icon: IconName };
   offersServices: boolean;
 };
 
-export function SitePage({ content: c, site, page, rezlify, compact = false }: Props) {
+export function SitePage({ content: c, site, page, rezlify, compact = false, framed = false }: Props) {
   const shop = page?.shop ?? null;
   const dark = c.theme.mode === "dark";
   const accent = c.theme.accent ?? "#0B6B45";
@@ -114,34 +207,44 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
 
   const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices };
   const on = c.sections.filter((s) => s.on && hasContent(s.key, ctx)).map((s) => s.key);
-  const wrap = compact ? "px-5" : "mx-auto max-w-6xl px-5 @2xl:px-8";
+  const wrap = compact ? "px-5" : "mx-auto w-full max-w-6xl px-5 @2xl:px-8";
   const navKeys = on.filter((k) => ["services", "products", "offerings", "packages", "portfolio", "gallery", "testimonials", "faq", "contact"].includes(k)).slice(0, 6);
 
-  // Alternate soft backgrounds between plain sections, so the page has rhythm.
+  // The moving strip: what they do, where, and that Rezlify checked them.
+  const strip = [
+    ...[shop?.artisan?.trade?.name, ...(shop?.artisan?.extraTrades ?? []).map((t) => t?.name)].filter(Boolean),
+    ...c.offerings.map((o) => o.title),
+    place,
+    site.shop.isVerified ? "Verified on Rezlify" : null,
+    "Payment protected",
+  ].filter(Boolean) as string[];
+
   let shade = false;
 
   return (
-    // @container: the page adapts to its own width (the builder's preview box, or the whole window).
-    <div style={{ ["--site-accent" as string]: accent }} className={cn("@container min-h-full font-sans antialiased", dark ? "bg-[#0E1312] text-white" : "bg-white text-[#141917]")}>
+    <div
+      style={{ ["--site-accent" as string]: accent }}
+      className={cn("@container relative min-h-full overflow-x-clip font-sans antialiased", dark ? "bg-[#0B100F] text-white" : "bg-white text-[#141917]")}
+    >
+      <style>{KEYFRAMES}</style>
+
       {/* Top bar */}
-      <header className={cn("sticky top-0 z-20 border-b backdrop-blur-md", dark ? "border-white/10 bg-[#0E1312]/80" : "border-black/[0.06] bg-white/80")}>
+      <header className={cn("sticky top-0 z-30 border-b backdrop-blur-xl", dark ? "border-white/10 bg-[#0B100F]/75" : "border-black/[0.06] bg-white/75")}>
         <div className={cn(wrap, "flex h-16 items-center gap-3")}>
           {logo ? (
-            <Img src={logo} className="h-9 w-9 rounded-full object-cover ring-1 ring-black/10" />
+            <Img src={logo} className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-black/10" />
           ) : (
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-white">{name.charAt(0)}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-white">{name.charAt(0)}</span>
           )}
-          <span className="truncate text-[15px] font-bold tracking-tight">{name}</span>
-          {!compact ? (
-            <nav className="ml-auto hidden items-center gap-6 text-sm font-medium @5xl:flex">
-              {navKeys.map((k) => (
-                <a key={k} href={`#${k}`} className={dark ? "text-white/65 hover:text-white" : "text-black/55 hover:text-black"}>
-                  {navLabel(k)}
-                </a>
-              ))}
-            </nav>
-          ) : null}
-          <a href={primary.href} target="_blank" rel="noopener noreferrer" className={cn("ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm", !compact && "@5xl:ml-2")}>
+          <span className="min-w-0 truncate text-[15px] font-bold tracking-tight">{name}</span>
+          <nav className="ml-auto hidden items-center gap-6 text-sm font-medium @5xl:flex">
+            {navKeys.map((k) => (
+              <a key={k} href={`#${k}`} className={cn("transition-colors", dark ? "text-white/60 hover:text-white" : "text-black/55 hover:text-black")}>
+                {navLabel(k)}
+              </a>
+            ))}
+          </nav>
+          <a href={primary.href} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm @5xl:ml-2">
             <Icon name={primary.icon} />
             {c.contact.whatsapp ? "WhatsApp" : offersServices ? "Book" : "Shop"}
           </a>
@@ -150,28 +253,27 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
 
       <Hero c={c} dark={dark} compact={compact} wrap={wrap} headline={headline} name={name} trade={trade} place={place} primary={primary} secondary={secondary} verified={site.shop.isVerified} rating={shop?.serviceReviews?.summary ?? (shop?.owner.ratingCount ? { average: shop.owner.ratingAvg, count: shop.owner.ratingCount } : null)} />
 
+      {strip.length >= 3 ? <Marquee items={strip} dark={dark} /> : null}
+
       {on.map((key) => {
-        // Bands with their own background don't count towards the alternating.
         const ownBg = key === "highlights" || key === "cta";
         if (!ownBg) shade = !shade;
         return (
           <section
             key={key}
             id={key}
-            className={cn(
-              "scroll-mt-20",
-              ownBg ? "" : compact ? "py-12" : "py-16 @2xl:py-24",
-              !ownBg && !shade ? (dark ? "bg-white/[0.025]" : "bg-[#F7F8F6]") : "",
-            )}
+            className={cn("relative scroll-mt-20", ownBg ? "" : compact ? "py-14" : "py-16 @2xl:py-24", !ownBg && !shade ? (dark ? "bg-white/[0.025]" : "bg-[#F6F7F5]") : "")}
           >
-            <SectionBody k={key} ctx={ctx} wrap={wrap} />
+            <Reveal>
+              <SectionBody k={key} ctx={ctx} wrap={wrap} />
+            </Reveal>
           </section>
         );
       })}
 
       <footer className={cn("border-t py-10 text-sm", dark ? "border-white/10 text-white/55" : "border-black/[0.06] text-black/50")}>
         <div className={cn(wrap, "flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between")}>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span>
               © {new Date().getFullYear()} {name}
             </span>
@@ -183,11 +285,60 @@ export function SitePage({ content: c, site, page, rezlify, compact = false }: P
           </a>
         </div>
       </footer>
+
+      {/* Phones: WhatsApp always one tap away (not in the builder's preview box). */}
+      {!framed && c.contact.whatsapp ? (
+        <a
+          href={waLink(c.contact.whatsapp)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat on WhatsApp"
+          className="sp-motion fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-accent)] text-white shadow-xl animate-[sp-pulse_2.6s_ease-in-out_infinite] @3xl:hidden"
+        >
+          <Icon name="whatsapp" className="h-6 w-6" />
+        </a>
+      ) : null}
     </div>
   );
 }
 
 /* ---------------------------------- hero ---------------------------------- */
+
+/** A fine grid that glows where the pointer is, with soft colour drifting behind it. */
+function Backdrop({ dark, onPhoto = false }: { dark: boolean; onPhoto?: boolean }) {
+  const line = onPhoto ? "rgb(255 255 255 / 0.10)" : dark ? "rgb(255 255 255 / 0.07)" : "rgb(15 25 20 / 0.07)";
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+      {!onPhoto ? (
+        <>
+          <span className="sp-motion absolute -left-24 -top-32 h-[420px] w-[420px] rounded-full bg-[color-mix(in_srgb,var(--site-accent)_32%,transparent)] opacity-60 blur-3xl animate-[sp-drift_16s_ease-in-out_infinite]" />
+          <span className="sp-motion absolute -right-20 top-24 h-[360px] w-[360px] rounded-full bg-[color-mix(in_srgb,var(--site-accent)_22%,transparent)] opacity-60 blur-3xl animate-[sp-drift2_20s_ease-in-out_infinite]" />
+        </>
+      ) : null}
+      {/* The grid, faded towards the edges */}
+      <span
+        className="absolute inset-0"
+        style={{
+          backgroundImage: `linear-gradient(to right, ${line} 1px, transparent 1px), linear-gradient(to bottom, ${line} 1px, transparent 1px)`,
+          backgroundSize: "44px 44px",
+          maskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 80%)",
+          WebkitMaskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 80%)",
+        }}
+      />
+      {/* The same grid in the accent colour, only around the pointer */}
+      <span
+        className="absolute inset-0 transition-opacity duration-500"
+        style={{
+          backgroundImage: "linear-gradient(to right, var(--site-accent) 1px, transparent 1px), linear-gradient(to bottom, var(--site-accent) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+          opacity: "var(--spot-on, 0)",
+          maskImage: "radial-gradient(220px circle at var(--mx, 50%) var(--my, 40%), rgb(0 0 0 / 0.55), transparent 70%)",
+          WebkitMaskImage: "radial-gradient(220px circle at var(--mx, 50%) var(--my, 40%), rgb(0 0 0 / 0.55), transparent 70%)",
+        }}
+      />
+    </div>
+  );
+}
 
 function Hero({
   c,
@@ -216,11 +367,29 @@ function Hero({
   verified: boolean;
   rating: { average: number; count: number } | null;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const layout = c.theme.layout;
+  const onPhoto = layout === "bold";
   const sub = [trade, place].filter(Boolean).join(" · ");
-  const onPhoto = c.theme.layout === "bold";
+
+  // Moves the glowing part of the grid with the mouse or finger.
+  function track(e: React.PointerEvent) {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    el.style.setProperty("--spot-on", "1");
+  }
+
   const buttons = (
-    <div className={cn("mt-8 flex flex-wrap gap-3", c.theme.layout === "minimal" && "justify-center")}>
-      <a href={primary.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--site-accent)] px-6 text-[15px] font-semibold text-white shadow-lg shadow-black/10 transition-transform hover:-translate-y-0.5">
+    <div className={cn("sp-rise mt-8 flex flex-wrap gap-3", layout === "minimal" && "justify-center")} style={{ animationDelay: "240ms" }}>
+      <a
+        href={primary.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group inline-flex h-12 items-center gap-2 rounded-full bg-[var(--site-accent)] px-6 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_var(--site-accent)] transition-transform hover:-translate-y-0.5"
+      >
         <Icon name={primary.icon} />
         {primary.label}
       </a>
@@ -228,17 +397,18 @@ function Hero({
         href={secondary.href}
         target="_blank"
         rel="noopener noreferrer"
-        className={cn("inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-semibold ring-1 transition-colors", onPhoto ? "text-white ring-white/40 hover:bg-white/10" : dark ? "ring-white/20 hover:bg-white/5" : "ring-black/15 hover:bg-black/[0.03]")}
+        className={cn("group inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-semibold ring-1 backdrop-blur transition-colors", onPhoto ? "bg-white/5 text-white ring-white/40 hover:bg-white/15" : dark ? "ring-white/20 hover:bg-white/5" : "bg-white/60 ring-black/15 hover:bg-white")}
       >
         {secondary.label}
-        <Icon name="arrow" />
+        <Icon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </a>
     </div>
   );
+
   const proof = (
-    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 text-sm", c.theme.layout === "minimal" && "justify-center", onPhoto ? "text-white/85" : dark ? "text-white/70" : "text-black/60")}>
+    <div className={cn("sp-rise flex flex-wrap items-center gap-x-4 gap-y-2 text-sm", layout === "minimal" && "justify-center", onPhoto ? "text-white/85" : dark ? "text-white/70" : "text-black/60")}>
       {verified ? (
-        <span className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", onPhoto || dark ? "bg-white/10 text-white" : "bg-[color-mix(in_srgb,var(--site-accent)_10%,white)] text-[var(--site-accent)]")}>
+        <span className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1", onPhoto || dark ? "bg-white/10 text-white ring-white/15" : "bg-white/70 text-[var(--site-accent)] ring-[color-mix(in_srgb,var(--site-accent)_25%,transparent)]")}>
           <Icon name="shield" className="h-3.5 w-3.5" />
           Verified on Rezlify
         </span>
@@ -251,31 +421,44 @@ function Hero({
       ) : null}
     </div>
   );
-  const big = compact ? "text-[34px]" : "text-[42px] @2xl:text-6xl";
 
-  if (c.theme.layout === "bold") {
+  const big = compact ? "text-[36px]" : "text-[40px] @2xl:text-6xl @5xl:text-7xl";
+  const title = (
+    <h1 className={cn("sp-rise mt-6 font-extrabold leading-[1.02] tracking-[-0.04em]", big, layout === "minimal" && "mx-auto max-w-4xl", layout === "bold" && "max-w-4xl")} style={{ animationDelay: "80ms" }}>
+      {headline}
+    </h1>
+  );
+  const subline = (
+    <div className="sp-rise" style={{ animationDelay: "160ms" }}>
+      {headline !== name ? <p className={cn("mt-5 text-lg font-semibold", onPhoto ? "text-white/90" : dark ? "text-white/80" : "text-black/75")}>{name}</p> : null}
+      {sub ? <p className={cn(headline !== name ? "mt-1" : "mt-5", onPhoto ? "text-white/70" : dark ? "text-white/55" : "text-black/50")}>{sub}</p> : null}
+    </div>
+  );
+
+  if (layout === "bold") {
     return (
-      <div className={cn("relative isolate overflow-hidden", compact ? "min-h-[440px]" : "min-h-[620px]")}>
-        {c.heroPhotoUrl ? <Img src={c.heroPhotoUrl} className="absolute inset-0 -z-10 h-full w-full object-cover" /> : <span className="absolute inset-0 -z-10 bg-[var(--site-accent)]" />}
-        <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
-        <div className={cn(wrap, "flex flex-col justify-end py-14 text-white", compact ? "min-h-[440px]" : "min-h-[620px] @2xl:py-20")}>
+      <div ref={ref} onPointerMove={track} className={cn("relative isolate overflow-hidden", compact ? "min-h-[480px]" : "min-h-[640px]")}>
+        {c.heroPhotoUrl ? <Img src={c.heroPhotoUrl} className="absolute inset-0 -z-20 h-full w-full scale-105 object-cover" /> : <span className="absolute inset-0 -z-20 bg-[var(--site-accent)]" />}
+        <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/50 to-black/20" />
+        <Backdrop dark onPhoto />
+        <div className={cn(wrap, "flex flex-col justify-end py-14 text-white", compact ? "min-h-[480px]" : "min-h-[640px] @2xl:py-20")}>
           {proof}
-          <h1 className={cn("mt-5 max-w-4xl font-extrabold leading-[1.02] tracking-[-0.035em]", big)}>{headline}</h1>
-          {sub ? <p className="mt-4 text-lg text-white/80">{headline !== name ? `${name} · ${sub}` : sub}</p> : null}
+          {title}
+          {subline}
           {buttons}
         </div>
       </div>
     );
   }
 
-  if (c.theme.layout === "minimal") {
+  if (layout === "minimal") {
     return (
-      <div className={cn("relative overflow-hidden", dark ? "" : "bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--site-accent)_9%,white),white_60%)]")}>
+      <div ref={ref} onPointerMove={track} className="relative isolate overflow-hidden">
+        <Backdrop dark={dark} />
         <div className={cn(wrap, "py-20 text-center", !compact && "@2xl:py-32")}>
           {proof}
-          <h1 className={cn("mx-auto mt-6 max-w-4xl font-extrabold leading-[1.04] tracking-[-0.035em]", big)}>{headline}</h1>
-          {headline !== name ? <p className={cn("mt-4 text-lg font-semibold", dark ? "text-white/75" : "text-black/70")}>{name}</p> : null}
-          {sub ? <p className={cn("mt-1", dark ? "text-white/55" : "text-black/50")}>{sub}</p> : null}
+          {title}
+          {subline}
           {buttons}
         </div>
       </div>
@@ -284,20 +467,49 @@ function Hero({
 
   // classic: words on one side, the photo on the other
   return (
-    <div className={cn(wrap, "grid items-center gap-10 py-14", !compact && "@2xl:py-24 @5xl:grid-cols-[1.05fr_1fr] @5xl:gap-16")}>
-      <div>
-        {proof}
-        <h1 className={cn("mt-6 font-extrabold leading-[1.04] tracking-[-0.035em]", big)}>{headline}</h1>
-        {headline !== name ? <p className={cn("mt-4 text-lg font-semibold", dark ? "text-white/80" : "text-black/70")}>{name}</p> : null}
-        {sub ? <p className={cn("mt-1", dark ? "text-white/55" : "text-black/50")}>{sub}</p> : null}
-        {buttons}
-      </div>
-      {c.heroPhotoUrl ? (
-        <div className="relative">
-          <span className="absolute -inset-3 -z-0 rounded-[36px] bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)]" aria-hidden />
-          <Img src={c.heroPhotoUrl} className={cn("relative w-full rounded-[30px] object-cover shadow-2xl shadow-black/15", compact ? "aspect-[4/3]" : "aspect-[4/3] @5xl:aspect-[5/6]")} />
+    <div ref={ref} onPointerMove={track} className="relative isolate overflow-hidden">
+      <Backdrop dark={dark} />
+      <div className={cn(wrap, "grid items-center gap-12 py-14", !compact && "@2xl:py-24 @5xl:grid-cols-[1.1fr_1fr] @5xl:gap-16")}>
+        <div className="min-w-0">
+          {proof}
+          {title}
+          {subline}
+          {buttons}
         </div>
-      ) : null}
+        {c.heroPhotoUrl ? (
+          <div className="sp-rise relative" style={{ animationDelay: "200ms" }}>
+            <span className="absolute -inset-3 rounded-[38px] bg-gradient-to-br from-[color-mix(in_srgb,var(--site-accent)_35%,transparent)] to-transparent" aria-hidden />
+            <Img src={c.heroPhotoUrl} className={cn("relative w-full rounded-[32px] object-cover shadow-2xl shadow-black/20", compact ? "aspect-[4/3]" : "aspect-[4/3] @5xl:aspect-[5/6]")} />
+            {/* A small floating card on the photo */}
+            <span className={cn("absolute -bottom-5 left-5 inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ring-1", dark ? "bg-[#141a19] ring-white/10" : "bg-white ring-black/5")}>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)] text-[var(--site-accent)]">
+                <Icon name="shield" />
+              </span>
+              Pay safely through Rezlify
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Marquee({ items, dark }: { items: string[]; dark: boolean }) {
+  const row = [...items, ...items];
+  return (
+    <div className={cn("relative overflow-hidden border-y py-4", dark ? "border-white/10 bg-white/[0.02]" : "border-black/[0.06] bg-[color-mix(in_srgb,var(--site-accent)_5%,white)]")} aria-hidden>
+      <div className="sp-motion flex w-max animate-[sp-marquee_32s_linear_infinite] gap-10 whitespace-nowrap">
+        {[0, 1].map((n) => (
+          <div key={n} className="flex gap-10">
+            {row.map((t, i) => (
+              <span key={`${n}${i}`} className={cn("inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.14em]", dark ? "text-white/60" : "text-black/55")}>
+                <Icon name="spark" className="h-4 w-4 text-[var(--site-accent)]" />
+                {t}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -307,9 +519,12 @@ function Hero({
 function Title({ kicker, children, dark, center = false, action }: { kicker: string; children: React.ReactNode; dark: boolean; center?: boolean; action?: React.ReactNode }) {
   return (
     <div className={cn("mb-10 flex flex-wrap items-end justify-between gap-4", center && "justify-center text-center")}>
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--site-accent)]">{kicker}</p>
-        <h2 className={cn("mt-2 max-w-2xl text-3xl font-extrabold leading-tight tracking-[-0.025em] @2xl:text-4xl", dark ? "text-white" : "text-[#141917]")}>{children}</h2>
+      <div className="min-w-0">
+        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[var(--site-accent)]">
+          <span className="h-px w-6 bg-[var(--site-accent)]" aria-hidden />
+          {kicker}
+        </p>
+        <h2 className={cn("mt-3 max-w-2xl text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] @2xl:text-[44px]", dark ? "text-white" : "text-[#141917]")}>{children}</h2>
       </div>
       {action}
     </div>
@@ -320,34 +535,42 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
   const { c, page, dark, compact, rezlify, shopUrl } = ctx;
   const shop = page?.shop;
   const muted = dark ? "text-white/65" : "text-black/60";
-  const card = cn("rounded-3xl ring-1", dark ? "bg-white/[0.04] ring-white/10" : "bg-white ring-black/[0.07] shadow-[0_1px_2px_rgb(0_0_0/0.04)]");
-  const grid3 = compact ? "grid gap-4" : "grid gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3";
+  // Cards lift and pick up an accent edge on hover.
+  const card = cn(
+    "min-w-0 rounded-3xl ring-1 transition-all duration-300 hover:-translate-y-1",
+    dark
+      ? "bg-white/[0.04] ring-white/10 hover:ring-[color-mix(in_srgb,var(--site-accent)_55%,transparent)]"
+      : "bg-white ring-black/[0.07] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:shadow-[0_24px_50px_-24px_rgb(0_0_0/0.25)] hover:ring-[color-mix(in_srgb,var(--site-accent)_40%,transparent)]",
+  );
+  const grid3 = "grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3";
   const accentBtn = "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white";
 
   switch (k) {
     case "about": {
       const photo = c.galleryPhotos?.[0]?.url;
       return (
-        <div className={cn(wrap, "grid gap-10", !compact && photo && "@5xl:grid-cols-[1fr_1fr] @5xl:items-center @5xl:gap-16")}>
-          <div>
+        <div className={cn(wrap, "grid grid-cols-1 gap-10", photo && "@5xl:grid-cols-2 @5xl:items-center @5xl:gap-16")}>
+          <div className="min-w-0">
             <Title kicker="About" dark={dark}>
               Who we are
             </Title>
-            <p className={cn("-mt-4 whitespace-pre-line text-lg leading-relaxed", muted)}>{c.about}</p>
+            <p className={cn("-mt-4 whitespace-pre-line break-words text-lg leading-relaxed", muted)}>{c.about}</p>
           </div>
-          {!compact && photo ? <Img src={photo} className="aspect-[4/3] w-full rounded-[28px] object-cover" /> : null}
+          {photo ? <Img src={photo} className="aspect-[4/3] w-full rounded-[28px] object-cover" /> : null}
         </div>
       );
     }
 
     case "highlights":
       return (
-        <div className={cn("py-12", dark ? "bg-white/[0.04]" : "bg-[color-mix(in_srgb,var(--site-accent)_7%,white)]")}>
-          <div className={cn(wrap, "grid gap-8", compact ? "grid-cols-2" : c.highlights.length >= 4 ? "grid-cols-2 @5xl:grid-cols-4" : "grid-cols-2 @2xl:grid-cols-3")}>
+        <div className={cn("relative overflow-hidden py-14", dark ? "bg-white/[0.04]" : "bg-[color-mix(in_srgb,var(--site-accent)_8%,white)]")}>
+          <div className={cn(wrap, "grid grid-cols-2 gap-8", c.highlights.length >= 4 ? "@5xl:grid-cols-4" : "@3xl:grid-cols-3")}>
             {c.highlights.map((h) => (
-              <div key={`${h.value}${h.label}`}>
-                <p className="text-4xl font-extrabold tracking-[-0.03em] text-[var(--site-accent)] @2xl:text-5xl">{h.value}</p>
-                <p className={cn("mt-1 text-sm font-medium", muted)}>{h.label}</p>
+              <div key={`${h.value}${h.label}`} className="min-w-0">
+                <p className="text-4xl font-extrabold tracking-[-0.04em] text-[var(--site-accent)] @2xl:text-6xl">
+                  <CountUp value={h.value} />
+                </p>
+                <p className={cn("mt-2 text-sm font-medium", muted)}>{h.label}</p>
               </div>
             ))}
           </div>
@@ -357,14 +580,25 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
     case "products":
       return (
         <div className={wrap}>
-          <Title kicker="Shop" dark={dark} action={(page?.total ?? 0) > 8 ? <a href={shopUrl} target="_blank" rel="noopener noreferrer" className={cn("inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--site-accent)]")}>See all {page?.total}<Icon name="arrow" /></a> : undefined}>
+          <Title
+            kicker="Shop"
+            dark={dark}
+            action={
+              (page?.total ?? 0) > 8 ? (
+                <a href={shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--site-accent)]">
+                  See all {page?.total}
+                  <Icon name="arrow" />
+                </a>
+              ) : undefined
+            }
+          >
             Products
           </Title>
-          <div className={compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-5 @2xl:grid-cols-3 @5xl:grid-cols-4"}>
+          <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-3 @5xl:grid-cols-4">
             {(page?.listings ?? []).slice(0, 8).map((l) => (
               <a key={l.id} href={`${rezlify}/item/${l.slug}-${l.id}`} target="_blank" rel="noopener noreferrer" className={cn(card, "group overflow-hidden")}>
                 <span className="block overflow-hidden">
-                  <Img src={l.photo?.url} className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                  <Img src={l.photo?.url} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
                 </span>
                 <span className="block p-4">
                   <span className="line-clamp-2 text-sm font-semibold">{l.title}</span>
@@ -393,11 +627,12 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           </Title>
           <div className={grid3}>
             {trades.map((t, i) => (
-              <div key={t.name} className={cn(card, "p-6")}>
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-lg font-extrabold text-[var(--site-accent)]">{String(i + 1).padStart(2, "0")}</span>
-                <p className="mt-5 text-xl font-bold">{t.name}</p>
-                <p className={cn("mt-1.5 text-sm", muted)}>{(a?.modes ?? []).map((m) => modes[m] ?? m).join(" · ")}</p>
-                {a?.yearsExperience ? <p className={cn("mt-1 text-sm", muted)}>{a.yearsExperience}+ years of experience</p> : null}
+              <div key={t.name} className={cn(card, "group relative overflow-hidden p-7")}>
+                <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-[color-mix(in_srgb,var(--site-accent)_10%,transparent)] transition-transform duration-500 group-hover:scale-150" aria-hidden />
+                <span className="relative text-sm font-bold text-[var(--site-accent)]">{String(i + 1).padStart(2, "0")}</span>
+                <p className="relative mt-6 text-xl font-bold">{t.name}</p>
+                <p className={cn("relative mt-1.5 text-sm", muted)}>{(a?.modes ?? []).map((m) => modes[m] ?? m).join(" · ")}</p>
+                {a?.yearsExperience ? <p className={cn("relative mt-1 text-sm", muted)}>{a.yearsExperience}+ years of experience</p> : null}
               </div>
             ))}
           </div>
@@ -425,17 +660,22 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
             Ways we can help
           </Title>
           <div className={grid3}>
-            {c.offerings.map((o) => (
-              <div key={o.title} className={cn(card, "flex flex-col p-6")}>
-                <p className="text-lg font-bold">{o.title}</p>
-                {o.description ? <p className={cn("mt-2 flex-1 text-sm leading-relaxed", muted)}>{o.description}</p> : <span className="flex-1" />}
-                {o.price !== null ? (
-                  <p className="mt-5 text-sm">
-                    {o.from ? <span className={muted}>From </span> : null}
-                    <span className="text-2xl font-extrabold text-[var(--site-accent)]">{naira(o.price)}</span>
-                  </p>
-                ) : null}
-              </div>
+            {c.offerings.map((o, i) => (
+              <Reveal key={o.title} delay={i * 80} className="min-w-0">
+                <div className={cn(card, "flex h-full flex-col p-7")}>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--site-accent)]">
+                    <Icon name="spark" className="h-5 w-5" />
+                  </span>
+                  <p className="mt-5 text-lg font-bold">{o.title}</p>
+                  {o.description ? <p className={cn("mt-2 flex-1 break-words text-sm leading-relaxed", muted)}>{o.description}</p> : <span className="flex-1" />}
+                  {o.price !== null ? (
+                    <p className="mt-6 text-sm">
+                      {o.from ? <span className={muted}>From </span> : null}
+                      <span className="text-2xl font-extrabold text-[var(--site-accent)]">{naira(o.price)}</span>
+                    </p>
+                  ) : null}
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -448,20 +688,21 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
             Fixed-price offers
           </Title>
           <div className={grid3}>
-            {(shop?.packages ?? []).map((p) => (
-              <div key={p.id} className={cn(card, "flex flex-col p-6")}>
+            {(shop?.packages ?? []).map((p, i) => (
+              <div key={p.id} className={cn(card, "relative flex flex-col p-7", i === 0 && "ring-2 ring-[var(--site-accent)]")}>
+                {i === 0 ? <span className="absolute -top-3 left-6 rounded-full bg-[var(--site-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">Popular</span> : null}
                 <p className="text-lg font-bold">{p.title}</p>
-                <p className="mt-2 text-3xl font-extrabold tracking-tight text-[var(--site-accent)]">{naira(p.price)}</p>
+                <p className="mt-2 text-4xl font-extrabold tracking-tight text-[var(--site-accent)]">{naira(p.price)}</p>
                 <p className={cn("mt-3 text-sm leading-relaxed", muted)}>{p.description}</p>
-                <ul className="mt-4 flex-1 space-y-2 text-sm">
-                  {p.includes.slice(0, 6).map((i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="mt-0.5 text-[var(--site-accent)]">✓</span>
-                      {i}
+                <ul className="mt-5 flex-1 space-y-2.5 text-sm">
+                  {p.includes.slice(0, 6).map((inc) => (
+                    <li key={inc} className="flex gap-2.5">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_15%,transparent)] text-[10px] text-[var(--site-accent)]">✓</span>
+                      {inc}
                     </li>
                   ))}
                 </ul>
-                <p className={cn("mt-4 text-xs", muted)}>
+                <p className={cn("mt-5 text-xs", muted)}>
                   Ready in {p.deliveryDays} day{p.deliveryDays === 1 ? "" : "s"} · {p.revisions} round{p.revisions === 1 ? "" : "s"} of changes
                 </p>
                 <a href={`${shopUrl}#packages`} target="_blank" rel="noopener noreferrer" className={cn(accentBtn, "mt-5 w-full")}>
@@ -482,10 +723,11 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <div className={grid3}>
             {(shop?.portfolio ?? []).map((p) => (
               <div key={p.id} className={cn(card, "group overflow-hidden")}>
-                <span className="block overflow-hidden">
-                  <Img src={p.photos[0]?.url} className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                <span className="relative block overflow-hidden">
+                  <Img src={p.photos[0]?.url} className="aspect-[4/3] w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" aria-hidden />
                 </span>
-                <div className="p-5">
+                <div className="p-6">
                   <p className="font-bold">{p.title}</p>
                   {p.description ? <p className={cn("mt-1 line-clamp-3 text-sm", muted)}>{p.description}</p> : null}
                   {p.verified ? (
@@ -507,9 +749,11 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Gallery" dark={dark}>
             A look inside
           </Title>
-          <div className={compact ? "columns-2 gap-3" : "columns-2 gap-4 @3xl:columns-3"}>
+          <div className="columns-2 gap-4 @3xl:columns-3">
             {(c.galleryPhotos ?? []).map((p, i) => (
-              <Img key={p.id} src={p.url} className={cn("mb-4 w-full break-inside-avoid rounded-2xl object-cover", i % 3 === 0 ? "aspect-[3/4]" : i % 3 === 1 ? "aspect-square" : "aspect-[4/3]")} />
+              <span key={p.id} className="group mb-4 block break-inside-avoid overflow-hidden rounded-2xl">
+                <Img src={p.url} className={cn("w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]", i % 3 === 0 ? "aspect-[3/4]" : i % 3 === 1 ? "aspect-square" : "aspect-[4/3]")} />
+              </span>
             ))}
           </div>
         </div>
@@ -544,35 +788,33 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Testimonials" dark={dark}>
             What our clients say
           </Title>
-          <div className={compact ? "grid gap-4" : "columns-1 gap-5 @2xl:columns-2 @5xl:columns-3"}>
+          <div className="columns-1 gap-5 @2xl:columns-2 @5xl:columns-3">
             {c.testimonials.map((t, i) => (
-              <figure key={`${t.name}${i}`} className={cn(card, "mb-5 break-inside-avoid p-6")}>
-                <span className="block font-serif text-5xl leading-[0.6] text-[var(--site-accent)]" aria-hidden>
-                  &ldquo;
-                </span>
-                {t.rating ? (
-                  <div className="mt-3">
-                    <Stars value={t.rating} />
-                  </div>
-                ) : null}
-                <blockquote className="mt-3 text-[15px] leading-relaxed">{t.quote}</blockquote>
-                <figcaption className="mt-5 flex items-center gap-3">
-                  {t.photoUrl ? (
-                    <Img src={t.photoUrl} className="h-11 w-11 rounded-full object-cover" />
-                  ) : (
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)] font-bold text-[var(--site-accent)]">{t.name.charAt(0)}</span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{t.name}</span>
-                    {t.role ? <span className={cn("block truncate text-xs", muted)}>{t.role}</span> : null}
+              <Reveal key={`${t.name}${i}`} delay={(i % 3) * 90} className="mb-5 break-inside-avoid">
+                <figure className={cn(card, "relative overflow-hidden p-7")}>
+                  <span className="pointer-events-none absolute -right-2 -top-6 font-serif text-[120px] leading-none text-[color-mix(in_srgb,var(--site-accent)_14%,transparent)]" aria-hidden>
+                    &rdquo;
                   </span>
-                  {t.social?.url ? (
-                    <a href={t.social.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${t.name} on ${t.social.network}`} className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1", dark ? "ring-white/15 hover:bg-white/10" : "ring-black/10 hover:bg-black/[0.04]")}>
-                      <Icon name={t.social.network} />
-                    </a>
-                  ) : null}
-                </figcaption>
-              </figure>
+                  {t.rating ? <Stars value={t.rating} /> : null}
+                  <blockquote className="relative mt-3 break-words text-[16px] leading-relaxed">{t.quote}</blockquote>
+                  <figcaption className="mt-6 flex items-center gap-3">
+                    {t.photoUrl ? (
+                      <Img src={t.photoUrl} className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[color-mix(in_srgb,var(--site-accent)_30%,transparent)]" />
+                    ) : (
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)] font-bold text-[var(--site-accent)]">{t.name.charAt(0)}</span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{t.name}</span>
+                      {t.role ? <span className={cn("block truncate text-xs", muted)}>{t.role}</span> : null}
+                    </span>
+                    {t.social?.url ? (
+                      <a href={t.social.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${t.name} on ${t.social.network}`} className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 transition-colors", dark ? "ring-white/15 hover:bg-white/10" : "ring-black/10 hover:bg-black/[0.04]")}>
+                        <Icon name={t.social.network} />
+                      </a>
+                    ) : null}
+                  </figcaption>
+                </figure>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -587,22 +829,23 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Verified reviews" dark={dark}>
             Rated on Rezlify
           </Title>
-          <div className={cn("grid gap-6", !compact && "@5xl:grid-cols-[280px_1fr]")}>
-            <div className={cn(card, "p-6")}>
-              <p className="text-5xl font-extrabold tracking-tight">{avg.toFixed(1)}</p>
-              <div className="mt-2">
+          <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-[300px_1fr]">
+            <div className={cn(card, "relative overflow-hidden p-7")}>
+              <span className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)]" aria-hidden />
+              <p className="relative text-6xl font-extrabold tracking-tight">{avg.toFixed(1)}</p>
+              <div className="relative mt-2">
                 <Stars value={avg} className="h-5 w-5" />
               </div>
-              <p className={cn("mt-2 text-sm", muted)}>
+              <p className={cn("relative mt-3 text-sm", muted)}>
                 From {count} review{count === 1 ? "" : "s"} by real customers who paid through Rezlify.
               </p>
             </div>
             {r?.latest?.length ? (
-              <div className={compact ? "grid gap-4" : "grid gap-4 @2xl:grid-cols-2"}>
+              <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
                 {r.latest.slice(0, 4).map((rv) => (
-                  <figure key={rv.id} className={cn(card, "p-5")}>
+                  <figure key={rv.id} className={cn(card, "p-6")}>
                     <Stars value={rv.rating} />
-                    {rv.comment ? <blockquote className="mt-2 text-sm leading-relaxed">“{rv.comment}”</blockquote> : null}
+                    {rv.comment ? <blockquote className="mt-2 break-words text-sm leading-relaxed">“{rv.comment}”</blockquote> : null}
                     <figcaption className={cn("mt-3 text-xs font-semibold", muted)}>{rv.reviewer.name}</figcaption>
                   </figure>
                 ))}
@@ -621,12 +864,14 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           </Title>
           <div className="space-y-3">
             {c.faq.map((f, i) => (
-              <details key={`${f.q}${i}`} className={cn(card, "group px-6 py-1")} open={i === 0}>
+              <details key={`${f.q}${i}`} className={cn(card, "group px-6 py-1 hover:translate-y-0")} open={i === 0}>
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <Icon name="plus" className="h-5 w-5 shrink-0 text-[var(--site-accent)] transition-transform group-open:rotate-45" />
+                  <span className="min-w-0 break-words">{f.q}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--site-accent)] transition-transform duration-300 group-open:rotate-45">
+                    <Icon name="plus" className="h-4 w-4" />
+                  </span>
                 </summary>
-                <p className={cn("whitespace-pre-line pb-5 text-[15px] leading-relaxed", muted)}>{f.a}</p>
+                <p className={cn("whitespace-pre-line break-words pb-5 text-[15px] leading-relaxed", muted)}>{f.a}</p>
               </details>
             ))}
           </div>
@@ -646,13 +891,24 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
                 ? { href: shopUrl, label: "Shop on Rezlify", icon: "bag" as const }
                 : ctx.primary;
       return (
-        <div className={compact ? "px-5 py-10" : "mx-auto max-w-6xl px-5 py-16 @2xl:px-8"}>
-          <div className="relative isolate overflow-hidden rounded-[32px] bg-[var(--site-accent)] px-8 py-14 text-center text-white @2xl:px-16">
-            <span className="absolute -right-16 -top-16 -z-10 h-64 w-64 rounded-full bg-white/10" aria-hidden />
-            <span className="absolute -bottom-20 -left-10 -z-10 h-56 w-56 rounded-full bg-black/10" aria-hidden />
-            <h2 className={cn("mx-auto max-w-2xl font-extrabold leading-tight tracking-[-0.025em]", compact ? "text-2xl" : "text-3xl @2xl:text-4xl")}>{cta.title}</h2>
-            {cta.text ? <p className="mx-auto mt-3 max-w-xl text-white/85">{cta.text}</p> : null}
-            <a href={button.href} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#141917] shadow-lg">
+        <div className={cn(wrap, "py-14 @2xl:py-20")}>
+          <div className="relative isolate overflow-hidden rounded-[36px] bg-[var(--site-accent)] px-7 py-16 text-center text-white @2xl:px-16">
+            {/* Its own grid and moving light */}
+            <span
+              className="absolute inset-0 -z-10 opacity-30"
+              style={{
+                backgroundImage: "linear-gradient(to right, rgb(255 255 255 / .25) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / .25) 1px, transparent 1px)",
+                backgroundSize: "40px 40px",
+                maskImage: "radial-gradient(ellipse 70% 80% at 50% 50%, #000, transparent 75%)",
+                WebkitMaskImage: "radial-gradient(ellipse 70% 80% at 50% 50%, #000, transparent 75%)",
+              }}
+              aria-hidden
+            />
+            <span className="sp-motion absolute -right-20 -top-20 -z-10 h-72 w-72 rounded-full bg-white/15 blur-2xl animate-[sp-drift_14s_ease-in-out_infinite]" aria-hidden />
+            <span className="sp-motion absolute -bottom-24 -left-16 -z-10 h-72 w-72 rounded-full bg-black/15 blur-2xl animate-[sp-drift2_18s_ease-in-out_infinite]" aria-hidden />
+            <h2 className="mx-auto max-w-2xl break-words text-3xl font-extrabold leading-tight tracking-[-0.03em] @2xl:text-5xl">{cta.title}</h2>
+            {cta.text ? <p className="mx-auto mt-4 max-w-xl text-white/85">{cta.text}</p> : null}
+            <a href={button.href} target="_blank" rel="noopener noreferrer" className="mt-9 inline-flex h-13 items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[15px] font-semibold text-[#141917] shadow-xl transition-transform hover:-translate-y-0.5">
               <Icon name={button.icon} />
               {button.label}
             </a>
@@ -668,7 +924,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <Title kicker="Contact" dark={dark}>
             Let&apos;s talk
           </Title>
-          <div className={compact ? "grid gap-3" : "grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3"}>
+          <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
             {c.contact.whatsapp ? <ContactRow icon="whatsapp" label="WhatsApp" value={c.contact.whatsapp} href={waLink(c.contact.whatsapp)} card={card} /> : null}
             {c.contact.phone ? <ContactRow icon="phone" label="Call" value={c.contact.phone} href={`tel:${c.contact.phone}`} card={card} /> : null}
             {c.contact.email ? <ContactRow icon="mail" label="Email" value={c.contact.email} href={`mailto:${c.contact.email}`} card={card} /> : null}
@@ -690,7 +946,7 @@ function Socials({ c, dark, small = false }: { c: SiteContent; dark: boolean; sm
   return (
     <div className="flex flex-wrap gap-2">
       {socials.map(([key, url]) => (
-        <a key={key} href={url!} target="_blank" rel="noopener noreferrer" aria-label={key} className={cn("flex items-center justify-center rounded-full ring-1 transition-colors", small ? "h-8 w-8" : "h-11 w-11", dark ? "ring-white/15 hover:bg-white/10" : "ring-black/10 hover:bg-black/[0.04]")}>
+        <a key={key} href={url!} target="_blank" rel="noopener noreferrer" aria-label={key} className={cn("flex items-center justify-center rounded-full ring-1 transition-all hover:-translate-y-0.5", small ? "h-8 w-8" : "h-11 w-11", dark ? "ring-white/15 hover:bg-white/10" : "ring-black/10 hover:bg-black/[0.04]")}>
           <Icon name={key} className={small ? "h-4 w-4" : "h-5 w-5"} />
         </a>
       ))}
@@ -698,24 +954,25 @@ function Socials({ c, dark, small = false }: { c: SiteContent; dark: boolean; sm
   );
 }
 
+/** One way to get in touch. Long values (addresses, emails) wrap instead of pushing past the screen. */
 function ContactRow({ icon, label, value, href, card }: { icon: IconName; label: string; value: string; href?: string; card: string }) {
   const body = (
     <>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--site-accent)]">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--site-accent)]">
         <Icon name={icon} className="h-5 w-5" />
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold uppercase tracking-wide opacity-55">{label}</span>
-        <span className="block truncate font-semibold">{value}</span>
+        <span className="block break-words font-semibold [overflow-wrap:anywhere]">{value}</span>
       </span>
     </>
   );
   return href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(card, "flex items-center gap-3 p-5 transition-opacity hover:opacity-90")}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(card, "flex items-center gap-4 p-5")}>
       {body}
     </a>
   ) : (
-    <div className={cn(card, "flex items-center gap-3 p-5")}>{body}</div>
+    <div className={cn(card, "flex items-center gap-4 p-5")}>{body}</div>
   );
 }
 
