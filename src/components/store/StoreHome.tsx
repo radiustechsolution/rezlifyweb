@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { StoreBanner, StoreShelf } from "@/lib/sites";
+import type { StoreBanner, StoreCollection, StoreShelf } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Icon, Img, ProductCard, ProductGrid, SectionTitle, nairaWhole, serif, useStore, btnClass } from "./kit";
+import { Icon, Img, ProductCard, ProductGrid, SectionTitle, naira, nairaWhole, serif, useStore, btnClass, wishItem } from "./kit";
 
 /**
  * A store's home page: banners, the promise (payment protected, delivery, verified), categories,
@@ -24,9 +24,15 @@ export function StoreHome() {
   const { content: c, store, look, links } = useStore();
   const on = c.sections.filter((s) => s.on).map((s) => s.key);
   const shelves = on.filter((k): k is StoreShelf => k in SHELVES && (store?.shelves[k as StoreShelf]?.length ?? 0) > 0);
+  const ownSections = on.filter((k) => k.startsWith("col:") && (store?.collections?.[k.slice(4)]?.length ?? 0) > 0);
   const wrap = "mx-auto w-full max-w-[1400px] px-4 @3xl:px-10";
 
   const sections = on.flatMap((key) => {
+    if (key.startsWith("col:")) {
+      const col = c.collections?.find((x) => `col:${x.id}` === key);
+      const items = col ? (store?.collections?.[col.id] ?? []) : [];
+      return col && items.length ? [<Collection key={key} wrap={wrap} col={col} items={items} />] : [];
+    }
     if (key === "categories" && (store?.categories.length ?? 0) > 1) return [<Categories key={key} wrap={wrap} />];
     if (key in SHELVES && shelves.includes(key as StoreShelf)) {
       const k = key as StoreShelf;
@@ -47,7 +53,7 @@ export function StoreHome() {
       <PromiseBar wrap={wrap} />
       <div className={cn(look === "mega" ? "space-y-4 @3xl:space-y-6" : "space-y-20 @3xl:space-y-28", look === "mega" ? "mt-4 @3xl:mt-6" : "mt-16 @3xl:mt-24")}>
         {sections}
-        {!shelves.length ? <EmptyShop wrap={wrap} /> : null}
+        {!shelves.length && !ownSections.length ? <EmptyShop wrap={wrap} /> : null}
       </div>
     </main>
   );
@@ -430,6 +436,185 @@ function EmptyShop({ wrap }: { wrap: string }) {
       <div className={cn("px-6 py-20 text-center", look === "mega" ? "rounded-xl bg-[var(--st-surface)]" : "border border-[var(--st-line)]")}>
         <p className={cn("text-[var(--st-ink)]", look === "boutique" ? cn(serif, "text-3xl") : "text-xl font-semibold")}>New products are on their way</p>
         <p className="mt-2 text-[var(--st-muted)]">Check back soon, or message us for what you need.</p>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------ their own sections ------------------------------ */
+
+/** A section the owner made: their name, their products, in one of four styles. */
+function Collection({ wrap, col, items }: { wrap: string; col: StoreCollection; items: ListingSummary[] }) {
+  const { look } = useStore();
+  const anchor = `col-${col.id}`;
+  const panel = look === "mega" ? "overflow-hidden rounded-xl bg-[var(--st-surface)]" : "";
+  const intro = col.text ? <p className={cn("-mt-4 mb-8 max-w-2xl text-[15px] text-[var(--st-muted)] @3xl:-mt-6", look === "mega" && "mx-4 mb-3 mt-3")}>{col.text}</p> : null;
+
+  if (col.style === "banner") return <BannerCollection wrap={wrap} col={col} items={items} anchor={anchor} />;
+  if (col.style === "spotlight") return <Spotlight wrap={wrap} col={col} items={items} anchor={anchor} />;
+
+  if (col.style === "carousel") {
+    return (
+      <section id={anchor} className={cn(wrap, "scroll-mt-28")}>
+        <div className={panel}>
+          <SectionTitle kicker="Collection" title={col.title} />
+          {intro}
+          <Carousel items={items} />
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section id={anchor} className={cn(wrap, "scroll-mt-28")}>
+      <div className={panel}>
+        <SectionTitle kicker="Collection" title={col.title} />
+        {intro}
+        <div className={cn(look === "mega" && "p-3")}>
+          <ProductGrid items={items} numbered={look === "boutique"} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** One swipeable row, with arrows on computers. */
+function Carousel({ items }: { items: ListingSummary[] }) {
+  const { look } = useStore();
+  const row = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState<{ start: boolean; end: boolean }>({ start: true, end: false });
+
+  function check() {
+    const el = row.current;
+    if (!el) return;
+    setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 8 });
+  }
+  useEffect(check, [items.length]);
+  const by = (dir: 1 | -1) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.85, behavior: "smooth" });
+
+  const arrow = (dir: 1 | -1) => (
+    <button
+      type="button"
+      aria-label={dir === 1 ? "More" : "Back"}
+      onClick={() => by(dir)}
+      disabled={dir === 1 ? edge.end : edge.start}
+      className={cn(
+        "absolute top-[38%] z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center bg-[var(--st-surface)] text-[var(--st-ink)] shadow-lg transition-opacity disabled:pointer-events-none disabled:opacity-0 @3xl:flex",
+        look === "boutique" ? "border border-[var(--st-line)]" : "rounded-full",
+        dir === 1 ? "-right-3" : "-left-3",
+      )}
+    >
+      <Icon name={dir === 1 ? "right" : "left"} className="h-5 w-5" />
+    </button>
+  );
+
+  return (
+    <div className="relative">
+      {arrow(-1)}
+      <div ref={row} onScroll={check} className={cn("no-scrollbar flex snap-x snap-mandatory overflow-x-auto", look === "mega" ? "gap-2 p-3 @3xl:gap-3" : "gap-4 @3xl:gap-6")}>
+        {items.map((l, i) => (
+          <div key={l.id} className={cn("shrink-0 snap-start", look === "mega" ? "w-[46%] @2xl:w-[31%] @3xl:w-[23%] @5xl:w-[calc((100%-3.75rem)/6)]" : "w-[70%] @2xl:w-[42%] @3xl:w-[30%] @5xl:w-[calc((100%-4.5rem)/4)]")}>
+            <ProductCard l={l} index={look === "boutique" ? i : undefined} />
+          </div>
+        ))}
+      </div>
+      {arrow(1)}
+    </div>
+  );
+}
+
+/** A wide photo with their words and a button, then the products. */
+function BannerCollection({ wrap, col, items, anchor }: { wrap: string; col: StoreCollection; items: ListingSummary[]; anchor: string }) {
+  const { look } = useStore();
+  const photo = col.photoUrl ?? items[0]?.photo?.url ?? null;
+  const goTo = () => document.getElementById(`${anchor}-items`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  return (
+    <section id={anchor} className={cn(look === "mega" ? wrap : look === "boutique" ? "" : wrap, "scroll-mt-28")}>
+      <div className={cn("relative isolate overflow-hidden", look === "mega" && "rounded-xl")}>
+        <Img src={photo} className={cn("w-full object-cover", look === "boutique" ? "h-[62vh] min-h-[420px] max-h-[720px]" : "aspect-[4/5] @2xl:aspect-[16/7]")} />
+        <span className={cn("absolute inset-0 -z-0", look === "boutique" ? "bg-black/30" : "bg-gradient-to-t from-black/70 via-black/20 to-transparent")} />
+        <div
+          className={cn(
+            "absolute inset-0 flex flex-col p-6 text-white @3xl:p-12",
+            look === "boutique" ? "items-center justify-center text-center" : "items-start justify-end",
+          )}
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/80">Collection</p>
+          <h2 className={cn("mt-3 max-w-3xl", look === "boutique" ? cn(serif, "text-[44px] leading-none @3xl:text-[76px]") : look === "mega" ? "text-3xl font-extrabold @3xl:text-5xl" : "text-4xl font-semibold tracking-[-0.03em] @3xl:text-6xl")}>{col.title}</h2>
+          {col.text ? <p className="mt-4 max-w-xl text-[15px] text-white/85 @3xl:text-[17px]">{col.text}</p> : null}
+          <button
+            type="button"
+            onClick={goTo}
+            className={cn(
+              "mt-7 inline-flex h-12 items-center px-8 text-[13px] font-semibold",
+              look === "boutique" ? "border border-white uppercase tracking-[0.24em] hover:bg-white hover:text-black" : look === "mega" ? "rounded-full bg-[var(--st-accent)] text-[var(--accent-ink)]" : "bg-white text-black",
+            )}
+          >
+            {col.button || "Shop the collection"}
+          </button>
+        </div>
+      </div>
+      <div id={`${anchor}-items`} className={cn("scroll-mt-28", look === "mega" ? "mt-3 rounded-xl bg-[var(--st-surface)] p-3" : look === "boutique" ? cn(wrap, "mt-12") : "mt-10")}>
+        <ProductGrid items={items} />
+      </div>
+    </section>
+  );
+}
+
+/** One product large, the rest beside it. */
+function Spotlight({ wrap, col, items, anchor }: { wrap: string; col: StoreCollection; items: ListingSummary[]; anchor: string }) {
+  const { look, links, cart, wish, quickAdd, framed } = useStore();
+  const [hero, ...rest] = items;
+  const href = links.product(hero);
+  const linkProps = framed || !links.productOnStore ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  const saved = wish?.has(hero.id) ?? false;
+
+  return (
+    <section id={anchor} className={cn(wrap, "scroll-mt-28")}>
+      <div className={cn(look === "mega" && "overflow-hidden rounded-xl bg-[var(--st-surface)] pb-3")}>
+        <SectionTitle kicker="Spotlight" title={col.title} />
+        {col.text ? <p className={cn("-mt-4 mb-8 max-w-2xl text-[15px] text-[var(--st-muted)] @3xl:-mt-6", look === "mega" && "mx-4 mb-3 mt-3")}>{col.text}</p> : null}
+        <div className={cn("grid gap-6 @5xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @5xl:gap-10", look === "mega" && "px-3")}>
+          {/* The star */}
+          <div className={cn("relative grid self-start overflow-hidden @3xl:grid-cols-2 @5xl:grid-cols-1", look === "mega" ? "rounded-lg bg-[var(--st-soft)]" : "bg-[var(--st-soft)]")}>
+            <a href={href} {...linkProps} className="group block overflow-hidden">
+              <Img src={hero.photo?.url} alt={hero.title} className="aspect-square h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] @5xl:aspect-[4/3]" />
+            </a>
+            <div className="flex flex-col justify-center p-6 @3xl:p-8">
+              <a href={href} {...linkProps} className={cn("text-[var(--st-ink)]", look === "boutique" ? cn(serif, "text-3xl leading-tight @3xl:text-4xl") : "text-xl font-semibold @3xl:text-2xl")}>
+                {hero.title}
+              </a>
+              <p className="mt-2 text-xl font-bold text-[var(--st-ink)]">{naira(hero.price)}</p>
+              {hero.highlights.length ? <p className="mt-2 text-[13px] text-[var(--st-muted)]">{hero.highlights.slice(0, 3).join(" · ")}</p> : null}
+              <div className="mt-6 flex gap-2">
+                {hero.canBuyNow && cart ? (
+                  <button type="button" onClick={() => quickAdd(hero)} className={cn(btnClass(look, "solid"), "flex-1")}>
+                    <Icon name="bag" className="h-4 w-4" />
+                    Add to bag
+                  </button>
+                ) : (
+                  <a href={href} {...linkProps} className={cn(btnClass(look, "solid"), "flex-1")}>
+                    View it
+                  </a>
+                )}
+                {wish ? (
+                  <button type="button" onClick={() => wish.toggle(wishItem(hero))} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} className={cn("flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--st-line)]", look === "mega" && "h-9 w-9 rounded-md")}>
+                    <Icon name="heart" className={cn("h-5 w-5", saved && "text-[#E0465E]")} fill={saved} />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+          {/* The rest */}
+          {rest.length ? (
+            <div className={cn("grid grid-cols-2 content-start", look === "mega" ? "gap-2" : "gap-x-4 gap-y-8")}>
+              {rest.slice(0, 4).map((l) => (
+                <ProductCard key={l.id} l={l} />
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
     </section>
   );

@@ -1513,8 +1513,8 @@ function navLabel(k: SiteSection): string {
       faq: "FAQ",
       cta: "",
       contact: "Contact",
-    } as Record<SiteSection, string>
-  )[k];
+    } as Record<string, string>
+  )[k] ?? "";
 }
 
 /** Sections with nothing in them yet (no products, no testimonials…) don't show. */
@@ -1522,6 +1522,8 @@ function hasContent(k: SiteSection, ctx: Ctx): boolean {
   const { c, page, store } = ctx;
   const s = page?.shop;
   if (isShelf(k)) return (store?.shelves[k]?.length ?? 0) > 0;
+  // A store's own sections are drawn by the store (components/store).
+  if (k.startsWith("col:")) return false;
   switch (k) {
     case "categories":
       return (store?.categories.length ?? 0) > 1;
@@ -1553,5 +1555,7 @@ function hasContent(k: SiteSection, ctx: Ctx): boolean {
       return Boolean(c.cta?.title);
     case "contact":
       return true;
+    default:
+      return false;
   }
 }

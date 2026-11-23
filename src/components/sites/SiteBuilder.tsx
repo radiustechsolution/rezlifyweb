@@ -18,7 +18,7 @@ import {
   paySite,
   renameSite,
   saveSite,
-  sectionLabel,
+  sectionName,
   SiteError,
   sitePreviewLink,
   socialLabel,
@@ -33,6 +33,8 @@ import {
   type SiteOptions,
   type SiteType,
   type StoreLook,
+  type CollectionStyle,
+  type StoreCollection,
   type SiteTestimonial,
   type SocialKey,
   type StoreFeed,
@@ -268,6 +270,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           heroPhotoId: next.heroPhotoId,
           sections: next.sections,
           featured: next.featured,
+          ...(next.collections ? { collections: next.collections.map((c) => ({ id: c.id, title: c.title.trim() || "New section", text: c.text, style: c.style, photo: c.photo, button: c.button, products: c.products })) } : {}),
           dealsUnder: next.dealsUnder,
           ...readyToSave(next),
           contact: next.contact,
@@ -852,6 +855,222 @@ function TestimonialsTab({ draft, options, edit }: EditProps & { options: SiteOp
 }
 
 /* Highlights, offers, FAQ and the closing band. */
+const STYLES: Record<CollectionStyle, { title: string; text: string }> = {
+  grid: { title: "Grid", text: "Neat rows of products" },
+  carousel: { title: "Carousel", text: "One row people swipe" },
+  banner: { title: "Banner", text: "Big photo, then products" },
+  spotlight: { title: "Spotlight", text: "One star, others beside it" },
+};
+
+function StyleSketch({ style }: { style: CollectionStyle }) {
+  const box = "rounded-[2px] bg-ink/25";
+  return (
+    <span className="flex h-10 w-14 shrink-0 flex-col gap-0.5 rounded-md bg-sand p-1 ring-1 ring-line">
+      {style === "grid" ? (
+        <span className="grid flex-1 grid-cols-3 gap-0.5">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <span key={i} className={box} />
+          ))}
+        </span>
+      ) : style === "carousel" ? (
+        <span className="flex flex-1 gap-0.5 overflow-hidden">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className={cn(box, "w-4 shrink-0")} />
+          ))}
+        </span>
+      ) : style === "banner" ? (
+        <>
+          <span className="h-5 rounded-[2px] bg-ink/45" />
+          <span className="grid flex-1 grid-cols-4 gap-0.5">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className={box} />
+            ))}
+          </span>
+        </>
+      ) : (
+        <span className="grid flex-1 grid-cols-2 gap-0.5">
+          <span className="rounded-[2px] bg-ink/45" />
+          <span className="grid grid-cols-2 gap-0.5">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className={box} />
+            ))}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+const newId = () => Array.from({ length: 8 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("");
+
+/** Store: sections of their own. A name, a style, their products; they move with the other sections. */
+function CollectionsEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const list = draft.collections ?? [];
+  const limits = options.collectionLimits ?? { sections: 6, products: 12 };
+  const styles = options.collectionStyles ?? (["grid", "carousel", "banner", "spotlight"] as CollectionStyle[]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+
+  function setOne(id: string, patch: Partial<StoreCollection>) {
+    edit({ collections: list.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
+  }
+
+  function add() {
+    const id = newId();
+    const col: StoreCollection = { id, title: "New section", text: null, style: "grid", photo: null, photoUrl: null, button: null, products: [] };
+    // It joins the page after the built-in shelves (or at the end), switched on.
+    const sections = [...draft.sections];
+    const at = sections.findIndex((x) => x.key === "about");
+    sections.splice(at >= 0 ? at : sections.length, 0, { key: `col:${id}`, on: true });
+    edit({ collections: [...list, col], sections });
+    setOpen(id);
+  }
+
+  function remove(id: string) {
+    if (!window.confirm("Delete this section? Your products stay in your shop.")) return;
+    edit({ collections: list.filter((c) => c.id !== id), sections: draft.sections.filter((x) => x.key !== `col:${id}`) });
+    if (open === id) setOpen(null);
+  }
+
+  async function photo(id: string, file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const up = await uploadSitePhoto(file);
+      setOne(id, { photo: up.path, photoUrl: up.url });
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "We couldn't upload that photo.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div>
+      <span className={label}>Your sections</span>
+      <p className="-mt-1 mb-3 text-xs text-muted">Make your own: name it, pick products and a style. Move them up or down under Sections.</p>
+
+      <div className="space-y-2">
+        {list.map((c) => {
+          const isOpen = open === c.id;
+          return (
+            <div key={c.id} className={cn("rounded-xl border", isOpen ? "border-ink" : "border-line")}>
+              <button type="button" onClick={() => setOpen(isOpen ? null : c.id)} className="flex w-full items-center gap-3 p-2.5 text-left">
+                <StyleSketch style={c.style} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{c.title || "New section"}</span>
+                  <span className="block text-xs text-muted">
+                    {STYLES[c.style].title} · {c.products.length} product{c.products.length === 1 ? "" : "s"}
+                  </span>
+                </span>
+                <span className="text-xs font-semibold text-brand-700">{isOpen ? "Done" : "Edit"}</span>
+              </button>
+
+              {isOpen ? (
+                <div className="space-y-4 border-t border-line p-3">
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold">Name</span>
+                    <input value={c.title} maxLength={60} onChange={(e) => setOne(c.id, { title: e.target.value })} placeholder="e.g. Owambe Collection" className={field} />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold">
+                      A short line <span className="font-normal text-muted">(optional)</span>
+                    </span>
+                    <input value={c.text ?? ""} maxLength={140} onChange={(e) => setOne(c.id, { text: e.target.value || null })} placeholder="e.g. Look your best at every party" className={field} />
+                  </label>
+
+                  <div>
+                    <span className="mb-1.5 block text-xs font-semibold">Style</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {styles.map((st) => (
+                        <button key={st} type="button" onClick={() => setOne(c.id, { style: st })} className={cn("flex items-center gap-2 rounded-lg border p-2 text-left", c.style === st ? "border-ink bg-sand" : "border-line hover:border-ink/30")}>
+                          <StyleSketch style={st} />
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold">{STYLES[st].title}</span>
+                            <span className="block text-[11px] leading-tight text-muted">{STYLES[st].text}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {c.style === "banner" ? (
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold">Banner photo</span>
+                      <label className="relative flex h-28 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-sand text-xs font-semibold text-muted ring-1 ring-line">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {c.photoUrl ? <img src={c.photoUrl} alt="" className="h-full w-full object-cover" /> : uploading ? "Uploading…" : "Tap to upload a wide photo (we use the first product's photo until then)"}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void photo(c.id, e.target.files?.[0])} />
+                      </label>
+                      {c.photo ? (
+                        <button type="button" onClick={() => setOne(c.id, { photo: null, photoUrl: null })} className="text-xs font-semibold text-muted hover:text-danger-600">
+                          Remove photo
+                        </button>
+                      ) : null}
+                      <input value={c.button ?? ""} maxLength={24} onChange={(e) => setOne(c.id, { button: e.target.value || null })} placeholder="Button words, e.g. Shop the sale" className={field} />
+                      {error ? <p className="text-xs text-danger-600">{error}</p> : null}
+                    </div>
+                  ) : null}
+
+                  <div>
+                    <span className="mb-1 block text-xs font-semibold">
+                      Products · {c.products.length}/{limits.products}
+                    </span>
+                    <p className="mb-2 text-[11px] text-muted">Tap in the order you want them. Tap again to remove.{c.style === "spotlight" ? " The first one is the star." : ""}</p>
+                    {options.listings.length ? (
+                      <div className="grid max-h-[340px] grid-cols-3 gap-2 overflow-y-auto pr-1">
+                        {options.listings.map((l) => {
+                          const at = c.products.indexOf(l.id);
+                          const full = at < 0 && c.products.length >= limits.products;
+                          return (
+                            <button
+                              key={l.id}
+                              type="button"
+                              disabled={full}
+                              onClick={() => setOne(c.id, { products: at >= 0 ? c.products.filter((x) => x !== l.id) : [...c.products, l.id] })}
+                              className={cn("relative overflow-hidden rounded-lg text-left disabled:opacity-40", at >= 0 ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line")}
+                            >
+                              {l.photoUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element -- photos come from several hosts
+                                <img src={l.photoUrl} alt="" className="aspect-square w-full object-cover" />
+                              ) : (
+                                <span className="block aspect-square w-full bg-sand" />
+                              )}
+                              {at >= 0 ? <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-white">{at + 1}</span> : null}
+                              <span className="block truncate px-1 pb-1 pt-0.5 text-[10px] font-semibold">{l.title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="rounded-lg bg-sand px-3 py-2 text-xs text-ink-3">Your products on sale will show here to pick from.</p>
+                    )}
+                    {!c.products.length ? <p className="mt-2 text-[11px] text-muted">A section with no products stays hidden on your page.</p> : null}
+                  </div>
+
+                  <button type="button" onClick={() => remove(c.id)} className="text-xs font-semibold text-muted hover:text-danger-600">
+                    Delete this section
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+
+      {list.length < limits.sections ? (
+        <button type="button" onClick={add} className={cn(outline, "mt-3 w-full")}>
+          + Add a section
+        </button>
+      ) : (
+        <p className="mt-3 text-xs text-muted">You have the most sections a page can have ({limits.sections}).</p>
+      )}
+    </div>
+  );
+}
+
 /** Store: the products to feature, and the "Under ₦X" shelf. */
 function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
   const [deals, setDeals] = useState(draft.dealsUnder ? String(draft.dealsUnder) : "");
@@ -870,6 +1089,8 @@ function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }
 
   return (
     <div className="space-y-6">
+      <CollectionsEditor draft={draft} options={options} edit={edit} />
+
       <div>
         <span className={label}>Featured products</span>
         <p className="-mt-1 mb-3 text-xs text-muted">
@@ -1059,7 +1280,7 @@ function SectionsTab({ draft, edit }: EditProps) {
           <li key={s.key} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2">
             <label className="flex flex-1 cursor-pointer items-center gap-2.5">
               <input type="checkbox" checked={s.on} onChange={(e) => edit({ sections: list.map((x) => (x.key === s.key ? { ...x, on: e.target.checked } : x)) })} className="h-4 w-4 accent-[var(--color-ink)]" />
-              <span className={cn("text-sm font-semibold", !s.on && "text-muted")}>{sectionLabel[s.key]}</span>
+              <span className={cn("text-sm font-semibold", !s.on && "text-muted")}>{sectionName(s.key, draft)}</span>
             </label>
             <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 hover:bg-sand disabled:opacity-30">
               ↑

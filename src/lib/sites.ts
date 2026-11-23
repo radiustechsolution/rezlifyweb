@@ -27,7 +27,9 @@ export type SiteSection =
   | "reviews"
   | "faq"
   | "cta"
-  | "contact";
+  | "contact"
+  /** A store's own section: "col:{id}". */
+  | `col:${string}`;
 
 export type SiteHighlight = { value: string; label: string };
 export type SiteOffering = { title: string; description: string | null; price: number | null; from: boolean };
@@ -59,6 +61,8 @@ export type SiteContent = {
   featured: string[];
   /** Store: the "Under ₦X" shelf, in naira (null: no shelf). */
   dealsUnder: number | null;
+  /** Store: sections of their own (in the page order as "col:{id}"). */
+  collections?: StoreCollection[];
   highlights: SiteHighlight[];
   offerings: SiteOffering[];
   gallery: number[];
@@ -73,6 +77,19 @@ export type SiteContent = {
 };
 
 export type StoreLook = "boutique" | "mega" | "minimal";
+export type CollectionStyle = "grid" | "carousel" | "banner" | "spotlight";
+export type StoreCollection = {
+  id: string;
+  title: string;
+  text: string | null;
+  style: CollectionStyle;
+  /** Banner: an uploaded photo (storage path; photoUrl from the API). */
+  photo: string | null;
+  photoUrl?: string | null;
+  button: string | null;
+  /** Listing ids, in the order chosen. */
+  products: string[];
+};
 export type PolicyKey = "shipping" | "returns" | "privacy" | "terms";
 /** Where a banner or the announcement goes: products, buynow, deals, category:slug, product:id. */
 export type StoreLink = string | null;
@@ -111,6 +128,8 @@ export type SiteOptions = {
   nameRules: { min: number; max: number; holdHours: number };
   limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number };
   storeLooks?: StoreLook[];
+  collectionStyles?: CollectionStyle[];
+  collectionLimits?: { sections: number; products: number };
   /** Categories the store sells in (for banners). */
   categories?: { slug: string; name: string }[];
   ctaButtons: SiteCta["button"][];
@@ -186,6 +205,8 @@ export type StoreFeed = {
   shelves: Partial<Record<StoreShelf, ListingSummary[]>>;
   dealsUnder: number | null;
   categories: { slug: string; name: string; count: number; photoUrl: string | null }[];
+  /** Their own sections' products (still on sale, in their order), by section id. */
+  collections?: Record<string, ListingSummary[]>;
   /** Every category the store sells in, for its menu. */
   menu?: { slug: string; name: string; count: number; photoUrl: string | null }[];
   total: number;
@@ -211,7 +232,13 @@ export const PRODUCT_SORTS = [
   ["hot", "Most asked about"],
 ] as const;
 
-export const sectionLabel: Record<SiteSection, string> = {
+/** A section's name in the builder (a store's own sections use the name they gave it). */
+export function sectionName(key: SiteSection, content?: Pick<SiteContent, "collections">): string {
+  if (key.startsWith("col:")) return content?.collections?.find((c) => `col:${c.id}` === key)?.title || "Your section";
+  return sectionLabel[key as Exclude<SiteSection, `col:${string}`>] ?? key;
+}
+
+export const sectionLabel: Record<Exclude<SiteSection, `col:${string}`>, string> = {
   categories: "Shop by category",
   featured: "Featured",
   new: "New arrivals",
