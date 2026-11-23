@@ -14,7 +14,9 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  * 3. name.rezlify.com (any other subdomain) shows that business's webpage (/site-render/{name}),
  *    a store's /products page and each portfolio project (/work/{id}). Any other path goes back home.
  *
- * 4. Older sign-ins only worked on rezlify.com itself. The first visit swaps that cookie for
+ * 4. A business's own domain (adadesigns.com, connected in their builder) shows their webpage too.
+ *
+ * 5. Older sign-ins only worked on rezlify.com itself. The first visit swaps that cookie for
  *    one that also works on meet.rezlify.com, so nobody has to sign in again.
  *
  * Localhost and Vercel previews aren't touched: meetings stay on /meet there.
@@ -98,6 +100,17 @@ function businessSite(request: NextRequest, name: string, path: string): NextRes
   return NextResponse.rewrite(new URL(`/site-render/${name}${sub}${request.nextUrl.search}`, request.url));
 }
 
+/**
+ * Any other domain pointed at this website: a business's own domain. Not our own addresses,
+ * local development or Vercel's preview addresses.
+ */
+function isOwnDomain(host: string): boolean {
+  if (!host || !host.includes(".")) return false;
+  if (host === MAIN_HOST || host.endsWith(`.${MAIN_HOST}`)) return false;
+  if (host.endsWith(".vercel.app") || host === "127.0.0.1" || /^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
+  return true;
+}
+
 /** The subdomain if this is a business webpage address (not www or meet), else null. */
 function siteName(host: string): string | null {
   if (!host.endsWith(`.${MAIN_HOST}`)) return null;
@@ -114,6 +127,9 @@ export function proxy(request: NextRequest) {
 
   const site = siteName(host);
   if (site) return businessSite(request, site, path);
+
+  // A business's own domain: the page looks it up by domain ("~" marks it).
+  if (isOwnDomain(host)) return businessSite(request, `~${host.replace(/^www\./, "")}`, path);
 
   if (host !== MAIN_HOST && host !== `www.${MAIN_HOST}`) return NextResponse.next();
 

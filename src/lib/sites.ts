@@ -115,6 +115,8 @@ export type MySite = {
   publishedAt: string | null;
   paidUntil: string | null;
   suspended: { reason: string | null } | null;
+  /** Their own domain (connected once DNS works). */
+  domain?: { name: string; connected: boolean } | null;
   payment: {
     feeNaira: number;
     periodMonths: number;
@@ -143,6 +145,8 @@ export type SitePublic = {
   previewExpiresAt?: string | null;
   /** Opened with a staff review link: the version waiting for review. */
   reviewing?: boolean;
+  /** Their own domain, once it works. */
+  customDomain?: string | null;
   content: SiteContent;
   shop: {
     slug: string;
@@ -271,6 +275,20 @@ export async function uploadSitePhoto(file: File): Promise<{ path: string; url: 
 
 /** The store's shelves as the signed-in owner sees their draft (for the builder's preview). */
 export const fetchSiteStore = (name: string) => call<StoreFeed>(`/api/sites/${encodeURIComponent(name)}/store`);
+
+/** Their own domain: where it stands and the DNS records to add. */
+export type SiteDomain = {
+  available: boolean;
+  domain: string | null;
+  state: "none" | "waiting" | "connected" | "unknown";
+  records: { type: string; name: string; value: string; purpose: string }[];
+  live: boolean;
+  url?: string;
+  connectedAt?: string | null;
+};
+export const fetchSiteDomain = () => call<{ data: SiteDomain }>("/api/me/site/domain");
+export const connectSiteDomain = (domain: string) => call<{ data: SiteDomain; message?: string }>("/api/me/site/domain", { method: "PUT", body: JSON.stringify({ domain }) });
+export const removeSiteDomain = () => call<{ data: SiteDomain; message?: string }>("/api/me/site/domain", { method: "DELETE" });
 
 export const checkSiteName = (name: string) =>
   call<{ name: string; available: boolean; reason: string | null }>(`/api/sites/name-check?name=${encodeURIComponent(name)}`);

@@ -24,7 +24,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { content, shop } = found.site;
   const title = content.seo.title?.trim() || (content.headline?.trim() ? `${shop.name}: ${content.headline}` : shop.name);
   const description = content.seo.description?.trim() || content.about?.trim().slice(0, 160) || `${shop.name} on Rezlify`;
-  const url = `https://${found.site.name}.${SITES_DOMAIN}`;
+  const url = found.site.customDomain ? `https://${found.site.customDomain}` : `https://${found.site.name}.${SITES_DOMAIN}`;
   const image = content.heroPhotoUrl ?? shop.logoUrl ?? undefined;
 
   return {
@@ -59,7 +59,7 @@ export default async function BusinessSite({ params, searchParams }: Props) {
 
   const s = found.site;
   const isStore = s.content.type === "store";
-  const [page, store, base] = await Promise.all([getShopPage(s.shop.slug), isStore ? getSiteStore(name, preview ?? null) : null, siteBase(name)]);
+  const [page, store, base] = await Promise.all([getShopPage(s.shop.slug), isStore ? getSiteStore(s.name, preview ?? null) : null, siteBase(s.name, s.customDomain)]);
   const shopPage = page && page !== "missing" ? page : null;
 
   return (

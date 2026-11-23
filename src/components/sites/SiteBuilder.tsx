@@ -8,7 +8,10 @@ import type { ShopPage } from "@/lib/server/shops";
 import { useSession, useSessionStatus } from "@/lib/session";
 import {
   checkSiteName,
+  connectSiteDomain,
   fetchMySite,
+  fetchSiteDomain,
+  removeSiteDomain,
   fetchSiteStore,
   paySite,
   renameSite,
@@ -24,6 +27,7 @@ import {
   type MySite,
   type MySiteResponse,
   type SiteContent,
+  type SiteDomain,
   type SiteOptions,
   type SiteType,
   type SiteTestimonial,
@@ -1000,11 +1004,155 @@ function AddressTab({ site, onChange }: { site: MySite; onChange: (s: MySite) =>
         {busy ? "Saving…" : "Use this address"}
       </button>
       {msg ? <p className={cn("text-sm font-medium", msg.ok ? "text-brand-700" : "text-danger-600")}>{msg.text}</p> : null}
+      <DomainBox site={site} />
+    </>
+  );
+}
+
+/** Their own domain: connect it, copy the DNS records, and see when it works. Free. */
+function DomainBox({ site }: { site: MySite }) {
+  const [status, setStatus] = useState<SiteDomain | null>(null);
+  const [domain, setDomain] = useState(site.domain?.name ?? "");
+  const [busy, setBusy] = useState<"" | "connect" | "check" | "remove">("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState("");
+
+  const check = useCallback(async (quiet = false) => {
+    if (!quiet) setBusy("check");
+    try {
+      const r = await fetchSiteDomain();
+      setStatus(r.data);
+      if (!quiet) setMsg(r.data.state === "connected" ? { ok: true, text: "It's working." } : { ok: false, text: "Not working yet. DNS changes can take up to a few hours; we'll email you when it works." });
+    } catch (e) {
+      if (!quiet) setMsg({ ok: false, text: e instanceof SiteError ? e.message : "We couldn't check right now." });
+    } finally {
+      if (!quiet) setBusy("");
+    }
+  }, []);
+
+  useEffect(() => {
+    void check(true);
+  }, [check]);
+
+  async function connect() {
+    setBusy("connect");
+    setMsg(null);
+    try {
+      const r = await connectSiteDomain(domain.trim());
+      setStatus(r.data);
+      setDomain(r.data.domain ?? "");
+      if (r.message) setMsg({ ok: true, text: r.message });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof SiteError ? e.message : "We couldn't connect that domain." });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function remove() {
+    if (!window.confirm(`Remove ${status?.domain}? Your page stays at ${site.url?.replace("https://", "")}.`)) return;
+    setBusy("remove");
+    setMsg(null);
+    try {
+      const r = await removeSiteDomain();
+      setStatus(r.data);
+      setDomain("");
+      if (r.message) setMsg({ ok: true, text: r.message });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof SiteError ? e.message : "We couldn't remove it." });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(text);
+      window.setTimeout(() => setCopied(""), 1500);
+    } catch {
+      /* the value is on screen to copy by hand */
+    }
+  }
+
+  if (status && !status.available) {
+    return (
       <div className="rounded-xl bg-paper p-3 text-sm text-muted">
         <p className="font-semibold text-ink">Your own domain</p>
-        <p className="mt-0.5">Connect a domain you own (like yourbusiness.com) once your page is live. It&apos;s included at no extra cost.</p>
+        <p className="mt-0.5">Connecting a domain you own (like yourbusiness.com) is coming soon. It&apos;s included at no extra cost.</p>
       </div>
-    </>
+    );
+  }
+
+  const connected = status?.state === "connected";
+
+  return (
+    <div className="space-y-3 rounded-xl border border-line p-3.5">
+      <div>
+        <p className="text-sm font-semibold">Your own domain</p>
+        <p className="mt-0.5 text-xs text-muted">Use a domain you already own, like yourbusiness.com or shop.yourbusiness.com. Free, with a secure connection.</p>
+      </div>
+
+      {status?.domain ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="min-w-0 truncate font-semibold">{status.domain}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", connected ? "bg-primary-soft text-brand-700" : "bg-amber-100 text-amber-900")}>{connected ? "Connected" : "Waiting for DNS"}</span>
+          {connected && status.url ? (
+            status.live ? (
+              <a href={status.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-brand-700 hover:underline">
+                Open
+              </a>
+            ) : (
+              <span className="text-xs text-muted">Shows there once your page is live</span>
+            )
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="yourbusiness.com" autoCapitalize="none" spellCheck={false} className={cn(field, "min-w-0 flex-1")} />
+          <button type="button" disabled={busy !== "" || domain.trim().length < 4} onClick={() => void connect()} className={outline}>
+            {busy === "connect" ? "Connecting…" : "Connect"}
+          </button>
+        </div>
+      )}
+
+      {status?.domain && !connected && status.records.length ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted">
+            Where you bought the domain (Namecheap, GoDaddy, Whogohost…), open its <span className="font-semibold text-ink">DNS settings</span> and add these records. Remove any
+            other A or CNAME records with the same name.
+          </p>
+          <div className="overflow-hidden rounded-lg border border-line">
+            {status.records.map((r) => (
+              <div key={`${r.type}${r.name}`} className="grid grid-cols-[52px_64px_minmax(0,1fr)] items-center gap-2 border-b border-line px-2.5 py-2 text-xs last:border-b-0">
+                <span className="font-bold">{r.type}</span>
+                <span className="truncate font-mono">{r.name}</span>
+                <button type="button" onClick={() => void copy(r.value)} title={r.purpose} className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-sand px-2 py-1 text-left font-mono hover:bg-line">
+                  <span className="truncate">{r.value}</span>
+                  <span className="shrink-0 font-sans text-[10px] font-semibold text-muted">{copied === r.value ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted">&ldquo;@&rdquo; means the domain itself. It usually works within an hour; we&apos;ll email you when it does.</p>
+        </div>
+      ) : null}
+
+      {status?.domain ? (
+        <div className="flex flex-wrap gap-2">
+          {!connected ? (
+            <button type="button" disabled={busy !== ""} onClick={() => void check()} className={outline}>
+              {busy === "check" ? "Checking…" : "Check now"}
+            </button>
+          ) : null}
+          <button type="button" disabled={busy !== ""} onClick={() => void remove()} className="text-sm font-semibold text-muted hover:text-danger-600">
+            {busy === "remove" ? "Removing…" : "Remove domain"}
+          </button>
+        </div>
+      ) : null}
+
+      {msg ? <p className={cn("text-sm font-medium", msg.ok ? "text-brand-700" : "text-danger-600")}>{msg.text}</p> : null}
+    </div>
   );
 }
 

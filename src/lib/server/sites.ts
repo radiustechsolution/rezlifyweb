@@ -17,9 +17,12 @@ const withPreview = (preview: string | null, params = new URLSearchParams()) => 
  * gets their draft; a 15-minute preview link does too; everyone else gets the approved, paid page.
  */
 export const getSite = cache(async (name: string, preview: string | null): Promise<SiteLookup> => {
-  if (!/^[a-z0-9-]{1,40}$/.test(name)) return { kind: "missing" };
+  // "~adadesigns.com": opened on the business's own domain (src/proxy.ts).
+  const domain = name.startsWith("~") || name.startsWith("%7E") ? decodeURIComponent(name).slice(1).toLowerCase() : null;
+  if (domain ? !/^[a-z0-9.-]{4,120}$/.test(domain) : !/^[a-z0-9-]{1,40}$/.test(name)) return { kind: "missing" };
   try {
-    const res = await laravel(`/sites/${name}${withPreview(preview)}`, { token: await token() });
+    const path = domain ? `/sites/by-domain/${domain}` : `/sites/${name}`;
+    const res = await laravel(`${path}${withPreview(preview)}`, { token: await token() });
     if (res.status === 404) return { kind: "missing" };
     if (!res.ok) return { kind: "down" };
     const body = (await res.json()) as { data?: SitePublic; redirectTo?: string };
@@ -53,13 +56,14 @@ export async function getSiteProducts(name: string, preview: string | null, quer
 }
 
 /**
- * Where this webpage's own pages live: "" on name.rezlify.com (src/proxy.ts maps the paths),
- * /site-render/{name} when opened directly (locally there are no subdomains).
+ * Where this webpage's own pages live: "" on name.rezlify.com or the business's own domain
+ * (src/proxy.ts maps the paths), /site-render/{name} when opened directly (locally there are no subdomains).
  */
-export async function siteBase(name: string): Promise<string> {
+export async function siteBase(name: string, customDomain?: string | null): Promise<string> {
   const { headers } = await import("next/headers");
   const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
-  return host.startsWith(`${name}.`) ? "" : `/site-render/${name}`;
+  const own = customDomain ? host === customDomain || host === `www.${customDomain}` : false;
+  return own || host.startsWith(`${name}.`) ? "" : `/site-render/${name}`;
 }
 
 /** A link to one of the webpage's pages, keeping a shared preview working. */

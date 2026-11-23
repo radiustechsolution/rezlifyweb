@@ -39,7 +39,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const shop = found.site.shop;
   const title = `All products · ${shop.name}`;
   const description = `Shop ${shop.name}${shop.place ? ` in ${shop.place}` : ""}. Pay safely through Rezlify.`;
-  const url = `https://${found.site.name}.${SITES_DOMAIN}/products`;
+  const url = `${found.site.customDomain ? `https://${found.site.customDomain}` : `https://${found.site.name}.${SITES_DOMAIN}`}/products`;
   const filtered = Boolean(sp.q || sp.category || sp.page || sp.sort || sp.buy_now);
 
   return {
@@ -59,7 +59,6 @@ export default async function SiteProducts({ params, searchParams }: Props) {
 
   if (found.kind === "moved") redirect(`https://${found.to}.${SITES_DOMAIN}/products`);
   if (found.kind === "missing") notFound();
-  const base = await siteBase(name);
   if (found.kind === "down") {
     return (
       <main className="flex min-h-dvh items-center justify-center px-6 text-center">
@@ -72,11 +71,12 @@ export default async function SiteProducts({ params, searchParams }: Props) {
   }
 
   const s = found.site;
+  const base = await siteBase(s.name, s.customDomain);
   const home = sitePath(base, "", preview);
   if (s.content.type !== "store") redirect(home);
 
   const query = readQuery(sp);
-  const [page, result] = await Promise.all([getShopPage(s.shop.slug), getSiteProducts(name, preview, query)]);
+  const [page, result] = await Promise.all([getShopPage(s.shop.slug), getSiteProducts(s.name, preview, query)]);
   const shopPage = page && page !== "missing" ? page : null;
 
   return (

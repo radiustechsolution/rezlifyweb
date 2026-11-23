@@ -33,7 +33,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const shop = found.site.shop;
   const title = `${project.title} · ${shop.name}`;
   const description = project.description?.trim().slice(0, 160) || `${project.title}, by ${shop.name}.`;
-  const url = `https://${found.site.name}.${SITES_DOMAIN}/work/${project.id}`;
+  const url = `${found.site.customDomain ? `https://${found.site.customDomain}` : `https://${found.site.name}.${SITES_DOMAIN}`}/work/${project.id}`;
   const image = project.photos[0]?.url ?? undefined;
 
   return {
@@ -66,7 +66,7 @@ export default async function SiteWork({ params, searchParams }: Props) {
   }
 
   const s = found.site;
-  const base = await siteBase(name);
+  const base = await siteBase(s.name, s.customDomain);
   const home = sitePath(base, "", preview);
   // A project that was removed, or a page without its portfolio switched on: back home.
   const showsWork = s.content.sections.some((x) => x.key === "portfolio" && x.on);
