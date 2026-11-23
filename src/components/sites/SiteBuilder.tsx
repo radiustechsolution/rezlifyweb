@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SitePage } from "@/components/sites/SitePage";
+import { storeSerif } from "@/lib/store-font";
 import type { ShopPage } from "@/lib/server/shops";
 import { useSession, useSessionStatus } from "@/lib/session";
 import {
@@ -30,6 +31,7 @@ import {
   type SiteDomain,
   type SiteOptions,
   type SiteType,
+  type StoreLook,
   type SiteTestimonial,
   type SocialKey,
   type StoreFeed,
@@ -259,6 +261,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
         const { data } = await saveSite({
           type: next.type,
           theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout, grid: next.theme.grid, strip: next.theme.strip },
+          ...(next.store ? { store: { look: next.store.look } } : {}),
           headline: next.headline,
           about: next.about,
           heroPhotoId: next.heroPhotoId,
@@ -478,7 +481,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
             <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
             <span className="ml-2 truncate rounded-md bg-card px-2 py-0.5 text-[11px] text-muted">{site.name ? `${site.name}.${options.domain}` : "yourbusiness.rezlify.com"}</span>
           </div>
-          <div className="h-[72vh] overflow-y-auto">
+          <div className={cn("h-[72vh] overflow-y-auto", storeSerif.variable)}>
             <SitePage
               content={preview}
               site={{ shop: { slug: shopPage?.shop.slug ?? "", name: shopPage?.shop.name ?? "", kind: shopPage?.shop.kind ?? "shop", logoUrl: shopPage?.shop.profilePhotoUrl ?? null, place: [shopPage?.shop.city, shopPage?.shop.state].filter(Boolean).join(", "), address: draft.contact.showAddress ? (shopPage?.shop.address ?? null) : null, isVerified: Boolean(shopPage?.shop.owner.isVerified), isBusinessVerified: Boolean(shopPage?.shop.isCacVerified) } }}
@@ -507,6 +510,51 @@ const TYPES: Record<SiteType, { title: string; text: string }> = {
   business: { title: "Business", text: "For services: what you do, how booking works, reviews and contact." },
   portfolio: { title: "Portfolio", text: "Your work first: big project pages that show what you can do." },
 };
+
+const LOOKS: Record<StoreLook, { title: string; text: string }> = {
+  boutique: { title: "Boutique", text: "Elegant serif headings, warm cream tones, numbered product cards." },
+  mega: { title: "Mega store", text: "Busy and bold like Jumia: big search, category bar, rows of deals." },
+  minimal: { title: "Modern minimal", text: "Clean white, big photos, simple cards. Lets products speak." },
+};
+
+/** A tiny drawing of each look, so owners can tell them apart at a glance. */
+function LookSwatch({ look }: { look: StoreLook }) {
+  if (look === "boutique") {
+    return (
+      <span className="flex h-14 w-20 shrink-0 flex-col justify-between rounded-md bg-[#FBF4EA] p-1.5 ring-1 ring-line">
+        <span className="mx-auto h-1.5 w-8 rounded-sm bg-[#3A2418]" />
+        <span className="flex gap-1">
+          <span className="h-5 flex-1 bg-[#E6D6C3]" />
+          <span className="h-5 flex-1 bg-[#E6D6C3]" />
+          <span className="h-5 flex-1 bg-[#E6D6C3]" />
+        </span>
+        <span className="h-1.5 w-full bg-[#3A2418]" />
+      </span>
+    );
+  }
+  if (look === "mega") {
+    return (
+      <span className="flex h-14 w-20 shrink-0 flex-col gap-1 rounded-md bg-[#F1F1F3] p-1.5 ring-1 ring-line">
+        <span className="h-1.5 w-full rounded-full bg-white ring-1 ring-[#F68B1E]" />
+        <span className="h-1.5 w-full rounded-sm bg-[#F68B1E]" />
+        <span className="grid flex-1 grid-cols-4 gap-0.5">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="rounded-sm bg-white" />
+          ))}
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-14 w-20 shrink-0 flex-col gap-1 rounded-md bg-white p-1.5 ring-1 ring-line">
+      <span className="h-6 w-full bg-[#D9D9DC]" />
+      <span className="flex gap-1">
+        <span className="h-4 flex-1 bg-[#EDEDEF]" />
+        <span className="h-4 flex-1 bg-[#EDEDEF]" />
+      </span>
+    </span>
+  );
+}
 
 function DesignTab({ draft, options, edit, onType }: EditProps & { options: SiteOptions; onType: (t: SiteType) => void }) {
   const toggle = (key: "grid" | "strip", text: string, hint: string) => (
@@ -540,6 +588,31 @@ function DesignTab({ draft, options, edit, onType }: EditProps & { options: Site
           ))}
         </div>
       </div>
+
+      {draft.type === "store" ? (
+        <div>
+          <span className={label}>Store look</span>
+          <div className="grid gap-2">
+            {(options.storeLooks ?? ["boutique", "mega", "minimal"]).map((l) => {
+              const on = (draft.store?.look ?? "minimal") === l;
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => edit({ store: { ...(draft.store ?? { look: "minimal", announcement: null, banners: [], policies: { shipping: null, returns: null, privacy: null, terms: null } }), look: l } })}
+                  className={cn("flex items-center gap-3 rounded-xl border p-2.5 text-left", on ? "border-ink bg-sand" : "border-line hover:border-ink/30")}
+                >
+                  <LookSwatch look={l} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold">{LOOKS[l].title}</span>
+                    <span className="block text-xs text-muted">{LOOKS[l].text}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div className="space-y-2">
         <span className={label}>Effects</span>

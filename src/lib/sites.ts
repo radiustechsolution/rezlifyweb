@@ -110,6 +110,9 @@ export type SiteOptions = {
   photos: { id: number; url: string | null }[];
   nameRules: { min: number; max: number; holdHours: number };
   limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number };
+  storeLooks?: StoreLook[];
+  /** Categories the store sells in (for banners). */
+  categories?: { slug: string; name: string }[];
   ctaButtons: SiteCta["button"][];
   domain: string;
 };
