@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PreviewBar } from "@/components/sites/PreviewBar";
 import { SitePage } from "@/components/sites/SitePage";
 import { getShopPage } from "@/lib/server/shops";
-import { getSite, getSiteStore, siteBase, sitePath } from "@/lib/server/sites";
+import { getSite, getSiteStore, siteBase, siteIcons, sitePath } from "@/lib/server/sites";
 import { site as rezlify } from "@/lib/site";
 
 /**
@@ -30,6 +30,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title: { absolute: title },
     description,
+    icons: siteIcons(found.site),
     alternates: { canonical: url },
     // Drafts are never listed on Google.
     robots: found.site.mode === "preview" ? { index: false, follow: false } : { index: true, follow: true },

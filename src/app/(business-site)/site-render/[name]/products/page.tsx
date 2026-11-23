@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PreviewBar } from "@/components/sites/PreviewBar";
 import { SitePage } from "@/components/sites/SitePage";
 import { getShopPage } from "@/lib/server/shops";
-import { getSite, getSiteProducts, siteBase, sitePath } from "@/lib/server/sites";
+import { getSite, getSiteProducts, siteBase, siteIcons, sitePath } from "@/lib/server/sites";
 import type { ProductQuery } from "@/lib/sites";
 import { site as rezlify } from "@/lib/site";
 
@@ -45,6 +45,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title: { absolute: title },
     description,
+    icons: siteIcons(found.site),
     alternates: { canonical: url },
     robots: found.site.mode === "preview" ? { index: false, follow: false } : { index: !filtered, follow: true },
     openGraph: { type: "website", url, siteName: shop.name, title, description },

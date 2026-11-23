@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { readable } from "@/lib/color";
 import type { ProductQuery, SitePublic, StoreFeed, StoreProductPage, StoreProducts } from "@/lib/sites";
 import { TOKEN_COOKIE, laravel } from "./laravel";
 
@@ -82,4 +84,19 @@ export async function siteBase(name: string, customDomain?: string | null): Prom
 export function sitePath(base: string, path: string, preview: string | null): string {
   const href = `${base}${path}` || "/";
   return preview ? `${href}${href.includes("?") ? "&" : "?"}preview=${encodeURIComponent(preview)}` : href;
+}
+
+/**
+ * The browser-tab icon of a business webpage: the one they uploaded, else their business photo,
+ * else the first letter of their name on their colour.
+ */
+export function siteIcons(site: SitePublic): Metadata["icons"] {
+  const own = site.content.brand?.faviconUrl ?? null;
+  if (own) return { icon: [{ url: own }], apple: [{ url: own }], shortcut: [{ url: own }] };
+  if (site.shop.logoUrl) return { icon: [{ url: site.shop.logoUrl }], apple: [{ url: site.shop.logoUrl }] };
+
+  const accent = site.content.theme.accent ?? "#0B6B45";
+  const letter = (site.shop.name.trim().charAt(0) || "R").toUpperCase().replace(/[<>&"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${accent}"/><text x="32" y="44" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="${readable(accent).ink}">${letter}</text></svg>`;
+  return { icon: [{ url: `data:image/svg+xml,${encodeURIComponent(svg)}`, type: "image/svg+xml" }] };
 }

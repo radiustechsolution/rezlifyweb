@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PreviewBar } from "@/components/sites/PreviewBar";
 import { SitePage } from "@/components/sites/SitePage";
 import { getShopPage } from "@/lib/server/shops";
-import { getSite, getSiteStore, siteBase, sitePath } from "@/lib/server/sites";
+import { getSite, getSiteStore, siteBase, siteIcons, sitePath } from "@/lib/server/sites";
 import { site as rezlify } from "@/lib/site";
 
 /** Track order on a store: name.rezlify.com/track (the buyer's orders from this store). */
@@ -16,7 +16,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { name } = await params;
   const { preview } = await searchParams;
   const found = await getSite(name, preview ?? null);
-  return { title: { absolute: found.kind === "page" ? `Track your order · ${found.site.shop.name}` : "Rezlify" }, robots: { index: false } };
+  if (found.kind !== "page") return { title: { absolute: "Rezlify" }, robots: { index: false } };
+  return { title: { absolute: `Track your order · ${found.site.shop.name}` }, icons: siteIcons(found.site), robots: { index: false } };
 }
 
 export default async function StoreTrackPage({ params, searchParams }: Props) {

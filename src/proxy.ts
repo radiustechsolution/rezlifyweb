@@ -156,5 +156,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Skip Next's own files; everything else (pages and /api) comes through here.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)"],
 };

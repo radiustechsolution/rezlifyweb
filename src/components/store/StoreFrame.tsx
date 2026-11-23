@@ -50,8 +50,27 @@ export function Announcement() {
 /* --------------------------------- header --------------------------------- */
 
 function Logo({ big = false }: { big?: boolean }) {
-  const { site, page, look, links } = useStore();
+  const { site, page, look, links, content } = useStore();
   const name = page?.shop.name ?? site.shop.name;
+  const brand = content.brand;
+  // Their own logo (any shape, shown as it is), or the business photo as a small circle.
+  if (brand?.logoUrl) {
+    return (
+      <a href={links.home} aria-label={name} className="flex min-w-0 items-center gap-2.5">
+        <Img src={brand.logoUrl} alt={brand.showName ? "" : name} className={cn("w-auto max-w-[150px] shrink-0 object-contain @3xl:max-w-[200px]", big ? "h-11 @3xl:h-12" : "h-9 @3xl:h-10")} />
+        {brand.showName ? (
+          <span
+            className={cn(
+              "min-w-0 truncate text-[var(--st-ink)]",
+              look === "boutique" ? cn(serif, big ? "text-[26px] @3xl:text-[30px]" : "text-xl") : look === "mega" ? "text-lg font-extrabold tracking-tight" : "text-base font-semibold tracking-[-0.02em]",
+            )}
+          >
+            {name}
+          </span>
+        ) : null}
+      </a>
+    );
+  }
   const logo = site.shop.logoUrl ?? page?.shop.profilePhotoUrl ?? null;
   return (
     <a href={links.home} className="flex min-w-0 items-center gap-2.5">

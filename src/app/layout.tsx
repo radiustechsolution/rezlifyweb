@@ -22,6 +22,14 @@ export const metadata: Metadata = {
   },
   description: site.description,
   applicationName: site.name,
+  // Declared here (not as app/ files) so business webpages can show their own tab icon instead.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180" }],
+  },
   formatDetection: { telephone: false },
   openGraph: {
     type: "website",

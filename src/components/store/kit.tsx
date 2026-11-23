@@ -209,6 +209,13 @@ export function SectionTitle({ kicker, title, action }: { kicker?: string; title
 
 /* ------------------------------- product card ------------------------------- */
 
+const CONDITIONS: Record<string, string> = { brand_new: "Brand new", foreign_used: "Foreign used", nigerian_used: "Used", refurbished: "Refurbished", faulty: "For parts" };
+
+/** "Brand new", "Foreign used"… (or what the category calls it). */
+export function conditionText(l: ListingSummary): string | null {
+  return l.conditionLabel || CONDITIONS[l.condition] || null;
+}
+
 /** A product: photo, name, price, and Add to bag (or why it can't be bought here). */
 export function ProductCard({ l, index }: { l: ListingSummary; index?: number }) {
   const { look, links, wish, cart, quickAdd, framed } = useStore();
@@ -221,6 +228,8 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
   // verified yet): shown normally, with "Ask about it" instead of Add to bag.
   const soldOut = l.inStock === false;
   const offline = !soldOut && !l.canBuyNow;
+  const condition = conditionText(l);
+  const specs = (l.highlights ?? []).filter(Boolean).slice(0, 2);
 
   const heart = wish ? (
     <button
@@ -229,22 +238,27 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
       aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
       aria-pressed={saved}
       className={cn(
-        "absolute z-10 flex h-10 w-10 items-center justify-center rounded-full transition-transform active:scale-90",
-        look === "minimal" ? "right-2.5 top-2.5 bg-white/90 text-[var(--st-ink)]" : look === "mega" ? "right-2 top-2 bg-white text-[var(--st-ink)] shadow-sm" : "left-3 top-3 bg-[var(--st-surface)]/90 text-[var(--st-ink)]",
+        "absolute z-10 flex items-center justify-center rounded-full transition-transform active:scale-90",
+        look === "minimal"
+          ? "right-2.5 top-2.5 h-9 w-9 bg-white/90 text-[var(--st-ink)]"
+          : look === "mega"
+            ? "right-2 top-2 h-8 w-8 bg-white text-[var(--st-ink)] shadow-[0_1px_4px_rgb(0_0_0/0.15)]"
+            : "left-3 top-3 h-10 w-10 bg-[var(--st-surface)]/90 text-[var(--st-ink)]",
       )}
     >
-      <Icon name="heart" className={cn("h-[18px] w-[18px]", saved && "text-[#E0465E]")} fill={saved} />
+      <Icon name="heart" className={cn(look === "mega" ? "h-4 w-4" : "h-[18px] w-[18px]", saved && "text-[#E0465E]")} fill={saved} />
     </button>
   ) : null;
 
   const action =
     soldOut || offline ? (
       <a href={href} {...linkProps} className={btnClass(look, "ghost")}>
+        {soldOut ? null : <Icon name="chat" className="h-4 w-4" />}
         {soldOut ? "View details" : "Ask about it"}
       </a>
     ) : cart ? (
       <button type="button" onClick={() => quickAdd(l)} className={btnClass(look, inBag ? "ghost" : "solid")}>
-        <Icon name="bag" className="h-4 w-4" />
+        <Icon name={inBag ? "check" : "bag"} className="h-4 w-4" />
         {inBag ? "In your bag" : "Add to bag"}
       </button>
     ) : framed ? (
@@ -270,15 +284,21 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
             <Img src={l.photo?.url} alt={l.title} className={cn("aspect-[4/5] w-full object-cover transition-transform duration-[900ms] group-hover:scale-[1.04]", soldOut && "opacity-60")} />
           </a>
           {soldOut ? (
-            <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--st-ink)]/80 px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--st-bg)]">
+            <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--st-ink)]/80 px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--st-bg)]">
               Sold out
             </span>
+          ) : condition ? (
+            <span className="pointer-events-none absolute bottom-3 left-3 bg-[var(--st-surface)]/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--st-ink)]">{condition}</span>
           ) : null}
         </div>
-        <a href={href} {...linkProps} className={cn(serif, "mt-4 line-clamp-2 text-[20px] leading-snug text-[var(--st-ink)] @3xl:text-[22px]", soldOut && "opacity-70")}>
+        {l.brand ? <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--st-muted)]">{l.brand}</p> : null}
+        <a href={href} {...linkProps} className={cn(serif, l.brand ? "mt-1.5" : "mt-4", "line-clamp-2 text-[20px] leading-snug text-[var(--st-ink)] @3xl:text-[22px]", soldOut && "opacity-70")}>
           {l.title}
         </a>
-        <p className="mt-auto pt-4 text-[15px] font-bold tracking-wide text-[var(--st-ink)]">{naira(l.price)}</p>
+        <div className="mt-auto flex items-baseline justify-between gap-3 pt-4">
+          <p className="text-[15px] font-bold tracking-wide text-[var(--st-ink)]">{naira(l.price)}</p>
+          {l.isNegotiable && !soldOut ? <p className="text-[12px] italic text-[var(--st-muted)]">Negotiable</p> : null}
+        </div>
         <div className="mt-3">{action}</div>
       </div>
     );
@@ -286,26 +306,42 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
 
   if (look === "mega") {
     return (
-      <div className="group relative flex h-full flex-col overflow-hidden rounded-lg bg-[var(--st-surface)] transition-shadow hover:shadow-[0_8px_24px_-10px_rgb(0_0_0/0.25)]">
+      <div className="group relative flex h-full flex-col overflow-hidden rounded-xl bg-[var(--st-surface)] ring-1 ring-[var(--st-line)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-14px_rgb(0_0_0/0.3)] hover:ring-transparent">
         {heart}
-        <a href={href} {...linkProps} className="relative block overflow-hidden">
-          <Img src={l.photo?.url} alt={l.title} className={cn("aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]", soldOut && "opacity-50")} />
-          {l.canBuyNow ? (
-            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-[var(--st-accent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
-              <Icon name="bolt" className="h-3 w-3" fill />
-              Buy now
-            </span>
-          ) : (
-            <span className="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">{soldOut ? "Sold out" : "Ask"}</span>
-          )}
+        <a href={href} {...linkProps} className="relative block overflow-hidden bg-white">
+          {/* Product shots are shown whole (no cropping), like a big online store. */}
+          <Img src={l.photo?.url} alt={l.title} className={cn("aspect-square w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.05]", soldOut && "opacity-40 grayscale")} />
+          <span className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1">
+            {soldOut ? (
+              <span className="rounded-md bg-[var(--st-ink)] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Sold out</span>
+            ) : condition ? (
+              <span className="rounded-md bg-[var(--st-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--st-ink)] ring-1 ring-[var(--st-line)]">{condition}</span>
+            ) : null}
+          </span>
         </a>
-        <div className="flex flex-1 flex-col p-2.5">
-          <a href={href} {...linkProps} className="line-clamp-2 min-h-[2.5rem] text-[13px] leading-5 text-[var(--st-ink)]">
+        <div className="flex flex-1 flex-col border-t border-[var(--st-line)] px-3 pb-3 pt-2.5">
+          {l.brand ? <p className="truncate text-[10.5px] font-bold uppercase tracking-wider text-[var(--st-muted)]">{l.brand}</p> : null}
+          <a href={href} {...linkProps} className="mt-0.5 line-clamp-2 min-h-[2.5rem] text-[13.5px] leading-5 text-[var(--st-ink)] hover:text-[var(--accent-text)]">
             {l.title}
           </a>
-          <p className="mt-1 text-[17px] font-bold text-[var(--st-ink)]">{naira(l.price)}</p>
-          <p className="text-[11px] text-[var(--st-muted)]">{l.canBuyNow ? "Payment protected" : l.category.name}</p>
-          <div className="mt-2.5">{action}</div>
+          {specs.length ? (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {specs.map((s) => (
+                <span key={s} className="rounded bg-[var(--st-soft)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--st-muted)]">
+                  {s}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+            <p className="text-[18px] font-extrabold tracking-tight text-[var(--st-ink)]">{naira(l.price)}</p>
+            {l.isNegotiable && !soldOut ? <p className="text-[11px] font-medium text-[var(--st-muted)]">Negotiable</p> : null}
+          </div>
+          <p className={cn("mt-1 flex items-center gap-1 text-[11px] font-medium", l.canBuyNow && !soldOut ? "text-[#0F7A43]" : "text-[var(--st-muted)]")}>
+            <Icon name={l.canBuyNow && !soldOut ? "shield" : "pin"} className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{l.canBuyNow && !soldOut ? "Payment protected" : [l.location.city, l.location.state].filter(Boolean).join(", ")}</span>
+          </p>
+          <div className="mt-auto pt-3">{action}</div>
         </div>
       </div>
     );
@@ -318,13 +354,22 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
         <a href={href} {...linkProps} className="block">
           <Img src={l.photo?.url} alt={l.title} className={cn("aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]", soldOut && "opacity-60")} />
         </a>
-        {soldOut ? <span className="pointer-events-none absolute bottom-2.5 left-2.5 bg-white px-2 py-1 text-[11px] font-medium text-[var(--st-ink)]">Sold out</span> : null}
+        {soldOut ? (
+          <span className="pointer-events-none absolute bottom-2.5 left-2.5 bg-white px-2 py-1 text-[11px] font-medium text-[var(--st-ink)]">Sold out</span>
+        ) : condition ? (
+          <span className="pointer-events-none absolute bottom-2.5 left-2.5 bg-white/90 px-2 py-1 text-[11px] font-medium text-[var(--st-ink)]">{condition}</span>
+        ) : null}
       </div>
-      <a href={href} {...linkProps} className="mt-3 line-clamp-2 text-[14px] leading-5 text-[var(--st-ink)]">
-        {l.title}
-      </a>
-      <p className="mt-1 text-[14px] font-medium text-[var(--st-ink)]">{naira(l.price)}</p>
-      <div className="mt-3">{action}</div>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <a href={href} {...linkProps} className="line-clamp-2 text-[14px] leading-5 text-[var(--st-ink)] hover:underline hover:underline-offset-4">
+          {l.title}
+        </a>
+        <p className="shrink-0 text-[14px] font-semibold text-[var(--st-ink)]">{naira(l.price)}</p>
+      </div>
+      <p className="mt-1 truncate text-[12px] text-[var(--st-muted)]">
+        {[l.brand, ...specs, l.isNegotiable && !soldOut ? "Negotiable" : null].filter(Boolean).join(" · ") || l.category.name}
+      </p>
+      <div className="mt-auto pt-3">{action}</div>
     </div>
   );
 }

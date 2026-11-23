@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PreviewBar } from "@/components/sites/PreviewBar";
 import { SitePage } from "@/components/sites/SitePage";
 import { getShopPage } from "@/lib/server/shops";
-import { getSite, getSiteProduct, getSiteStore, siteBase, sitePath } from "@/lib/server/sites";
+import { getSite, getSiteProduct, getSiteStore, siteBase, siteIcons, sitePath } from "@/lib/server/sites";
 import { site as rezlify } from "@/lib/site";
 
 /**
@@ -22,7 +22,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const found = await getSite(name, preview ?? null);
   if (found.kind !== "page") return { title: { absolute: "Rezlify" }, robots: { index: false } };
   const product = await getSiteProduct(found.site.name, preview ?? null, idFrom(slug));
-  if (!product || product === "missing") return { title: { absolute: found.site.shop.name }, robots: { index: false } };
+  if (!product || product === "missing") return { title: { absolute: found.site.shop.name }, icons: siteIcons(found.site), robots: { index: false } };
 
   const l = product.data;
   const shop = found.site.shop;
@@ -35,6 +35,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title: { absolute: title },
     description,
+    icons: siteIcons(found.site),
     alternates: { canonical: url },
     robots: found.site.mode === "preview" ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: { type: "website", url, siteName: shop.name, title, description, images: image ? [{ url: image }] : undefined },

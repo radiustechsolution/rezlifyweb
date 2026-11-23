@@ -74,6 +74,17 @@ export type SiteContent = {
   socials: Record<SocialKey, string | null>;
   seo: { title: string | null; description: string | null };
   store?: StoreSettings;
+  /** The page's own logo (in the header) and tab icon. */
+  brand?: SiteBrand;
+};
+
+export type SiteBrand = {
+  logo: string | null;
+  favicon: string | null;
+  /** Show the business name beside the logo. */
+  showName: boolean;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
 };
 
 export type StoreLook = "boutique" | "mega" | "minimal";
@@ -309,9 +320,11 @@ export const submitSite = () => call<Saved>("/api/me/site/submit", { method: "PO
 export const sitePreviewLink = () => call<{ url: string; expiresAt: string; message: string }>("/api/me/site/preview-link", { method: "POST", body: "{}" });
 export const paySite = (body: { payer_name?: string; note?: string }) => call<Saved>("/api/me/site/payment", { method: "POST", body: JSON.stringify(body) });
 /** A photo for the page (a testimonial's face): stored, then saved in the draft by its path. */
-export async function uploadSitePhoto(file: File): Promise<{ path: string; url: string }> {
+/** kind "icon": a browser-tab icon (kept small). */
+export async function uploadSitePhoto(file: File, kind: "photo" | "icon" = "photo"): Promise<{ path: string; url: string }> {
   const data = new FormData();
   data.set("photo", file);
+  if (kind === "icon") data.set("kind", "icon");
   let res: Response;
   try {
     res = await fetch("/api/me/site/photos", { method: "POST", body: data, headers: { Accept: "application/json" } });

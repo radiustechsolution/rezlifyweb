@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PreviewBar } from "@/components/sites/PreviewBar";
 import { SitePage } from "@/components/sites/SitePage";
 import { getShopPage } from "@/lib/server/shops";
-import { getSite, getSiteStore, siteBase, sitePath } from "@/lib/server/sites";
+import { getSite, getSiteStore, siteBase, siteIcons, sitePath } from "@/lib/server/sites";
 import { POLICY_TITLES, type PolicyKey } from "@/lib/sites";
 import { site as rezlify } from "@/lib/site";
 
@@ -21,6 +21,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (found.kind !== "page" || !KEYS.includes(key as PolicyKey)) return { title: { absolute: "Rezlify" }, robots: { index: false } };
   return {
     title: { absolute: `${POLICY_TITLES[key as PolicyKey]} · ${found.site.shop.name}` },
+    icons: siteIcons(found.site),
     robots: found.site.mode === "preview" ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
