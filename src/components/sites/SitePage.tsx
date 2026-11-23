@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatNaira } from "@/lib/format";
 import type { ShopPage } from "@/lib/server/shops";
 import { PRODUCT_SORTS, type ProductQuery, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
+import type { PortfolioProject } from "@/lib/portfolio";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,10 @@ import { cn } from "@/lib/utils";
  * Motion: a glowing grid in the hero that follows the pointer, drifting colour, a moving strip,
  * sections that rise in, counting highlights. All of it stops for people who turn motion off.
  * The owner can switch the grid and the strip off.
+ *
+ * Three types, each with its own pattern: a store (shelves, categories, an all-products page),
+ * a business (services, how booking works, quick facts) and a portfolio (work first, with a page
+ * for each project: pass `work` to show one).
  *
  * Stores also get shelves (featured, new, hot, under ₦X, Buy now, most viewed, categories) and an
  * "all products" page with search, categories, sorting and pages (pass `products` to show it).
@@ -40,6 +45,10 @@ type Props = {
   productsHref?: string | null;
   /** Show the products page instead of the home page. */
   products?: { result: StoreProducts | null; query: ProductQuery; homeHref: string } | null;
+  /** A project's page on this webpage, with {id} in place of the project (e.g. /work/{id}). */
+  workHref?: string | null;
+  /** Show one portfolio project instead of the home page. */
+  work?: { project: PortfolioProject; homeHref: string } | null;
 };
 
 type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "bag" | "spark" | "search" | "back" | "bolt";
@@ -234,9 +243,10 @@ type Ctx = {
   productsHref: string | null;
   /** Links to this webpage's own pages open in a new tab (the builder's preview). */
   framed: boolean;
+  workHref: string | null;
 };
 
-export function SitePage({ content: c, site, page, rezlify, compact = false, framed = false, store = null, productsHref = null, products = null }: Props) {
+export function SitePage({ content: c, site, page, rezlify, compact = false, framed = false, store = null, productsHref = null, products = null, workHref = null, work = null }: Props) {
   const shop = page?.shop ?? null;
   const dark = c.theme.mode === "dark";
   const accent = c.theme.accent ?? "#0B6B45";
@@ -255,13 +265,16 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
       : { href: shopUrl, label: "Shop on Rezlify", icon: "bag" as const };
   const isStore = c.type === "store";
   const allProducts = isStore && productsHref ? productsHref : null;
+  const hasWork = (shop?.portfolio?.length ?? 0) > 0 && c.sections.some((x) => x.key === "portfolio" && x.on);
   const secondary = allProducts
     ? { href: allProducts, label: "See all products", newTab: framed }
-    : offersServices
+    : c.type === "portfolio" && hasWork
+      ? { href: "#portfolio", label: "See my work", newTab: false }
+      : offersServices
       ? { href: `${shopUrl}/book`, label: "Book on Rezlify", newTab: true }
       : { href: shopUrl, label: "See all products", newTab: true };
 
-  const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices, store, productsHref: allProducts, framed };
+  const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices, store, productsHref: allProducts, framed, workHref };
   const on = c.sections.filter((s) => s.on && hasContent(s.key, ctx)).map((s) => s.key);
   const wrap = compact ? "px-5" : "mx-auto w-full max-w-6xl px-5 @2xl:px-8";
   const navKeys = on.filter((k) => ["categories", "featured", "new", "services", "products", "offerings", "packages", "portfolio", "gallery", "testimonials", "faq", "contact"].includes(k)).slice(0, allProducts ? 4 : 6);
@@ -295,13 +308,13 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
           )}
           <span className="min-w-0 truncate text-[15px] font-bold tracking-tight">{name}</span>
           <nav className="ml-auto hidden items-center gap-6 text-sm font-medium @5xl:flex">
-            {(products ? [] : navKeys).map((k) => (
+            {(products || work ? [] : navKeys).map((k) => (
               <a key={k} href={`#${k}`} className={cn("transition-colors", dark ? "text-white/60 hover:text-white" : "text-black/55 hover:text-black")}>
                 {navLabel(k)}
               </a>
             ))}
-            {products ? (
-              <a href={products.homeHref} className={cn("transition-colors", dark ? "text-white/60 hover:text-white" : "text-black/55 hover:text-black")}>
+            {products || work ? (
+              <a href={(products ?? work)!.homeHref} className={cn("transition-colors", dark ? "text-white/60 hover:text-white" : "text-black/55 hover:text-black")}>
                 Home
               </a>
             ) : null}
@@ -318,17 +331,19 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
         </div>
       </header>
 
-      {products ? (
+      {work ? (
+        <WorkView ctx={ctx} wrap={wrap} project={work.project} homeHref={work.homeHref} others={(shop?.portfolio ?? []).filter((p) => p.id !== work.project.id)} />
+      ) : products ? (
         <ProductsView ctx={ctx} wrap={wrap} result={products.result} query={products.query} homeHref={products.homeHref} productsHref={allProducts ?? products.homeHref} />
       ) : (
         <>
-          <Hero c={c} dark={dark} compact={compact} wrap={wrap} headline={headline} name={name} trade={trade} place={place} primary={primary} secondary={secondary} verified={site.shop.isVerified} rating={shop?.serviceReviews?.summary ?? (shop?.owner.ratingCount ? { average: shop.owner.ratingAvg, count: shop.owner.ratingCount } : null)} />
+          <Hero c={c} dark={dark} compact={compact} wrap={wrap} headline={headline} name={name} trade={trade} place={place} primary={primary} secondary={secondary} verified={site.shop.isVerified} facts={c.type === "business" ? businessFacts(shop) : []} rating={shop?.serviceReviews?.summary ?? (shop?.owner.ratingCount ? { average: shop.owner.ratingAvg, count: shop.owner.ratingCount } : null)} />
 
           {c.theme.strip !== false && strip.length >= 3 ? <Marquee items={strip} dark={dark} /> : null}
         </>
       )}
 
-      {(products ? [] : on).map((key) => {
+      {(products || work ? [] : on).map((key) => {
         const ownBg = key === "highlights" || key === "cta";
         if (!ownBg) shade = !shade;
         return (
@@ -430,6 +445,7 @@ function Hero({
   secondary,
   verified,
   rating,
+  facts,
 }: {
   c: SiteContent;
   dark: boolean;
@@ -443,6 +459,7 @@ function Hero({
   secondary: { href: string; label: string; newTab: boolean };
   verified: boolean;
   rating: { average: number; count: number } | null;
+  facts: string[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const layout = c.theme.layout;
@@ -508,6 +525,16 @@ function Hero({
     <div className="sp-rise" style={{ animationDelay: "160ms" }}>
       {headline !== name ? <p className={cn("mt-5 text-lg font-semibold", onPhoto ? "text-white/90" : dark ? "text-white/80" : "text-black/75")}>{name}</p> : null}
       {sub ? <p className={cn(headline !== name ? "mt-1" : "mt-5", onPhoto ? "text-white/70" : dark ? "text-white/55" : "text-black/50")}>{sub}</p> : null}
+      {facts.length ? (
+        <div className={cn("mt-5 flex flex-wrap gap-2", layout === "minimal" && "justify-center")}>
+          {facts.map((f) => (
+            <span key={f} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1", onPhoto || dark ? "bg-white/10 text-white ring-white/15" : "bg-white/70 text-black/70 ring-black/10")}>
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--site-accent)]" aria-hidden />
+              {f}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 
@@ -787,6 +814,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
               </span>
             ))}
           </div>
+          {c.type === "business" ? <HowItWorks dark={dark} card={card} muted={muted} /> : null}
         </div>
       );
     }
@@ -852,34 +880,62 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
         </div>
       );
 
-    case "portfolio":
+    case "portfolio": {
+      const projects = shop?.portfolio ?? [];
+      const feature = c.type === "portfolio";
+      const href = (id: number) => (ctx.workHref ? ctx.workHref.replace("{id}", String(id)) : null);
       return (
         <div className={wrap}>
-          <Title kicker="Portfolio" dark={dark}>
-            Work we&apos;re proud of
+          <Title kicker={feature ? "Selected work" : "Portfolio"} dark={dark}>
+            {feature ? `${projects.length} project${projects.length === 1 ? "" : "s"} I'm proud of` : "Work we're proud of"}
           </Title>
-          <div className={grid3}>
-            {(shop?.portfolio ?? []).map((p) => (
-              <div key={p.id} className={cn(card, "group overflow-hidden")}>
-                <span className="relative block overflow-hidden">
-                  <Img src={p.photos[0]?.url} className="aspect-[4/3] w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" aria-hidden />
-                </span>
-                <div className="p-6">
-                  <p className="font-bold">{p.title}</p>
-                  {p.description ? <p className={cn("mt-1 line-clamp-3 text-sm", muted)}>{p.description}</p> : null}
-                  {p.verified ? (
-                    <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--site-accent)]">
-                      <Icon name="shield" className="h-3.5 w-3.5" />
-                      Done through Rezlify
-                    </p>
-                  ) : null}
+          <div className={cn("grid grid-cols-1 gap-5", feature ? "@3xl:grid-cols-2" : "@2xl:grid-cols-2 @5xl:grid-cols-3")}>
+            {projects.map((p, i) => {
+              const big = feature && i === 0;
+              const link = href(p.id);
+              const body = (
+                <>
+                  <span className="relative block overflow-hidden">
+                    <Img src={p.photos[0]?.url} alt={p.title} className={cn("w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]", big ? "aspect-[4/3] @3xl:aspect-[21/9]" : "aspect-[4/3]")} />
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" aria-hidden />
+                    {p.photos.length > 1 ? <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{p.photos.length} photos</span> : null}
+                  </span>
+                  <span className={cn("block", big ? "p-7" : "p-6")}>
+                    {p.trade || p.completedOn ? <span className={cn("block text-xs font-semibold uppercase tracking-wide", muted)}>{[p.trade?.name, monthLabel(p.completedOn)].filter(Boolean).join(" · ")}</span> : null}
+                    <span className={cn("mt-1 block font-bold", big ? "text-2xl" : "text-lg")}>{p.title}</span>
+                    {p.description ? <span className={cn("mt-1.5 block text-sm", big ? "line-clamp-3" : "line-clamp-2", muted)}>{p.description}</span> : null}
+                    <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {p.verified ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--site-accent)]">
+                          <Icon name="shield" className="h-3.5 w-3.5" />
+                          Done through Rezlify
+                        </span>
+                      ) : null}
+                      {link ? (
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold">
+                          View project
+                          <Icon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                </>
+              );
+              const cls = cn(card, "group block overflow-hidden", big && "@3xl:col-span-2");
+              return link ? (
+                <a key={p.id} href={link} {...pageLink} className={cls}>
+                  {body}
+                </a>
+              ) : (
+                <div key={p.id} className={cls}>
+                  {body}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       );
+    }
 
     case "gallery":
       return (
@@ -1076,6 +1132,125 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
       );
     }
   }
+}
+
+/** Quick facts under a business's headline: experience and how they work. */
+function businessFacts(shop: ShopPage["shop"] | null | undefined): string[] {
+  const a = shop?.artisan;
+  if (!a) return [];
+  const modes: Record<string, string> = { home: "Comes to you", walk_in: "Workshop visits", drop_off: "Drop-off", online: "Works online" };
+  return [a.yearsExperience ? `${a.yearsExperience}+ years` : null, ...(a.modes ?? []).map((m) => modes[m] ?? null), "Pay safely on Rezlify"].filter(Boolean).slice(0, 4) as string[];
+}
+
+/** "2026-09" → "September 2026". */
+function monthLabel(ym: string | null): string | null {
+  if (!ym) return null;
+  const [y, m] = ym.split("-").map(Number);
+  if (!y || !m) return null;
+  return new Date(y, m - 1, 1).toLocaleDateString("en-NG", { month: "long", year: "numeric" });
+}
+
+/** How booking works, in three steps, so customers know their money is safe. */
+function HowItWorks({ dark, card, muted }: { dark: boolean; card: string; muted: string }) {
+  const steps = [
+    ["Tell us what you need", "Book on Rezlify or chat first. Share photos and when you need it done."],
+    ["Agree the price", "We send a clear quote. You pay through Rezlify and the money is held safely."],
+    ["Job done, then we're paid", "Once you're happy, the money is released. Something wrong? Rezlify steps in."],
+  ];
+  return (
+    <div className="mt-14">
+      <p className={cn("text-xs font-bold uppercase tracking-[0.18em]", dark ? "text-white/50" : "text-black/45")}>How it works</p>
+      <ol className="mt-4 grid grid-cols-1 gap-4 @3xl:grid-cols-3">
+        {steps.map(([t, d], i) => (
+          <li key={t} className={cn(card, "relative p-6 hover:translate-y-0")}>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-white">{i + 1}</span>
+            <p className="mt-4 font-bold">{t}</p>
+            <p className={cn("mt-1 text-sm leading-relaxed", muted)}>{d}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** One portfolio project: every photo, the story, and other work. */
+function WorkView({ ctx, wrap, project: p, homeHref, others }: { ctx: Ctx; wrap: string; project: PortfolioProject; homeHref: string; others: PortfolioProject[] }) {
+  const { dark, primary, offersServices, shopUrl, framed } = ctx;
+  const muted = dark ? "text-white/60" : "text-black/55";
+  const pageLink = framed ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  const meta = [p.trade?.name, monthLabel(p.completedOn)].filter(Boolean).join(" · ");
+  const [first, ...rest] = p.photos;
+
+  return (
+    <article className={cn(wrap, "py-10 @2xl:py-14")}>
+      <a href={`${homeHref}#portfolio`} className={cn("inline-flex items-center gap-1.5 text-sm font-semibold", muted)}>
+        <Icon name="back" className="h-4 w-4" />
+        All work
+      </a>
+      {meta ? <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-[var(--site-accent)]">{meta}</p> : null}
+      <h1 className="mt-3 max-w-4xl break-words text-4xl font-extrabold leading-[1.05] tracking-[-0.04em] @2xl:text-6xl">{p.title}</h1>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        {p.verified ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] px-3 py-1.5 text-xs font-semibold text-[var(--site-accent)]">
+            <Icon name="shield" className="h-3.5 w-3.5" />
+            Done for a customer through Rezlify
+          </span>
+        ) : null}
+        {p.link ? (
+          <a href={p.link} target="_blank" rel="noopener noreferrer nofollow" className={cn("inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline", muted)}>
+            {p.linkHost ?? "See it live"}
+            <Icon name="arrow" className="h-4 w-4" />
+          </a>
+        ) : null}
+      </div>
+
+      {first ? <Img src={first.url} alt={p.title} className="mt-10 aspect-[4/3] w-full rounded-[28px] object-cover @3xl:aspect-[16/9]" /> : null}
+
+      <div className="mt-10 grid grid-cols-1 gap-10 @5xl:grid-cols-[1fr_320px]">
+        <div className="min-w-0">
+          {p.description ? <p className={cn("whitespace-pre-line break-words text-lg leading-relaxed", dark ? "text-white/80" : "text-black/70")}>{p.description}</p> : null}
+          {rest.length ? (
+            <div className="mt-10 columns-1 gap-4 @2xl:columns-2">
+              {rest.map((ph) => (
+                <Img key={ph.id} src={ph.url} alt={p.title} className="mb-4 w-full break-inside-avoid rounded-2xl object-cover" />
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <aside className="min-w-0">
+          <div className={cn(cardClass(dark), "sticky top-24 p-6 hover:translate-y-0")}>
+            <p className="font-bold">Want something like this?</p>
+            <p className={cn("mt-1 text-sm", muted)}>Tell us what you need. You pay through Rezlify, and the money is only released when you&apos;re happy.</p>
+            <a href={primary.href} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white">
+              <Icon name={primary.icon} />
+              {primary.label}
+            </a>
+            {offersServices && primary.icon !== "shield" ? (
+              <a href={`${shopUrl}/book`} target="_blank" rel="noopener noreferrer" className={cn("mt-2 inline-flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold ring-1", dark ? "ring-white/20" : "ring-black/15")}>
+                Book on Rezlify
+              </a>
+            ) : null}
+          </div>
+        </aside>
+      </div>
+
+      {others.length && ctx.workHref ? (
+        <div className="mt-16">
+          <p className={cn("text-xs font-bold uppercase tracking-[0.18em]", muted)}>More work</p>
+          <div className="mt-4 grid grid-cols-2 gap-4 @3xl:grid-cols-3">
+            {others.slice(0, 3).map((o) => (
+              <a key={o.id} href={ctx.workHref!.replace("{id}", String(o.id))} {...pageLink} className={cn(cardClass(dark), "group block overflow-hidden")}>
+                <span className="block overflow-hidden">
+                  <Img src={o.photos[0]?.url} alt={o.title} className="aspect-[4/3] w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]" />
+                </span>
+                <span className="block truncate p-4 text-sm font-semibold">{o.title}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </article>
+  );
 }
 
 /** A product. Buying happens on Rezlify, so the money is held safely until it arrives. */

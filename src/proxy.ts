@@ -12,7 +12,7 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  * 2. rezlify.com/meet… moves to meet.rezlify.com, so old links keep working.
  *
  * 3. name.rezlify.com (any other subdomain) shows that business's webpage (/site-render/{name}),
- *    and a store's /products page. Any other path goes back to its home.
+ *    a store's /products page and each portfolio project (/work/{id}). Any other path goes back home.
  *
  * 4. Older sign-ins only worked on rezlify.com itself. The first visit swaps that cookie for
  *    one that also works on meet.rezlify.com, so nobody has to sign in again.
@@ -85,14 +85,15 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
   return response;
 }
 
-/** The pages a business webpage has besides its home. */
+/** The pages a business webpage has besides its home (and /work/{id}). */
 const SITE_SUBPAGES = new Set(["/products"]);
 
 /** name.rezlify.com: a business webpage. Its home and its own pages; anything else goes back home. */
 function businessSite(request: NextRequest, name: string, path: string): NextResponse {
   if (isAsset(path)) return NextResponse.next();
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
-  if (clean !== "/" && !SITE_SUBPAGES.has(clean)) return NextResponse.redirect(new URL("/", request.url), 307);
+  const isWork = /^\/work\/\d{1,10}$/.test(clean);
+  if (clean !== "/" && !SITE_SUBPAGES.has(clean) && !isWork) return NextResponse.redirect(new URL("/", request.url), 307);
   const sub = clean === "/" ? "" : clean;
   return NextResponse.rewrite(new URL(`/site-render/${name}${sub}${request.nextUrl.search}`, request.url));
 }

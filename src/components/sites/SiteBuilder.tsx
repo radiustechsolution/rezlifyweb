@@ -25,6 +25,7 @@ import {
   type MySiteResponse,
   type SiteContent,
   type SiteOptions,
+  type SiteType,
   type SiteTestimonial,
   type SocialKey,
   type StoreFeed,
@@ -243,7 +244,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       setError("");
       try {
         const { data } = await saveSite({
-          theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout },
+          type: next.type,
+          theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout, grid: next.theme.grid, strip: next.theme.strip },
           headline: next.headline,
           about: next.about,
           heroPhotoId: next.heroPhotoId,
@@ -281,6 +283,9 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   // A store's shelves, as saved (refreshed after each save).
   const [store, setStore] = useState<StoreFeed | null>(null);
   const isStore = draft.type === "store";
+  useEffect(() => {
+    if (!isStore && tab === "store") setTab("design");
+  }, [isStore, tab]);
   useEffect(() => {
     if (!isStore || !site.name) return;
     let live = true;
@@ -410,7 +415,19 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
             ))}
           </div>
           <div className="space-y-5 p-4">
-            {tab === "design" ? <DesignTab draft={draft} options={options} edit={edit} /> : null}
+            {tab === "design" ? (
+              <DesignTab
+                draft={draft}
+                options={options}
+                edit={edit}
+                onType={(type) => {
+                  // The new type's sections, keeping what was switched on or off (the API does the same).
+                  const was = new Map(draft.sections.map((x) => [x.key, x.on]));
+                  const sections = options.sectionsByType[type].map((key) => ({ key, on: was.get(key) ?? key !== "deals" }));
+                  edit({ type, sections });
+                }}
+              />
+            ) : null}
             {tab === "store" && isStore ? <StoreTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "words" ? <WordsTab draft={draft} edit={edit} /> : null}
             {tab === "testimonials" ? <TestimonialsTab draft={draft} options={options} edit={edit} /> : null}
@@ -451,6 +468,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               framed
               store={isStore ? store : null}
               productsHref={isStore && site.url ? `${site.url}/products` : null}
+              workHref={site.url ? `${site.url}/work/{id}` : null}
             />
           </div>
         </div>
@@ -463,9 +481,51 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
 
 type EditProps = { draft: SiteContent; edit: (patch: Partial<SiteContent>) => void };
 
-function DesignTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+const TYPES: Record<SiteType, { title: string; text: string }> = {
+  store: { title: "Store", text: "An online shop: your products on shelves, categories and an all-products page." },
+  business: { title: "Business", text: "For services: what you do, how booking works, reviews and contact." },
+  portfolio: { title: "Portfolio", text: "Your work first: big project pages that show what you can do." },
+};
+
+function DesignTab({ draft, options, edit, onType }: EditProps & { options: SiteOptions; onType: (t: SiteType) => void }) {
+  const toggle = (key: "grid" | "strip", text: string, hint: string) => (
+    <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-line p-3">
+      <span>
+        <span className="block text-sm font-semibold">{text}</span>
+        <span className="block text-xs text-muted">{hint}</span>
+      </span>
+      <input type="checkbox" checked={draft.theme[key] !== false} onChange={(e) => edit({ theme: { ...draft.theme, [key]: e.target.checked } })} className="mt-1 h-4 w-4 shrink-0 accent-ink" />
+    </label>
+  );
+
   return (
     <>
+      <div>
+        <span className={label}>Type of website</span>
+        <div className="grid gap-2">
+          {options.types.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => draft.type !== t && onType(t)}
+              className={cn("rounded-xl border p-3 text-left", draft.type === t ? "border-ink bg-sand" : "border-line hover:border-ink/30")}
+            >
+              <span className="flex items-center gap-2 text-sm font-bold">
+                {TYPES[t].title}
+                {options.autoType === t ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-brand-700">Suggested</span> : null}
+              </span>
+              <span className="mt-0.5 block text-xs text-muted">{TYPES[t].text}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <span className={label}>Effects</span>
+        {toggle("grid", "Grid background", "The fine grid behind your headline that glows where the pointer is.")}
+        {toggle("strip", "Moving strip", "The line of words that scrolls under the top of your page.")}
+      </div>
+
       <div>
         <span className={label}>Colour</span>
         <div className="flex flex-wrap gap-2">
