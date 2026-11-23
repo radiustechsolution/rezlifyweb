@@ -127,7 +127,7 @@ function Hero() {
                 <span className="text-[11px] text-[var(--st-muted)]">{c2.count}</span>
               </a>
             ))}
-            <a href={links.products()} className="flex items-center gap-1 px-3 py-2.5 text-[13px] font-semibold text-[var(--st-accent)]">
+            <a href={links.products()} className="flex items-center gap-1 px-3 py-2.5 text-[13px] font-semibold text-[var(--accent-text)]">
               See everything <Icon name="right" className="h-4 w-4" />
             </a>
           </nav>
@@ -139,7 +139,7 @@ function Hero() {
               <span className="absolute inset-y-0 left-0 flex max-w-md flex-col justify-center p-6 @3xl:p-10">
                 {s.title ? <span className="text-2xl font-extrabold leading-tight @3xl:text-4xl">{s.title}</span> : null}
                 {s.text ? <span className="mt-2 text-sm text-white/85 @3xl:text-base">{s.text}</span> : null}
-                <span className="mt-5 inline-flex h-10 w-fit items-center rounded-full bg-[var(--st-accent)] px-5 text-[13px] font-bold">{s.button || "Shop now"}</span>
+                <span className="mt-5 inline-flex h-10 w-fit items-center rounded-full bg-[var(--st-accent)] px-5 text-[13px] font-bold text-[var(--accent-ink)]">{s.button || "Shop now"}</span>
               </span>
             </a>
             {slides.length > 1 ? (
@@ -157,17 +157,17 @@ function Hero() {
           {/* Two quick tiles */}
           <div className="hidden gap-3 @5xl:grid">
             <a href={links.products({ buy_now: "1" })} className="flex flex-col justify-between rounded-xl bg-[var(--st-surface)] p-5">
-              <Icon name="shield" className="h-8 w-8 text-[var(--st-accent)]" />
+              <Icon name="shield" className="h-8 w-8 text-[var(--accent-text)]" />
               <span>
                 <span className="block text-[15px] font-bold text-[var(--st-ink)]">Buy now, protected</span>
                 <span className="mt-1 block text-[12px] text-[var(--st-muted)]">Your money is held until your order arrives.</span>
               </span>
             </a>
-            <a href={links.products({ sort: "newest" })} className="flex flex-col justify-between rounded-xl bg-[var(--st-accent)] p-5 text-white">
+            <a href={links.products({ sort: "newest" })} className="flex flex-col justify-between rounded-xl bg-[var(--st-accent)] p-5 text-[var(--accent-ink)]">
               <Icon name="bolt" className="h-8 w-8" fill />
               <span>
                 <span className="block text-[15px] font-bold">New arrivals</span>
-                <span className="mt-1 block text-[12px] text-white/85">Fresh stock, added every week.</span>
+                <span className="mt-1 block text-[12px] opacity-85">Fresh stock, added every week.</span>
               </span>
             </a>
           </div>
@@ -208,7 +208,7 @@ function PromiseBar({ wrap }: { wrap: string }) {
         <div className="grid grid-cols-1 gap-2 rounded-xl bg-[var(--st-surface)] p-3 @2xl:grid-cols-3">
           {items.map((i) => (
             <div key={i.title} className="flex items-center gap-3 px-2 py-1.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--st-soft)] text-[var(--st-accent)]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--st-soft)] text-[var(--accent-text)]">
                 <Icon name={i.icon} className="h-5 w-5" />
               </span>
               <span className="min-w-0">

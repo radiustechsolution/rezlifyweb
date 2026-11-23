@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SitePage } from "@/components/sites/SitePage";
+import { readable } from "@/lib/color";
 import { storeSerif } from "@/lib/store-font";
 import type { ShopPage } from "@/lib/server/shops";
 import { useSession, useSessionStatus } from "@/lib/session";
@@ -317,7 +318,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   const preview = useMemo<SiteContent>(
     () => ({
       ...draft,
-      theme: { ...draft.theme, accent: options.colors.find((c) => c.key === draft.theme.color)?.hex },
+      theme: { ...draft.theme, accent: /^#[0-9A-Fa-f]{6}$/.test(draft.theme.color) ? draft.theme.color.toUpperCase() : options.colors.find((c) => c.key === draft.theme.color)?.hex },
       heroPhotoUrl: options.photos.find((p) => p.id === draft.heroPhotoId)?.url ?? null,
       galleryPhotos: draft.gallery
         .map((id) => options.photos.find((p) => p.id === id))
@@ -359,7 +360,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   }
 
   const st = stateLabel[site.state];
-  const canSubmit = !site.suspended && (site.hasUnsubmittedChanges || Boolean(site.requestedName)) && site.review.status !== "in_review";
+  const canSubmit = Boolean(site.name) && !site.suspended && (site.hasUnsubmittedChanges || Boolean(site.requestedName)) && site.review.status !== "in_review";
   const inReview = site.review.status === "in_review";
 
   return (
@@ -382,7 +383,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               <p className="mt-1 truncate text-sm font-semibold text-ink-3">{site.url.replace("https://", "")}</p>
             )
           ) : (
-            <p className="mt-1 text-sm text-danger-600">Your address was released. Choose one under Address.</p>
+            <ReleasedName site={site} onChange={onChange} onChoose={() => setTab("address")} />
           )}
           {site.nameHeldUntil ? <p className="mt-1 text-xs text-muted">Held for you until {new Date(site.nameHeldUntil).toLocaleString("en-NG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}. Send it for review to keep it.</p> : null}
 
@@ -511,6 +512,80 @@ const TYPES: Record<SiteType, { title: string; text: string }> = {
   portfolio: { title: "Portfolio", text: "Your work first: big project pages that show what you can do." },
 };
 
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+
+/** Ready-made colours, plus their own: a picker and a box for a colour code (e.g. from their logo). */
+function ColourPicker({ value, colors, onChange }: { value: string; colors: { key: string; hex: string }[]; onChange: (color: string) => void }) {
+  const custom = HEX.test(value);
+  const [code, setCode] = useState(custom ? value.toUpperCase() : "");
+  const [open, setOpen] = useState(custom);
+  const shown = custom ? value : (colors.find((c) => c.key === value)?.hex ?? "#0B6B45");
+  const check = readable(shown);
+
+  function applyCode(next: string) {
+    const v = next.trim().startsWith("#") ? next.trim() : `#${next.trim()}`;
+    setCode(v.toUpperCase().slice(0, 7));
+    if (HEX.test(v)) onChange(v.toUpperCase());
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {colors.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            aria-label={c.key}
+            title={c.key}
+            onClick={() => {
+              setOpen(false);
+              onChange(c.key);
+            }}
+            className={cn("h-9 w-9 rounded-full ring-offset-2 ring-offset-card", value === c.key ? "ring-2 ring-ink" : "ring-1 ring-line")}
+            style={{ background: c.hex }}
+          />
+        ))}
+        <button
+          type="button"
+          aria-label="Your own colour"
+          title="Your own colour"
+          onClick={() => setOpen(true)}
+          className={cn("flex h-9 w-9 items-center justify-center rounded-full ring-offset-2 ring-offset-card", custom ? "ring-2 ring-ink" : "ring-1 ring-line")}
+          style={{ background: custom ? value : "conic-gradient(#f44336, #ffeb3b, #4caf50, #03a9f4, #9c27b0, #f44336)" }}
+        >
+          {custom ? null : <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-ink">+</span>}
+        </button>
+      </div>
+
+      {open ? (
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-line p-2.5">
+          <label className="relative h-10 w-12 shrink-0 cursor-pointer overflow-hidden rounded-lg ring-1 ring-line" style={{ background: HEX.test(code) ? code : shown }}>
+            <span className="sr-only">Pick a colour</span>
+            <input type="color" value={HEX.test(code) ? code.toLowerCase() : shown.toLowerCase()} onChange={(e) => applyCode(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+          </label>
+          <input
+            value={code}
+            onChange={(e) => applyCode(e.target.value)}
+            placeholder="#F68B1E"
+            maxLength={7}
+            spellCheck={false}
+            autoCapitalize="characters"
+            aria-label="Colour code"
+            className={cn(field, "h-10 font-mono uppercase")}
+          />
+        </div>
+      ) : null}
+      {open && code.length > 1 && !HEX.test(code) ? <p className="mt-1.5 text-xs text-danger-600">Use a 6-character code, like #F68B1E.</p> : null}
+
+      {check.light ? (
+        <p className="mt-2 text-xs text-muted">
+          {check.ink !== "#FFFFFF" ? "Light colour: buttons get dark text so they stay readable." : "Light colour: words in this colour are darkened slightly so they stay readable."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 const LOOKS: Record<StoreLook, { title: string; text: string }> = {
   boutique: { title: "Boutique", text: "Elegant serif headings, warm cream tones, numbered product cards." },
   mega: { title: "Mega store", text: "Busy and bold like Jumia: big search, category bar, rows of deals." },
@@ -622,18 +697,7 @@ function DesignTab({ draft, options, edit, onType }: EditProps & { options: Site
 
       <div>
         <span className={label}>Colour</span>
-        <div className="flex flex-wrap gap-2">
-          {options.colors.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              aria-label={c.key}
-              onClick={() => edit({ theme: { ...draft.theme, color: c.key } })}
-              className={cn("h-9 w-9 rounded-full ring-offset-2 ring-offset-card", draft.theme.color === c.key ? "ring-2 ring-ink" : "ring-1 ring-line")}
-              style={{ background: c.hex }}
-            />
-          ))}
-        </div>
+        <ColourPicker value={draft.theme.color} colors={options.colors} onChange={(color) => edit({ theme: { ...draft.theme, color } })} />
       </div>
       <div>
         <span className={label}>Layout</span>
@@ -1044,6 +1108,66 @@ function ContactTab({ draft, options, edit }: EditProps & { options: SiteOptions
         </div>
       </div>
     </>
+  );
+}
+
+/** The held name was released after 12 hours: offer it back in one tap (if nobody took it), or another. */
+function ReleasedName({ site, onChange, onChoose }: { site: MySite; onChange: (s: MySite) => void; onChoose: () => void }) {
+  const old = site.releasedName ?? null;
+  const [free, setFree] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!old) return;
+    let live = true;
+    checkSiteName(old)
+      .then((r) => live && setFree(r.available))
+      .catch(() => live && setFree(null));
+    return () => {
+      live = false;
+    };
+  }, [old]);
+
+  async function takeBack() {
+    if (!old) return;
+    setBusy(true);
+    setError("");
+    try {
+      onChange((await renameSite(old)).data);
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "We couldn't get it back. Choose another name.");
+      setFree(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+      <p>
+        {old ? (
+          <>
+            <span className="font-semibold">{old}.rezlify.com</span> was released because the page wasn&apos;t sent for review within 12 hours. Your work is all still here.
+          </>
+        ) : (
+          "Your address was released because the page wasn't sent for review within 12 hours. Your work is all still here."
+        )}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {old && free ? (
+          <button type="button" disabled={busy} onClick={() => void takeBack()} className="inline-flex h-9 items-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60">
+            {busy ? "Taking it back…" : `Take back ${old}.rezlify.com`}
+          </button>
+        ) : null}
+        <button type="button" onClick={onChoose} className="inline-flex h-9 items-center rounded-[10px] border border-amber-300 bg-white px-4 text-sm font-semibold">
+          {old && free ? "Choose another" : "Choose an address"}
+        </button>
+      </div>
+      {old && free === false && !error ? <p className="mt-1.5 text-xs">Someone else took it. Choose another name.</p> : null}
+      {error ? <p className="mt-1.5 text-xs text-danger-600">{error}</p> : null}
+      <p className="mt-1.5 text-xs">Send it for review once it has an address, so it&apos;s yours for good.</p>
+    </div>
   );
 }
 

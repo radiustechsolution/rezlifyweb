@@ -7,6 +7,7 @@ import type { useCart } from "@/lib/cart";
 import type { ShopPage } from "@/lib/server/shops";
 import type { SiteContent, SitePublic, StoreFeed, StoreLook } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
+import { accentVars, readable } from "@/lib/color";
 import { cn } from "@/lib/utils";
 import type { useWishlist, WishItem } from "@/lib/wishlist";
 
@@ -25,7 +26,7 @@ export function lookTokens(look: StoreLook, accent: string): LookTokens {
     case "boutique":
       return { bg: "#FBF4EA", surface: "#FFFCF7", ink: "#3A2418", muted: "#7B6656", line: "#E6D6C3", soft: "#F3E7D7", footer: "#3A2418", footerInk: "#F6EBDD", button: "#3A2418", buttonInk: "#FFFCF7" };
     case "mega":
-      return { bg: "#F1F1F3", surface: "#FFFFFF", ink: "#17171B", muted: "#6B6B76", line: "#E3E3E8", soft: "#F7F7F9", footer: "#17171B", footerInk: "#EDEDF0", button: accent, buttonInk: "#FFFFFF" };
+      return { bg: "#F1F1F3", surface: "#FFFFFF", ink: "#17171B", muted: "#6B6B76", line: "#E3E3E8", soft: "#F7F7F9", footer: "#17171B", footerInk: "#EDEDF0", button: accent, buttonInk: readable(accent).ink };
     default:
       return { bg: "#FFFFFF", surface: "#FFFFFF", ink: "#0F0F10", muted: "#6B6F76", line: "#E7E7EA", soft: "#F5F5F6", footer: "#0F0F10", footerInk: "#F2F2F3", button: "#0F0F10", buttonInk: "#FFFFFF" };
   }
@@ -45,6 +46,7 @@ export function tokenStyle(t: LookTokens, accent: string): React.CSSProperties {
     ["--st-button-ink" as string]: t.buttonInk,
     ["--st-accent" as string]: accent,
     ["--site-accent" as string]: accent,
+    ...accentVars(accent),
   };
 }
 
@@ -176,7 +178,7 @@ export function SectionTitle({ kicker, title, action }: { kicker?: string; title
 
   if (look === "mega") {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-t-xl bg-[var(--st-accent)] px-4 py-3 text-white">
+      <div className="flex items-center justify-between gap-3 rounded-t-xl bg-[var(--st-accent)] px-4 py-3 text-[var(--accent-ink)]">
         <h2 className="text-[15px] font-bold @3xl:text-lg">{title}</h2>
         {action ? (
           <a href={action.href} {...linkProps} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold">
@@ -278,7 +280,7 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
         <a href={href} {...linkProps} className="relative block overflow-hidden">
           <Img src={l.photo?.url} alt={l.title} className={cn("aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]", soldOut && "opacity-50")} />
           {l.canBuyNow ? (
-            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-[var(--st-accent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-[var(--st-accent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
               <Icon name="bolt" className="h-3 w-3" fill />
               Buy now
             </span>
@@ -341,7 +343,7 @@ export function btnClass(look: StoreLook, kind: "solid" | "ghost", size: "md" | 
     return cn(
       "inline-flex w-full items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold transition-colors",
       h,
-      kind === "solid" ? "bg-[var(--st-accent)] text-white hover:brightness-110" : "bg-[var(--st-soft)] text-[var(--st-ink)] ring-1 ring-[var(--st-line)]",
+      kind === "solid" ? "bg-[var(--st-accent)] text-[var(--accent-ink)] hover:brightness-110" : "bg-[var(--st-soft)] text-[var(--st-ink)] ring-1 ring-[var(--st-line)]",
     );
   }
   return cn(

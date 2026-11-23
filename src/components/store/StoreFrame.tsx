@@ -74,7 +74,7 @@ function IconButton({ icon, label, count, onClick, showLabel = false }: { icon: 
       <Icon name={icon} className="h-[22px] w-[22px]" />
       {showLabel ? <span className="hidden text-[13px] font-semibold @5xl:inline">{label}</span> : null}
       {count ? (
-        <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--st-accent)] px-1 text-[10px] font-bold text-white">{count > 99 ? "99+" : count}</span>
+        <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--st-accent)] px-1 text-[10px] font-bold text-[var(--accent-ink)]">{count > 99 ? "99+" : count}</span>
       ) : null}
     </button>
   );
@@ -100,7 +100,7 @@ function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; onDone?
       <Icon name="search" className="h-[18px] w-[18px] shrink-0 text-[var(--st-muted)]" />
       <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus={autoFocus} placeholder="Search products" aria-label="Search products" className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-[var(--st-ink)] outline-none placeholder:text-[var(--st-muted)]" />
       {look === "mega" ? (
-        <button type="submit" className="-mr-3 h-9 rounded-full bg-[var(--st-accent)] px-4 text-[13px] font-semibold text-white">
+        <button type="submit" className="-mr-3 h-9 rounded-full bg-[var(--st-accent)] px-4 text-[13px] font-semibold text-[var(--accent-ink)]">
           Search
         </button>
       ) : null}
@@ -169,7 +169,7 @@ export function Header() {
               <SearchBox />
             </div>
             <nav className="no-scrollbar hidden gap-1 overflow-x-auto border-t border-[var(--st-line)] px-6 py-2 text-[13px] font-medium @5xl:flex">
-              <a href={links.products()} {...linkProps} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--st-accent)] px-3.5 py-1.5 font-semibold text-white">
+              <a href={links.products()} {...linkProps} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--st-accent)] px-3.5 py-1.5 font-semibold text-[var(--accent-ink)]">
                 <Icon name="grid" className="h-4 w-4" />
                 All categories
               </a>

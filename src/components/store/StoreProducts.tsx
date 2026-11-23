@@ -31,7 +31,7 @@ export function StoreProducts({ result, query }: { result: Result | null; query:
             className={cn(
               "flex items-center justify-between px-3 py-2 text-[14px] transition-colors",
               look === "mega" ? "rounded-lg" : "",
-              active ? (look === "mega" ? "bg-[var(--st-accent)] font-semibold text-white" : "font-semibold text-[var(--st-ink)] underline underline-offset-4") : "text-[var(--st-muted)] hover:text-[var(--st-ink)]",
+              active ? (look === "mega" ? "bg-[var(--st-accent)] font-semibold text-[var(--accent-ink)]" : "font-semibold text-[var(--st-ink)] underline underline-offset-4") : "text-[var(--st-muted)] hover:text-[var(--st-ink)]",
             )}
           >
             <span className="truncate">{c.name}</span>

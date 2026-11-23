@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AddToCart, CartButton, CartDrawer } from "@/components/sites/SiteCart";
 import { StoreApp } from "@/components/store/StoreApp";
 import { useCart } from "@/lib/cart";
+import { accentVars } from "@/lib/color";
 import { formatNaira } from "@/lib/format";
 import type { ShopPage } from "@/lib/server/shops";
 import { PRODUCT_SORTS, type ProductQuery, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
@@ -120,7 +121,7 @@ function Img({ src, alt = "", className }: { src: string | null | undefined; alt
 
 function Stars({ value, className = "h-4 w-4" }: { value: number; className?: string }) {
   return (
-    <span className="inline-flex text-[var(--site-accent)]" aria-label={`${value} out of 5`}>
+    <span className="inline-flex text-[var(--accent-text)]" aria-label={`${value} out of 5`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Icon key={i} name="star" className={className} fill={i <= Math.round(value)} />
       ))}
@@ -328,7 +329,7 @@ function ServicePage({ content: c, site, page, rezlify, compact = false, framed 
 
   return (
     <div
-      style={{ ["--site-accent" as string]: accent }}
+      style={{ ["--site-accent" as string]: accent, ...accentVars(accent) }}
       className={cn("@container relative min-h-full overflow-x-clip font-sans antialiased", dark ? "bg-[#0B100F] text-white" : "bg-white text-[#141917]")}
     >
       <style>{KEYFRAMES}</style>
@@ -339,7 +340,7 @@ function ServicePage({ content: c, site, page, rezlify, compact = false, framed 
           {logo ? (
             <Img src={logo} className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-black/10" />
           ) : (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-white">{name.charAt(0)}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-[var(--accent-ink)]">{name.charAt(0)}</span>
           )}
           <span className="min-w-0 truncate text-[15px] font-bold tracking-tight">{name}</span>
           <nav className="ml-auto hidden items-center gap-6 text-sm font-medium @5xl:flex">
@@ -354,14 +355,14 @@ function ServicePage({ content: c, site, page, rezlify, compact = false, framed 
               </a>
             ) : null}
             {allProducts ? (
-              <a href={allProducts} {...(framed ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={cn("font-semibold transition-colors", products ? "text-[var(--site-accent)]" : dark ? "text-white hover:text-white" : "text-black hover:text-black")}>
+              <a href={allProducts} {...(framed ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={cn("font-semibold transition-colors", products ? "text-[var(--accent-text)]" : dark ? "text-white hover:text-white" : "text-black hover:text-black")}>
                 All products
               </a>
             ) : null}
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2 @5xl:ml-2">
             {cart ? <CartButton count={cart.count} onClick={() => setCartOpen(true)} dark={dark} /> : null}
-            <a href={primary.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm">
+            <a href={primary.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-[var(--accent-ink)] shadow-sm">
               <Icon name={primary.icon} />
               {c.contact.whatsapp ? "WhatsApp" : offersServices ? "Book" : "Shop"}
             </a>
@@ -406,7 +407,7 @@ function ServicePage({ content: c, site, page, rezlify, compact = false, framed 
             <Socials c={c} dark={dark} small />
           </div>
           <a href={shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold hover:underline">
-            <Icon name="shield" className="h-4 w-4 text-[var(--site-accent)]" />
+            <Icon name="shield" className="h-4 w-4 text-[var(--accent-text)]" />
             {site.shop.isVerified ? "Verified on Rezlify" : "On Rezlify"} · pay safely through Rezlify
           </a>
         </div>
@@ -421,7 +422,7 @@ function ServicePage({ content: c, site, page, rezlify, compact = false, framed 
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
-          className="sp-motion fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-accent)] text-white shadow-xl animate-[sp-pulse_2.6s_ease-in-out_infinite] @3xl:hidden"
+          className="sp-motion fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-accent)] text-[var(--accent-ink)] shadow-xl animate-[sp-pulse_2.6s_ease-in-out_infinite] @3xl:hidden"
         >
           <Icon name="whatsapp" className="h-6 w-6" />
         </a>
@@ -522,7 +523,7 @@ function Hero({
         href={primary.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="group inline-flex h-12 items-center gap-2 rounded-full bg-[var(--site-accent)] px-6 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_var(--site-accent)] transition-transform hover:-translate-y-0.5"
+        className="group inline-flex h-12 items-center gap-2 rounded-full bg-[var(--site-accent)] px-6 text-[15px] font-semibold text-[var(--accent-ink)] shadow-[0_12px_30px_-10px_var(--site-accent)] transition-transform hover:-translate-y-0.5"
       >
         <Icon name={primary.icon} />
         {primary.label}
@@ -541,7 +542,7 @@ function Hero({
   const proof = (
     <div className={cn("sp-rise flex flex-wrap items-center gap-x-4 gap-y-2 text-sm", layout === "minimal" && "justify-center", onPhoto ? "text-white/85" : dark ? "text-white/70" : "text-black/60")}>
       {verified ? (
-        <span className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1", onPhoto || dark ? "bg-white/10 text-white ring-white/15" : "bg-white/70 text-[var(--site-accent)] ring-[color-mix(in_srgb,var(--site-accent)_25%,transparent)]")}>
+        <span className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1", onPhoto || dark ? "bg-white/10 text-white ring-white/15" : "bg-white/70 text-[var(--accent-text)] ring-[color-mix(in_srgb,var(--site-accent)_25%,transparent)]")}>
           <Icon name="shield" className="h-3.5 w-3.5" />
           Verified on Rezlify
         </span>
@@ -625,7 +626,7 @@ function Hero({
             <Img src={c.heroPhotoUrl} className={cn("relative w-full rounded-[32px] object-cover shadow-2xl shadow-black/20", compact ? "aspect-[4/3]" : "aspect-[4/3] @5xl:aspect-[5/6]")} />
             {/* A small floating card on the photo */}
             <span className={cn("absolute -bottom-5 left-5 inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ring-1", dark ? "bg-[#141a19] ring-white/10" : "bg-white ring-black/5")}>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)] text-[var(--site-accent)]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)] text-[var(--accent-text)]">
                 <Icon name="shield" />
               </span>
               Pay safely through Rezlify
@@ -646,7 +647,7 @@ function Marquee({ items, dark }: { items: string[]; dark: boolean }) {
           <div key={n} className="flex gap-10">
             {row.map((t, i) => (
               <span key={`${n}${i}`} className={cn("inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.14em]", dark ? "text-white/60" : "text-black/55")}>
-                <Icon name="spark" className="h-4 w-4 text-[var(--site-accent)]" />
+                <Icon name="spark" className="h-4 w-4 text-[var(--accent-text)]" />
                 {t}
               </span>
             ))}
@@ -663,7 +664,7 @@ function Title({ kicker, children, dark, center = false, action }: { kicker: str
   return (
     <div className={cn("mb-10 flex flex-wrap items-end justify-between gap-4", center && "justify-center text-center")}>
       <div className="min-w-0">
-        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[var(--site-accent)]">
+        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-text)]">
           <span className="h-px w-6 bg-[var(--site-accent)]" aria-hidden />
           {kicker}
         </p>
@@ -692,7 +693,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           dark={dark}
           action={
             productsHref && shelf.more && items.length >= 4 ? (
-              <a href={withQuery(productsHref, shelf.more)} {...pageLink} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--site-accent)]">
+              <a href={withQuery(productsHref, shelf.more)} {...pageLink} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-text)]">
                 See all
                 <Icon name="arrow" />
               </a>
@@ -713,7 +714,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
     );
   }
   const grid3 = "grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3";
-  const accentBtn = "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white";
+  const accentBtn = "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-[var(--accent-ink)]";
 
   switch (k) {
     case "categories":
@@ -772,7 +773,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <div className={cn(wrap, "grid grid-cols-2 gap-8", c.highlights.length >= 4 ? "@5xl:grid-cols-4" : "@3xl:grid-cols-3")}>
             {c.highlights.map((h) => (
               <div key={`${h.value}${h.label}`} className="min-w-0">
-                <p className="text-4xl font-extrabold tracking-[-0.04em] text-[var(--site-accent)] @2xl:text-6xl">
+                <p className="text-4xl font-extrabold tracking-[-0.04em] text-[var(--accent-text)] @2xl:text-6xl">
                   <CountUp value={h.value} />
                 </p>
                 <p className={cn("mt-2 text-sm font-medium", muted)}>{h.label}</p>
@@ -790,7 +791,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
             dark={dark}
             action={
               (page?.total ?? 0) > 8 ? (
-                <a href={shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--site-accent)]">
+                <a href={shopUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-text)]">
                   See all {page?.total}
                   <Icon name="arrow" />
                 </a>
@@ -807,7 +808,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
                 </span>
                 <span className="block p-4">
                   <span className="line-clamp-2 text-sm font-semibold">{l.title}</span>
-                  <span className="mt-1.5 block font-bold text-[var(--site-accent)]">{formatNaira(l.price)}</span>
+                  <span className="mt-1.5 block font-bold text-[var(--accent-text)]">{formatNaira(l.price)}</span>
                   {l.canBuyNow ? (
                     <span className={cn("mt-1 inline-flex items-center gap-1 text-[11px]", muted)}>
                       <Icon name="shield" className="h-3 w-3" />
@@ -834,7 +835,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
             {trades.map((t, i) => (
               <div key={t.name} className={cn(card, "group relative overflow-hidden p-7")}>
                 <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-[color-mix(in_srgb,var(--site-accent)_10%,transparent)] transition-transform duration-500 group-hover:scale-150" aria-hidden />
-                <span className="relative text-sm font-bold text-[var(--site-accent)]">{String(i + 1).padStart(2, "0")}</span>
+                <span className="relative text-sm font-bold text-[var(--accent-text)]">{String(i + 1).padStart(2, "0")}</span>
                 <p className="relative mt-6 text-xl font-bold">{t.name}</p>
                 <p className={cn("relative mt-1.5 text-sm", muted)}>{(a?.modes ?? []).map((m) => modes[m] ?? m).join(" · ")}</p>
                 {a?.yearsExperience ? <p className={cn("relative mt-1 text-sm", muted)}>{a.yearsExperience}+ years of experience</p> : null}
@@ -844,12 +845,12 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <div className="mt-6 flex flex-wrap items-center gap-2">
             {shop?.ranking?.stars ? (
               <span className={cn("inline-flex items-center gap-1.5 text-sm font-semibold", muted)}>
-                <Icon name="star" className="h-4 w-4 text-[var(--site-accent)]" fill />
+                <Icon name="star" className="h-4 w-4 text-[var(--accent-text)]" fill />
                 {shop.ranking.stars} stars from jobs on Rezlify
               </span>
             ) : null}
             {(shop?.awards ?? []).slice(0, 4).map((w) => (
-              <span key={`${w.title}${w.period}`} className="rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] px-3 py-1 text-xs font-semibold text-[var(--site-accent)]">
+              <span key={`${w.title}${w.period}`} className="rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] px-3 py-1 text-xs font-semibold text-[var(--accent-text)]">
                 🏆 {w.title} · {w.period}
               </span>
             ))}
@@ -869,7 +870,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
             {c.offerings.map((o, i) => (
               <Reveal key={o.title} delay={i * 80} className="min-w-0">
                 <div className={cn(card, "flex h-full flex-col p-7")}>
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--site-accent)]">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--accent-text)]">
                     <Icon name="spark" className="h-5 w-5" />
                   </span>
                   <p className="mt-5 text-lg font-bold">{o.title}</p>
@@ -877,7 +878,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
                   {o.price !== null ? (
                     <p className="mt-6 text-sm">
                       {o.from ? <span className={muted}>From </span> : null}
-                      <span className="text-2xl font-extrabold text-[var(--site-accent)]">{naira(o.price)}</span>
+                      <span className="text-2xl font-extrabold text-[var(--accent-text)]">{naira(o.price)}</span>
                     </p>
                   ) : null}
                 </div>
@@ -896,14 +897,14 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
           <div className={grid3}>
             {(shop?.packages ?? []).map((p, i) => (
               <div key={p.id} className={cn(card, "relative flex flex-col p-7", i === 0 && "ring-2 ring-[var(--site-accent)]")}>
-                {i === 0 ? <span className="absolute -top-3 left-6 rounded-full bg-[var(--site-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">Popular</span> : null}
+                {i === 0 ? <span className="absolute -top-3 left-6 rounded-full bg-[var(--site-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[var(--accent-ink)]">Popular</span> : null}
                 <p className="text-lg font-bold">{p.title}</p>
-                <p className="mt-2 text-4xl font-extrabold tracking-tight text-[var(--site-accent)]">{naira(p.price)}</p>
+                <p className="mt-2 text-4xl font-extrabold tracking-tight text-[var(--accent-text)]">{naira(p.price)}</p>
                 <p className={cn("mt-3 text-sm leading-relaxed", muted)}>{p.description}</p>
                 <ul className="mt-5 flex-1 space-y-2.5 text-sm">
                   {p.includes.slice(0, 6).map((inc) => (
                     <li key={inc} className="flex gap-2.5">
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_15%,transparent)] text-[10px] text-[var(--site-accent)]">✓</span>
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_15%,transparent)] text-[10px] text-[var(--accent-text)]">✓</span>
                       {inc}
                     </li>
                   ))}
@@ -946,7 +947,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
                     {p.description ? <span className={cn("mt-1.5 block text-sm", big ? "line-clamp-3" : "line-clamp-2", muted)}>{p.description}</span> : null}
                     <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                       {p.verified ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--site-accent)]">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-text)]">
                           <Icon name="shield" className="h-3.5 w-3.5" />
                           Done through Rezlify
                         </span>
@@ -1035,7 +1036,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
                     {t.photoUrl ? (
                       <Img src={t.photoUrl} className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[color-mix(in_srgb,var(--site-accent)_30%,transparent)]" />
                     ) : (
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)] font-bold text-[var(--site-accent)]">{t.name.charAt(0)}</span>
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_14%,transparent)] font-bold text-[var(--accent-text)]">{t.name.charAt(0)}</span>
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{t.name}</span>
@@ -1101,7 +1102,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
               <details key={`${f.q}${i}`} className={cn(card, "group px-6 py-1 hover:translate-y-0")} open={i === 0}>
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
                   <span className="min-w-0 break-words">{f.q}</span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--site-accent)] transition-transform duration-300 group-open:rotate-45">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--accent-text)] transition-transform duration-300 group-open:rotate-45">
                     <Icon name="plus" className="h-4 w-4" />
                   </span>
                 </summary>
@@ -1126,7 +1127,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
                 : ctx.primary;
       return (
         <div className={cn(wrap, "py-14 @2xl:py-20")}>
-          <div className="relative isolate overflow-hidden rounded-[36px] bg-[var(--site-accent)] px-7 py-16 text-center text-white @2xl:px-16">
+          <div className="relative isolate overflow-hidden rounded-[36px] bg-[var(--site-accent)] px-7 py-16 text-center text-[var(--accent-ink)] @2xl:px-16">
             {/* Its own grid and moving light */}
             <span
               className="absolute inset-0 -z-10 opacity-30"
@@ -1141,7 +1142,7 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
             <span className="sp-motion absolute -right-20 -top-20 -z-10 h-72 w-72 rounded-full bg-white/15 blur-2xl animate-[sp-drift_14s_ease-in-out_infinite]" aria-hidden />
             <span className="sp-motion absolute -bottom-24 -left-16 -z-10 h-72 w-72 rounded-full bg-black/15 blur-2xl animate-[sp-drift2_18s_ease-in-out_infinite]" aria-hidden />
             <h2 className="mx-auto max-w-2xl break-words text-3xl font-extrabold leading-tight tracking-[-0.03em] @2xl:text-5xl">{cta.title}</h2>
-            {cta.text ? <p className="mx-auto mt-4 max-w-xl text-white/85">{cta.text}</p> : null}
+            {cta.text ? <p className="mx-auto mt-4 max-w-xl opacity-90">{cta.text}</p> : null}
             <a href={button.href} target="_blank" rel="noopener noreferrer" className="mt-9 inline-flex h-13 items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[15px] font-semibold text-[#141917] shadow-xl transition-transform hover:-translate-y-0.5">
               <Icon name={button.icon} />
               {button.label}
@@ -1203,7 +1204,7 @@ function HowItWorks({ dark, card, muted }: { dark: boolean; card: string; muted:
       <ol className="mt-4 grid grid-cols-1 gap-4 @3xl:grid-cols-3">
         {steps.map(([t, d], i) => (
           <li key={t} className={cn(card, "relative p-6 hover:translate-y-0")}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-white">{i + 1}</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-[var(--accent-ink)]">{i + 1}</span>
             <p className="mt-4 font-bold">{t}</p>
             <p className={cn("mt-1 text-sm leading-relaxed", muted)}>{d}</p>
           </li>
@@ -1227,11 +1228,11 @@ function WorkView({ ctx, wrap, project: p, homeHref, others }: { ctx: Ctx; wrap:
         <Icon name="back" className="h-4 w-4" />
         All work
       </a>
-      {meta ? <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-[var(--site-accent)]">{meta}</p> : null}
+      {meta ? <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-text)]">{meta}</p> : null}
       <h1 className="mt-3 max-w-4xl break-words text-4xl font-extrabold leading-[1.05] tracking-[-0.04em] @2xl:text-6xl">{p.title}</h1>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {p.verified ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] px-3 py-1.5 text-xs font-semibold text-[var(--site-accent)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-text)]">
             <Icon name="shield" className="h-3.5 w-3.5" />
             Done for a customer through Rezlify
           </span>
@@ -1261,7 +1262,7 @@ function WorkView({ ctx, wrap, project: p, homeHref, others }: { ctx: Ctx; wrap:
           <div className={cn(cardClass(dark), "sticky top-24 p-6 hover:translate-y-0")}>
             <p className="font-bold">Want something like this?</p>
             <p className={cn("mt-1 text-sm", muted)}>Tell us what you need. You pay through Rezlify, and the money is only released when you&apos;re happy.</p>
-            <a href={primary.href} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white">
+            <a href={primary.href} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-[var(--accent-ink)]">
               <Icon name={primary.icon} />
               {primary.label}
             </a>
@@ -1303,7 +1304,7 @@ function ProductCard({ l, ctx }: { l: ListingSummary; ctx: Ctx }) {
       <span className="relative block overflow-hidden">
         <Img src={l.photo?.url} alt={l.title} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
         {l.canBuyNow ? (
-          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[var(--site-accent)] px-2.5 py-1 text-[11px] font-bold text-white shadow">
+          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[var(--site-accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-ink)] shadow">
             <Icon name="bolt" className="h-3 w-3" fill />
             Buy now
           </span>
@@ -1311,7 +1312,7 @@ function ProductCard({ l, ctx }: { l: ListingSummary; ctx: Ctx }) {
       </span>
       <span className="block p-4">
         <span className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5">{l.title}</span>
-        <span className="mt-1.5 block font-bold text-[var(--site-accent)]">{formatNaira(l.price)}</span>
+        <span className="mt-1.5 block font-bold text-[var(--accent-text)]">{formatNaira(l.price)}</span>
         <span className={cn("mt-1 block truncate text-[11px]", muted)}>{l.canBuyNow ? "Payment protected" : l.isNegotiable ? "Price can be discussed" : l.category.name}</span>
       </span>
     </a>
@@ -1349,7 +1350,7 @@ function ProductsView({ ctx, wrap, result, query, homeHref, productsHref }: { ct
   const chip = (active: boolean) =>
     cn(
       "inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-semibold ring-1 transition-colors",
-      active ? "bg-[var(--site-accent)] text-white ring-transparent" : dark ? "ring-white/15 hover:bg-white/5" : "bg-white ring-black/10 hover:bg-black/[0.03]",
+      active ? "bg-[var(--site-accent)] text-[var(--accent-ink)] ring-transparent" : dark ? "ring-white/15 hover:bg-white/5" : "bg-white ring-black/10 hover:bg-black/[0.03]",
     );
   const field = cn("h-11 min-w-0 rounded-full px-4 text-sm outline-none ring-1 focus:ring-2 focus:ring-[var(--site-accent)]", dark ? "bg-white/[0.06] ring-white/15 placeholder:text-white/40" : "bg-white ring-black/10 placeholder:text-black/40");
   const filtered = Boolean(query.q || query.category || query.buy_now);
@@ -1384,7 +1385,7 @@ function ProductsView({ ctx, wrap, result, query, homeHref, productsHref }: { ct
               ))}
             </select>
           </label>
-          <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] px-6 text-sm font-semibold text-white">
+          <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] px-6 text-sm font-semibold text-[var(--accent-ink)]">
             Search
           </button>
         </div>
@@ -1418,7 +1419,7 @@ function ProductsView({ ctx, wrap, result, query, homeHref, productsHref }: { ct
           <p className="font-bold">Nothing here yet</p>
           <p className={cn("mt-1 text-sm", muted)}>{filtered ? "Try another word or category." : "New products will show here."}</p>
           {filtered ? (
-            <a href={withQuery(productsHref, { q: null, category: null, buy_now: null, sort: null, page: null })} className="mt-5 inline-flex h-10 items-center rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white">
+            <a href={withQuery(productsHref, { q: null, category: null, buy_now: null, sort: null, page: null })} className="mt-5 inline-flex h-10 items-center rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-[var(--accent-ink)]">
               See all products
             </a>
           ) : null}
@@ -1464,7 +1465,7 @@ function Socials({ c, dark, small = false }: { c: SiteContent; dark: boolean; sm
 function ContactRow({ icon, label, value, href, card }: { icon: IconName; label: string; value: string; href?: string; card: string }) {
   const body = (
     <>
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--site-accent)]">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--site-accent)_12%,transparent)] text-[var(--accent-text)]">
         <Icon name={icon} className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">

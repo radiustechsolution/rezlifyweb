@@ -125,6 +125,8 @@ export type MySite = {
   nameHeldUntil: string | null;
   requestedName: string | null;
   previousName: string | null;
+  /** Their held name, released after 12 hours without sending for review (they can take it back if it's free). */
+  releasedName?: string | null;
   draft: SiteContent;
   published: SiteContent | null;
   hasUnsubmittedChanges: boolean;
