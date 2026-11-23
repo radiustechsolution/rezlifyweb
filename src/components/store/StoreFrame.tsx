@@ -603,6 +603,21 @@ export function Footer() {
                 </a>
               </li>
             ) : null}
+            <li>
+              <a href={links.page("track")} {...linkProps} className={item}>
+                Track an order
+              </a>
+            </li>
+            <li>
+              <a href={links.page("policies/shipping")} {...linkProps} className={item}>
+                Shipping
+              </a>
+            </li>
+            <li>
+              <a href={links.page("policies/returns")} {...linkProps} className={item}>
+                Returns &amp; refunds
+              </a>
+            </li>
             {c.contact.hours ? <li className="text-[14px] text-[var(--st-footer-ink)]/70">{c.contact.hours}</li> : null}
           </ul>
         </div>
@@ -627,6 +642,14 @@ export function Footer() {
       <div className="mx-auto flex max-w-[1400px] flex-col gap-3 border-t border-[var(--st-footer-ink)]/15 px-5 py-6 text-[11px] uppercase tracking-[0.2em] text-[var(--st-footer-ink)]/60 @3xl:flex-row @3xl:items-center @3xl:justify-between @3xl:px-10">
         <span>
           © {new Date().getFullYear()} {name}. All rights reserved.
+        </span>
+        <span className="flex flex-wrap gap-x-5 gap-y-2">
+          <a href={links.page("policies/privacy")} {...linkProps} className="hover:text-[var(--st-footer-ink)]">
+            Privacy
+          </a>
+          <a href={links.page("policies/terms")} {...linkProps} className="hover:text-[var(--st-footer-ink)]">
+            Terms
+          </a>
         </span>
         <a href={`${rezlify}/shops/${site.shop.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-[var(--st-footer-ink)]">
           <Icon name="shield" className="h-3.5 w-3.5" />

@@ -122,6 +122,8 @@ export type StoreLinks = {
   productOnStore: boolean;
   /** Where a banner or the announcement goes. */
   target: (link: string | null) => string | null;
+  /** The store's own simple pages: "track", "policies/returns"… */
+  page: (path: string) => string;
 };
 
 export type StoreCtx = {

@@ -12,7 +12,8 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  * 2. rezlify.com/meet… moves to meet.rezlify.com, so old links keep working.
  *
  * 3. name.rezlify.com (any other subdomain) shows that business's webpage (/site-render/{name}),
- *    a store's /products page and products (/p/{slug}-{id}), and each portfolio project (/work/{id}).
+ *    a store's /products page, products (/p/{slug}-{id}), policies (/policies/{key}) and /track,
+ *    and each portfolio project (/work/{id}).
  *    Any other path goes back home.
  *
  * 4. A business's own domain (adadesigns.com, connected in their builder) shows their webpage too.
@@ -89,7 +90,7 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
 }
 
 /** The pages a business webpage has besides its home (and /work/{id}). */
-const SITE_SUBPAGES = new Set(["/products"]);
+const SITE_SUBPAGES = new Set(["/products", "/track"]);
 
 /** name.rezlify.com: a business webpage. Its home and its own pages; anything else goes back home. */
 function businessSite(request: NextRequest, name: string, path: string): NextResponse {
@@ -98,7 +99,8 @@ function businessSite(request: NextRequest, name: string, path: string): NextRes
   const isWork = /^\/work\/\d{1,10}$/.test(clean);
   // A store's product: /p/{slug}-{id}
   const isProduct = /^\/p\/[a-z0-9-]{0,140}[0-9A-Za-z]{26}$/.test(clean);
-  if (clean !== "/" && !SITE_SUBPAGES.has(clean) && !isWork && !isProduct) return NextResponse.redirect(new URL("/", request.url), 307);
+  const isPolicy = /^\/policies\/(shipping|returns|privacy|terms)$/.test(clean);
+  if (clean !== "/" && !SITE_SUBPAGES.has(clean) && !isWork && !isProduct && !isPolicy) return NextResponse.redirect(new URL("/", request.url), 307);
   const sub = clean === "/" ? "" : clean;
   return NextResponse.rewrite(new URL(`/site-render/${name}${sub}${request.nextUrl.search}`, request.url));
 }

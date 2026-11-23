@@ -91,6 +91,7 @@ export type StoreCollection = {
   products: string[];
 };
 export type PolicyKey = "shipping" | "returns" | "privacy" | "terms";
+export const POLICY_TITLES: Record<PolicyKey, string> = { shipping: "Shipping Policy", returns: "Returns & Refunds", privacy: "Privacy Policy", terms: "Terms of Service" };
 /** Where a banner or the announcement goes: products, buynow, deals, category:slug, product:id. */
 export type StoreLink = string | null;
 export type StoreBanner = { photo: string; photoUrl?: string | null; title: string | null; text: string | null; button: string | null; link: StoreLink };

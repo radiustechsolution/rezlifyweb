@@ -3,13 +3,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useCart } from "@/lib/cart";
 import type { ShopPage } from "@/lib/server/shops";
-import type { ProductQuery, SiteContent, SitePublic, StoreFeed, StoreProductPage, StoreProducts as Result } from "@/lib/sites";
+import type { PolicyKey, ProductQuery, SiteContent, SitePublic, StoreFeed, StoreProductPage, StoreProducts as Result } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useWishlist } from "@/lib/wishlist";
 import { Store, lookTokens, tokenStyle, type StoreCtx, type StoreLinks } from "./kit";
 import { Announcement, Bag, Footer, Header, QuickAdd, Wishlist } from "./StoreFrame";
 import { StoreHome } from "./StoreHome";
+import { PolicyView, TrackView } from "./StorePages";
 import { StoreProduct } from "./StoreProduct";
 import { StoreProducts } from "./StoreProducts";
 
@@ -37,6 +38,10 @@ type Props = {
   productHref?: string | null;
   /** Show one product instead of the home page. */
   product?: StoreProductPage | null;
+  /** The store's simple pages, with {page} in place of e.g. "track" (e.g. /{page}?preview=…). */
+  pageHref?: string | null;
+  /** Show a policy or Track order instead of the home page. */
+  view?: { kind: "policy"; policy: PolicyKey } | { kind: "track" } | null;
   compact?: boolean;
   framed?: boolean;
 };
@@ -61,7 +66,7 @@ function withQuery(href: string, values: Record<string, string | null | undefine
   return q ? `${path}?${q}` : path;
 }
 
-export function StoreApp({ content, site, page, rezlify, store, productsHref, homeHref = "/", products = null, productHref = null, product = null, compact = false, framed = false }: Props) {
+export function StoreApp({ content, site, page, rezlify, store, productsHref, homeHref = "/", products = null, productHref = null, product = null, pageHref = null, view = null, compact = false, framed = false }: Props) {
   const look = content.store?.look ?? "minimal";
   const accent = content.theme.accent ?? "#0B6B45";
   const tokens = lookTokens(look, accent);
@@ -91,8 +96,9 @@ export function StoreApp({ content, site, page, rezlify, store, productsHref, ho
         if (link.startsWith("product:")) return productHref ? productHref.replace("{slug}", `item-${link.slice(8)}`) : `${rezlify}/item/item-${link.slice(8)}`;
         return null;
       },
+      page: (path) => (pageHref ? pageHref.replace("{page}", path) : `${homeHref.replace(/\/$/, "")}/${path}`),
     };
-  }, [productsHref, productHref, homeHref, rezlify, site.shop.slug]);
+  }, [productsHref, productHref, pageHref, homeHref, rezlify, site.shop.slug]);
 
   const ctx: StoreCtx = {
     look,
@@ -117,7 +123,17 @@ export function StoreApp({ content, site, page, rezlify, store, productsHref, ho
         <style>{KEYFRAMES}</style>
         <Announcement />
         <Header />
-        {product ? <StoreProduct product={product} /> : products ? <StoreProducts result={products.result} query={products.query} /> : <StoreHome />}
+        {view?.kind === "policy" ? (
+          <PolicyView policy={view.policy} />
+        ) : view?.kind === "track" ? (
+          <TrackView />
+        ) : product ? (
+          <StoreProduct product={product} />
+        ) : products ? (
+          <StoreProducts result={products.result} query={products.query} />
+        ) : (
+          <StoreHome />
+        )}
         <Footer />
         <Bag open={bag} onClose={() => setBag(false)} />
         <Wishlist open={wishOpen} onClose={() => setWishOpen(false)} />

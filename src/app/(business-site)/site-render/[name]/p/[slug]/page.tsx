@@ -110,6 +110,7 @@ export default async function StoreProductPage({ params, searchParams }: Props) 
         store={store}
         productsHref={sitePath(base, "/products", preview)}
         productHref={sitePath(base, "/p/{slug}", preview)}
+        pageHref={sitePath(base, "/{page}", preview)}
         homeHref={home}
         product={product}
       />

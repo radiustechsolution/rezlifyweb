@@ -511,6 +511,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               workHref={site.url ? `${site.url}/work/{id}` : null}
               homeHref={site.url ?? undefined}
               productHref={site.url ? `${site.url}/p/{slug}` : null}
+              pageHref={site.url ? `${site.url}/{page}` : null}
             />
           </div>
         </div>

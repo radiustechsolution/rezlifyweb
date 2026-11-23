@@ -89,6 +89,7 @@ export default async function SiteProducts({ params, searchParams }: Props) {
         rezlify={rezlify.url}
         productsHref={sitePath(base, "/products", preview)}
         productHref={sitePath(base, "/p/{slug}", preview)}
+        pageHref={sitePath(base, "/{page}", preview)}
         products={{ result, query, homeHref: home }}
       />
     </>

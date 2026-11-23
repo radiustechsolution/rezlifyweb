@@ -80,6 +80,16 @@ export function meetLoginHref(): string {
 }
 
 /** Sign-in may send people back to our own pages, or to a meeting on the meet address. */
+/** A business webpage on a rezlify.com address (signing in from a store comes back to it). */
+export function isRezlifySiteReturn(next: string): boolean {
+  try {
+    const url = new URL(next);
+    return url.protocol === "https:" && url.hostname.endsWith(`.${MAIN_HOST}`);
+  } catch {
+    return false;
+  }
+}
+
 export function isMeetReturn(next: string): boolean {
   try {
     const url = new URL(next);

@@ -9,7 +9,7 @@ import { useCart } from "@/lib/cart";
 import { accentVars } from "@/lib/color";
 import { formatNaira } from "@/lib/format";
 import type { ShopPage } from "@/lib/server/shops";
-import { PRODUCT_SORTS, type ProductQuery, type StoreProductPage, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
+import { PRODUCT_SORTS, type PolicyKey, type ProductQuery, type StoreProductPage, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
 import type { PortfolioProject } from "@/lib/portfolio";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -60,6 +60,10 @@ type Props = {
   productHref?: string | null;
   /** Stores: show one product. */
   product?: StoreProductPage | null;
+  /** Stores: their simple pages, with {page} in place of e.g. "track". */
+  pageHref?: string | null;
+  /** Stores: show a policy or Track order. */
+  storeView?: { kind: "policy"; policy: PolicyKey } | { kind: "track" } | null;
 };
 
 type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "bag" | "spark" | "search" | "back" | "bolt";
@@ -275,6 +279,8 @@ export function SitePage(props: Props) {
         products={props.products ? { result: props.products.result, query: props.products.query } : null}
         productHref={props.productHref ?? null}
         product={props.product ?? null}
+        pageHref={props.pageHref ?? null}
+        view={props.storeView ?? null}
         compact={props.compact}
         framed={props.framed}
       />
