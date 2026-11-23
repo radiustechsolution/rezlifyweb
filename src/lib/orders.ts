@@ -27,6 +27,9 @@ export type Order = {
   listing: { id: string; slug: string; title: string; photoUrl: string | null };
   otherUser: { id: string; name: string; avatarUrl: string | null; isVerified: boolean };
   quantity: number;
+  /** A cart order holds several products from one store (listing above is the first). */
+  itemCount?: number;
+  items?: OrderItem[] | null;
   itemAmount: number;
   feeAmount?: number; // seller only
   sellerAmount?: number; // seller only
@@ -72,6 +75,34 @@ export type Order = {
   cancelledAt: string | null;
   createdAt: string;
 };
+
+export type OrderItem = { listingId: string; slug: string | null; title: string; photoUrl: string | null; quantity: number; unitPrice: number; amount: number };
+
+/** POST /api/cart/quote: a store's cart checked against today's prices and stock. */
+export type CartQuote = {
+  items: {
+    listingId: string;
+    slug?: string;
+    title?: string;
+    photoUrl?: string | null;
+    unitPrice?: number;
+    quantity: number;
+    maxQuantity: number;
+    amount?: number;
+    deliveryOptions?: DeliveryMethod[];
+    available: boolean;
+    trimmed?: boolean;
+    problem: string | null;
+  }[];
+  store: { sellerId: string; name: string; slug: string | null } | null;
+  total: number;
+  count: number;
+  deliveryOptions: DeliveryMethod[];
+  problems: string[];
+  canCheckout: boolean;
+};
+
+export type CartLine = { id: string; quantity: number };
 
 export const deliveryLabels: Record<DeliveryMethod, string> = {
   meetup: "Meet in person",
@@ -155,6 +186,35 @@ export async function placeOrder(input: { listingId: string; delivery: DeliveryM
     delivery_note: input.note?.trim() || undefined,
   });
   return body.data;
+}
+
+/** Checks a cart (no sign-in needed). */
+export function quoteCart(lines: CartLine[]): Promise<CartQuote> {
+  return post<CartQuote>("/api/cart/quote", { items: lines.map((l) => ({ listing_id: l.id, quantity: l.quantity })) });
+}
+
+/** One order (one payment held in escrow) for a store's cart. */
+export async function placeCartOrder(input: { lines: CartLine[]; delivery: DeliveryMethod; note?: string }): Promise<Order> {
+  const body = await post<{ data: Order }>("/api/orders/cart", {
+    items: input.lines.map((l) => ({ listing_id: l.id, quantity: l.quantity })),
+    delivery_method: input.delivery,
+    delivery_note: input.note?.trim() || undefined,
+  });
+  return body.data;
+}
+
+/** "id:2,id:1" ⇄ cart lines, for the link from a store's webpage to checkout. */
+export function encodeCart(lines: CartLine[]): string {
+  return lines.map((l) => `${l.id}:${l.quantity}`).join(",");
+}
+export function decodeCart(value: string | null | undefined): CartLine[] {
+  const seen = new Map<string, number>();
+  for (const part of (value ?? "").split(",").slice(0, 20)) {
+    const [id, q] = part.split(":");
+    const quantity = Math.min(20, Math.max(1, Number(q) || 1));
+    if (/^[0-9A-Za-z]{26}$/.test(id ?? "")) seen.set(id, Math.min(20, (seen.get(id) ?? 0) + quantity));
+  }
+  return [...seen].map(([id, quantity]) => ({ id, quantity }));
 }
 
 export async function fetchOrder(id: string): Promise<Order> {

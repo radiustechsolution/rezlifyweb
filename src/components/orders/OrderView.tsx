@@ -164,15 +164,46 @@ export function OrderView({ id }: { id: string }) {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px]">
         <div className="space-y-5">
-          <Link href={listingHref(order.listing)} className="flex gap-3 rounded-2xl border border-line bg-card p-3 transition-colors hover:bg-paper sm:p-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-sand">
-              {order.listing.photoUrl ? <Image src={order.listing.photoUrl} alt="" fill sizes="64px" className="object-cover" /> : null}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm font-semibold leading-snug">{order.listing.title}</p>
-              <p className="mt-1 text-base font-extrabold">{formatNaira(order.itemAmount)}</p>
-            </div>
-          </Link>
+          {order.items?.length ? (
+            // A cart order: every product, one payment.
+            <section className="rounded-2xl border border-line bg-card">
+              <p className="border-b border-line px-4 py-3 text-sm font-bold">
+                {order.itemCount} products · {order.quantity} items
+              </p>
+              <ul className="divide-y divide-line">
+                {order.items.map((i) => (
+                  <li key={i.listingId}>
+                    <Link href={i.slug ? listingHref({ id: i.listingId, slug: i.slug }) : "#"} className="flex gap-3 p-3 transition-colors hover:bg-paper sm:px-4">
+                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-sand">
+                        {i.photoUrl ? <Image src={i.photoUrl} alt="" fill sizes="56px" className="object-cover" /> : null}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-sm font-semibold leading-snug">{i.title}</p>
+                        <p className="mt-0.5 text-xs text-muted">
+                          {i.quantity} × {formatNaira(i.unitPrice)}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-sm font-extrabold">{formatNaira(i.amount)}</p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex justify-between border-t border-line px-4 py-3 text-sm">
+                <span className="font-bold">Total</span>
+                <span className="font-extrabold">{formatNaira(order.itemAmount)}</span>
+              </div>
+            </section>
+          ) : (
+            <Link href={listingHref(order.listing)} className="flex gap-3 rounded-2xl border border-line bg-card p-3 transition-colors hover:bg-paper sm:p-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-sand">
+                {order.listing.photoUrl ? <Image src={order.listing.photoUrl} alt="" fill sizes="64px" className="object-cover" /> : null}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-sm font-semibold leading-snug">{order.listing.title}</p>
+                <p className="mt-1 text-base font-extrabold">{formatNaira(order.itemAmount)}</p>
+              </div>
+            </Link>
+          )}
 
           <MainCard order={order} busy={busy} onDialog={openDialog} onAct={act} />
 
@@ -185,7 +216,7 @@ export function OrderView({ id }: { id: string }) {
           <Timeline order={order} />
           <section className="rounded-2xl border border-line bg-card p-4 text-sm">
             <dl className="space-y-2">
-              <Row label="Item">{formatNaira(order.itemAmount)}</Row>
+              <Row label={order.items?.length ? `${order.quantity} items` : "Item"}>{formatNaira(order.itemAmount)}</Row>
               {selling && order.feeAmount !== undefined ? <Row label="Rezlify fee">−{formatNaira(order.feeAmount)}</Row> : null}
               {selling && order.sellerAmount !== undefined ? (
                 <div className="flex justify-between border-t border-line pt-2">

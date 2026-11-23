@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- photos come from several hosts and must work on any domain */
 
 import { useEffect, useRef, useState } from "react";
+import { AddToCart, CartButton, CartDrawer } from "@/components/sites/SiteCart";
+import { useCart } from "@/lib/cart";
 import { formatNaira } from "@/lib/format";
 import type { ShopPage } from "@/lib/server/shops";
 import { PRODUCT_SORTS, type ProductQuery, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
@@ -31,7 +33,8 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   content: SiteContent;
-  site: Pick<SitePublic, "shop">;
+  /** name: the webpage's address (stores keep a cart under it). */
+  site: Pick<SitePublic, "shop"> & { name?: string | null };
   page: ShopPage | null;
   /** Where Rezlify links go: https://www.rezlify.com on the live site. */
   rezlify: string;
@@ -244,6 +247,9 @@ type Ctx = {
   /** Links to this webpage's own pages open in a new tab (the builder's preview). */
   framed: boolean;
   workHref: string | null;
+  /** A store's cart (not in the builder's preview). */
+  cart: ReturnType<typeof useCart> | null;
+  openCart: () => void;
 };
 
 export function SitePage({ content: c, site, page, rezlify, compact = false, framed = false, store = null, productsHref = null, products = null, workHref = null, work = null }: Props) {
@@ -264,6 +270,10 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
       ? { href: `${shopUrl}/book`, label: "Book on Rezlify", icon: "shield" as const }
       : { href: shopUrl, label: "Shop on Rezlify", icon: "bag" as const };
   const isStore = c.type === "store";
+  const cartOn = isStore && !framed && Boolean(site.name);
+  const cartState = useCart(cartOn ? (site.name ?? null) : null);
+  const cart = cartOn ? cartState : null;
+  const [cartOpen, setCartOpen] = useState(false);
   const allProducts = isStore && productsHref ? productsHref : null;
   const hasWork = (shop?.portfolio?.length ?? 0) > 0 && c.sections.some((x) => x.key === "portfolio" && x.on);
   const secondary = allProducts
@@ -274,7 +284,7 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
       ? { href: `${shopUrl}/book`, label: "Book on Rezlify", newTab: true }
       : { href: shopUrl, label: "See all products", newTab: true };
 
-  const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices, store, productsHref: allProducts, framed, workHref };
+  const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices, store, productsHref: allProducts, framed, workHref, cart, openCart: () => setCartOpen(true) };
   const on = c.sections.filter((s) => s.on && hasContent(s.key, ctx)).map((s) => s.key);
   const wrap = compact ? "px-5" : "mx-auto w-full max-w-6xl px-5 @2xl:px-8";
   const navKeys = on.filter((k) => ["categories", "featured", "new", "services", "products", "offerings", "packages", "portfolio", "gallery", "testimonials", "faq", "contact"].includes(k)).slice(0, allProducts ? 4 : 6);
@@ -324,10 +334,13 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
               </a>
             ) : null}
           </nav>
-          <a href={primary.href} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm @5xl:ml-2">
-            <Icon name={primary.icon} />
-            {c.contact.whatsapp ? "WhatsApp" : offersServices ? "Book" : "Shop"}
-          </a>
+          <div className="ml-auto flex shrink-0 items-center gap-2 @5xl:ml-2">
+            {cart ? <CartButton count={cart.count} onClick={() => setCartOpen(true)} dark={dark} /> : null}
+            <a href={primary.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm">
+              <Icon name={primary.icon} />
+              {c.contact.whatsapp ? "WhatsApp" : offersServices ? "Book" : "Shop"}
+            </a>
+          </div>
         </div>
       </header>
 
@@ -373,6 +386,8 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
           </a>
         </div>
       </footer>
+
+      {cart && site.name ? <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} store={site.name} rezlify={rezlify} dark={dark} /> : null}
 
       {/* Phones: WhatsApp always one tap away (not in the builder's preview box). */}
       {!framed && c.contact.whatsapp ? (
@@ -1256,7 +1271,9 @@ function WorkView({ ctx, wrap, project: p, homeHref, others }: { ctx: Ctx; wrap:
 /** A product. Buying happens on Rezlify, so the money is held safely until it arrives. */
 function ProductCard({ l, ctx }: { l: ListingSummary; ctx: Ctx }) {
   const muted = ctx.dark ? "text-white/60" : "text-black/55";
-  return (
+  const cart = ctx.cart;
+  const inCart = Boolean(cart?.lines.some((x) => x.id === l.id));
+  const link = (
     <a href={`${ctx.rezlify}/item/${l.slug}-${l.id}`} target="_blank" rel="noopener noreferrer" className={cn(cardClass(ctx.dark), "group block h-full overflow-hidden")}>
       <span className="relative block overflow-hidden">
         <Img src={l.photo?.url} alt={l.title} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
@@ -1273,6 +1290,22 @@ function ProductCard({ l, ctx }: { l: ListingSummary; ctx: Ctx }) {
         <span className={cn("mt-1 block truncate text-[11px]", muted)}>{l.canBuyNow ? "Payment protected" : l.isNegotiable ? "Price can be discussed" : l.category.name}</span>
       </span>
     </a>
+  );
+  if (!cart || !l.canBuyNow) return link;
+
+  // Buy now products go in the cart (one payment for everything from this store).
+  return (
+    <div className="relative h-full">
+      {link}
+      <span className="pointer-events-none absolute inset-x-0 top-0 block aspect-square">
+        <span className="pointer-events-auto">
+          <AddToCart
+            added={inCart}
+            onAdd={() => (inCart || cart.full ? ctx.openCart() : cart.add(l.id))}
+          />
+        </span>
+      </span>
+    </div>
   );
 }
 
