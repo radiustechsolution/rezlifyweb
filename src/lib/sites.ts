@@ -126,7 +126,7 @@ export type SiteOptions = {
   socials: SocialKey[];
   photos: { id: number; url: string | null }[];
   nameRules: { min: number; max: number; holdHours: number };
-  limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number };
+  limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number; banners?: number };
   storeLooks?: StoreLook[];
   collectionStyles?: CollectionStyle[];
   collectionLimits?: { sections: number; products: number };

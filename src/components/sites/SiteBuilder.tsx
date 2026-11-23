@@ -33,6 +33,9 @@ import {
   type SiteOptions,
   type SiteType,
   type StoreLook,
+  type StoreSettings,
+  type StoreBanner,
+  type PolicyKey,
   type CollectionStyle,
   type StoreCollection,
   type SiteTestimonial,
@@ -264,7 +267,17 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
         const { data } = await saveSite({
           type: next.type,
           theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout, grid: next.theme.grid, strip: next.theme.strip },
-          ...(next.store ? { store: { look: next.store.look } } : {}),
+          ...(next.store
+            ? {
+                store: {
+                  look: next.store.look,
+                  announcement: next.store.announcement?.text.trim() ? { text: next.store.announcement.text.trim(), link: next.store.announcement.link } : null,
+                  // Slides without a photo yet wait in the builder.
+                  banners: next.store.banners.filter((b) => b.photo).map((b) => ({ photo: b.photo, title: b.title, text: b.text, button: b.button, link: b.link })),
+                  policies: next.store.policies,
+                },
+              }
+            : {}),
           headline: next.headline,
           about: next.about,
           heroPhotoId: next.heroPhotoId,
@@ -1144,6 +1157,190 @@ function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }
         </div>
         {deals && Number(deals) < 500 ? <p className="mt-1.5 text-xs text-danger-600">Enter ₦500 or more.</p> : null}
         {draft.dealsUnder ? <p className="mt-1.5 text-xs text-muted">Shows products under {naira(draft.dealsUnder)}{dealsOn ? "" : " once you tick Show it"}.</p> : null}
+      </div>
+
+      <AnnouncementEditor draft={draft} options={options} edit={edit} />
+      <BannersEditor draft={draft} options={options} edit={edit} />
+      <PoliciesEditor draft={draft} edit={edit} />
+    </div>
+  );
+}
+
+const EMPTY_STORE: StoreSettings = { look: "minimal", announcement: null, banners: [], policies: { shipping: null, returns: null, privacy: null, terms: null } };
+
+/** Where a banner's button (or the announcement) goes: a choice list built from their shop. */
+function LinkPicker({ value, onChange, options, allowNone = false }: { value: string | null; onChange: (v: string | null) => void; options: SiteOptions; allowNone?: boolean }) {
+  return (
+    <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={cn(field, "h-10 text-sm")}>
+      {allowNone ? <option value="">Doesn&apos;t link anywhere</option> : null}
+      <option value="products">All products</option>
+      <option value="buynow">Buy now products</option>
+      <option value="deals">Lowest prices first</option>
+      {(options.categories ?? []).length ? (
+        <optgroup label="A category">
+          {(options.categories ?? []).map((c) => (
+            <option key={c.slug} value={`category:${c.slug}`}>
+              {c.name}
+            </option>
+          ))}
+        </optgroup>
+      ) : null}
+      {options.listings.length ? (
+        <optgroup label="One product">
+          {options.listings.map((l) => (
+            <option key={l.id} value={`product:${l.id}`}>
+              {l.title.slice(0, 50)}
+            </option>
+          ))}
+        </optgroup>
+      ) : null}
+    </select>
+  );
+}
+
+/** The strip at the very top: a short message, e.g. "Free delivery in Ibadan this week". */
+function AnnouncementEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const store = draft.store ?? EMPTY_STORE;
+  const a = store.announcement;
+  const set = (patch: Partial<{ text: string; link: string | null }>) => edit({ store: { ...store, announcement: { text: a?.text ?? "", link: a?.link ?? null, ...patch } } });
+
+  return (
+    <div>
+      <span className={label}>Announcement bar</span>
+      <p className="-mt-1 mb-2 text-xs text-muted">A short line across the top of every page. Leave it empty to hide it.</p>
+      <input value={a?.text ?? ""} maxLength={90} onChange={(e) => set({ text: e.target.value })} placeholder="e.g. Free delivery in Ibadan this week" className={field} />
+      {a?.text.trim() ? (
+        <div className="mt-2">
+          <LinkPicker value={a.link} onChange={(link) => set({ link })} options={options} allowNone />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The slides at the top of the store: a photo, words, a button and where it goes. */
+function BannersEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const store = draft.store ?? EMPTY_STORE;
+  const list = store.banners;
+  const max = options.limits.banners ?? 5;
+  const [uploading, setUploading] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  const setList = (banners: StoreBanner[]) => edit({ store: { ...store, banners } });
+  const setOne = (i: number, patch: Partial<StoreBanner>) => setList(list.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+  function move(i: number, by: -1 | 1) {
+    const j = i + by;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    setList(next);
+  }
+
+  async function photo(i: number, file: File | undefined) {
+    if (!file) return;
+    setUploading(i);
+    setError("");
+    try {
+      const up = await uploadSitePhoto(file);
+      setOne(i, { photo: up.path, photoUrl: up.url });
+    } catch (e) {
+      setError(e instanceof SiteError ? e.message : "We couldn't upload that photo.");
+    } finally {
+      setUploading(null);
+    }
+  }
+
+  return (
+    <div>
+      <span className={label}>Banner slides</span>
+      <p className="-mt-1 mb-3 text-xs text-muted">Big photos at the top of your store that change every few seconds. Without any, we use your headline and a product photo.</p>
+      <div className="space-y-3">
+        {list.map((b, i) => (
+          <div key={i} className="space-y-2 rounded-xl border border-line p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold">Slide {i + 1}</span>
+              <span className="flex items-center gap-1">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-7 w-7 items-center justify-center rounded-md text-ink-3 hover:bg-sand disabled:opacity-30">
+                  ↑
+                </button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move down" className="flex h-7 w-7 items-center justify-center rounded-md text-ink-3 hover:bg-sand disabled:opacity-30">
+                  ↓
+                </button>
+                <button type="button" onClick={() => setList(list.filter((_, j) => j !== i))} aria-label="Remove slide" className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-sand hover:text-danger-600">
+                  ✕
+                </button>
+              </span>
+            </div>
+            <label className="relative flex h-32 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-sand text-center text-xs font-semibold text-muted ring-1 ring-line">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {b.photoUrl ? <img src={b.photoUrl} alt="" className="h-full w-full object-cover" /> : uploading === i ? "Uploading…" : "Tap to upload a wide photo"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void photo(i, e.target.files?.[0])} />
+            </label>
+            {!b.photo ? <p className="text-[11px] text-muted">This slide shows once it has a photo.</p> : null}
+            <input value={b.title ?? ""} maxLength={60} onChange={(e) => setOne(i, { title: e.target.value || null })} placeholder="Big words, e.g. The New Season Edit" className={field} />
+            <input value={b.text ?? ""} maxLength={140} onChange={(e) => setOne(i, { text: e.target.value || null })} placeholder="A short line (optional)" className={field} />
+            <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2">
+              <input value={b.button ?? ""} maxLength={24} onChange={(e) => setOne(i, { button: e.target.value || null })} placeholder="Button: Shop now" className={cn(field, "h-10 text-sm")} />
+              <LinkPicker value={b.link ?? "products"} onChange={(link) => setOne(i, { link })} options={options} />
+            </div>
+          </div>
+        ))}
+      </div>
+      {error ? <p className="mt-2 text-xs text-danger-600">{error}</p> : null}
+      {list.length < max ? (
+        <button type="button" onClick={() => setList([...list, { photo: "", photoUrl: null, title: null, text: null, button: null, link: "products" }])} className={cn(outline, "mt-3 w-full")}>
+          + Add a slide
+        </button>
+      ) : (
+        <p className="mt-2 text-xs text-muted">You have the most slides ({max}).</p>
+      )}
+    </div>
+  );
+}
+
+const POLICY_NAMES: Record<PolicyKey, string> = { shipping: "Shipping", returns: "Returns", privacy: "Privacy", terms: "Terms" };
+
+/** Shipping, Returns, Privacy and Terms: their own words, or our starter text. */
+function PoliciesEditor({ draft, edit }: EditProps) {
+  const store = draft.store ?? EMPTY_STORE;
+  const [open, setOpen] = useState<PolicyKey | null>(null);
+  const setOne = (k: PolicyKey, v: string | null) => edit({ store: { ...store, policies: { ...store.policies, [k]: v } } });
+
+  return (
+    <div>
+      <span className={label}>Policy pages</span>
+      <p className="-mt-1 mb-3 text-xs text-muted">Shown in your store&apos;s footer. We&apos;ve written starter text from how Rezlify protects buyers; change it to match how you work.</p>
+      <div className="space-y-2">
+        {(Object.keys(POLICY_NAMES) as PolicyKey[]).map((k) => {
+          const own = store.policies[k];
+          const isOpen = open === k;
+          return (
+            <div key={k} className={cn("rounded-xl border", isOpen ? "border-ink" : "border-line")}>
+              <button type="button" onClick={() => setOpen(isOpen ? null : k)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left">
+                <span className="text-sm font-semibold">{POLICY_NAMES[k]}</span>
+                <span className="text-xs text-muted">{own ? "Your words" : "Starter text"} · {isOpen ? "Done" : "Edit"}</span>
+              </button>
+              {isOpen ? (
+                <div className="space-y-2 border-t border-line p-3">
+                  <textarea
+                    rows={8}
+                    maxLength={6000}
+                    value={own ?? store.policyText?.[k] ?? ""}
+                    onChange={(e) => setOne(k, e.target.value.trim() ? e.target.value : null)}
+                    className="w-full rounded-[10px] border border-line-strong bg-card px-3.5 py-2.5 text-[14px] leading-relaxed focus:border-ink/40 focus:outline-none"
+                  />
+                  {own ? (
+                    <button type="button" onClick={() => setOne(k, null)} className="text-xs font-semibold text-muted hover:text-ink">
+                      Go back to the starter text
+                    </button>
+                  ) : (
+                    <p className="text-[11px] text-muted">Edit the text to make it yours.</p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
