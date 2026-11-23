@@ -139,6 +139,8 @@ export type SitePublic = {
   name: string;
   mode: "live" | "preview";
   isLive: boolean;
+  /** A shared preview link: when it stops working. */
+  previewExpiresAt?: string | null;
   content: SiteContent;
   shop: {
     slug: string;
