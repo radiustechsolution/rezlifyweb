@@ -74,7 +74,7 @@ export default async function SiteWork({ params, searchParams }: Props) {
 
   return (
     <>
-      {s.mode === "preview" ? <PreviewBar who={preview ? "shared" : "owner"} isLive={s.isLive} builderUrl={`${rezlify.url}/account/website`} expiresAt={s.previewExpiresAt ?? null} /> : null}
+      {s.mode === "preview" ? <PreviewBar who={s.reviewing ? "review" : preview ? "shared" : "owner"} isLive={s.isLive} builderUrl={`${rezlify.url}/account/website`} expiresAt={s.previewExpiresAt ?? null} /> : null}
       <SitePage
         content={s.content}
         site={s}

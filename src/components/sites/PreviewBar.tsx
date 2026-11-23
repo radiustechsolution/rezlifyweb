@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
  * the corner while scrolling. On a shared link both say when it stops working, counting down.
  *   owner     signed in: their own draft (the live page, if any, shows the approved version)
  *   shared    opened with a 15-minute preview link
+ *   review    opened by staff: the version waiting for review
  */
-export function PreviewBar({ who, isLive, builderUrl, expiresAt = null }: { who: "owner" | "shared"; isLive: boolean; builderUrl: string; expiresAt?: string | null }) {
-  const ends = who === "shared" && expiresAt ? new Date(expiresAt) : null;
+export function PreviewBar({ who, isLive, builderUrl, expiresAt = null }: { who: "owner" | "shared" | "review"; isLive: boolean; builderUrl: string; expiresAt?: string | null }) {
+  const ends = who !== "owner" && expiresAt ? new Date(expiresAt) : null;
   const [now, setNow] = useState<number | null>(null);
 
   // Ticks every second (only on a shared link); starts after loading so server and phone agree.
@@ -28,7 +29,11 @@ export function PreviewBar({ who, isLive, builderUrl, expiresAt = null }: { who:
   const countdown = left !== null ? `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}` : null;
 
   const text =
-    who === "shared"
+    who === "review"
+      ? ended
+        ? "This review link has ended. Open the page again from the admin."
+        : `Staff review: the version waiting for approval${isLive ? " (visitors still see the live one)" : ""}. Link works until ${at ?? "the hour is up"}.`
+      : who === "shared"
       ? ended
         ? "This preview link has ended. Ask the owner for a new one."
         : `Preview: this page isn't published yet. The link stops working${at ? ` at ${at}` : " in 15 minutes"}.`
@@ -65,7 +70,7 @@ export function PreviewBar({ who, isLive, builderUrl, expiresAt = null }: { who:
           "Preview ended"
         ) : (
           <span>
-            Preview{at ? ` · ends ${at}` : ""}
+            {who === "review" ? "Review" : "Preview"}{at ? ` · ends ${at}` : ""}
             {countdown ? <span className="ml-1.5 tabular-nums text-white/70">({countdown})</span> : null}
           </span>
         )}

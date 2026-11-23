@@ -141,6 +141,8 @@ export type SitePublic = {
   isLive: boolean;
   /** A shared preview link: when it stops working. */
   previewExpiresAt?: string | null;
+  /** Opened with a staff review link: the version waiting for review. */
+  reviewing?: boolean;
   content: SiteContent;
   shop: {
     slug: string;
