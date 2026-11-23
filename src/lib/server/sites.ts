@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
-import type { ProductQuery, SitePublic, StoreFeed, StoreProducts } from "@/lib/sites";
+import type { ProductQuery, SitePublic, StoreFeed, StoreProductPage, StoreProducts } from "@/lib/sites";
 import { TOKEN_COOKIE, laravel } from "./laravel";
 
 export type SiteLookup = { kind: "page"; site: SitePublic } | { kind: "moved"; to: string } | { kind: "missing" } | { kind: "down" };
@@ -54,6 +54,18 @@ export async function getSiteProducts(name: string, preview: string | null, quer
     return null;
   }
 }
+
+/** One product on a store, with more from the same store. "missing" if it isn't there; null if the API is down. */
+export const getSiteProduct = cache(async (name: string, preview: string | null, id: string): Promise<StoreProductPage | "missing" | null> => {
+  if (!/^[0-9A-Za-z]{26}$/.test(id)) return "missing";
+  try {
+    const res = await laravel(`/sites/${name}/products/${id}${withPreview(preview)}`, { token: await token() });
+    if (res.status === 404) return "missing";
+    return res.ok ? ((await res.json()) as StoreProductPage) : null;
+  } catch {
+    return null;
+  }
+});
 
 /**
  * Where this webpage's own pages live: "" on name.rezlify.com or the business's own domain

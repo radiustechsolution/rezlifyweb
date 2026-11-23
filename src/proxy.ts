@@ -12,7 +12,8 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  * 2. rezlify.com/meet… moves to meet.rezlify.com, so old links keep working.
  *
  * 3. name.rezlify.com (any other subdomain) shows that business's webpage (/site-render/{name}),
- *    a store's /products page and each portfolio project (/work/{id}). Any other path goes back home.
+ *    a store's /products page and products (/p/{slug}-{id}), and each portfolio project (/work/{id}).
+ *    Any other path goes back home.
  *
  * 4. A business's own domain (adadesigns.com, connected in their builder) shows their webpage too.
  *
@@ -95,7 +96,9 @@ function businessSite(request: NextRequest, name: string, path: string): NextRes
   if (isAsset(path)) return NextResponse.next();
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
   const isWork = /^\/work\/\d{1,10}$/.test(clean);
-  if (clean !== "/" && !SITE_SUBPAGES.has(clean) && !isWork) return NextResponse.redirect(new URL("/", request.url), 307);
+  // A store's product: /p/{slug}-{id}
+  const isProduct = /^\/p\/[a-z0-9-]{0,140}[0-9A-Za-z]{26}$/.test(clean);
+  if (clean !== "/" && !SITE_SUBPAGES.has(clean) && !isWork && !isProduct) return NextResponse.redirect(new URL("/", request.url), 307);
   const sub = clean === "/" ? "" : clean;
   return NextResponse.rewrite(new URL(`/site-render/${name}${sub}${request.nextUrl.search}`, request.url));
 }

@@ -24,7 +24,7 @@ const steps = [
 ];
 
 /** Paying for a store's cart: several products, one payment held safely, one delivery. */
-export function CartCheckout({ items, store }: { items: string; store: string | null }) {
+export function CartCheckout({ items, store, single = false }: { items: string; store: string | null; single?: boolean }) {
   const router = useRouter();
   const [lines, setLines] = useState<CartLine[]>(() => decodeCart(items));
   const [quote, setQuote] = useState<CartQuote | null>(null);
@@ -61,11 +61,12 @@ export function CartCheckout({ items, store }: { items: string; store: string | 
   // Keep the store's cart in step with changes made here.
   function update(next: CartLine[]) {
     setLines(next);
-    if (store) writeCart(store, next);
+    // "Buy it now" on one product leaves the store's bag alone.
+    if (store && !single) writeCart(store, next);
   }
 
   const ready = useMemo(() => (quote?.items ?? []).filter((i) => i.available && i.quantity > 0), [quote]);
-  const here = `/checkout/cart?items=${encodeURIComponent(key)}${store ? `&from=${store}` : ""}`;
+  const here = `/checkout/cart?items=${encodeURIComponent(key)}${store ? `&from=${store}` : ""}${single ? "&single=1" : ""}`;
 
   async function pay() {
     if (!quote?.canCheckout || !delivery) return;
@@ -73,7 +74,7 @@ export function CartCheckout({ items, store }: { items: string; store: string | 
     setError("");
     try {
       const order = await placeCartOrder({ lines: ready.map((i) => ({ id: i.listingId, quantity: i.quantity })), delivery, note });
-      if (store) clearCart(store);
+      if (store && !single) clearCart(store);
       router.push(`/orders/${order.id}`);
     } catch (e) {
       if (e instanceof OrderError && e.status === 401) {

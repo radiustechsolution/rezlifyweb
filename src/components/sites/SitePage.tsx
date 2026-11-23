@@ -9,7 +9,7 @@ import { useCart } from "@/lib/cart";
 import { accentVars } from "@/lib/color";
 import { formatNaira } from "@/lib/format";
 import type { ShopPage } from "@/lib/server/shops";
-import { PRODUCT_SORTS, type ProductQuery, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
+import { PRODUCT_SORTS, type ProductQuery, type StoreProductPage, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
 import type { PortfolioProject } from "@/lib/portfolio";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -56,6 +56,10 @@ type Props = {
   work?: { project: PortfolioProject; homeHref: string } | null;
   /** The webpage's home (with ?preview= on a shared preview). */
   homeHref?: string;
+  /** Stores: a product's page, with {slug} in place of "slug-id". */
+  productHref?: string | null;
+  /** Stores: show one product. */
+  product?: StoreProductPage | null;
 };
 
 type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "bag" | "spark" | "search" | "back" | "bolt";
@@ -269,6 +273,8 @@ export function SitePage(props: Props) {
         productsHref={props.productsHref ?? null}
         homeHref={props.homeHref ?? props.products?.homeHref ?? props.work?.homeHref ?? undefined}
         products={props.products ? { result: props.products.result, query: props.products.query } : null}
+        productHref={props.productHref ?? null}
+        product={props.product ?? null}
         compact={props.compact}
         framed={props.framed}
       />

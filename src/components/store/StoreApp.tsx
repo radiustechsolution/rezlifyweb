@@ -3,13 +3,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useCart } from "@/lib/cart";
 import type { ShopPage } from "@/lib/server/shops";
-import type { ProductQuery, SiteContent, SitePublic, StoreFeed, StoreProducts as Result } from "@/lib/sites";
+import type { ProductQuery, SiteContent, SitePublic, StoreFeed, StoreProductPage, StoreProducts as Result } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useWishlist } from "@/lib/wishlist";
 import { Store, lookTokens, tokenStyle, type StoreCtx, type StoreLinks } from "./kit";
 import { Announcement, Bag, Footer, Header, QuickAdd, Wishlist } from "./StoreFrame";
 import { StoreHome } from "./StoreHome";
+import { StoreProduct } from "./StoreProduct";
 import { StoreProducts } from "./StoreProducts";
 
 /**
@@ -32,6 +33,10 @@ type Props = {
   homeHref?: string;
   /** Show all products instead of the home page. */
   products?: { result: Result | null; query: ProductQuery } | null;
+  /** A product's page on the store, with {slug} in place of "slug-id" (e.g. /p/{slug}). */
+  productHref?: string | null;
+  /** Show one product instead of the home page. */
+  product?: StoreProductPage | null;
   compact?: boolean;
   framed?: boolean;
 };
@@ -56,7 +61,7 @@ function withQuery(href: string, values: Record<string, string | null | undefine
   return q ? `${path}?${q}` : path;
 }
 
-export function StoreApp({ content, site, page, rezlify, store, productsHref, homeHref = "/", products = null, compact = false, framed = false }: Props) {
+export function StoreApp({ content, site, page, rezlify, store, productsHref, homeHref = "/", products = null, productHref = null, product = null, compact = false, framed = false }: Props) {
   const look = content.store?.look ?? "minimal";
   const accent = content.theme.accent ?? "#0B6B45";
   const tokens = lookTokens(look, accent);
@@ -75,19 +80,19 @@ export function StoreApp({ content, site, page, rezlify, store, productsHref, ho
     return {
       home: homeHref,
       products: productsLink,
-      product: (l) => `${rezlify}/item/${l.slug}-${l.id}`,
-      productOnStore: false,
+      product: (l) => (productHref ? productHref.replace("{slug}", `${l.slug}-${l.id}`) : `${rezlify}/item/${l.slug}-${l.id}`),
+      productOnStore: Boolean(productHref),
       target: (link) => {
         if (!link) return null;
         if (link === "products") return productsLink();
         if (link === "buynow") return productsLink({ buy_now: "1" });
         if (link === "deals") return productsLink({ sort: "price_asc" });
         if (link.startsWith("category:")) return productsLink({ category: link.slice(9) });
-        if (link.startsWith("product:")) return `${rezlify}/item/item-${link.slice(8)}`;
+        if (link.startsWith("product:")) return productHref ? productHref.replace("{slug}", `item-${link.slice(8)}`) : `${rezlify}/item/item-${link.slice(8)}`;
         return null;
       },
     };
-  }, [productsHref, homeHref, rezlify, site.shop.slug]);
+  }, [productsHref, productHref, homeHref, rezlify, site.shop.slug]);
 
   const ctx: StoreCtx = {
     look,
@@ -112,7 +117,7 @@ export function StoreApp({ content, site, page, rezlify, store, productsHref, ho
         <style>{KEYFRAMES}</style>
         <Announcement />
         <Header />
-        {products ? <StoreProducts result={products.result} query={products.query} /> : <StoreHome />}
+        {product ? <StoreProduct product={product} /> : products ? <StoreProducts result={products.result} query={products.query} /> : <StoreHome />}
         <Footer />
         <Bag open={bag} onClose={() => setBag(false)} />
         <Wishlist open={wishOpen} onClose={() => setWishOpen(false)} />

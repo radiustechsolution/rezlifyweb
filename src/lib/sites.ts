@@ -1,4 +1,4 @@
-import type { ListingSummary } from "@/lib/types";
+import type { ListingDetail, ListingSummary } from "@/lib/types";
 
 /**
  * Business webpages (name.rezlify.com): types and calls for the builder.
@@ -197,6 +197,9 @@ export type StoreProducts = {
   meta: { current_page: number; last_page: number; total: number; per_page: number };
   categories: StoreFeed["categories"];
 };
+
+/** GET /api/sites/{name}/products/{id}: one product on a store. */
+export type StoreProductPage = { data: ListingDetail; soldOut: boolean; stock: number; related: ListingSummary[] };
 
 export type ProductQuery = { q?: string; category?: string; sort?: string; buy_now?: string; page?: string };
 
