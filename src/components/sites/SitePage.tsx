@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AddToCart, CartButton, CartDrawer } from "@/components/sites/SiteCart";
+import { StoreApp } from "@/components/store/StoreApp";
 import { useCart } from "@/lib/cart";
 import { formatNaira } from "@/lib/format";
 import type { ShopPage } from "@/lib/server/shops";
@@ -52,6 +53,8 @@ type Props = {
   workHref?: string | null;
   /** Show one portfolio project instead of the home page. */
   work?: { project: PortfolioProject; homeHref: string } | null;
+  /** The webpage's home (with ?preview= on a shared preview). */
+  homeHref?: string;
 };
 
 type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "bag" | "spark" | "search" | "back" | "bolt";
@@ -252,7 +255,29 @@ type Ctx = {
   openCart: () => void;
 };
 
-export function SitePage({ content: c, site, page, rezlify, compact = false, framed = false, store = null, productsHref = null, products = null, workHref = null, work = null }: Props) {
+export function SitePage(props: Props) {
+  // Stores are a full online shop of their own.
+  if (props.content.type === "store") {
+    return (
+      <StoreApp
+        content={props.content}
+        site={props.site}
+        page={props.page}
+        rezlify={props.rezlify}
+        store={props.store ?? null}
+        productsHref={props.productsHref ?? null}
+        homeHref={props.homeHref ?? props.products?.homeHref ?? props.work?.homeHref ?? undefined}
+        products={props.products ? { result: props.products.result, query: props.products.query } : null}
+        compact={props.compact}
+        framed={props.framed}
+      />
+    );
+  }
+  return <ServicePage {...props} />;
+}
+
+/** Business and portfolio webpages. */
+function ServicePage({ content: c, site, page, rezlify, compact = false, framed = false, store = null, productsHref = null, products = null, workHref = null, work = null }: Props) {
   const shop = page?.shop ?? null;
   const dark = c.theme.mode === "dark";
   const accent = c.theme.accent ?? "#0B6B45";

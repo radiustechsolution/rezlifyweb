@@ -69,6 +69,21 @@ export type SiteContent = {
   contact: { whatsapp: string | null; phone: string | null; email: string | null; hours: string | null; showAddress: boolean };
   socials: Record<SocialKey, string | null>;
   seo: { title: string | null; description: string | null };
+  store?: StoreSettings;
+};
+
+export type StoreLook = "boutique" | "mega" | "minimal";
+export type PolicyKey = "shipping" | "returns" | "privacy" | "terms";
+/** Where a banner or the announcement goes: products, buynow, deals, category:slug, product:id. */
+export type StoreLink = string | null;
+export type StoreBanner = { photo: string; photoUrl?: string | null; title: string | null; text: string | null; button: string | null; link: StoreLink };
+export type StoreSettings = {
+  look: StoreLook;
+  announcement: { text: string; link: StoreLink } | null;
+  banners: StoreBanner[];
+  policies: Record<PolicyKey, string | null>;
+  /** What the policy pages show: their own words, or starter text. */
+  policyText?: Record<PolicyKey, string>;
 };
 
 export type SiteState =
@@ -166,6 +181,8 @@ export type StoreFeed = {
   shelves: Partial<Record<StoreShelf, ListingSummary[]>>;
   dealsUnder: number | null;
   categories: { slug: string; name: string; count: number; photoUrl: string | null }[];
+  /** Every category the store sells in, for its menu. */
+  menu?: { slug: string; name: string; count: number; photoUrl: string | null }[];
   total: number;
 };
 

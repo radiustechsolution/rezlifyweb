@@ -65,7 +65,7 @@ export default async function BusinessSite({ params, searchParams }: Props) {
   return (
     <>
       {s.mode === "preview" ? <PreviewBar who={s.reviewing ? "review" : preview ? "shared" : "owner"} isLive={s.isLive} builderUrl={`${rezlify.url}/account/website`} expiresAt={s.previewExpiresAt ?? null} /> : null}
-      <SitePage content={s.content} site={s} page={shopPage} rezlify={rezlify.url} store={store} productsHref={isStore ? sitePath(base, "/products", preview ?? null) : null} workHref={sitePath(base, "/work/{id}", preview ?? null)} />
+      <SitePage content={s.content} site={s} page={shopPage} rezlify={rezlify.url} store={store} productsHref={isStore ? sitePath(base, "/products", preview ?? null) : null} workHref={sitePath(base, "/work/{id}", preview ?? null)} homeHref={sitePath(base, "", preview ?? null)} />
     </>
   );
 }
