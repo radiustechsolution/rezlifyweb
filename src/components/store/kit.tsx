@@ -215,7 +215,10 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
   const linkProps = newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const saved = wish?.has(l.id) ?? false;
   const inBag = cart?.lines.some((x) => x.id === l.id) ?? false;
-  const soldOut = !l.canBuyNow;
+  // Sold out only when there's no stock left. In stock but not payable online (e.g. the seller isn't
+  // verified yet): shown normally, with "Ask about it" instead of Add to bag.
+  const soldOut = l.inStock === false;
+  const offline = !soldOut && !l.canBuyNow;
 
   const heart = wish ? (
     <button
@@ -233,15 +236,21 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
   ) : null;
 
   const action =
-    soldOut ? (
+    soldOut || offline ? (
       <a href={href} {...linkProps} className={btnClass(look, "ghost")}>
-        {l.isNegotiable ? "Ask about it" : "View details"}
+        {soldOut ? "View details" : "Ask about it"}
       </a>
     ) : cart ? (
       <button type="button" onClick={() => quickAdd(l)} className={btnClass(look, inBag ? "ghost" : "solid")}>
         <Icon name="bag" className="h-4 w-4" />
         {inBag ? "In your bag" : "Add to bag"}
       </button>
+    ) : framed ? (
+      // The builder's preview: the button as visitors will see it (the bag works on the live page).
+      <span title="Works on your live page" className={cn(btnClass(look, "solid"), "cursor-default")}>
+        <Icon name="bag" className="h-4 w-4" />
+        Add to bag
+      </span>
     ) : (
       <a href={href} {...linkProps} className={btnClass(look, "solid")}>
         <Icon name="bag" className="h-4 w-4" />
@@ -285,7 +294,7 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
               Buy now
             </span>
           ) : (
-            <span className="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">{l.isNegotiable ? "Ask" : "Sold out"}</span>
+            <span className="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">{soldOut ? "Sold out" : "Ask"}</span>
           )}
         </a>
         <div className="flex flex-1 flex-col p-2.5">
@@ -308,23 +317,12 @@ export function ProductCard({ l, index }: { l: ListingSummary; index?: number })
           <Img src={l.photo?.url} alt={l.title} className={cn("aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]", soldOut && "opacity-60")} />
         </a>
         {soldOut ? <span className="pointer-events-none absolute bottom-2.5 left-2.5 bg-white px-2 py-1 text-[11px] font-medium text-[var(--st-ink)]">Sold out</span> : null}
-        {/* Quick add slides up on hover (always there on phones, under the card) */}
-        {!soldOut && cart ? (
-          <button
-            type="button"
-            onClick={() => quickAdd(l)}
-            className="absolute inset-x-2.5 bottom-2.5 hidden h-11 translate-y-3 items-center justify-center gap-2 bg-white/95 text-[13px] font-medium text-[var(--st-ink)] opacity-0 backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 @3xl:flex"
-          >
-            <Icon name="plus" className="h-4 w-4" />
-            {inBag ? "Add another" : "Quick add"}
-          </button>
-        ) : null}
       </div>
       <a href={href} {...linkProps} className="mt-3 line-clamp-2 text-[14px] leading-5 text-[var(--st-ink)]">
         {l.title}
       </a>
       <p className="mt-1 text-[14px] font-medium text-[var(--st-ink)]">{naira(l.price)}</p>
-      <div className="mt-3 @3xl:hidden">{action}</div>
+      <div className="mt-3">{action}</div>
     </div>
   );
 }

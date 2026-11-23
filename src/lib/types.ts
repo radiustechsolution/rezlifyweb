@@ -48,6 +48,8 @@ export type ListingSummary = {
   photoCount: number;
   isBoosted: boolean;
   canBuyNow: boolean;
+  /** Still has stock (it may be in stock but not payable online yet). */
+  inStock?: boolean;
   isSaved: boolean;
   publishedAt: string; // ISO
   seller: SellerSummary;
