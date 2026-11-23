@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PreviewBar } from "@/components/sites/PreviewBar";
 import { SitePage } from "@/components/sites/SitePage";
 import { getShopPage } from "@/lib/server/shops";
-import { getSite } from "@/lib/server/sites";
+import { getSite, getSiteStore, siteBase, sitePath } from "@/lib/server/sites";
 import { site as rezlify } from "@/lib/site";
 
 /**
@@ -58,13 +58,14 @@ export default async function BusinessSite({ params, searchParams }: Props) {
   }
 
   const s = found.site;
-  const page = await getShopPage(s.shop.slug);
+  const isStore = s.content.type === "store";
+  const [page, store, base] = await Promise.all([getShopPage(s.shop.slug), isStore ? getSiteStore(name, preview ?? null) : null, siteBase(name)]);
   const shopPage = page && page !== "missing" ? page : null;
 
   return (
     <>
       {s.mode === "preview" ? <PreviewBar who={preview ? "shared" : "owner"} isLive={s.isLive} builderUrl={`${rezlify.url}/account/website`} /> : null}
-      <SitePage content={s.content} site={s} page={shopPage} rezlify={rezlify.url} />
+      <SitePage content={s.content} site={s} page={shopPage} rezlify={rezlify.url} store={store} productsHref={isStore ? sitePath(base, "/products", preview ?? null) : null} />
     </>
   );
 }

@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import { formatNaira } from "@/lib/format";
 import type { ShopPage } from "@/lib/server/shops";
-import type { SiteContent, SitePublic, SiteSection, SocialKey } from "@/lib/sites";
+import { PRODUCT_SORTS, type ProductQuery, type SiteContent, type SitePublic, type SiteSection, type SocialKey, type StoreFeed, type StoreProducts, type StoreShelf } from "@/lib/sites";
+import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,6 +18,10 @@ import { cn } from "@/lib/utils";
  * so the preview box shows exactly what a phone or computer would.
  * Motion: a glowing grid in the hero that follows the pointer, drifting colour, a moving strip,
  * sections that rise in, counting highlights. All of it stops for people who turn motion off.
+ * The owner can switch the grid and the strip off.
+ *
+ * Stores also get shelves (featured, new, hot, under ₦X, Buy now, most viewed, categories) and an
+ * "all products" page with search, categories, sorting and pages (pass `products` to show it).
  */
 
 type Props = {
@@ -27,11 +32,17 @@ type Props = {
   rezlify: string;
   /** The builder's phone preview: tighter spacing. */
   compact?: boolean;
-  /** Inside the builder's preview box: nothing pinned to the browser window. */
+  /** Inside the builder's preview box: nothing pinned to the browser window; page links open a new tab. */
   framed?: boolean;
+  /** A store's shelves. */
+  store?: StoreFeed | null;
+  /** The products page of this webpage (with ?preview= when it's a shared preview). */
+  productsHref?: string | null;
+  /** Show the products page instead of the home page. */
+  products?: { result: StoreProducts | null; query: ProductQuery; homeHref: string } | null;
 };
 
-type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "bag" | "spark";
+type IconName = SocialKey | "whatsapp" | "phone" | "mail" | "pin" | "clock" | "shield" | "star" | "arrow" | "plus" | "bag" | "spark" | "search" | "back" | "bolt";
 
 const icons: Record<IconName, string> = {
   instagram: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.5-1.5h.01",
@@ -51,6 +62,9 @@ const icons: Record<IconName, string> = {
   plus: "M12 5v14M5 12h14",
   bag: "M6 8h12l-1 12H7L6 8Zm3 0V6a3 3 0 0 1 6 0v2",
   spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 4 4",
+  back: "M19 12H5M11 18l-6-6 6-6",
+  bolt: "M13 3 5 14h6l-1 7 8-11h-6l1-7Z",
 };
 
 /** The page's own keyframes (kept here so every webpage works on its own). */
@@ -173,6 +187,38 @@ function CountUp({ value }: { value: string }) {
 const waLink = (n: string) => `https://wa.me/234${n.replace(/^0/, "")}`;
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
+/** Adds query values to a link that may already have some (e.g. ?preview=). */
+function withQuery(href: string, values: Record<string, string | null | undefined>): string {
+  const [path, query = ""] = href.split("?");
+  const params = new URLSearchParams(query);
+  for (const [k, v] of Object.entries(values)) {
+    if (v) params.set(k, v);
+    else params.delete(k);
+  }
+  const q = params.toString();
+  return q ? `${path}?${q}` : path;
+}
+
+/** Cards lift and pick up an accent edge on hover. */
+function cardClass(dark: boolean) {
+  return cn(
+    "min-w-0 rounded-3xl ring-1 transition-all duration-300 hover:-translate-y-1",
+    dark
+      ? "bg-white/[0.04] ring-white/10 hover:ring-[color-mix(in_srgb,var(--site-accent)_55%,transparent)]"
+      : "bg-white ring-black/[0.07] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:shadow-[0_24px_50px_-24px_rgb(0_0_0/0.25)] hover:ring-[color-mix(in_srgb,var(--site-accent)_40%,transparent)]",
+  );
+}
+
+const SHELVES: Record<StoreShelf, { kicker: string; title: string; more?: Record<string, string> }> = {
+  featured: { kicker: "Featured", title: "Picked for you" },
+  new: { kicker: "New arrivals", title: "Just in", more: { sort: "newest" } },
+  hot: { kicker: "Hot this week", title: "What people are asking about", more: { sort: "hot" } },
+  deals: { kicker: "Deals", title: "Great buys", more: { sort: "price_asc" } },
+  buynow: { kicker: "Buy now", title: "Pay safely, right here", more: { buy_now: "1" } },
+  popular: { kicker: "Most viewed", title: "Customer favourites", more: { sort: "popular" } },
+};
+const isShelf = (k: SiteSection): k is StoreShelf => k in SHELVES;
+
 type Ctx = {
   c: SiteContent;
   page: ShopPage | null;
@@ -184,9 +230,13 @@ type Ctx = {
   place: string;
   primary: { href: string; label: string; icon: IconName };
   offersServices: boolean;
+  store: StoreFeed | null;
+  productsHref: string | null;
+  /** Links to this webpage's own pages open in a new tab (the builder's preview). */
+  framed: boolean;
 };
 
-export function SitePage({ content: c, site, page, rezlify, compact = false, framed = false }: Props) {
+export function SitePage({ content: c, site, page, rezlify, compact = false, framed = false, store = null, productsHref = null, products = null }: Props) {
   const shop = page?.shop ?? null;
   const dark = c.theme.mode === "dark";
   const accent = c.theme.accent ?? "#0B6B45";
@@ -203,16 +253,23 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
     : offersServices
       ? { href: `${shopUrl}/book`, label: "Book on Rezlify", icon: "shield" as const }
       : { href: shopUrl, label: "Shop on Rezlify", icon: "bag" as const };
-  const secondary = offersServices ? { href: `${shopUrl}/book`, label: "Book on Rezlify" } : { href: shopUrl, label: "See all products" };
+  const isStore = c.type === "store";
+  const allProducts = isStore && productsHref ? productsHref : null;
+  const secondary = allProducts
+    ? { href: allProducts, label: "See all products", newTab: framed }
+    : offersServices
+      ? { href: `${shopUrl}/book`, label: "Book on Rezlify", newTab: true }
+      : { href: shopUrl, label: "See all products", newTab: true };
 
-  const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices };
+  const ctx: Ctx = { c, page, dark, compact, rezlify, shopUrl, address: site.shop.address, place, primary, offersServices, store, productsHref: allProducts, framed };
   const on = c.sections.filter((s) => s.on && hasContent(s.key, ctx)).map((s) => s.key);
   const wrap = compact ? "px-5" : "mx-auto w-full max-w-6xl px-5 @2xl:px-8";
-  const navKeys = on.filter((k) => ["services", "products", "offerings", "packages", "portfolio", "gallery", "testimonials", "faq", "contact"].includes(k)).slice(0, 6);
+  const navKeys = on.filter((k) => ["categories", "featured", "new", "services", "products", "offerings", "packages", "portfolio", "gallery", "testimonials", "faq", "contact"].includes(k)).slice(0, allProducts ? 4 : 6);
 
-  // The moving strip: what they do, where, and that Rezlify checked them.
+  // The moving strip: what they do or sell, where, and that Rezlify checked them.
   const strip = [
     ...[shop?.artisan?.trade?.name, ...(shop?.artisan?.extraTrades ?? []).map((t) => t?.name)].filter(Boolean),
+    ...(isStore ? (store?.categories ?? []).map((x) => x.name) : []),
     ...c.offerings.map((o) => o.title),
     place,
     site.shop.isVerified ? "Verified on Rezlify" : null,
@@ -238,11 +295,21 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
           )}
           <span className="min-w-0 truncate text-[15px] font-bold tracking-tight">{name}</span>
           <nav className="ml-auto hidden items-center gap-6 text-sm font-medium @5xl:flex">
-            {navKeys.map((k) => (
+            {(products ? [] : navKeys).map((k) => (
               <a key={k} href={`#${k}`} className={cn("transition-colors", dark ? "text-white/60 hover:text-white" : "text-black/55 hover:text-black")}>
                 {navLabel(k)}
               </a>
             ))}
+            {products ? (
+              <a href={products.homeHref} className={cn("transition-colors", dark ? "text-white/60 hover:text-white" : "text-black/55 hover:text-black")}>
+                Home
+              </a>
+            ) : null}
+            {allProducts ? (
+              <a href={allProducts} {...(framed ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={cn("font-semibold transition-colors", products ? "text-[var(--site-accent)]" : dark ? "text-white hover:text-white" : "text-black hover:text-black")}>
+                All products
+              </a>
+            ) : null}
           </nav>
           <a href={primary.href} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent)] px-4 text-[13px] font-semibold text-white shadow-sm @5xl:ml-2">
             <Icon name={primary.icon} />
@@ -251,11 +318,17 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
         </div>
       </header>
 
-      <Hero c={c} dark={dark} compact={compact} wrap={wrap} headline={headline} name={name} trade={trade} place={place} primary={primary} secondary={secondary} verified={site.shop.isVerified} rating={shop?.serviceReviews?.summary ?? (shop?.owner.ratingCount ? { average: shop.owner.ratingAvg, count: shop.owner.ratingCount } : null)} />
+      {products ? (
+        <ProductsView ctx={ctx} wrap={wrap} result={products.result} query={products.query} homeHref={products.homeHref} productsHref={allProducts ?? products.homeHref} />
+      ) : (
+        <>
+          <Hero c={c} dark={dark} compact={compact} wrap={wrap} headline={headline} name={name} trade={trade} place={place} primary={primary} secondary={secondary} verified={site.shop.isVerified} rating={shop?.serviceReviews?.summary ?? (shop?.owner.ratingCount ? { average: shop.owner.ratingAvg, count: shop.owner.ratingCount } : null)} />
 
-      {strip.length >= 3 ? <Marquee items={strip} dark={dark} /> : null}
+          {c.theme.strip !== false && strip.length >= 3 ? <Marquee items={strip} dark={dark} /> : null}
+        </>
+      )}
 
-      {on.map((key) => {
+      {(products ? [] : on).map((key) => {
         const ownBg = key === "highlights" || key === "cta";
         if (!ownBg) shade = !shade;
         return (
@@ -305,7 +378,7 @@ export function SitePage({ content: c, site, page, rezlify, compact = false, fra
 /* ---------------------------------- hero ---------------------------------- */
 
 /** A fine grid that glows where the pointer is, with soft colour drifting behind it. */
-function Backdrop({ dark, onPhoto = false }: { dark: boolean; onPhoto?: boolean }) {
+function Backdrop({ dark, onPhoto = false, grid = true }: { dark: boolean; onPhoto?: boolean; grid?: boolean }) {
   const line = onPhoto ? "rgb(255 255 255 / 0.10)" : dark ? "rgb(255 255 255 / 0.07)" : "rgb(15 25 20 / 0.07)";
   return (
     <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden>
@@ -315,6 +388,8 @@ function Backdrop({ dark, onPhoto = false }: { dark: boolean; onPhoto?: boolean 
           <span className="sp-motion absolute -right-20 top-24 h-[360px] w-[360px] rounded-full bg-[color-mix(in_srgb,var(--site-accent)_22%,transparent)] opacity-60 blur-3xl animate-[sp-drift2_20s_ease-in-out_infinite]" />
         </>
       ) : null}
+      {grid ? (
+        <>
       {/* The grid, faded towards the edges */}
       <span
         className="absolute inset-0"
@@ -336,6 +411,8 @@ function Backdrop({ dark, onPhoto = false }: { dark: boolean; onPhoto?: boolean 
           WebkitMaskImage: "radial-gradient(220px circle at var(--mx, 50%) var(--my, 40%), rgb(0 0 0 / 0.55), transparent 70%)",
         }}
       />
+        </>
+      ) : null}
     </div>
   );
 }
@@ -363,7 +440,7 @@ function Hero({
   trade: string | null;
   place: string;
   primary: { href: string; label: string; icon: IconName };
-  secondary: { href: string; label: string };
+  secondary: { href: string; label: string; newTab: boolean };
   verified: boolean;
   rating: { average: number; count: number } | null;
 }) {
@@ -395,8 +472,7 @@ function Hero({
       </a>
       <a
         href={secondary.href}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...(secondary.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         className={cn("group inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-semibold ring-1 backdrop-blur transition-colors", onPhoto ? "bg-white/5 text-white ring-white/40 hover:bg-white/15" : dark ? "ring-white/20 hover:bg-white/5" : "bg-white/60 ring-black/15 hover:bg-white")}
       >
         {secondary.label}
@@ -440,7 +516,7 @@ function Hero({
       <div ref={ref} onPointerMove={track} className={cn("relative isolate overflow-hidden", compact ? "min-h-[480px]" : "min-h-[640px]")}>
         {c.heroPhotoUrl ? <Img src={c.heroPhotoUrl} className="absolute inset-0 -z-20 h-full w-full scale-105 object-cover" /> : <span className="absolute inset-0 -z-20 bg-[var(--site-accent)]" />}
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/50 to-black/20" />
-        <Backdrop dark onPhoto />
+        <Backdrop dark onPhoto grid={c.theme.grid !== false} />
         <div className={cn(wrap, "flex flex-col justify-end py-14 text-white", compact ? "min-h-[480px]" : "min-h-[640px] @2xl:py-20")}>
           {proof}
           {title}
@@ -454,7 +530,7 @@ function Hero({
   if (layout === "minimal") {
     return (
       <div ref={ref} onPointerMove={track} className="relative isolate overflow-hidden">
-        <Backdrop dark={dark} />
+        <Backdrop dark={dark} grid={c.theme.grid !== false} />
         <div className={cn(wrap, "py-20 text-center", !compact && "@2xl:py-32")}>
           {proof}
           {title}
@@ -468,7 +544,7 @@ function Hero({
   // classic: words on one side, the photo on the other
   return (
     <div ref={ref} onPointerMove={track} className="relative isolate overflow-hidden">
-      <Backdrop dark={dark} />
+      <Backdrop dark={dark} grid={c.theme.grid !== false} />
       <div className={cn(wrap, "grid items-center gap-12 py-14", !compact && "@2xl:py-24 @5xl:grid-cols-[1.1fr_1fr] @5xl:gap-16")}>
         <div className="min-w-0">
           {proof}
@@ -532,20 +608,82 @@ function Title({ kicker, children, dark, center = false, action }: { kicker: str
 }
 
 function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string }) {
-  const { c, page, dark, compact, rezlify, shopUrl } = ctx;
+  const { c, page, dark, compact, rezlify, shopUrl, store, productsHref, framed } = ctx;
   const shop = page?.shop;
   const muted = dark ? "text-white/65" : "text-black/60";
-  // Cards lift and pick up an accent edge on hover.
-  const card = cn(
-    "min-w-0 rounded-3xl ring-1 transition-all duration-300 hover:-translate-y-1",
-    dark
-      ? "bg-white/[0.04] ring-white/10 hover:ring-[color-mix(in_srgb,var(--site-accent)_55%,transparent)]"
-      : "bg-white ring-black/[0.07] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:shadow-[0_24px_50px_-24px_rgb(0_0_0/0.25)] hover:ring-[color-mix(in_srgb,var(--site-accent)_40%,transparent)]",
-  );
+  const card = cardClass(dark);
+  const pageLink = framed ? { target: "_blank", rel: "noopener noreferrer" } : {};
+
+  if (isShelf(k)) {
+    const shelf = SHELVES[k];
+    const items = store?.shelves[k] ?? [];
+    const kicker = k === "deals" && store?.dealsUnder ? `Under ${naira(store.dealsUnder)}` : shelf.kicker;
+    return (
+      <div className={wrap}>
+        <Title
+          kicker={kicker}
+          dark={dark}
+          action={
+            productsHref && shelf.more && items.length >= 4 ? (
+              <a href={withQuery(productsHref, shelf.more)} {...pageLink} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--site-accent)]">
+                See all
+                <Icon name="arrow" />
+              </a>
+            ) : undefined
+          }
+        >
+          {shelf.title}
+        </Title>
+        {/* A row that swipes on phones and fills the width on computers */}
+        <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-3 pt-2 @2xl:-mx-8 @2xl:scroll-px-8 @2xl:px-8">
+          {items.map((l) => (
+            <div key={l.id} className="w-[46%] shrink-0 snap-start @3xl:w-[30%] @5xl:w-[calc((100%-4rem)/5)]">
+              <ProductCard l={l} ctx={ctx} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   const grid3 = "grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3";
   const accentBtn = "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white";
 
   switch (k) {
+    case "categories":
+      return (
+        <div className={wrap}>
+          <Title kicker="Shop by category" dark={dark}>
+            Find what you need
+          </Title>
+          <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-3 @5xl:grid-cols-4">
+            {(store?.categories ?? []).map((cat) => {
+              const tile = (
+                <>
+                  <Img src={cat.photoUrl} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" aria-hidden />
+                  <span className="absolute inset-x-0 bottom-0 p-4 text-white">
+                    <span className="block truncate font-bold">{cat.name}</span>
+                    <span className="block text-xs text-white/75">
+                      {cat.count} product{cat.count === 1 ? "" : "s"}
+                    </span>
+                  </span>
+                </>
+              );
+              const cls = "group relative block aspect-[4/3] overflow-hidden rounded-3xl";
+              return productsHref ? (
+                <a key={cat.slug} href={withQuery(productsHref, { category: cat.slug })} {...pageLink} className={cls}>
+                  {tile}
+                </a>
+              ) : (
+                <span key={cat.slug} className={cls}>
+                  {tile}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      );
+
     case "about": {
       const photo = c.galleryPhotos?.[0]?.url;
       return (
@@ -940,6 +1078,141 @@ function SectionBody({ k, ctx, wrap }: { k: SiteSection; ctx: Ctx; wrap: string 
   }
 }
 
+/** A product. Buying happens on Rezlify, so the money is held safely until it arrives. */
+function ProductCard({ l, ctx }: { l: ListingSummary; ctx: Ctx }) {
+  const muted = ctx.dark ? "text-white/60" : "text-black/55";
+  return (
+    <a href={`${ctx.rezlify}/item/${l.slug}-${l.id}`} target="_blank" rel="noopener noreferrer" className={cn(cardClass(ctx.dark), "group block h-full overflow-hidden")}>
+      <span className="relative block overflow-hidden">
+        <Img src={l.photo?.url} alt={l.title} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
+        {l.canBuyNow ? (
+          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[var(--site-accent)] px-2.5 py-1 text-[11px] font-bold text-white shadow">
+            <Icon name="bolt" className="h-3 w-3" fill />
+            Buy now
+          </span>
+        ) : null}
+      </span>
+      <span className="block p-4">
+        <span className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5">{l.title}</span>
+        <span className="mt-1.5 block font-bold text-[var(--site-accent)]">{formatNaira(l.price)}</span>
+        <span className={cn("mt-1 block truncate text-[11px]", muted)}>{l.canBuyNow ? "Payment protected" : l.isNegotiable ? "Price can be discussed" : l.category.name}</span>
+      </span>
+    </a>
+  );
+}
+
+/** All of a store's products: search, categories, sorting and pages of 24. */
+function ProductsView({ ctx, wrap, result, query, homeHref, productsHref }: { ctx: Ctx; wrap: string; result: StoreProducts | null; query: ProductQuery; homeHref: string; productsHref: string }) {
+  const { dark } = ctx;
+  const formRef = useRef<HTMLFormElement>(null);
+  const muted = dark ? "text-white/60" : "text-black/55";
+  const [action, existing = ""] = productsHref.split("?");
+  const preview = new URLSearchParams(existing).get("preview");
+  const items = result?.data ?? [];
+  const meta = result?.meta;
+  const categories = result?.categories ?? [];
+  const current = { q: query.q, category: query.category, sort: query.sort, buy_now: query.buy_now };
+  const link = (values: Record<string, string | null | undefined>) => withQuery(productsHref, { ...current, page: null, ...values });
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-semibold ring-1 transition-colors",
+      active ? "bg-[var(--site-accent)] text-white ring-transparent" : dark ? "ring-white/15 hover:bg-white/5" : "bg-white ring-black/10 hover:bg-black/[0.03]",
+    );
+  const field = cn("h-11 min-w-0 rounded-full px-4 text-sm outline-none ring-1 focus:ring-2 focus:ring-[var(--site-accent)]", dark ? "bg-white/[0.06] ring-white/15 placeholder:text-white/40" : "bg-white ring-black/10 placeholder:text-black/40");
+  const filtered = Boolean(query.q || query.category || query.buy_now);
+  const categoryName = categories.find((x) => x.slug === query.category)?.name;
+
+  return (
+    <section className={cn(wrap, "py-10 @2xl:py-14")}>
+      <a href={homeHref} className={cn("inline-flex items-center gap-1.5 text-sm font-semibold", muted)}>
+        <Icon name="back" className="h-4 w-4" />
+        Back to home
+      </a>
+      <h1 className="mt-4 text-3xl font-extrabold tracking-[-0.03em] @2xl:text-5xl">{categoryName ?? (query.buy_now ? "Buy now" : "All products")}</h1>
+      <p className={cn("mt-2 text-sm", muted)}>{meta ? `${meta.total.toLocaleString("en-NG")} product${meta.total === 1 ? "" : "s"}${query.q ? ` for “${query.q}”` : ""}` : "We couldn't load the products. Please refresh."}</p>
+
+      <form ref={formRef} action={action} method="get" className="mt-6 flex flex-col gap-3 @2xl:flex-row">
+        {preview ? <input type="hidden" name="preview" value={preview} /> : null}
+        {query.category ? <input type="hidden" name="category" value={query.category} /> : null}
+        {query.buy_now ? <input type="hidden" name="buy_now" value="1" /> : null}
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Search products</span>
+          <Icon name="search" className={cn("pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2", muted)} />
+          <input name="q" defaultValue={query.q ?? ""} maxLength={80} placeholder="Search products" className={cn(field, "w-full pl-10")} />
+        </label>
+        <div className="flex gap-3">
+          <label className="flex min-w-0 flex-1 items-center gap-2 @2xl:flex-none">
+            <span className={cn("shrink-0 text-sm", muted)}>Sort</span>
+            <select name="sort" defaultValue={query.sort ?? "newest"} onChange={() => formRef.current?.requestSubmit()} className={cn(field, "w-full pr-8")}>
+              {PRODUCT_SORTS.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] px-6 text-sm font-semibold text-white">
+            Search
+          </button>
+        </div>
+      </form>
+
+      {categories.length > 1 || query.buy_now ? (
+        <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 @2xl:mx-0 @2xl:flex-wrap @2xl:px-0">
+          <a href={link({ category: null, buy_now: null })} className={chip(!query.category && !query.buy_now)}>
+            All
+          </a>
+          <a href={link({ buy_now: query.buy_now ? null : "1" })} className={chip(Boolean(query.buy_now))}>
+            Buy now
+          </a>
+          {categories.map((cat) => (
+            <a key={cat.slug} href={link({ category: cat.slug })} className={chip(query.category === cat.slug)}>
+              {cat.name}
+              <span className="ml-1.5 opacity-60">{cat.count}</span>
+            </a>
+          ))}
+        </div>
+      ) : null}
+
+      {items.length ? (
+        <div className="mt-8 grid grid-cols-2 gap-4 @3xl:grid-cols-3 @5xl:grid-cols-4">
+          {items.map((l) => (
+            <ProductCard key={l.id} l={l} ctx={ctx} />
+          ))}
+        </div>
+      ) : meta ? (
+        <div className={cn("mt-8 rounded-3xl px-6 py-16 text-center ring-1", dark ? "ring-white/10" : "ring-black/[0.07]")}>
+          <p className="font-bold">Nothing here yet</p>
+          <p className={cn("mt-1 text-sm", muted)}>{filtered ? "Try another word or category." : "New products will show here."}</p>
+          {filtered ? (
+            <a href={withQuery(productsHref, { q: null, category: null, buy_now: null, sort: null, page: null })} className="mt-5 inline-flex h-10 items-center rounded-full bg-[var(--site-accent)] px-5 text-sm font-semibold text-white">
+              See all products
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
+      {meta && meta.last_page > 1 ? (
+        <nav className="mt-10 flex items-center justify-center gap-3 text-sm font-semibold" aria-label="Pages">
+          {meta.current_page > 1 ? (
+            <a href={withQuery(link({}), { page: meta.current_page - 1 > 1 ? String(meta.current_page - 1) : null })} className={chip(false)}>
+              Previous
+            </a>
+          ) : null}
+          <span className={muted}>
+            Page {meta.current_page} of {meta.last_page}
+          </span>
+          {meta.current_page < meta.last_page ? (
+            <a href={withQuery(link({}), { page: String(meta.current_page + 1) })} className={chip(false)}>
+              Next
+            </a>
+          ) : null}
+        </nav>
+      ) : null}
+    </section>
+  );
+}
+
 function Socials({ c, dark, small = false }: { c: SiteContent; dark: boolean; small?: boolean }) {
   const socials = (Object.entries(c.socials) as [SocialKey, string | null][]).filter(([, v]) => v);
   if (!socials.length) return null;
@@ -979,6 +1252,13 @@ function ContactRow({ icon, label, value, href, card }: { icon: IconName; label:
 function navLabel(k: SiteSection): string {
   return (
     {
+      categories: "Categories",
+      featured: "Featured",
+      new: "New",
+      hot: "Hot",
+      deals: "Deals",
+      buynow: "Buy now",
+      popular: "Popular",
       about: "About",
       highlights: "",
       products: "Products",
@@ -999,9 +1279,12 @@ function navLabel(k: SiteSection): string {
 
 /** Sections with nothing in them yet (no products, no testimonials…) don't show. */
 function hasContent(k: SiteSection, ctx: Ctx): boolean {
-  const { c, page } = ctx;
+  const { c, page, store } = ctx;
   const s = page?.shop;
+  if (isShelf(k)) return (store?.shelves[k]?.length ?? 0) > 0;
   switch (k) {
+    case "categories":
+      return (store?.categories.length ?? 0) > 1;
     case "about":
       return Boolean(c.about?.trim());
     case "highlights":

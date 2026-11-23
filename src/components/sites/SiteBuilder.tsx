@@ -9,6 +9,7 @@ import { useSession, useSessionStatus } from "@/lib/session";
 import {
   checkSiteName,
   fetchMySite,
+  fetchSiteStore,
   paySite,
   renameSite,
   saveSite,
@@ -26,6 +27,7 @@ import {
   type SiteOptions,
   type SiteTestimonial,
   type SocialKey,
+  type StoreFeed,
 } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +42,7 @@ const dark = "inline-flex h-10 items-center justify-center rounded-[10px] bg-ink
 const outline = "inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/30 disabled:opacity-50";
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
-type Tab = "design" | "words" | "testimonials" | "extras" | "sections" | "contact" | "address";
+type Tab = "design" | "store" | "words" | "testimonials" | "extras" | "sections" | "contact" | "address";
 
 /** Only complete items are saved (the API checks each one); half-written ones wait in the builder. */
 function readyToSave(d: SiteContent) {
@@ -246,6 +248,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           about: next.about,
           heroPhotoId: next.heroPhotoId,
           sections: next.sections,
+          featured: next.featured,
+          dealsUnder: next.dealsUnder,
           ...readyToSave(next),
           contact: next.contact,
           socials: next.socials,
@@ -273,6 +277,20 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // A store's shelves, as saved (refreshed after each save).
+  const [store, setStore] = useState<StoreFeed | null>(null);
+  const isStore = draft.type === "store";
+  useEffect(() => {
+    if (!isStore || !site.name) return;
+    let live = true;
+    fetchSiteStore(site.name)
+      .then((feed) => live && setStore(feed))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [isStore, site.name, site.draft]);
 
   // What the preview draws: the draft with the chosen colour and photo filled in.
   const preview = useMemo<SiteContent>(
@@ -377,6 +395,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
             {(
               [
                 ["design", "Design"],
+                ...(isStore ? ([["store", "Store"]] as [Tab, string][]) : []),
                 ["words", "Words"],
                 ["testimonials", "Testimonials"],
                 ["extras", "More"],
@@ -392,6 +411,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           </div>
           <div className="space-y-5 p-4">
             {tab === "design" ? <DesignTab draft={draft} options={options} edit={edit} /> : null}
+            {tab === "store" && isStore ? <StoreTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "words" ? <WordsTab draft={draft} edit={edit} /> : null}
             {tab === "testimonials" ? <TestimonialsTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "extras" ? <ExtrasTab draft={draft} options={options} edit={edit} /> : null}
@@ -429,6 +449,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               rezlify={typeof window !== "undefined" ? window.location.origin : "https://www.rezlify.com"}
               compact={device === "phone"}
               framed
+              store={isStore ? store : null}
+              productsHref={isStore && site.url ? `${site.url}/products` : null}
             />
           </div>
         </div>
@@ -611,6 +633,84 @@ function TestimonialsTab({ draft, options, edit }: EditProps & { options: SiteOp
 }
 
 /* Highlights, offers, FAQ and the closing band. */
+/** Store: the products to feature, and the "Under ₦X" shelf. */
+function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const [deals, setDeals] = useState(draft.dealsUnder ? String(draft.dealsUnder) : "");
+  const max = options.limits.featured ?? 8;
+  const dealsOn = draft.sections.find((x) => x.key === "deals")?.on ?? false;
+  const picked = draft.featured;
+
+  function setDealsAmount(value: string) {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    setDeals(digits);
+    const n = Number(digits);
+    // Saved once it's a real amount (₦500 or more); empty switches the shelf off.
+    if (!digits) edit({ dealsUnder: null, sections: draft.sections.map((x) => (x.key === "deals" ? { ...x, on: false } : x)) });
+    else if (n >= 500) edit({ dealsUnder: n });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <span className={label}>Featured products</span>
+        <p className="-mt-1 mb-3 text-xs text-muted">
+          Pick up to {max} to show first. Tap again to remove. {picked.length}/{max} picked.
+        </p>
+        {options.listings.length ? (
+          <div className="grid max-h-[420px] grid-cols-3 gap-2 overflow-y-auto pr-1">
+            {options.listings.map((l) => {
+              const at = picked.indexOf(l.id);
+              const full = at < 0 && picked.length >= max;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  disabled={full}
+                  onClick={() => edit({ featured: at >= 0 ? picked.filter((id) => id !== l.id) : [...picked, l.id] })}
+                  className={cn("relative overflow-hidden rounded-xl text-left disabled:opacity-40", at >= 0 ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-line")}
+                >
+                  {l.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- photos come from several hosts
+                    <img src={l.photoUrl} alt="" className="aspect-square w-full object-cover" />
+                  ) : (
+                    <span className="block aspect-square w-full bg-sand" />
+                  )}
+                  {at >= 0 ? <span className="absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">{at + 1}</span> : null}
+                  <span className="block truncate px-1.5 pb-1.5 pt-1 text-[11px] font-semibold">{l.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="rounded-xl bg-sand px-3 py-2.5 text-sm text-ink-3">Your products on sale will show here to pick from.</p>
+        )}
+        <p className="mt-2 text-xs text-muted">Nothing picked? The Featured shelf stays hidden. New arrivals, Hot this week and Most viewed fill themselves.</p>
+      </div>
+
+      <div>
+        <span className={label}>Under ₦ deals</span>
+        <p className="-mt-1 mb-2 text-xs text-muted">A shelf of everything you sell below a price you choose.</p>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-ink-3">Under ₦</span>
+          <input inputMode="numeric" value={deals ? Number(deals).toLocaleString("en-NG") : ""} onChange={(e) => setDealsAmount(e.target.value)} placeholder="10,000" className={cn(field, "w-36")} />
+          <label className="ml-auto inline-flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={dealsOn}
+              disabled={!draft.dealsUnder}
+              onChange={(e) => edit({ sections: draft.sections.map((x) => (x.key === "deals" ? { ...x, on: e.target.checked } : x)) })}
+              className="h-4 w-4 accent-ink"
+            />
+            Show it
+          </label>
+        </div>
+        {deals && Number(deals) < 500 ? <p className="mt-1.5 text-xs text-danger-600">Enter ₦500 or more.</p> : null}
+        {draft.dealsUnder ? <p className="mt-1.5 text-xs text-muted">Shows products under {naira(draft.dealsUnder)}{dealsOn ? "" : " once you tick Show it"}.</p> : null}
+      </div>
+    </div>
+  );
+}
+
 function ExtrasTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
   const ctaLabels: Record<string, string> = { whatsapp: "Chat on WhatsApp", book: "Book on Rezlify", shop: "Shop on Rezlify", call: "Call" };
   return (

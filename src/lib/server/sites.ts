@@ -1,9 +1,16 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
-import type { SitePublic } from "@/lib/sites";
+import type { ProductQuery, SitePublic, StoreFeed, StoreProducts } from "@/lib/sites";
 import { TOKEN_COOKIE, laravel } from "./laravel";
 
 export type SiteLookup = { kind: "page"; site: SitePublic } | { kind: "moved"; to: string } | { kind: "missing" } | { kind: "down" };
+
+const token = async () => (await cookies()).get(TOKEN_COOKIE)?.value ?? null;
+const withPreview = (preview: string | null, params = new URLSearchParams()) => {
+  if (preview) params.set("preview", preview);
+  const q = params.toString();
+  return q ? `?${q}` : "";
+};
 
 /**
  * A business webpage by name. The signed-in owner (the sign-in cookie covers *.rezlify.com)
@@ -11,9 +18,8 @@ export type SiteLookup = { kind: "page"; site: SitePublic } | { kind: "moved"; t
  */
 export const getSite = cache(async (name: string, preview: string | null): Promise<SiteLookup> => {
   if (!/^[a-z0-9-]{1,40}$/.test(name)) return { kind: "missing" };
-  const token = (await cookies()).get(TOKEN_COOKIE)?.value ?? null;
   try {
-    const res = await laravel(`/sites/${name}${preview ? `?preview=${encodeURIComponent(preview)}` : ""}`, { token });
+    const res = await laravel(`/sites/${name}${withPreview(preview)}`, { token: await token() });
     if (res.status === 404) return { kind: "missing" };
     if (!res.ok) return { kind: "down" };
     const body = (await res.json()) as { data?: SitePublic; redirectTo?: string };
@@ -23,3 +29,41 @@ export const getSite = cache(async (name: string, preview: string | null): Promi
     return { kind: "down" };
   }
 });
+
+/** A store's shelves (featured, new, hot, deals, Buy now, most viewed, categories). Null if unavailable. */
+export const getSiteStore = cache(async (name: string, preview: string | null): Promise<StoreFeed | null> => {
+  try {
+    const res = await laravel(`/sites/${name}/store${withPreview(preview)}`, { token: await token() });
+    return res.ok ? ((await res.json()) as StoreFeed) : null;
+  } catch {
+    return null;
+  }
+});
+
+/** One page of a store's products, 24 at a time. Null if unavailable. */
+export async function getSiteProducts(name: string, preview: string | null, query: ProductQuery): Promise<StoreProducts | null> {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (v) params.set(k, v);
+  try {
+    const res = await laravel(`/sites/${name}/products${withPreview(preview, params)}`, { token: await token() });
+    return res.ok ? ((await res.json()) as StoreProducts) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Where this webpage's own pages live: "" on name.rezlify.com (src/proxy.ts maps the paths),
+ * /site-render/{name} when opened directly (locally there are no subdomains).
+ */
+export async function siteBase(name: string): Promise<string> {
+  const { headers } = await import("next/headers");
+  const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
+  return host.startsWith(`${name}.`) ? "" : `/site-render/${name}`;
+}
+
+/** A link to one of the webpage's pages, keeping a shared preview working. */
+export function sitePath(base: string, path: string, preview: string | null): string {
+  const href = `${base}${path}` || "/";
+  return preview ? `${href}${href.includes("?") ? "&" : "?"}preview=${encodeURIComponent(preview)}` : href;
+}

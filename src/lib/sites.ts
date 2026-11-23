@@ -1,9 +1,19 @@
+import type { ListingSummary } from "@/lib/types";
+
 /**
  * Business webpages (name.rezlify.com): types and calls for the builder.
- * The page's content (products, services, portfolio, reviews…) comes from the business page.
+ * The page's content (services, portfolio, reviews…) comes from the business page;
+ * a store's shelves and its products page from /api/sites/{name}/store and /products.
  */
 
+export type SiteType = "store" | "business" | "portfolio";
+
+/** A store's shelves, filled from its live products. */
+export type StoreShelf = "featured" | "new" | "hot" | "deals" | "buynow" | "popular";
+
 export type SiteSection =
+  | "categories"
+  | StoreShelf
   | "about"
   | "highlights"
   | "products"
@@ -37,12 +47,18 @@ export type SiteCta = { title: string; text: string | null; button: "whatsapp" |
 export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "linkedin";
 
 export type SiteContent = {
-  theme: { color: string; mode: "light" | "dark"; layout: "classic" | "bold" | "minimal"; accent?: string };
+  type: SiteType;
+  /** grid: the hero's grid background; strip: the moving strip under the hero. */
+  theme: { color: string; mode: "light" | "dark"; layout: "classic" | "bold" | "minimal"; grid: boolean; strip: boolean; accent?: string };
   headline: string | null;
   about: string | null;
   heroPhotoId: number | null;
   heroPhotoUrl?: string | null;
   sections: { key: SiteSection; on: boolean }[];
+  /** Store: up to 8 products picked by hand (listing ids). */
+  featured: string[];
+  /** Store: the "Under ₦X" shelf, in naira (null: no shelf). */
+  dealsUnder: number | null;
   highlights: SiteHighlight[];
   offerings: SiteOffering[];
   gallery: number[];
@@ -69,11 +85,16 @@ export type SiteOptions = {
   colors: { key: string; hex: string }[];
   modes: ("light" | "dark")[];
   layouts: ("classic" | "bold" | "minimal")[];
+  types: SiteType[];
+  autoType: SiteType;
   sections: SiteSection[];
+  sectionsByType: Record<SiteType, SiteSection[]>;
+  /** Their products on sale now, to pick the featured ones from. */
+  listings: { id: string; title: string; price: number; photoUrl: string | null }[];
   socials: SocialKey[];
   photos: { id: number; url: string | null }[];
   nameRules: { min: number; max: number; holdHours: number };
-  limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number };
+  limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number };
   ctaButtons: SiteCta["button"][];
   domain: string;
 };
@@ -132,7 +153,39 @@ export type SitePublic = {
   rezlifyUrl: string;
 };
 
+/** GET /api/sites/{name}/store: a store's shelves (only the ones switched on). */
+export type StoreFeed = {
+  shelves: Partial<Record<StoreShelf, ListingSummary[]>>;
+  dealsUnder: number | null;
+  categories: { slug: string; name: string; count: number; photoUrl: string | null }[];
+  total: number;
+};
+
+/** GET /api/sites/{name}/products: one page of a store's products. */
+export type StoreProducts = {
+  data: ListingSummary[];
+  meta: { current_page: number; last_page: number; total: number; per_page: number };
+  categories: StoreFeed["categories"];
+};
+
+export type ProductQuery = { q?: string; category?: string; sort?: string; buy_now?: string; page?: string };
+
+export const PRODUCT_SORTS = [
+  ["newest", "Newest"],
+  ["price_asc", "Price: low to high"],
+  ["price_desc", "Price: high to low"],
+  ["popular", "Most viewed"],
+  ["hot", "Most asked about"],
+] as const;
+
 export const sectionLabel: Record<SiteSection, string> = {
+  categories: "Shop by category",
+  featured: "Featured",
+  new: "New arrivals",
+  hot: "Hot this week",
+  deals: "Under ₦ deals",
+  buynow: "Buy now",
+  popular: "Most viewed",
   about: "About",
   highlights: "Highlights",
   products: "Products",
@@ -211,6 +264,9 @@ export async function uploadSitePhoto(file: File): Promise<{ path: string; url: 
   }
   return body as { path: string; url: string };
 }
+
+/** The store's shelves as the signed-in owner sees their draft (for the builder's preview). */
+export const fetchSiteStore = (name: string) => call<StoreFeed>(`/api/sites/${encodeURIComponent(name)}/store`);
 
 export const checkSiteName = (name: string) =>
   call<{ name: string; available: boolean; reason: string | null }>(`/api/sites/name-check?name=${encodeURIComponent(name)}`);
