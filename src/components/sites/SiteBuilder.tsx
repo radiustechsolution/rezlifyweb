@@ -459,7 +459,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
             {tab === "words" ? <WordsTab draft={draft} edit={edit} /> : null}
             {tab === "testimonials" ? <TestimonialsTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "extras" ? <ExtrasTab draft={draft} options={options} edit={edit} /> : null}
-            {tab === "sections" ? <SectionsTab draft={draft} edit={edit} /> : null}
+            {tab === "sections" ? <SectionsTab draft={draft} edit={edit} options={options} /> : null}
             {tab === "contact" ? <ContactTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "address" ? <AddressTab site={site} onChange={onChange} /> : null}
           </div>
@@ -1089,8 +1089,6 @@ function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }
 
   return (
     <div className="space-y-6">
-      <CollectionsEditor draft={draft} options={options} edit={edit} />
-
       <div>
         <span className={label}>Featured products</span>
         <p className="-mt-1 mb-3 text-xs text-muted">
@@ -1263,7 +1261,7 @@ function WordsTab({ draft, edit }: EditProps) {
   );
 }
 
-function SectionsTab({ draft, edit }: EditProps) {
+function SectionsTab({ draft, edit, options }: EditProps & { options: SiteOptions }) {
   const list = draft.sections;
   function move(i: number, by: -1 | 1) {
     const next = [...list];
@@ -1291,6 +1289,12 @@ function SectionsTab({ draft, edit }: EditProps) {
           </li>
         ))}
       </ul>
+      {/* Stores: make sections of their own right here */}
+      {draft.type === "store" ? (
+        <div className="mt-6 border-t border-line pt-5">
+          <CollectionsEditor draft={draft} options={options} edit={edit} />
+        </div>
+      ) : null}
     </div>
   );
 }
