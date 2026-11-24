@@ -57,7 +57,7 @@ const dark = "inline-flex h-10 items-center justify-center rounded-[10px] bg-ink
 const outline = "inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/30 disabled:opacity-50";
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
-type Tab = "design" | "store" | "words" | "testimonials" | "extras" | "sections" | "contact" | "address";
+type Tab = "style" | "page" | "contact" | "settings";
 
 /** Only complete items are saved (the API checks each one); half-written ones wait in the builder. */
 function readyToSave(d: SiteContent) {
@@ -251,7 +251,7 @@ function Start({ res, onStarted }: { res: MySiteResponse; onStarted: (site: MySi
 
 function Builder({ site, options, shopPage, onChange }: { site: MySite; options: SiteOptions; shopPage: ShopPage | null; onChange: (s: MySite) => void }) {
   const [draft, setDraft] = useState<SiteContent>(site.draft);
-  const [tab, setTab] = useState<Tab>("design");
+  const [tab, setTab] = useState<Tab>("style");
   const [device, setDevice] = useState<"phone" | "computer">("computer");
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
@@ -334,9 +334,6 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   const [store, setStore] = useState<StoreFeed | null>(null);
   const isStore = draft.type === "store";
   useEffect(() => {
-    if (!isStore && tab === "store") setTab("design");
-  }, [isStore, tab]);
-  useEffect(() => {
     if (!isStore || !site.name) return;
     let live = true;
     fetchSiteStore(site.name)
@@ -416,7 +413,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               <p className="mt-1 truncate text-sm font-semibold text-ink-3">{site.url.replace("https://", "")}</p>
             )
           ) : (
-            <ReleasedName site={site} onChange={onChange} onChoose={() => setTab("address")} />
+            <ReleasedName site={site} onChange={onChange} onChoose={() => setTab("settings")} />
           )}
           {site.nameHeldUntil ? <p className="mt-1 text-xs text-muted">Held for you until {new Date(site.nameHeldUntil).toLocaleString("en-NG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}. Send it for review to keep it.</p> : null}
 
@@ -453,26 +450,23 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
 
         {/* Tabs */}
         <div className="rounded-2xl border border-line bg-card">
-          <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line p-1.5">
+          <div className="grid grid-cols-4 gap-1 border-b border-line p-1.5">
             {(
               [
-                ["design", "Design"],
-                ...(isStore ? ([["store", "Store"]] as [Tab, string][]) : []),
-                ["words", "Words"],
-                ["testimonials", "Testimonials"],
-                ["extras", "More"],
-                ["sections", "Sections"],
-                ["contact", "Contact"],
-                ["address", "Address"],
-              ] as [Tab, string][]
-            ).map(([id, text]) => (
-              <button key={id} type="button" onClick={() => setTab(id)} className={cn("h-9 shrink-0 rounded-lg px-3 text-sm font-semibold", tab === id ? "bg-sand text-ink" : "text-muted hover:text-ink")}>
-                {text}
+                ["style", "Style", "Look, colour, logo"],
+                ["page", "Page", "Sections and words"],
+                ["contact", "Contact", "WhatsApp, phone"],
+                ["settings", "Settings", "Address, Google"],
+              ] as [Tab, string, string][]
+            ).map(([id, text, hint]) => (
+              <button key={id} type="button" onClick={() => setTab(id)} title={hint} className={cn("flex flex-col items-center rounded-lg px-1 py-2 text-center", tab === id ? "bg-sand text-ink" : "text-muted hover:text-ink")}>
+                <span className="text-sm font-bold">{text}</span>
+                <span className="hidden text-[10px] font-medium leading-tight opacity-80 sm:block">{hint}</span>
               </button>
             ))}
           </div>
           <div className="space-y-5 p-4">
-            {tab === "design" ? (
+            {tab === "style" ? (
               <DesignTab
                 draft={draft}
                 options={options}
@@ -487,13 +481,9 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 }}
               />
             ) : null}
-            {tab === "store" && isStore ? <StoreTab draft={draft} options={options} edit={edit} /> : null}
-            {tab === "words" ? <WordsTab draft={draft} edit={edit} /> : null}
-            {tab === "testimonials" ? <TestimonialsTab draft={draft} options={options} edit={edit} /> : null}
-            {tab === "extras" ? <ExtrasTab draft={draft} options={options} edit={edit} /> : null}
-            {tab === "sections" ? <SectionsTab draft={draft} edit={edit} options={options} /> : null}
+            {tab === "page" ? <PageTab draft={draft} edit={edit} options={options} goTo={setTab} /> : null}
             {tab === "contact" ? <ContactTab draft={draft} options={options} edit={edit} /> : null}
-            {tab === "address" ? <AddressTab site={site} onChange={onChange} /> : null}
+            {tab === "settings" ? <SettingsTab draft={draft} edit={edit} site={site} onChange={onChange} /> : null}
           </div>
         </div>
       </div>
@@ -724,6 +714,7 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
 
   return (
     <>
+      <Group title="Type and look" hint="What kind of website, and how it looks. You can switch any time without losing anything.">
       <div>
         <span className={label}>Type of website</span>
         <div className="grid gap-2">
@@ -790,8 +781,16 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         </div>
       ) : null}
 
+      </Group>
+
+      <Group title="Colour" hint="Used for buttons, links and highlights. Text stays readable whatever you pick.">
       <div>
-        <span className="mb-3 block text-base font-bold">Logo, name and tab icon</span>
+        <ColourPicker value={draft.theme.color} colors={options.colors} onChange={(color) => edit({ theme: { ...draft.theme, color } })} />
+      </div>
+      </Group>
+
+      <Group title="Logo, name and tab icon">
+      <div>
         <LogoMaker
           value={draft.brand}
           onChange={(brand) => edit({ brand })}
@@ -803,20 +802,16 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
       </div>
 
 
+      </Group>
+
       {draft.type === "portfolio" ? (
+        <Group title="Layout and effects">
+          <div className="space-y-5">
       <div className="space-y-2">
         <span className={label}>Effects</span>
         {toggle("grid", "Grid background", "The fine grid behind your headline that glows where the pointer is.")}
         {toggle("strip", "Moving strip", "The line of words that scrolls under the top of your page.")}
       </div>
-      ) : null}
-
-      <div>
-        <span className={label}>Colour</span>
-        <ColourPicker value={draft.theme.color} colors={options.colors} onChange={(color) => edit({ theme: { ...draft.theme, color } })} />
-      </div>
-      {draft.type === "portfolio" ? (
-      <>
       <div>
         <span className={label}>Layout</span>
         <div className="grid grid-cols-3 gap-2">
@@ -838,8 +833,15 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
           ))}
         </div>
       </div>
-      </>
+          </div>
+        </Group>
       ) : null}
+    </>
+  );
+}
+
+function HeroPhotoEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  return (
       <div>
         <span className={label}>Main photo</span>
         {options.photos.length ? (
@@ -857,9 +859,14 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
           </p>
         )}
       </div>
+  );
+}
+
+function GalleryEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  return (
+    <>
       {options.photos.length ? (
         <div>
-          <span className={label}>Gallery</span>
           <p className="-mt-1 mb-2 text-xs text-muted">Tap photos to show them in a gallery (up to {options.limits.gallery}).</p>
           <div className="grid grid-cols-4 gap-2">
             {options.photos.map((p) => {
@@ -881,7 +888,11 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
             })}
           </div>
         </div>
-      ) : null}
+      ) : (
+        <p className="text-sm text-muted">
+          Add photos to your <Link href="/account/business/edit" className="font-semibold underline">business page</Link> to show them here.
+        </p>
+      )}
     </>
   );
 }
@@ -1188,25 +1199,11 @@ function CollectionsEditor({ draft, options, edit }: EditProps & { options: Site
 }
 
 /** Store: the products to feature, and the "Under ₦X" shelf. */
-function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
-  const [deals, setDeals] = useState(draft.dealsUnder ? String(draft.dealsUnder) : "");
+function FeaturedEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
   const max = options.limits.featured ?? 8;
-  const dealsOn = draft.sections.find((x) => x.key === "deals")?.on ?? false;
   const picked = draft.featured;
-
-  function setDealsAmount(value: string) {
-    const digits = value.replace(/\D/g, "").slice(0, 8);
-    setDeals(digits);
-    const n = Number(digits);
-    // Saved once it's a real amount (₦500 or more); empty switches the shelf off.
-    if (!digits) edit({ dealsUnder: null, sections: draft.sections.map((x) => (x.key === "deals" ? { ...x, on: false } : x)) });
-    else if (n >= 500) edit({ dealsUnder: n });
-  }
-
   return (
-    <div className="space-y-6">
       <div>
-        <span className={label}>Featured products</span>
         <p className="-mt-1 mb-3 text-xs text-muted">
           Pick up to {max} to show first. Tap again to remove. {picked.length}/{max} picked.
         </p>
@@ -1240,9 +1237,23 @@ function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }
         )}
         <p className="mt-2 text-xs text-muted">Nothing picked? The Featured shelf stays hidden. New arrivals, Hot this week and Most viewed fill themselves.</p>
       </div>
+  );
+}
 
+function DealsEditor({ draft, edit }: EditProps) {
+  const [deals, setDeals] = useState(draft.dealsUnder ? String(draft.dealsUnder) : "");
+  const dealsOn = draft.sections.find((x) => x.key === "deals")?.on ?? false;
+  function setDealsAmount(value: string) {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    setDeals(digits);
+    const n = Number(digits);
+    // Saved once it's a real amount (₦500 or more); empty switches the shelf off.
+    if (!digits) edit({ dealsUnder: null, sections: draft.sections.map((x) => (x.key === "deals" ? { ...x, on: false } : x)) });
+    else if (n >= 500) edit({ dealsUnder: n });
+  }
+
+  return (
       <div>
-        <span className={label}>Under ₦ deals</span>
         <p className="-mt-1 mb-2 text-xs text-muted">A shelf of everything you sell below a price you choose.</p>
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-ink-3">Under ₦</span>
@@ -1261,11 +1272,6 @@ function StoreTab({ draft, options, edit }: EditProps & { options: SiteOptions }
         {deals && Number(deals) < 500 ? <p className="mt-1.5 text-xs text-danger-600">Enter ₦500 or more.</p> : null}
         {draft.dealsUnder ? <p className="mt-1.5 text-xs text-muted">Shows products under {naira(draft.dealsUnder)}{dealsOn ? "" : " once you tick Show it"}.</p> : null}
       </div>
-
-      <AnnouncementEditor draft={draft} options={options} edit={edit} />
-      <BannersEditor draft={draft} options={options} edit={edit} />
-      <PoliciesEditor draft={draft} edit={edit} />
-    </div>
   );
 }
 
@@ -1449,12 +1455,9 @@ function PoliciesEditor({ draft, edit }: EditProps) {
   );
 }
 
-function ExtrasTab({ draft, options, edit }: EditProps & { options: SiteOptions }) {
-  const ctaLabels: Record<string, string> = { whatsapp: "Chat on WhatsApp", book: "Book on Rezlify", shop: "Shop on Rezlify", call: "Call" };
+function HighlightsEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
   return (
-    <div className="space-y-6">
       <div>
-        <span className={label}>Highlights</span>
         <p className="-mt-1 mb-2 text-xs text-muted">Big numbers under your headline, like &ldquo;6+&rdquo; years in business.</p>
         {draft.highlights.map((h, i) => (
           <div key={i} className="mb-2 flex gap-2">
@@ -1471,9 +1474,12 @@ function ExtrasTab({ draft, options, edit }: EditProps & { options: SiteOptions 
           </button>
         ) : null}
       </div>
+  );
+}
 
+function OfferingsEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  return (
       <div>
-        <span className={label}>What you offer</span>
         <p className="-mt-1 mb-2 text-xs text-muted">Your own offer cards, with a price if you like.</p>
         {draft.offerings.map((o, i) => (
           <div key={i} className="mb-3 space-y-2 rounded-xl border border-line p-3">
@@ -1497,9 +1503,12 @@ function ExtrasTab({ draft, options, edit }: EditProps & { options: SiteOptions 
           </button>
         ) : null}
       </div>
+  );
+}
 
+function FaqEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  return (
       <div>
-        <span className={label}>Questions people ask</span>
         {draft.faq.map((f, i) => (
           <div key={i} className="mb-3 space-y-2 rounded-xl border border-line p-3">
             <input value={f.q} maxLength={120} onChange={(e) => edit({ faq: draft.faq.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)) })} placeholder="Question" className={field} />
@@ -1515,9 +1524,13 @@ function ExtrasTab({ draft, options, edit }: EditProps & { options: SiteOptions 
           </button>
         ) : null}
       </div>
+  );
+}
 
-      <div className="rounded-xl bg-paper p-3">
-        <span className={label}>Closing band</span>
+function CtaEditor({ draft, options, edit }: EditProps & { options: SiteOptions }) {
+  const ctaLabels: Record<string, string> = { whatsapp: "Chat on WhatsApp", book: "Book on Rezlify", shop: "Shop on Rezlify", call: "Call" };
+  return (
+      <div>
         <p className="-mt-1 mb-2 text-xs text-muted">A bold line near the end of your page with one button. Leave the title empty to hide it.</p>
         <input value={draft.cta?.title ?? ""} maxLength={80} onChange={(e) => edit({ cta: { title: e.target.value, text: draft.cta?.text ?? null, button: draft.cta?.button ?? "whatsapp" } })} placeholder="e.g. Ready to look the part?" className={field} />
         <input value={draft.cta?.text ?? ""} maxLength={160} onChange={(e) => edit({ cta: { title: draft.cta?.title ?? "", text: e.target.value || null, button: draft.cta?.button ?? "whatsapp" } })} placeholder="A short line under it (optional)" className={cn(field, "mt-2")} />
@@ -1529,25 +1542,32 @@ function ExtrasTab({ draft, options, edit }: EditProps & { options: SiteOptions 
           ))}
         </div>
       </div>
-    </div>
   );
 }
 
-function WordsTab({ draft, edit }: EditProps) {
+function HeadlineEditor({ draft, edit }: EditProps) {
   return (
-    <>
       <label className="block">
         <span className={label}>Headline</span>
         <input value={draft.headline ?? ""} maxLength={80} onChange={(e) => edit({ headline: e.target.value })} placeholder="e.g. Brand kits that make small businesses look big" className={field} />
         <span className="mt-1 block text-xs text-muted">Leave empty to show your business name.</span>
       </label>
+  );
+}
+
+function AboutEditor({ draft, edit }: EditProps) {
+  return (
       <label className="block">
-        <span className={label}>About you</span>
         <textarea value={draft.about ?? ""} maxLength={1500} rows={6} onChange={(e) => edit({ about: e.target.value })} className="w-full rounded-[10px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] focus:border-ink/40 focus:outline-none" />
         <span className="mt-1 block text-right text-xs text-muted">{(draft.about ?? "").length}/1500</span>
       </label>
-      <div className="rounded-xl bg-paper p-3">
-        <p className="text-sm font-semibold">On Google and WhatsApp previews</p>
+  );
+}
+
+function SeoEditor({ draft, edit }: EditProps) {
+  return (
+      <div>
+        <p className="mb-1 text-xs text-muted">What people see when your link shows on Google or is shared on WhatsApp. Leave empty to use your headline and about.</p>
         <label className="mt-2 block">
           <span className="mb-1 block text-xs font-semibold text-muted">Title</span>
           <input value={draft.seo.title ?? ""} maxLength={60} onChange={(e) => edit({ seo: { ...draft.seo, title: e.target.value } })} placeholder="Your business name and what you do" className={field} />
@@ -1557,12 +1577,46 @@ function WordsTab({ draft, edit }: EditProps) {
           <input value={draft.seo.description ?? ""} maxLength={160} onChange={(e) => edit({ seo: { ...draft.seo, description: e.target.value } })} placeholder="One sentence about what you offer" className={field} />
         </label>
       </div>
-    </>
   );
 }
 
-function SectionsTab({ draft, edit, options }: EditProps & { options: SiteOptions }) {
+
+/** What fills itself from Rezlify, for sections with nothing to type. */
+const AUTO_NOTE: Partial<Record<string, string>> = {
+  services: "Fills itself from the trades on your business page.",
+  packages: "Your fixed-price packages on Rezlify.",
+  portfolio: "Your projects on Rezlify. Add or change them on your business page.",
+  products: "Your products on sale on Rezlify.",
+  reviews: "Reviews from customers who paid through Rezlify. They update by themselves.",
+  lawyer: "From your lawyer profile on Rezlify.",
+  categories: "Your categories, with how many products in each.",
+  new: "Your newest products, filled automatically.",
+  hot: "What people looked at most this week.",
+  buynow: "Products people can pay for online.",
+  popular: "Your most viewed products.",
+};
+
+/** A group in a tab: a title, a line about it, and its controls. */
+function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3 border-t border-line pt-5 first:border-t-0 first:pt-0">
+      <div>
+        <h3 className="text-[15px] font-extrabold">{title}</h3>
+        {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * The page, top to bottom: the top of the page, then every section in order. Tap a section to
+ * edit what's in it; tick to show it; arrows to move it.
+ */
+function PageTab({ draft, edit, options, goTo }: EditProps & { options: SiteOptions; goTo: (t: Tab) => void }) {
   const list = draft.sections;
+  const isStore = draft.type === "store";
+  const [open, setOpen] = useState<string | null>("top");
   function move(i: number, by: -1 | 1) {
     const next = [...list];
     const j = i + by;
@@ -1570,32 +1624,123 @@ function SectionsTab({ draft, edit, options }: EditProps & { options: SiteOption
     [next[i], next[j]] = [next[j], next[i]];
     edit({ sections: next });
   }
+  const props = { draft, edit, options };
+
+  function body(key: string): React.ReactNode {
+    switch (key) {
+      case "about":
+        return <AboutEditor draft={draft} edit={edit} />;
+      case "highlights":
+        return <HighlightsEditor {...props} />;
+      case "offerings":
+        return <OfferingsEditor {...props} />;
+      case "gallery":
+        return <GalleryEditor {...props} />;
+      case "testimonials":
+        return <TestimonialsTab {...props} />;
+      case "faq":
+        return <FaqEditor {...props} />;
+      case "cta":
+        return <CtaEditor {...props} />;
+      case "featured":
+        return <FeaturedEditor {...props} />;
+      case "deals":
+        return <DealsEditor draft={draft} edit={edit} />;
+      case "contact":
+        return (
+          <p className="text-sm text-muted">
+            Your WhatsApp, phone, email and opening hours.{" "}
+            <button type="button" onClick={() => goTo("contact")} className="font-semibold text-brand-700 hover:underline">
+              Edit them in Contact
+            </button>
+          </p>
+        );
+      default:
+        if (key.startsWith("col:")) return <p className="text-sm text-muted">Edit it under Your own sections, below.</p>;
+        return <p className="text-sm text-muted">{AUTO_NOTE[key] ?? "Fills itself from Rezlify."}</p>;
+    }
+  }
+
   return (
-    <div>
-      <p className="mb-3 text-sm text-muted">Turn parts on or off and change their order. Products, services, work and reviews come from Rezlify and stay up to date by themselves.</p>
+    <div className="space-y-3">
+      <p className="text-sm text-muted">Your page from top to bottom. Tap a part to change what&apos;s in it, tick it to show it, and use the arrows to move it.</p>
+
+      {/* The top of the page */}
+      <div className={cn("rounded-xl border", open === "top" ? "border-ink/25" : "border-line")}>
+        <button type="button" onClick={() => setOpen(open === "top" ? null : "top")} className="flex w-full items-center gap-3 px-3 py-3 text-left">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sand text-sm">★</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold">Top of the page</span>
+            <span className="block truncate text-xs text-muted">{isStore ? "Announcement, banner slides and headline" : "Headline and main photo"}</span>
+          </span>
+          <span className={cn("text-muted transition-transform", open === "top" && "rotate-180")}>⌄</span>
+        </button>
+        {open === "top" ? (
+          <div className="space-y-5 border-t border-line p-3">
+            {isStore ? <AnnouncementEditor {...props} /> : null}
+            {isStore ? <BannersEditor {...props} /> : null}
+            <HeadlineEditor draft={draft} edit={edit} />
+            <HeroPhotoEditor {...props} />
+          </div>
+        ) : null}
+      </div>
+
       <ul className="space-y-2">
-        {list.map((s, i) => (
-          <li key={s.key} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2">
-            <label className="flex flex-1 cursor-pointer items-center gap-2.5">
-              <input type="checkbox" checked={s.on} onChange={(e) => edit({ sections: list.map((x) => (x.key === s.key ? { ...x, on: e.target.checked } : x)) })} className="h-4 w-4 accent-[var(--color-ink)]" />
-              <span className={cn("text-sm font-semibold", !s.on && "text-muted")}>{sectionName(s.key, draft)}</span>
-            </label>
-            <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 hover:bg-sand disabled:opacity-30">
-              ↑
-            </button>
-            <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move down" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 hover:bg-sand disabled:opacity-30">
-              ↓
-            </button>
-          </li>
-        ))}
+        {list.map((s, i) => {
+          const isOpen = open === s.key;
+          return (
+            <li key={s.key} className={cn("rounded-xl border", isOpen ? "border-ink/25" : "border-line", !s.on && "bg-paper")}>
+              <div className="flex items-center gap-1.5 px-2 py-1.5">
+                <input
+                  type="checkbox"
+                  checked={s.on}
+                  aria-label={`Show ${sectionName(s.key, draft)}`}
+                  onChange={(e) => edit({ sections: list.map((x) => (x.key === s.key ? { ...x, on: e.target.checked } : x)) })}
+                  className="ml-1 h-4 w-4 shrink-0 accent-[var(--color-ink)]"
+                />
+                <button type="button" onClick={() => setOpen(isOpen ? null : s.key)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-sand">
+                  <span className={cn("min-w-0 flex-1 truncate text-sm font-semibold", !s.on && "text-muted")}>{sectionName(s.key, draft)}</span>
+                  <span className={cn("text-muted transition-transform", isOpen && "rotate-180")}>⌄</span>
+                </button>
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-sand disabled:opacity-30">
+                  ↑
+                </button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move down" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-sand disabled:opacity-30">
+                  ↓
+                </button>
+              </div>
+              {isOpen ? <div className="space-y-4 border-t border-line p-3">{body(s.key)}</div> : null}
+            </li>
+          );
+        })}
       </ul>
+
       {/* Stores: make sections of their own right here */}
-      {draft.type === "store" ? (
-        <div className="mt-6 border-t border-line pt-5">
-          <CollectionsEditor draft={draft} options={options} edit={edit} />
+      {isStore ? (
+        <div className="mt-4 border-t border-line pt-5">
+          <CollectionsEditor {...props} />
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Address, own domain, how the link looks when shared, and a store's policy pages. */
+function SettingsTab({ draft, edit, site, onChange }: EditProps & { site: MySite; onChange: (s: MySite) => void }) {
+  return (
+    <>
+      <Group title="Web address" hint="Where people find your page, and your own domain if you have one.">
+        <AddressTab site={site} onChange={onChange} />
+      </Group>
+      <Group title="On Google and WhatsApp">
+        <SeoEditor draft={draft} edit={edit} />
+      </Group>
+      {draft.type === "store" ? (
+        <Group title="Store policies">
+          <PoliciesEditor draft={draft} edit={edit} />
+        </Group>
+      ) : null}
+    </>
   );
 }
 
