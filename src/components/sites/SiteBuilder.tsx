@@ -769,21 +769,9 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         </div>
       ) : null}
 
-      <div>
-        <span className="mb-3 block text-base font-bold">Logo, name and tab icon</span>
-        <LogoMaker
-          value={draft.brand}
-          onChange={(brand) => edit({ brand })}
-          shopName={name}
-          shopPhoto={shopPhoto}
-          accent={options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45")}
-          colors={options.colors.map((x) => x.hex)}
-        />
-      </div>
-
       {draft.type === "business" ? (
         <div>
-          <span className={label}>Look</span>
+          <span className={label}>Business look</span>
           <div className="grid gap-2" style={{ ["--swatch" as string]: options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45") }}>
             {(options.businessLooks ?? ["professional", "bold", "friendly"]).map((l) => {
               const on = (draft.business?.look ?? "professional") === l;
@@ -801,6 +789,19 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
           </div>
         </div>
       ) : null}
+
+      <div>
+        <span className="mb-3 block text-base font-bold">Logo, name and tab icon</span>
+        <LogoMaker
+          value={draft.brand}
+          onChange={(brand) => edit({ brand })}
+          shopName={name}
+          shopPhoto={shopPhoto}
+          accent={options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45")}
+          colors={options.colors.map((x) => x.hex)}
+        />
+      </div>
+
 
       {draft.type === "portfolio" ? (
       <div className="space-y-2">
