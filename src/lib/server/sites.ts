@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { readable } from "@/lib/color";
+import { brandOf, defaultMark, markDataUrl, type BrandMark } from "@/lib/brand-mark";
 import type { ProductQuery, SitePublic, StoreFeed, StoreProductPage, StoreProducts } from "@/lib/sites";
 import { TOKEN_COOKIE, laravel } from "./laravel";
 
@@ -87,16 +87,33 @@ export function sitePath(base: string, path: string, preview: string | null): st
 }
 
 /**
- * The browser-tab icon of a business webpage: the one they uploaded, else their business photo,
- * else the first letter of their name on their colour.
+ * The browser-tab icon of a business webpage: the picture they uploaded, the icon they made (with
+ * a PNG for phone home screens), else their business photo, else their first letter on their colour.
  */
 export function siteIcons(site: SitePublic): Metadata["icons"] {
-  const own = site.content.brand?.faviconUrl ?? null;
-  if (own) return { icon: [{ url: own }], apple: [{ url: own }], shortcut: [{ url: own }] };
-  if (site.shop.logoUrl) return { icon: [{ url: site.shop.logoUrl }], apple: [{ url: site.shop.logoUrl }] };
-
+  const brand = brandOf(site.content.brand, site.shop.name);
   const accent = site.content.theme.accent ?? "#0B6B45";
-  const letter = (site.shop.name.trim().charAt(0) || "R").toUpperCase().replace(/[<>&"']/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${accent}"/><text x="32" y="44" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="${readable(accent).ink}">${letter}</text></svg>`;
-  return { icon: [{ url: `data:image/svg+xml,${encodeURIComponent(svg)}`, type: "image/svg+xml" }] };
+
+  if (brand.iconType === "upload" && brand.faviconUrl) {
+    return { icon: [{ url: brand.faviconUrl }], apple: [{ url: brand.faviconUrl }], shortcut: [{ url: brand.faviconUrl }] };
+  }
+  if (brand.iconType === "mark" || (brand.iconType === "auto" && brand.logoType === "mark")) {
+    const origin = site.customDomain ? `https://${site.customDomain}` : `https://${site.name}.${process.env.NEXT_PUBLIC_SITES_DOMAIN ?? "rezlify.com"}`;
+    return {
+      icon: [{ url: markDataUrl(brand.mark, accent), type: "image/svg+xml" }],
+      // Phones want a picture file; drafts aren't public, so only live pages get one.
+      apple: site.mode === "preview" ? undefined : [{ url: `${origin}/brand-icon.png?v=${markVersion(brand.mark, accent)}`, sizes: "180x180" }],
+    };
+  }
+  if (site.shop.logoUrl) return { icon: [{ url: site.shop.logoUrl }], apple: [{ url: site.shop.logoUrl }] };
+  const letter = { ...defaultMark(site.shop.name), text: site.shop.name.trim().charAt(0).toUpperCase() || "R" };
+  return { icon: [{ url: markDataUrl(letter, accent), type: "image/svg+xml" }] };
+}
+
+/** Changes when the icon changes, so phones fetch the new one. */
+function markVersion(mark: BrandMark, accent: string): string {
+  const text = JSON.stringify([mark, accent]);
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
 }

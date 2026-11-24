@@ -3,8 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- photos come from several hosts and must work on any domain */
 
 import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "@/components/sites/BrandLogo";
 import { AddToCart, CartButton, CartDrawer } from "@/components/sites/SiteCart";
 import { StoreApp } from "@/components/store/StoreApp";
+import { brandOf } from "@/lib/brand-mark";
 import { useCart } from "@/lib/cart";
 import { accentVars } from "@/lib/color";
 import { formatNaira } from "@/lib/format";
@@ -349,14 +351,7 @@ function ServicePage({ content: c, site, page, rezlify, compact = false, framed 
       {/* Top bar */}
       <header className={cn("sticky top-0 z-30 border-b backdrop-blur-xl", dark ? "border-white/10 bg-[#0B100F]/75" : "border-black/[0.06] bg-white/75")}>
         <div className={cn(wrap, "flex h-16 items-center gap-3")}>
-          {c.brand?.logoUrl ? (
-            <Img src={c.brand.logoUrl} alt={c.brand.showName ? "" : name} className="h-9 w-auto max-w-[160px] shrink-0 object-contain" />
-          ) : logo ? (
-            <Img src={logo} className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-black/10" />
-          ) : (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-bold text-[var(--accent-ink)]">{name.charAt(0)}</span>
-          )}
-          {!c.brand?.logoUrl || c.brand.showName ? <span className="min-w-0 truncate text-[15px] font-bold tracking-tight">{name}</span> : null}
+          <BrandLogo brand={brandOf(c.brand, name)} shopName={name} shopPhoto={logo} accent={accent} size={36} nameClass="text-[15px] font-bold tracking-tight" photoRing="ring-1 ring-black/10" letterFallback />
           <nav className="ml-auto hidden items-center gap-6 text-sm font-medium @5xl:flex">
             {(products || work ? [] : navKeys).map((k) => (
               <a key={k} href={`#${k}`} className={cn("transition-colors", dark ? "text-white/60 hover:text-white" : "text-black/55 hover:text-black")}>

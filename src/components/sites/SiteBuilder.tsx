@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LogoMaker } from "@/components/sites/LogoMaker";
 import { SitePage } from "@/components/sites/SitePage";
 import { readable } from "@/lib/color";
 import { storeSerif } from "@/lib/store-font";
@@ -42,7 +43,6 @@ import {
   type SocialKey,
   type StoreFeed,
 } from "@/lib/sites";
-import type { SiteBrand } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
 /**
@@ -279,7 +279,20 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 },
               }
             : {}),
-          ...(next.brand ? { brand: { logo: next.brand.logo, favicon: next.brand.favicon, showName: next.brand.showName } } : {}),
+          ...(next.brand
+            ? {
+                brand: {
+                  // "Upload" with nothing uploaded yet waits in the builder.
+                  logoType: next.brand.logoType === "upload" && !next.brand.logo ? "shop" : next.brand.logoType,
+                  logo: next.brand.logo,
+                  iconType: next.brand.iconType === "upload" && !next.brand.favicon ? "auto" : next.brand.iconType,
+                  favicon: next.brand.favicon,
+                  showName: next.brand.showName,
+                  name: next.brand.name?.trim() || null,
+                  mark: { ...next.brand.mark, text: next.brand.mark.text.trim() },
+                },
+              }
+            : {}),
           headline: next.headline,
           about: next.about,
           heroPhotoId: next.heroPhotoId,
@@ -711,7 +724,17 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         </div>
       ) : null}
 
-      <BrandEditor draft={draft} edit={edit} name={name} shopPhoto={shopPhoto} accent={options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45")} />
+      <div>
+        <span className="mb-3 block text-base font-bold">Logo, name and tab icon</span>
+        <LogoMaker
+          value={draft.brand}
+          onChange={(brand) => edit({ brand })}
+          shopName={name}
+          shopPhoto={shopPhoto}
+          accent={options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45")}
+          colors={options.colors.map((x) => x.hex)}
+        />
+      </div>
 
       <div className="space-y-2">
         <span className={label}>Effects</span>
@@ -787,99 +810,6 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         </div>
       ) : null}
     </>
-  );
-}
-
-const EMPTY_BRAND: SiteBrand = { logo: null, favicon: null, showName: true, logoUrl: null, faviconUrl: null };
-
-/* Logo (in the header) and the little icon on the browser tab. */
-function BrandEditor({ draft, edit, name, shopPhoto, accent }: EditProps & { name: string; shopPhoto: string | null; accent: string }) {
-  const brand = draft.brand ?? EMPTY_BRAND;
-  const [uploading, setUploading] = useState<"logo" | "favicon" | null>(null);
-  const [error, setError] = useState("");
-  const set = (patch: Partial<SiteBrand>) => edit({ brand: { ...brand, ...patch } });
-
-  async function upload(which: "logo" | "favicon", file: File | undefined) {
-    if (!file) return;
-    setUploading(which);
-    setError("");
-    try {
-      const up = await uploadSitePhoto(file, which === "favicon" ? "icon" : "photo");
-      set(which === "logo" ? { logo: up.path, logoUrl: up.url } : { favicon: up.path, faviconUrl: up.url });
-    } catch (e) {
-      setError(e instanceof SiteError ? e.message : "We couldn't upload that picture.");
-    } finally {
-      setUploading(null);
-    }
-  }
-
-  // What the tab shows without their own icon: their business photo, else their first letter.
-  const tabIcon = brand.faviconUrl ?? shopPhoto;
-  const letter = (name.trim().charAt(0) || "R").toUpperCase();
-
-  return (
-    <div>
-      <span className={label}>Logo and tab icon</span>
-      <div className="space-y-3">
-        <div className="rounded-xl border border-line p-3">
-          <div className="flex items-center justify-between gap-3">
-            <span>
-              <span className="block text-sm font-semibold">Logo</span>
-              <span className="block text-xs text-muted">Shown at the top of every page. A PNG with a clear background looks best.</span>
-            </span>
-          </div>
-          <label className="mt-2.5 flex h-24 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-[repeating-conic-gradient(#F1F1F3_0_25%,#FFFFFF_0_50%)] bg-[length:16px_16px] px-4 text-center text-xs font-semibold text-muted ring-1 ring-line">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {brand.logoUrl ? <img src={brand.logoUrl} alt="Your logo" className="max-h-16 max-w-full object-contain" /> : uploading === "logo" ? "Uploading…" : "Tap to upload your logo"}
-            <input type="file" accept="image/png,image/webp,image/jpeg" className="sr-only" onChange={(e) => void upload("logo", e.target.files?.[0])} />
-          </label>
-          {brand.logo ? (
-            <div className="mt-2.5 flex items-center justify-between gap-3">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <input type="checkbox" checked={brand.showName} onChange={(e) => set({ showName: e.target.checked })} className="h-4 w-4 accent-ink" />
-                Show {name || "the business name"} beside it
-              </label>
-              <button type="button" onClick={() => set({ logo: null, logoUrl: null })} className="text-xs font-semibold text-muted hover:text-danger-600">
-                Remove
-              </button>
-            </div>
-          ) : (
-            <p className="mt-2 text-[11px] text-muted">Without one, we show your business photo and name.</p>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-line p-3">
-          <span className="block text-sm font-semibold">Tab icon</span>
-          <span className="block text-xs text-muted">The small picture on the browser tab and on phone home screens. Use a square picture.</span>
-          <div className="mt-2.5 flex items-center gap-3">
-            {/* How it looks on a browser tab. */}
-            <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-t-lg bg-sand px-3 ring-1 ring-line">
-              {tabIcon ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={tabIcon} alt="" className="h-4 w-4 shrink-0 rounded-[3px] object-cover" />
-              ) : (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] text-[10px] font-bold" style={{ background: accent, color: readable(accent).ink }}>
-                  {letter}
-                </span>
-              )}
-              <span className="truncate text-xs font-medium">{name || "Your business"}</span>
-            </div>
-            <label className={cn(outline, "h-10 shrink-0 cursor-pointer px-3 text-sm")}>
-              {uploading === "favicon" ? "Uploading…" : brand.favicon ? "Change" : "Upload"}
-              <input type="file" accept="image/png,image/webp,image/jpeg" className="sr-only" onChange={(e) => void upload("favicon", e.target.files?.[0])} />
-            </label>
-          </div>
-          {brand.favicon ? (
-            <button type="button" onClick={() => set({ favicon: null, faviconUrl: null })} className="mt-2 text-xs font-semibold text-muted hover:text-danger-600">
-              Remove and use {shopPhoto ? "your business photo" : "your first letter"}
-            </button>
-          ) : (
-            <p className="mt-2 text-[11px] text-muted">Without one, we use {shopPhoto ? "your business photo" : `the letter ${letter} on your colour`}.</p>
-          )}
-        </div>
-      </div>
-      {error ? <p className="mt-2 text-xs text-danger-600">{error}</p> : null}
-    </div>
   );
 }
 

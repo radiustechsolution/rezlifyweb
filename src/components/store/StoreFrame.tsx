@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- photos come from several hosts and must work on any domain */
 
 import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "@/components/sites/BrandLogo";
+import { brandName, brandOf } from "@/lib/brand-mark";
 import { encodeCart, quoteCart, type CartQuote } from "@/lib/orders";
 import type { SocialKey } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
@@ -51,38 +53,21 @@ export function Announcement() {
 
 function Logo({ big = false }: { big?: boolean }) {
   const { site, page, look, links, content } = useStore();
-  const name = page?.shop.name ?? site.shop.name;
-  const brand = content.brand;
-  // Their own logo (any shape, shown as it is), or the business photo as a small circle.
-  if (brand?.logoUrl) {
-    return (
-      <a href={links.home} aria-label={name} className="flex min-w-0 items-center gap-2.5">
-        <Img src={brand.logoUrl} alt={brand.showName ? "" : name} className={cn("w-auto max-w-[150px] shrink-0 object-contain @3xl:max-w-[200px]", big ? "h-11 @3xl:h-12" : "h-9 @3xl:h-10")} />
-        {brand.showName ? (
-          <span
-            className={cn(
-              "min-w-0 truncate text-[var(--st-ink)]",
-              look === "boutique" ? cn(serif, big ? "text-[26px] @3xl:text-[30px]" : "text-xl") : look === "mega" ? "text-lg font-extrabold tracking-tight" : "text-base font-semibold tracking-[-0.02em]",
-            )}
-          >
-            {name}
-          </span>
-        ) : null}
-      </a>
-    );
-  }
-  const logo = site.shop.logoUrl ?? page?.shop.profilePhotoUrl ?? null;
+  const shopName = page?.shop.name ?? site.shop.name;
+  const brand = brandOf(content.brand, shopName);
   return (
-    <a href={links.home} className="flex min-w-0 items-center gap-2.5">
-      {logo ? <Img src={logo} alt="" className={cn("shrink-0 rounded-full object-cover", big ? "h-11 w-11" : "h-9 w-9")} /> : null}
-      <span
-        className={cn(
-          "min-w-0 truncate text-[var(--st-ink)]",
+    <a href={links.home} className="flex min-w-0 items-center">
+      <BrandLogo
+        brand={brand}
+        shopName={shopName}
+        shopPhoto={site.shop.logoUrl ?? page?.shop.profilePhotoUrl ?? null}
+        accent={content.theme.accent ?? "#0B6B45"}
+        size={big ? 44 : 36}
+        nameClass={cn(
+          "text-[var(--st-ink)]",
           look === "boutique" ? cn(serif, big ? "text-[30px] @3xl:text-[34px]" : "text-2xl") : look === "mega" ? "text-xl font-extrabold tracking-tight" : "text-lg font-semibold tracking-[-0.02em]",
         )}
-      >
-        {name}
-      </span>
+      />
     </a>
   );
 }
@@ -560,7 +545,7 @@ const socialNames: Record<SocialKey, string> = { instagram: "Instagram", tiktok:
 
 export function Footer() {
   const { content: c, site, page, store, links, look, framed, rezlify } = useStore();
-  const name = page?.shop.name ?? site.shop.name;
+  const name = brandName(brandOf(c.brand, page?.shop.name ?? site.shop.name), page?.shop.name ?? site.shop.name);
   const place = [page?.shop.city, page?.shop.state].filter(Boolean).join(", ") || site.shop.place;
   const socials = (Object.entries(c.socials) as [SocialKey, string | null][]).filter(([, v]) => v);
   const linkProps = framed ? { target: "_blank", rel: "noopener noreferrer" } : {};

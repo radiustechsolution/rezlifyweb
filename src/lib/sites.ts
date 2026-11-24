@@ -1,3 +1,4 @@
+import type { SiteBrand } from "@/lib/brand-mark";
 import type { ListingDetail, ListingSummary } from "@/lib/types";
 
 /**
@@ -78,14 +79,8 @@ export type SiteContent = {
   brand?: SiteBrand;
 };
 
-export type SiteBrand = {
-  logo: string | null;
-  favicon: string | null;
-  /** Show the business name beside the logo. */
-  showName: boolean;
-  logoUrl?: string | null;
-  faviconUrl?: string | null;
-};
+export type { SiteBrand } from "@/lib/brand-mark";
+
 
 export type StoreLook = "boutique" | "mega" | "minimal";
 export type CollectionStyle = "grid" | "carousel" | "banner" | "spotlight";

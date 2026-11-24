@@ -13,7 +13,7 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  *
  * 3. name.rezlify.com (any other subdomain) shows that business's webpage (/site-render/{name}),
  *    a store's /products page, products (/p/{slug}-{id}), policies (/policies/{key}) and /track,
- *    and each portfolio project (/work/{id}).
+ *    each portfolio project (/work/{id}) and /brand-icon.png (the icon they made, for phones).
  *    Any other path goes back home.
  *
  * 4. A business's own domain (adadesigns.com, connected in their builder) shows their webpage too.
@@ -94,6 +94,8 @@ const SITE_SUBPAGES = new Set(["/products", "/track"]);
 
 /** name.rezlify.com: a business webpage. Its home and its own pages; anything else goes back home. */
 function businessSite(request: NextRequest, name: string, path: string): NextResponse {
+  // The icon they made, as a picture for phone home screens (it ends in .png but is a page of theirs).
+  if (path === "/brand-icon.png") return NextResponse.rewrite(new URL(`/site-render/${name}/brand-icon.png${request.nextUrl.search}`, request.url));
   if (isAsset(path)) return NextResponse.next();
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
   const isWork = /^\/work\/\d{1,10}$/.test(clean);
