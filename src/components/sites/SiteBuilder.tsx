@@ -34,6 +34,7 @@ import {
   type SiteOptions,
   type SiteType,
   type StoreLook,
+  type BusinessLook,
   type StoreSettings,
   type StoreBanner,
   type PolicyKey,
@@ -268,6 +269,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
         const { data } = await saveSite({
           type: next.type,
           theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout, grid: next.theme.grid, strip: next.theme.strip },
+          ...(next.business ? { business: { look: next.business.look } } : {}),
           ...(next.store
             ? {
                 store: {
@@ -627,6 +629,49 @@ const LOOKS: Record<StoreLook, { title: string; text: string }> = {
   minimal: { title: "Modern minimal", text: "Clean white, big photos, simple cards. Lets products speak." },
 };
 
+const BUSINESS_LOOKS: Record<BusinessLook, { title: string; text: string; for: string }> = {
+  professional: { title: "Professional", text: "Clean and trust first, with a booking card at the top.", for: "Plumbers, electricians, AC repair, cleaners, consultants" },
+  bold: { title: "Bold", text: "Dark, big photos and strong type. Your work does the talking.", for: "Barbers, makeup artists, photographers, tailors, decorators" },
+  friendly: { title: "Friendly", text: "Warm, soft colours and rounded cards. Feels personal.", for: "Caterers, cake makers, tutors, coaches, laundry" },
+};
+
+/** A tiny drawing of each business look. */
+function BusinessSwatch({ look }: { look: BusinessLook }) {
+  if (look === "bold") {
+    return (
+      <span className="flex h-14 w-20 shrink-0 flex-col justify-end gap-1 rounded-md bg-[#0B0B0C] p-1.5 ring-1 ring-line">
+        <span className="h-2 w-12 bg-white" />
+        <span className="h-2 w-9 bg-white" />
+        <span className="mt-0.5 h-2.5 w-7 bg-[var(--swatch)]" />
+      </span>
+    );
+  }
+  if (look === "friendly") {
+    return (
+      <span className="flex h-14 w-20 shrink-0 items-center gap-1.5 rounded-md bg-[#FFF9F2] p-1.5 ring-1 ring-line">
+        <span className="flex flex-1 flex-col gap-1">
+          <span className="h-1.5 w-full rounded-full bg-[#2B2320]" />
+          <span className="h-1.5 w-2/3 rounded-full bg-[#2B2320]" />
+          <span className="mt-0.5 h-2.5 w-7 rounded-full bg-[var(--swatch)]" />
+        </span>
+        <span className="h-9 w-7 rounded-[10px] bg-[var(--swatch)] opacity-80" />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-14 w-20 shrink-0 items-center gap-1.5 rounded-md bg-[#F4F6F9] p-1.5 ring-1 ring-line">
+      <span className="flex flex-1 flex-col gap-1">
+        <span className="h-1.5 w-full rounded-sm bg-[#0E1726]" />
+        <span className="h-1.5 w-2/3 rounded-sm bg-[#0E1726]" />
+        <span className="mt-0.5 h-2.5 w-7 rounded bg-[var(--swatch)]" />
+      </span>
+      <span className="flex h-9 w-7 flex-col justify-end rounded bg-[#CBD3DE] p-0.5">
+        <span className="h-3 w-full rounded-sm bg-white" />
+      </span>
+    </span>
+  );
+}
+
 /** A tiny drawing of each look, so owners can tell them apart at a glance. */
 function LookSwatch({ look }: { look: StoreLook }) {
   if (look === "boutique") {
@@ -736,16 +781,41 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         />
       </div>
 
+      {draft.type === "business" ? (
+        <div>
+          <span className={label}>Look</span>
+          <div className="grid gap-2" style={{ ["--swatch" as string]: options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45") }}>
+            {(options.businessLooks ?? ["professional", "bold", "friendly"]).map((l) => {
+              const on = (draft.business?.look ?? "professional") === l;
+              return (
+                <button key={l} type="button" onClick={() => edit({ business: { look: l } })} className={cn("flex items-center gap-3 rounded-xl border p-2.5 text-left", on ? "border-ink bg-sand" : "border-line hover:border-ink/30")}>
+                  <BusinessSwatch look={l} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold">{BUSINESS_LOOKS[l].title}</span>
+                    <span className="block text-xs text-muted">{BUSINESS_LOOKS[l].text}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted/80">Good for: {BUSINESS_LOOKS[l].for}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {draft.type === "portfolio" ? (
       <div className="space-y-2">
         <span className={label}>Effects</span>
         {toggle("grid", "Grid background", "The fine grid behind your headline that glows where the pointer is.")}
         {toggle("strip", "Moving strip", "The line of words that scrolls under the top of your page.")}
       </div>
+      ) : null}
 
       <div>
         <span className={label}>Colour</span>
         <ColourPicker value={draft.theme.color} colors={options.colors} onChange={(color) => edit({ theme: { ...draft.theme, color } })} />
       </div>
+      {draft.type === "portfolio" ? (
+      <>
       <div>
         <span className={label}>Layout</span>
         <div className="grid grid-cols-3 gap-2">
@@ -767,6 +837,8 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
           ))}
         </div>
       </div>
+      </>
+      ) : null}
       <div>
         <span className={label}>Main photo</span>
         {options.photos.length ? (

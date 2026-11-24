@@ -51,3 +51,19 @@ export function accentVars(accent: string): React.CSSProperties {
   const r = readable(accent);
   return { ["--accent-ink" as string]: r.ink, ["--accent-text" as string]: r.text };
 }
+
+/** Their colour for words on a dark page: lightened step by step until it reads (4.5:1 on near-black). */
+export function onDark(accent: string): string {
+  const c = rgb(accent);
+  if (!c) return "#FFFFFF";
+  const dark = luminance([11, 11, 12]);
+  let t: [number, number, number] = [...c];
+  for (let i = 0; i < 24 && contrast(luminance(t), dark) < 4.5; i++) t = [t[0] + (255 - t[0]) * 0.14, t[1] + (255 - t[1]) * 0.14, t[2] + (255 - t[2]) * 0.14];
+  return toHex(t);
+}
+
+/** Too dark to stand out on a near-black page (buttons there use a lighter shade). */
+export function tooDarkForDark(accent: string): boolean {
+  const c = rgb(accent);
+  return c ? contrast(luminance(c), luminance([11, 11, 12])) < 2.2 : false;
+}

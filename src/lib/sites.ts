@@ -77,12 +77,15 @@ export type SiteContent = {
   store?: StoreSettings;
   /** The page's own logo (in the header) and tab icon. */
   brand?: SiteBrand;
+  /** A business page's look. */
+  business?: { look: BusinessLook };
 };
 
 export type { SiteBrand } from "@/lib/brand-mark";
 
 
 export type StoreLook = "boutique" | "mega" | "minimal";
+export type BusinessLook = "professional" | "bold" | "friendly";
 export type CollectionStyle = "grid" | "carousel" | "banner" | "spotlight";
 export type StoreCollection = {
   id: string;
@@ -135,6 +138,7 @@ export type SiteOptions = {
   nameRules: { min: number; max: number; holdHours: number };
   limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number; banners?: number };
   storeLooks?: StoreLook[];
+  businessLooks?: BusinessLook[];
   collectionStyles?: CollectionStyle[];
   collectionLimits?: { sections: number; products: number };
   /** Categories the store sells in (for banners). */

@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- photos come from several hosts and must work on any domain */
 
 import { useEffect, useRef, useState } from "react";
+import { BizApp } from "@/components/biz/BizApp";
 import { BrandLogo } from "@/components/sites/BrandLogo";
 import { AddToCart, CartButton, CartDrawer } from "@/components/sites/SiteCart";
 import { StoreApp } from "@/components/store/StoreApp";
@@ -283,6 +284,22 @@ export function SitePage(props: Props) {
         product={props.product ?? null}
         pageHref={props.pageHref ?? null}
         view={props.storeView ?? null}
+        compact={props.compact}
+        framed={props.framed}
+      />
+    );
+  }
+  // Businesses (artisans and services): their own website in one of three looks.
+  if (props.content.type === "business") {
+    return (
+      <BizApp
+        content={props.content}
+        site={props.site}
+        page={props.page}
+        rezlify={props.rezlify}
+        homeHref={props.homeHref ?? props.work?.homeHref ?? undefined}
+        workHref={props.workHref ?? null}
+        work={props.work ?? null}
         compact={props.compact}
         framed={props.framed}
       />
