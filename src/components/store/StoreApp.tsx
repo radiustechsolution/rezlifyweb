@@ -110,6 +110,7 @@ export function StoreApp({ content, site, page, rezlify, store, productsHref, ho
     links,
     framed,
     compact,
+    home: !view && !product && !products,
     cart: shopOn ? cartState : null,
     wish: shopOn ? wishState : null,
     openBag,

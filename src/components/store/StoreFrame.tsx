@@ -113,7 +113,7 @@ function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; onDone?
 }
 
 export function Header() {
-  const { look, store, links, cart, wish, openBag, openWish, framed } = useStore();
+  const { look, store, links, cart, wish, openBag, openWish, framed, home } = useStore();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const cats = (store?.menu ?? store?.categories ?? []).slice(0, look === "mega" ? 12 : 5);
@@ -172,7 +172,8 @@ export function Header() {
             <div className="px-3 pb-3 @3xl:hidden">
               <SearchBox />
             </div>
-            <nav className="no-scrollbar hidden gap-1 overflow-x-auto border-t border-[var(--st-line)] px-6 py-2 text-[13px] font-medium @5xl:flex">
+            {/* On the home page the categories are beside the banner, so the bar isn't needed there. */}
+            <nav className={cn("no-scrollbar hidden gap-1 overflow-x-auto border-t border-[var(--st-line)] px-6 py-2 text-[13px] font-medium", !home && "@5xl:flex")}>
               <a href={links.products()} {...linkProps} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--st-accent)] px-3.5 py-1.5 font-semibold text-[var(--accent-ink)]">
                 <Icon name="grid" className="h-4 w-4" />
                 All categories

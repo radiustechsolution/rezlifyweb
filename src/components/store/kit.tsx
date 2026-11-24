@@ -141,6 +141,8 @@ export type StoreCtx = {
   links: StoreLinks;
   framed: boolean;
   compact: boolean;
+  /** Showing the home page (not products, a product or a simple page). */
+  home: boolean;
   cart: ReturnType<typeof useCart> | null;
   wish: ReturnType<typeof useWishlist> | null;
   openBag: () => void;

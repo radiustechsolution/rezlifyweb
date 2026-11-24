@@ -133,6 +133,10 @@ function Hero() {
                 <span className="text-[11px] text-[var(--st-muted)]">{c2.count}</span>
               </a>
             ))}
+            <a href={links.products({ buy_now: "1" })} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-[13px] text-[var(--st-ink)] hover:bg-[var(--st-soft)]">
+              <Icon name="bolt" className="h-4 w-4 text-[var(--accent-text)]" fill />
+              Buy now
+            </a>
             <a href={links.products()} className="flex items-center gap-1 px-3 py-2.5 text-[13px] font-semibold text-[var(--accent-text)]">
               See everything <Icon name="right" className="h-4 w-4" />
             </a>
