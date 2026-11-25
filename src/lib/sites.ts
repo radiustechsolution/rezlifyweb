@@ -195,6 +195,8 @@ export type SiteOptions = {
   /** Their Rezlify reviews with words, to choose which to feature. */
   reviews?: { id: number; rating: number; comment: string; name: string; trade: string | null }[];
   pickLimits?: Record<PickKey, number>;
+  /** "Write my website with AI" is on. */
+  aiWrite?: boolean;
   /** The designs each section can be drawn in ("top" is the top of the page). */
   sectionDesigns?: Record<string, string[]>;
   domain: string;
@@ -389,6 +391,25 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+
+/** The parts "Write my website with AI" can write, in preview order. */
+export const WRITE_PARTS = ["headline", "intro", "about", "badges", "offerings", "steps", "faq", "cta", "seo"] as const;
+export type WritePart = (typeof WRITE_PARTS)[number];
+export type WriteTone = "friendly" | "professional" | "bold";
+export type WriteAnswers = { different?: string; customers?: string; tone?: WriteTone };
+/** What the AI wrote. Only the parts asked for are there. Nothing is saved until the owner uses it. */
+export type SiteDraftWords = Partial<{
+  headline: string;
+  intro: string;
+  about: string;
+  badges: string[];
+  offerings: { title: string; description: string | null }[];
+  steps: SiteStep[];
+  faq: SiteFaq[];
+  cta: { title: string; text: string | null };
+  seo: { title?: string; description?: string };
+}>;
+
 type Saved = { data: MySite; message: string };
 
 export const fetchMySite = () => call<MySiteResponse>("/api/me/site");
@@ -398,6 +419,9 @@ export const saveSite = (draft: Record<string, unknown>) => call<Saved>("/api/me
 export const renameSite = (name: string) => call<Saved>("/api/me/site/name", { method: "PATCH", body: JSON.stringify({ name }) });
 export const submitSite = () => call<Saved>("/api/me/site/submit", { method: "POST", body: "{}" });
 export const sitePreviewLink = () => call<{ url: string; expiresAt: string; message: string }>("/api/me/site/preview-link", { method: "POST", body: "{}" });
+/** Drafts the website's words with AI (takes up to a minute). Nothing is saved. */
+export const writeSite = (answers: WriteAnswers, parts?: WritePart[]) =>
+  call<{ data: SiteDraftWords; left: number }>("/api/me/site/write", { method: "POST", body: JSON.stringify({ answers, ...(parts ? { parts } : {}) }) });
 export const paySite = (body: { payer_name?: string; note?: string }) => call<Saved>("/api/me/site/payment", { method: "POST", body: JSON.stringify(body) });
 /** A photo for the page (a testimonial's face): stored, then saved in the draft by its path. */
 /** kind "icon": a browser-tab icon (kept small). */

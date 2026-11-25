@@ -12,6 +12,7 @@ import type { ShopPage } from "@/lib/server/shops";
 import { useSession, useSessionStatus } from "@/lib/session";
 import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
+import { AiWriter } from "@/components/sites/AiWriter";
 import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, ResetWords, StepsEditor, TemplatePicker, TrustToggles } from "@/components/sites/TemplateControls";
 import { HeroPhotos, PhotoPicker } from "@/components/sites/PhotoPicker";
 import { ItemPicker, type PickItem } from "@/components/sites/ItemPicker";
@@ -978,6 +979,8 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
           onPick={(t) => edit(applyTemplate(draft, t))}
         />
       ) : null}
+
+      {draft.type === "business" && draft.template && options.aiWrite ? <AiWriter draft={draft} onApply={edit} /> : null}
 
       {draft.type === "business" && !draft.template ? (
         <div>
