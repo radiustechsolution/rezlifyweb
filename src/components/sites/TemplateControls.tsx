@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { DESIGN_NAMES, TEMPLATES } from "@/components/svc/templates";
-import type { SiteContent, SiteOptions, SiteSection, SiteTemplate } from "@/lib/sites";
+import { DESIGN_NAMES, isTemplate, TEMPLATES, type SvcTemplate } from "@/components/svc/templates";
+import type { SiteContent, SiteOptions, SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,7 +17,7 @@ const field = "h-11 w-full rounded-[10px] border border-line-strong bg-card px-3
 const TEMPLATE_ON: SiteSection[] = ["steps", "areas", "request"];
 
 /** The page's sections in the template's order, keeping the owner's on/off and designs. */
-export function applyTemplate(draft: SiteContent, t: SiteTemplate | null): Partial<SiteContent> {
+export function applyTemplate(draft: SiteContent, t: SvcTemplate | null): Partial<SiteContent> {
   if (!t) return { template: null, heroDesign: null };
   const order = TEMPLATES[t].order;
   const rank = (k: SiteSection) => {
@@ -31,7 +31,7 @@ export function applyTemplate(draft: SiteContent, t: SiteTemplate | null): Parti
   return { template: t, heroDesign: null, sections };
 }
 
-function Swatch({ t }: { t: SiteTemplate }) {
+function Swatch({ t }: { t: SvcTemplate }) {
   const p = TEMPLATES[t].palette;
   return (
     <span className="relative flex h-14 w-20 shrink-0 flex-col overflow-hidden rounded-lg ring-1 ring-line" style={{ background: p.bg }}>
@@ -56,8 +56,9 @@ function Swatch({ t }: { t: SiteTemplate }) {
   );
 }
 
-export function TemplatePicker({ draft, options, accent, onPick }: { draft: SiteContent; options: SiteOptions; accent: string; onPick: (t: SiteTemplate | null) => void }) {
-  const list = options.templates ?? (Object.keys(TEMPLATES) as SiteTemplate[]);
+export function TemplatePicker({ draft, options, accent, onPick }: { draft: SiteContent; options: SiteOptions; accent: string; onPick: (t: SvcTemplate | null) => void }) {
+  // The Services ones (shop templates have their own picker).
+  const list = (options.templates ?? (Object.keys(TEMPLATES) as SvcTemplate[])).filter(isTemplate);
   const current = draft.template ?? null;
   return (
     <div>
@@ -91,7 +92,7 @@ export function TemplatePicker({ draft, options, accent, onPick }: { draft: Site
 
 /** Which design a section (or the top of the page) is drawn in. */
 export function DesignPicker({ draft, options, k, onChange }: { draft: SiteContent; options: SiteOptions; k: string; onChange: (design: string | null) => void }) {
-  const t = draft.template;
+  const t = isTemplate(draft.template) ? draft.template : null;
   const designs = options.sectionDesigns?.[k];
   if (!t || !TEMPLATES[t] || !designs?.length) return null;
   const spec = TEMPLATES[t];
@@ -120,7 +121,7 @@ export function DesignPicker({ draft, options, k, onChange }: { draft: SiteConte
 
 /** The next design for a section, for the preview's "Design" button. */
 export function nextDesign(draft: SiteContent, options: SiteOptions, k: string): { design: string | null; name: string } | null {
-  const t = draft.template;
+  const t = isTemplate(draft.template) ? draft.template : null;
   const designs = options.sectionDesigns?.[k];
   if (!t || !TEMPLATES[t] || !designs || designs.length < 2) return null;
   const spec = TEMPLATES[t];

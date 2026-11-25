@@ -14,6 +14,7 @@ import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
 import { AiWriter } from "@/components/sites/AiWriter";
 import { TextAiBar } from "@/components/sites/TextAiBar";
+import { ShopTemplatePicker } from "@/components/shop/ShopTemplatePicker";
 import { PriceListEditor } from "@/components/sites/PriceListEditor";
 import { serviceList, tradesOf, type SvcView } from "@/components/svc/pages";
 import { isTemplate } from "@/components/svc/templates";
@@ -1028,7 +1029,9 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto, trades }: Ed
         </div>
       </div>
 
-      {draft.type === "store" ? (
+      {draft.type === "store" ? <ShopTemplatePicker draft={draft} options={options} onPick={(template) => edit({ template })} /> : null}
+
+      {draft.type === "store" && !draft.template ? (
         <div>
           <span className={label}>Store look</span>
           <div className="grid gap-2">

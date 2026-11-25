@@ -1,6 +1,9 @@
 import type { SiteStyle } from "@/lib/site-style";
 import type { SiteSection, SiteTemplate } from "@/lib/sites";
 
+/** The Services templates (the shop ones live in components/shop). */
+export type SvcTemplate = Exclude<SiteTemplate, `shop-${string}`>;
+
 /**
  * The Services templates: each is a palette, a style and a design for every section, picked
  * from the section library (components/svc/sections.tsx). The owner can change any of it.
@@ -39,7 +42,7 @@ export type TemplateSpec = {
   order: SiteSection[];
 };
 
-export const TEMPLATES: Record<SiteTemplate, TemplateSpec> = {
+export const TEMPLATES: Record<SvcTemplate, TemplateSpec> = {
   "svc-clean": {
     title: "Clean",
     text: "Light and calm, soft corners, lots of space.",
@@ -104,6 +107,6 @@ export const DESIGN_NAMES: Record<string, string> = {
   card: "Form card",
 };
 
-export function isTemplate(t: string | null | undefined): t is SiteTemplate {
+export function isTemplate(t: string | null | undefined): t is SvcTemplate {
   return Boolean(t && t in TEMPLATES);
 }

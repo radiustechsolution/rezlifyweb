@@ -4,6 +4,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SvcView } from "@/components/svc/pages";
+import { ShopApp } from "@/components/shop/ShopApp";
+import { isShopTemplate } from "@/components/shop/templates";
 import { BizApp } from "@/components/biz/BizApp";
 import { BrandLogo } from "@/components/sites/BrandLogo";
 import { AddToCart, CartButton, CartDrawer } from "@/components/sites/SiteCart";
@@ -271,6 +273,35 @@ type Ctx = {
 };
 
 export function SitePage(props: Props) {
+  // A store from one of the shop templates (built from scratch).
+  if (props.content.type === "store" && isShopTemplate(props.content.template)) {
+    return (
+      <ShopApp
+        content={props.content}
+        template={props.content.template}
+        site={props.site}
+        page={props.page}
+        rezlify={props.rezlify}
+        store={props.store ?? null}
+        productsHref={props.productsHref ?? null}
+        productHref={props.productHref ?? null}
+        pageHref={props.pageHref ?? null}
+        homeHref={props.homeHref ?? props.products?.homeHref ?? undefined}
+        framed={props.framed}
+        view={
+          props.storeView?.kind === "policy"
+            ? { kind: "policy", policy: props.storeView.policy }
+            : props.storeView?.kind === "track"
+              ? { kind: "track" }
+              : props.product
+              ? { kind: "product", product: props.product }
+              : props.products
+                ? { kind: "products", result: props.products.result, query: props.products.query }
+                : { kind: "home" }
+        }
+      />
+    );
+  }
   // Stores are a full online shop of their own.
   if (props.content.type === "store") {
     return (

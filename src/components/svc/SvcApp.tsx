@@ -9,10 +9,10 @@ import { accentVars, onDark, readable } from "@/lib/color";
 import { fontsHref, styleClass, styleOf, styleVars, type SiteStyle } from "@/lib/site-style";
 import { isAsked } from "@/lib/bookings";
 import { shrinkImage } from "@/lib/shrink-image";
-import { SiteError, sendSiteRequest, type Handover, type PriceList, type SiteSection, type SiteTemplate } from "@/lib/sites";
+import { SiteError, sendSiteRequest, type Handover, type PriceList, type SiteSection } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { TEMPLATES, type HeroDesign, type TemplateSpec } from "./templates";
+import { TEMPLATES, type HeroDesign, type SvcTemplate, type TemplateSpec } from "./templates";
 import { serviceList, tradesOf, type SvcView } from "./pages";
 import { SvcPageView } from "./SvcPages";
 
@@ -27,7 +27,7 @@ import { SvcPageView } from "./SvcPages";
  */
 
 /** view: one of the website's own pages (null on the home page). */
-type Svc = { spec: TemplateSpec; template: SiteTemplate; hero: HeroDesign; design: (k: SiteSection) => string; view: SvcView | null };
+type Svc = { spec: TemplateSpec; template: SvcTemplate; hero: HeroDesign; design: (k: SiteSection) => string; view: SvcView | null };
 const SvcCtx = createContext<Svc | null>(null);
 export function useSvc(): Svc {
   const v = useContext(SvcCtx);
@@ -40,7 +40,7 @@ export const SECTION = "scroll-mt-20 py-[calc(var(--rz-sec)*0.67)] @3xl:py-[var(
 
 /* ---------------------------------- shell ---------------------------------- */
 
-export function SvcApp({ ctx, template, keyframes, view = null }: { ctx: BizCtx; template: SiteTemplate; keyframes: string; view?: SvcView | null }) {
+export function SvcApp({ ctx, template, keyframes, view = null }: { ctx: BizCtx; template: SvcTemplate; keyframes: string; view?: SvcView | null }) {
   const spec = TEMPLATES[template];
   const c = ctx.c;
   const owner = styleOf(c.theme);

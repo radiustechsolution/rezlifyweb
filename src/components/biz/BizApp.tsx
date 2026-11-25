@@ -6,7 +6,7 @@ import type { SiteContent, SitePublic, SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 import { BizHome } from "./BizHome";
 import { SvcApp } from "@/components/svc/SvcApp";
-import { isTemplate } from "@/components/svc/templates";
+import { isTemplate, type SvcTemplate } from "@/components/svc/templates";
 import type { SvcView } from "@/components/svc/pages";
 import { Footer, Header, MobileBar } from "./BizFrame";
 import { fontsHref, inkOn, quickLink, styleClass, styleOf, styleVars } from "@/lib/site-style";
@@ -146,7 +146,7 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
 
   // A template from the section library draws the whole website its own way, every page of it.
   if (templated) {
-    return <SvcApp ctx={ctx} template={c.template!} keyframes={KEYFRAMES} view={view} />;
+    return <SvcApp ctx={ctx} template={c.template as SvcTemplate} keyframes={KEYFRAMES} view={view} />;
   }
 
   return (
