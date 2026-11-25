@@ -13,6 +13,7 @@ import { styleClass, styleOf, styleVars } from "@/lib/site-style";
 import { POLICY_TITLES, type PolicyKey, type ProductQuery, type SiteContent, type SitePublic, type StoreFeed, type StoreProductPage, type StoreProducts } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { MarketCard, MarketFooter, MarketHeader, MarketHome } from "./Market";
 import { ShopHome } from "./ShopHome";
 import { PolicyPage, ProductPage, ProductsPage, TrackPage } from "./ShopPages";
 import { SHOP_TEMPLATES, type ShopSpec, type ShopTemplate } from "./templates";
@@ -194,7 +195,7 @@ export function ShopApp({ content: c, template, site, page, rezlify, store, prod
         className={cn("@container relative min-h-full overflow-x-clip bg-[var(--sh-bg)] text-[var(--sh-ink)] antialiased [font-family:var(--rz-font-body)]", styleClass({ ...style, texture: "none" }))}>
         {!ownFonts ? <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${spec.fonts.google}&display=swap`} precedence="default" /> : null}
         <style>{`@keyframes sh-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}.sh-in{animation:sh-in .35s cubic-bezier(.2,.7,.2,1) both}@media (prefers-reduced-motion:reduce){.sh-in{animation:none!important}}`}</style>
-        <Announcement />
+        {spec.kind === "market" ? <MarketAnnouncement /> : <Announcement />}
         <Header />
         <main>
           {view.kind === "products" ? (
@@ -206,10 +207,10 @@ export function ShopApp({ content: c, template, site, page, rezlify, store, prod
           ) : view.kind === "track" ? (
             <TrackPage />
           ) : (
-            <ShopHome />
+            spec.kind === "market" ? <MarketHome /> : <ShopHome />
           )}
         </main>
-        <Footer />
+        {spec.kind === "market" ? <MarketFooter /> : <Footer />}
         <Bag open={bag} onClose={() => setBag(false)} />
       </div>
     </ShopCtx.Provider>
@@ -281,8 +282,9 @@ export function SlotPhoto({ slot, fallback, className, frame }: { slot: string; 
 
 /** One product in a grid: photo, name, price, and a quick "Add" when it can be bought now. */
 export function ProductCard({ item, number }: { item: ListingSummary; number?: number }) {
-  const { links, cart, openBag } = useShop();
+  const { links, cart, openBag, spec } = useShop();
   const label = useLabel();
+  if (spec.kind === "market") return <MarketCard item={item} />;
   const soldOut = item.inStock === false;
   return (
     <article className="group relative">
@@ -329,6 +331,20 @@ function Announcement() {
   );
 }
 
+/** Market's strip on top: small, centred, bold uppercase (The Mix). */
+function MarketAnnouncement() {
+  const { c, links } = useShop();
+  const editing = Boolean(useContext(SectionEdit)?.setText);
+  const own = c.store?.announcement;
+  if (!own?.text && !editing && !c.texts?.["shop/announce"]) return null;
+  const inner = <T k="shop/announce" def={own?.text ?? null} max={90} />;
+  return (
+    <div className="border-b border-[var(--sh-line)] px-5 py-2.5 text-center text-[11px] font-bold uppercase tracking-[0.16em]">
+      {own?.link && links.target(own.link) ? <a href={links.target(own.link)!}>{inner}</a> : inner}
+    </div>
+  );
+}
+
 /* --------------------------------- header --------------------------------- */
 
 function useMenu() {
@@ -342,6 +358,16 @@ function Header() {
   const menu = useMenu();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(false);
+  const { spec } = useShop();
+  if (spec.kind === "market") {
+    return (
+      <>
+        <MarketHeader onMenu={() => setOpen(true)} onSearch={() => setSearch(true)} />
+        {open ? <Menu menu={menu} onClose={() => setOpen(false)} /> : null}
+        {search ? <Search onClose={() => setSearch(false)} /> : null}
+      </>
+    );
+  }
 
   const logo = (
     <a href={links.home} className="flex min-w-0 justify-center">

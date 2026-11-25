@@ -38,7 +38,7 @@ export function ShopTemplatePicker({ draft, options, onPick, onHero }: { draft: 
             </button>
           );
         })}
-        {current ? (
+        {current && SHOP_TEMPLATES[current].kind === "atelier" ? (
           <div className="mt-1">
             <span className="mb-1.5 block text-sm font-semibold">Top of the page</span>
             <div className="grid grid-cols-2 gap-2">
