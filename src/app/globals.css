@@ -335,3 +335,40 @@
     opacity: 0;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Site style: the owner's choices on their website (lib/site-style.ts) */
+/* ------------------------------------------------------------------ */
+.rz-font {
+  font-family: var(--rz-font-body);
+}
+.rz-font :is(h1, h2, h3, h4) {
+  font-family: var(--rz-font-head) !important;
+  font-weight: var(--rz-head-weight) !important;
+}
+/* Outline buttons: the page's main buttons drawn as an outline in its colour. */
+.rz-btn-outline .bz-solid {
+  background: transparent !important;
+  color: var(--accent-text, var(--bz-accent)) !important;
+  box-shadow: inset 0 0 0 1.5px var(--bz-accent);
+}
+.rz-btn-outline .bz-solid:hover {
+  background: color-mix(in srgb, var(--bz-accent) 10%, transparent) !important;
+}
+/* Textures: faint, in the page's own ink, so they suit light and dark pages. */
+.rz-tex-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--bz-ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--bz-ink) 6%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+.rz-tex-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--bz-ink) 14%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+.rz-tex-lines {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bz-ink) 5%, transparent) 0 1px, transparent 1px 14px);
+}
+.rz-tex-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

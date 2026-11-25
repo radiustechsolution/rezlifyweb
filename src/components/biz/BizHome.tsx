@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Editable } from "@/components/sites/SectionEdit";
 import type { SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
-import { btn, cardClass, Icon, Img, MODES, naira, newTab, radius, serif, Stars, Title, useBiz, waLink } from "./kit";
+import { btn, cardClass, Icon, Img, MODES, QUICK_ICONS, naira, newTab, radius, serif, Stars, Title, useBiz, waLink } from "./kit";
 
 /**
  * A business website's home: the hero, a strip of trust, then the sections the owner switched on,
@@ -28,7 +28,7 @@ export function BizHome() {
         const soft = !band && plain.indexOf(key) % 2 === 1;
         return (
           <Editable key={key} k={key}>
-          <section id={key} className={cn("scroll-mt-20", band ? "" : compact ? "py-14" : "py-16 @3xl:py-24", soft && "bg-[var(--bz-soft)]", look === "bold" && !band && "border-t border-[var(--bz-line)]")}>
+          <section id={key} className={cn("scroll-mt-20", band ? "" : compact ? "py-14" : "py-[calc(var(--bz-sec)*0.67)] @3xl:py-[var(--bz-sec)]", soft && "bg-[var(--bz-soft)]", look === "bold" && !band && "border-t border-[var(--bz-line)]")}>
             <Reveal>
               <Section k={key} index={plain.indexOf(key)} />
             </Reveal>
@@ -85,7 +85,12 @@ function Hero() {
   const headline = c.headline?.trim() || name;
   const intro = c.about?.trim().split("\n")[0]?.slice(0, 200) ?? null;
   const tradeLine = [facts.trade, place ? `in ${place}` : null].filter(Boolean).join(" ");
-  const second = on.includes("portfolio") || on.includes("gallery") ? { href: anchor(on.includes("portfolio") ? "portfolio" : "gallery"), label: "See our work", icon: null } : whatsapp ? { href: waLink(whatsapp), label: "Chat on WhatsApp", icon: "whatsapp" as const } : null;
+  const quick = ctx.quick;
+  const second = on.includes("portfolio") || on.includes("gallery")
+    ? { href: anchor(on.includes("portfolio") ? "portfolio" : "gallery"), label: "See our work", icon: null }
+    : quick
+      ? { href: quick.href, label: quick.label, icon: QUICK_ICONS[quick.icon] }
+      : null;
 
   if (look === "bold") {
     return (
@@ -149,16 +154,16 @@ function Hero() {
           </div>
           {photo ? (
             <div className="relative mx-auto w-full max-w-[520px]">
-              <span className="absolute inset-4 -rotate-6 rounded-[48px] bg-[var(--bz-accent)] opacity-90" aria-hidden />
-              <Img src={photo} alt="" className="relative aspect-[4/5] w-full rounded-[48px] object-cover shadow-[0_30px_60px_-30px_rgb(80_50_20/0.6)]" />
+              <span className="absolute inset-4 -rotate-6 rounded-[calc(var(--bz-r-lg)*1.33)] bg-[var(--bz-accent)] opacity-90" aria-hidden />
+              <Img src={photo} alt="" className="relative aspect-[4/5] w-full rounded-[calc(var(--bz-r-lg)*1.33)] object-cover shadow-[0_30px_60px_-30px_rgb(80_50_20/0.6)]" />
               {facts.rating ? (
-                <span className="absolute -left-3 top-8 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-xl @3xl:-left-8">
+                <span className="absolute -left-3 top-8 flex items-center gap-2 rounded-[var(--bz-r-md)] bg-white px-4 py-3 shadow-xl @3xl:-left-8">
                   <Icon name="star" className="h-5 w-5 text-[#F5A524]" fill />
                   <span className="text-[15px] font-bold text-[#2B2320]">{facts.rating.average.toFixed(1)}</span>
                   <span className="text-xs text-[#7A6A61]">{facts.rating.count} reviews</span>
                 </span>
               ) : null}
-              <span className="absolute -right-2 bottom-10 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-[13px] font-semibold text-[#2B2320] shadow-xl @3xl:-right-6">
+              <span className="absolute -right-2 bottom-10 flex items-center gap-2 rounded-[var(--bz-r-md)] bg-white px-4 py-3 text-[13px] font-semibold text-[#2B2320] shadow-xl @3xl:-right-6">
                 <Icon name="shield" className="h-5 w-5 text-[var(--accent-text)]" />
                 Pay safely on Rezlify
               </span>
@@ -218,7 +223,7 @@ function Hero() {
           </div>
         </div>
         <div className="relative">
-          {photo ? <Img src={photo} alt="" className="aspect-[5/4] w-full rounded-3xl object-cover shadow-[0_30px_60px_-30px_rgb(15_23_42/0.45)] @5xl:aspect-[4/5]" /> : null}
+          {photo ? <Img src={photo} alt="" className="aspect-[5/4] w-full rounded-[var(--bz-r-lg)] object-cover shadow-[0_30px_60px_-30px_rgb(15_23_42/0.45)] @5xl:aspect-[4/5]" /> : null}
           <BookingCard className={cn(photo ? "relative -mt-20 mx-4 @3xl:absolute @3xl:-bottom-8 @3xl:-left-10 @3xl:mx-0 @3xl:mt-0 @3xl:w-[320px]" : "")} />
         </div>
       </div>
@@ -324,13 +329,13 @@ function PortfolioHero() {
         <div className={cn(WRAP, "grid grid-cols-2 gap-3 pb-16 @3xl:grid-cols-3 @3xl:gap-5")}>
           {projects.slice(0, 3).map((p, i) => {
             const href = link(p.id);
-            const img = <Img src={p.photos[0]?.url} alt={p.title} className="aspect-[4/3] w-full rounded-2xl object-cover transition-transform duration-700 group-hover:scale-[1.03]" />;
+            const img = <Img src={p.photos[0]?.url} alt={p.title} className="aspect-[4/3] w-full rounded-[var(--bz-r-md)] object-cover transition-transform duration-700 group-hover:scale-[1.03]" />;
             return href ? (
-              <a key={p.id} href={href} {...(framed ? newTab : {})} className={cn("group block overflow-hidden rounded-2xl", i === 2 && "hidden @3xl:block")}>
+              <a key={p.id} href={href} {...(framed ? newTab : {})} className={cn("group block overflow-hidden rounded-[var(--bz-r-md)]", i === 2 && "hidden @3xl:block")}>
                 {img}
               </a>
             ) : (
-              <div key={p.id} className={cn("overflow-hidden rounded-2xl", i === 2 && "hidden @3xl:block")}>
+              <div key={p.id} className={cn("overflow-hidden rounded-[var(--bz-r-md)]", i === 2 && "hidden @3xl:block")}>
                 {img}
               </div>
             );
@@ -486,8 +491,8 @@ function TrustStrip() {
     <div className={cn(look === "friendly" ? "py-6" : "border-b border-[var(--bz-line)] bg-[var(--bz-bg)] py-5")}>
       <ul className={cn(WRAP, "grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-4")}>
         {items.slice(0, 4).map((it) => (
-          <li key={it.text} className={cn("flex items-center gap-3 text-sm font-medium text-[var(--bz-ink)]", look === "friendly" && "rounded-2xl bg-[var(--bz-card)] px-4 py-3 shadow-[0_8px_24px_-18px_rgb(80_50_20/0.45)]")}>
-            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center text-[var(--accent-text)]", look === "friendly" ? "rounded-full bg-[color-mix(in_srgb,var(--bz-accent)_14%,transparent)]" : "rounded-xl bg-[color-mix(in_srgb,var(--bz-accent)_10%,transparent)]")}>
+          <li key={it.text} className={cn("flex items-center gap-3 text-sm font-medium text-[var(--bz-ink)]", look === "friendly" && "rounded-[var(--bz-r-md)] bg-[var(--bz-card)] px-4 py-3 shadow-[0_8px_24px_-18px_rgb(80_50_20/0.45)]")}>
+            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center text-[var(--accent-text)]", look === "friendly" ? "rounded-full bg-[color-mix(in_srgb,var(--bz-accent)_14%,transparent)]" : "rounded-[var(--bz-r-sm)] bg-[color-mix(in_srgb,var(--bz-accent)_10%,transparent)]")}>
               <Icon name={it.icon} className="h-[18px] w-[18px]" />
             </span>
             {it.text}
@@ -596,7 +601,7 @@ function Services({ index }: { index: number }) {
             {look === "bold" ? (
               <span className="font-mono text-xs text-[var(--accent-text)]">{String(i + 1).padStart(2, "0")}</span>
             ) : (
-              <span className={cn("flex h-12 w-12 items-center justify-center text-[var(--accent-text)]", look === "friendly" ? "rounded-full bg-[color-mix(in_srgb,var(--bz-accent)_14%,transparent)]" : "rounded-xl bg-[color-mix(in_srgb,var(--bz-accent)_10%,transparent)]")}>
+              <span className={cn("flex h-12 w-12 items-center justify-center text-[var(--accent-text)]", look === "friendly" ? "rounded-full bg-[color-mix(in_srgb,var(--bz-accent)_14%,transparent)]" : "rounded-[var(--bz-r-sm)] bg-[color-mix(in_srgb,var(--bz-accent)_10%,transparent)]")}>
                 <Icon name="sparkle" className="h-6 w-6" />
               </span>
             )}
@@ -709,7 +714,7 @@ function Packages({ index }: { index: number }) {
       <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {(shop?.packages ?? []).map((p, i) => (
           <div key={p.id} className={cn(cardClass(look), "relative flex flex-col p-7", i === 0 && "ring-2 ring-[var(--bz-accent)]")}>
-            {i === 0 ? <span className={cn("absolute -top-3 left-6 bg-[var(--bz-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[var(--accent-ink)]", look === "bold" ? "rounded-sm" : "rounded-full")}>Most popular</span> : null}
+            {i === 0 ? <span className={cn("absolute -top-3 left-6 bg-[var(--bz-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[var(--accent-ink)]", look === "bold" ? "rounded-[var(--bz-r-md)]" : "rounded-full")}>Most popular</span> : null}
             <p className={cn("text-[var(--bz-ink)]", look === "friendly" ? cn(serif, "text-2xl") : look === "bold" ? "text-xl font-black uppercase" : "text-lg font-bold")}>{p.title}</p>
             <p className="mt-3 text-4xl font-extrabold tracking-tight text-[var(--bz-ink)]">{naira(p.price)}</p>
             <p className="mt-3 text-sm leading-relaxed text-[var(--bz-muted)]">{p.description}</p>
@@ -810,7 +815,7 @@ function StudioWork({ index }: { index: number }) {
           const href = link(p.id);
           const inner = (
             <>
-              <span className="block overflow-hidden rounded-2xl bg-[var(--bz-soft)]">
+              <span className="block overflow-hidden rounded-[var(--bz-r-md)] bg-[var(--bz-soft)]">
                 <Img src={p.photos[0]?.url} alt={p.title} className={cn("w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]", i === 0 ? "aspect-[4/3] @2xl:aspect-[21/9]" : "aspect-[4/3]")} />
               </span>
               <span className="mt-4 flex items-start justify-between gap-4">
@@ -851,7 +856,7 @@ function EditorialWork({ index }: { index: number }) {
           const href = link(p.id);
           return (
             <article key={p.id} className="grid items-center gap-8 @3xl:grid-cols-2 @3xl:gap-16">
-              <Img src={p.photos[0]?.url} alt={p.title} className={cn("aspect-[4/3] w-full rounded-[28px] object-cover", i % 2 === 1 && "@3xl:order-2")} />
+              <Img src={p.photos[0]?.url} alt={p.title} className={cn("aspect-[4/3] w-full rounded-[var(--bz-r-md)] object-cover", i % 2 === 1 && "@3xl:order-2")} />
               <div>
                 <p className={cn(serif, "text-[19px] italic text-[var(--accent-text)]")}>{[p.trade?.name, monthLabel(p.completedOn)].filter(Boolean).join(", ") || `No. ${i + 1}`}</p>
                 <h3 className={cn(serif, "mt-2 text-[34px] leading-tight text-[var(--bz-ink)] @3xl:text-[44px]")}>{p.title}</h3>
@@ -1038,7 +1043,7 @@ function Reviews({ index }: { index: number }) {
                 {rv.photos?.length ? (
                   <div className="mt-3 flex gap-2">
                     {rv.photos.slice(0, 3).map((p, i) => (
-                      <Img key={i} src={p.url} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                      <Img key={i} src={p.url} alt="" className="h-16 w-16 rounded-[var(--bz-r-sm)] object-cover" />
                     ))}
                   </div>
                 ) : null}
@@ -1090,7 +1095,7 @@ function Cta() {
           : book;
   return (
     <div className={cn(WRAP, "py-14 @3xl:py-20")}>
-      <div className={cn("relative isolate overflow-hidden px-7 py-16 text-center @3xl:px-16", look === "bold" ? "rounded-sm border border-[var(--bz-line)] bg-[var(--bz-card)] text-[var(--bz-ink)]" : cn(radius(look, "lg"), "bg-[var(--bz-accent)] text-[var(--accent-ink)]"))}>
+      <div className={cn("relative isolate overflow-hidden px-7 py-16 text-center @3xl:px-16", look === "bold" ? "rounded-[var(--bz-r-md)] border border-[var(--bz-line)] bg-[var(--bz-card)] text-[var(--bz-ink)]" : cn(radius(look, "lg"), "bg-[var(--bz-accent)] text-[var(--accent-ink)]"))}>
         <span className="absolute -right-16 -top-16 -z-10 h-64 w-64 rounded-full bg-white/15 blur-2xl" aria-hidden />
         <span className="absolute -bottom-20 -left-12 -z-10 h-64 w-64 rounded-full bg-black/10 blur-2xl" aria-hidden />
         <h2 className={cn("mx-auto max-w-2xl break-words", look === "bold" ? "text-4xl font-black uppercase leading-[0.95] tracking-tight @3xl:text-6xl" : look === "friendly" ? cn(serif, "text-4xl @3xl:text-5xl") : "text-3xl font-bold tracking-tight @3xl:text-5xl")}>{cta.title}</h2>
@@ -1125,7 +1130,7 @@ function Contact({ index }: { index: number }) {
         <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2">
           {rows.map((r) => (
             <a key={r.label} href={r.href} {...(r.tab ? newTab : {})} className={cn(cardClass(look), "group flex items-center gap-4 p-5 transition hover:-translate-y-0.5")}>
-              <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center bg-[var(--bz-accent)] text-[var(--accent-ink)]", look === "bold" ? "rounded-sm" : look === "friendly" ? "rounded-full" : "rounded-xl")}>
+              <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center bg-[var(--bz-accent)] text-[var(--accent-ink)]", look === "bold" ? "rounded-[var(--bz-r-md)]" : look === "friendly" ? "rounded-full" : "rounded-[var(--bz-r-sm)]")}>
                 <Icon name={r.icon} className="h-5 w-5" />
               </span>
               <span className="min-w-0">

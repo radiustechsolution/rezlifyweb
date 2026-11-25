@@ -7,6 +7,7 @@ import { accentVars, onDark, readable, tooDarkForDark } from "@/lib/color";
 import type { ShopPage, ShopProfile } from "@/lib/server/shops";
 import type { BusinessLook, PortfolioLook, SiteContent, SitePublic, SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
+import type { QuickActionKind } from "@/lib/site-style";
 
 export { Icon, Img, serif };
 
@@ -52,12 +53,25 @@ function tokens(look: Variant): Tokens {
   }
 }
 
+/** Each look's own corners, buttons and section spacing; the owner's style choices override them (--rz-*). */
+const SHAPES: Record<BusinessLook, { sm: string; md: string; lg: string; btn: string; sec: string }> = {
+  professional: { sm: "12px", md: "16px", lg: "24px", btn: "12px", sec: "6rem" },
+  bold: { sm: "2px", md: "2px", lg: "6px", btn: "2px", sec: "6rem" },
+  friendly: { sm: "16px", md: "28px", lg: "36px", btn: "999px", sec: "6rem" },
+};
+
 /** The page's colours: the look's own plus the business's colour, kept readable on it. */
 export function lookStyle(variant: Variant, accent: string): React.CSSProperties {
   const t = tokens(variant);
   const dark = baseLook(variant) === "bold";
   const button = dark && tooDarkForDark(accent) ? onDark(accent) : accent;
+  const sh = SHAPES[baseLook(variant)];
   return {
+    ["--bz-r-sm" as string]: `var(--rz-r-sm, ${sh.sm})`,
+    ["--bz-r-md" as string]: `var(--rz-r-md, ${sh.md})`,
+    ["--bz-r-lg" as string]: `var(--rz-r-lg, ${sh.lg})`,
+    ["--bz-r-btn" as string]: `var(--rz-r-btn, ${sh.btn})`,
+    ["--bz-sec" as string]: `var(--rz-sec, ${sh.sec})`,
     ["--bz-bg" as string]: t.bg,
     ["--bz-soft" as string]: t.soft,
     ["--bz-card" as string]: t.card,
@@ -77,24 +91,23 @@ export function lookStyle(variant: Variant, accent: string): React.CSSProperties
 }
 
 /** Corners and card styles for each look. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function radius(look: BusinessLook, size: "sm" | "md" | "lg" = "md"): string {
-  if (look === "bold") return size === "lg" ? "rounded-md" : "rounded-sm";
-  if (look === "friendly") return size === "sm" ? "rounded-2xl" : size === "lg" ? "rounded-[36px]" : "rounded-[28px]";
-  return size === "sm" ? "rounded-xl" : size === "lg" ? "rounded-3xl" : "rounded-2xl";
+  return size === "sm" ? "rounded-[var(--bz-r-sm)]" : size === "lg" ? "rounded-[var(--bz-r-lg)]" : "rounded-[var(--bz-r-md)]";
 }
 
 export function cardClass(look: BusinessLook): string {
-  if (look === "bold") return "rounded-sm border border-[var(--bz-line)] bg-[var(--bz-card)]";
-  if (look === "friendly") return "rounded-[28px] bg-[var(--bz-card)] shadow-[0_10px_30px_-18px_rgb(80_50_20/0.35)]";
-  return "rounded-2xl border border-[var(--bz-line)] bg-[var(--bz-card)] shadow-[0_1px_2px_rgb(15_23_42/0.04)]";
+  if (look === "bold") return "rounded-[var(--bz-r-md)] border border-[var(--bz-line)] bg-[var(--bz-card)]";
+  if (look === "friendly") return "rounded-[var(--bz-r-md)] bg-[var(--bz-card)] shadow-[0_10px_30px_-18px_rgb(80_50_20/0.35)]";
+  return "rounded-[var(--bz-r-md)] border border-[var(--bz-line)] bg-[var(--bz-card)] shadow-[0_1px_2px_rgb(15_23_42/0.04)]";
 }
 
 export function btn(look: BusinessLook, kind: "solid" | "ghost" | "light", size: "md" | "lg" = "md"): string {
   const h = size === "lg" ? "h-[52px] px-7 text-[15px]" : "h-11 px-5 text-sm";
-  const shape = look === "bold" ? "rounded-sm uppercase tracking-[0.12em] text-[12px] font-bold" : look === "friendly" ? "rounded-full font-semibold" : "rounded-xl font-semibold";
+  const shape = cn("rounded-[var(--bz-r-btn)]", look === "bold" ? "uppercase tracking-[0.12em] text-[12px] font-bold" : "font-semibold");
   const color =
     kind === "solid"
-      ? "bg-[var(--bz-accent)] text-[var(--accent-ink)] hover:brightness-110"
+      ? "bz-solid bg-[var(--bz-accent)] text-[var(--accent-ink)] hover:brightness-110"
       : kind === "light"
         ? "bg-white text-[#141414] hover:bg-white/90"
         : look === "bold"
@@ -135,6 +148,8 @@ export type BizCtx = {
   compact: boolean;
   homeHref: string;
   workHref: string | null;
+  /** The quick action button (WhatsApp by default), if it's on and leads somewhere. */
+  quick: { href: string; label: string; color: string; ink: string; icon: QuickActionKind; external: boolean } | null;
   /** A link to a section of the home page (from another page of the site, it goes home first). */
   anchor: (key: string) => string;
 };
@@ -149,6 +164,33 @@ export function useBiz(): BizCtx {
 export const newTab = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 /** "08031234567" → a WhatsApp link. */
+export const QUICK_ICONS: Record<QuickActionKind, "whatsapp" | "phone" | "chat" | "instagram" | "telegram" | "mail" | "link"> = {
+  whatsapp: "whatsapp",
+  call: "phone",
+  sms: "chat",
+  instagram: "instagram",
+  telegram: "telegram",
+  email: "mail",
+  link: "link",
+};
+
+/** The quick action button in the owner's colour (the same shape as the page's other buttons). */
+export function QuickButton({ size = "md", className, full }: { size?: "md" | "lg"; className?: string; full?: boolean }) {
+  const { look, quick } = useBiz();
+  if (!quick) return null;
+  return (
+    <a
+      href={quick.href}
+      {...(quick.external ? newTab : {})}
+      style={{ background: quick.color, color: quick.ink }}
+      className={cn(btn(look, "light", size), "hover:brightness-105", full && "w-full", className)}
+    >
+      <Icon name={QUICK_ICONS[quick.icon]} className={size === "lg" ? "h-5 w-5" : "h-[18px] w-[18px]"} />
+      {quick.label}
+    </a>
+  );
+}
+
 export function waLink(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   const intl = digits.startsWith("0") ? `234${digits.slice(1)}` : digits;

@@ -5,7 +5,7 @@ import { BrandLogo } from "@/components/sites/BrandLogo";
 import { brandOf } from "@/lib/brand-mark";
 import type { SiteSection, SocialKey } from "@/lib/sites";
 import { cn } from "@/lib/utils";
-import { btn, Icon, newTab, serif, useBiz, waLink } from "./kit";
+import { btn, Icon, newTab, QuickButton, serif, useBiz, waLink } from "./kit";
 
 /**
  * The frame around every page of a business website: the header (logo, links, Book), the menu on
@@ -90,7 +90,7 @@ export function Header() {
 }
 
 function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { look, book, whatsapp, c, framed } = useBiz();
+  const { look, book, quick, c, framed } = useBiz();
   const nav = useNav();
   useEffect(() => {
     if (!open) return;
@@ -118,11 +118,8 @@ function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <Icon name={book.icon} className="h-5 w-5" />
             {book.label}
           </a>
-          {whatsapp ? (
-            <a href={waLink(whatsapp)} {...newTab} className={cn(btn(look, "ghost", "lg"), "w-full", look === "bold" && "border-[var(--bz-line)] text-[var(--bz-ink)]")}>
-              <Icon name="whatsapp" className="h-5 w-5" />
-              Chat on WhatsApp
-            </a>
+          {quick ? (
+            <QuickButton size="lg" full />
           ) : c.contact.phone ? (
             <a href={`tel:${c.contact.phone}`} className={cn(btn(look, "ghost", "lg"), "w-full", look === "bold" && "border-[var(--bz-line)] text-[var(--bz-ink)]")}>
               <Icon name="phone" className="h-5 w-5" />
@@ -135,14 +132,17 @@ function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** Phones: WhatsApp and Book always one tap away. */
+/** Phones: the quick action (WhatsApp by default) and Book always one tap away. */
 export function MobileBar() {
-  const { look, book, whatsapp, c, framed } = useBiz();
+  const { look, book, quick, c, framed } = useBiz();
   if (framed) return null;
-  const second = whatsapp ? { href: waLink(whatsapp), icon: "whatsapp" as const, label: "WhatsApp" } : c.contact.phone ? { href: `tel:${c.contact.phone}`, icon: "phone" as const, label: "Call" } : null;
+  // The same button twice is one too many: the quick action stands alone when Book already goes there.
+  const same = quick && quick.href === book.href;
+  const second = !quick && c.contact.phone ? { href: `tel:${c.contact.phone}`, icon: "phone" as const, label: "Call" } : null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--bz-line)] bg-[var(--bz-bg)]/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl @2xl:hidden">
       <div className="flex gap-2.5">
+        {quick && !same ? <QuickButton className="flex-1" /> : null}
         {second ? (
           <a href={second.href} {...newTab} className={cn(btn(look, "ghost"), "flex-1", look === "bold" && "border-[var(--bz-line)] text-[var(--bz-ink)]")}>
             <Icon name={second.icon} className="h-[18px] w-[18px]" />

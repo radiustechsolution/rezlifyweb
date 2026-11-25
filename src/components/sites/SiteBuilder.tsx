@@ -10,6 +10,8 @@ import { readable } from "@/lib/color";
 import { storeSerif } from "@/lib/store-font";
 import type { ShopPage } from "@/lib/server/shops";
 import { useSession, useSessionStatus } from "@/lib/session";
+import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
+import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
 import {
   checkSiteName,
   connectSiteDomain,
@@ -63,6 +65,13 @@ const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 type Tab = "style" | "page" | "contact" | "settings";
 
 /** Only complete items are saved (the API checks each one); half-written ones wait in the builder. */
+/** The quick action as it can be saved: one still waiting for its username or link stays off for now. */
+function quickToSave(qa: QuickAction): QuickAction {
+  const value = qa.value?.trim() || null;
+  const waiting = QUICK_ACTIONS[qa.action].needsValue && !value;
+  return { ...qa, on: qa.on && !waiting, value, label: qa.label?.trim() || null, color: qa.color && /^#[0-9A-F]{6}$/i.test(qa.color) ? qa.color.toUpperCase() : null };
+}
+
 function readyToSave(d: SiteContent) {
   return {
     highlights: d.highlights.filter((h) => h.value.trim() && h.label.trim()),
@@ -275,7 +284,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       try {
         const { data } = await saveSite({
           type: next.type,
-          theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout, grid: next.theme.grid, strip: next.theme.strip },
+          theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout, grid: next.theme.grid, strip: next.theme.strip, ...styleOf(next.theme) },
+          ...(next.quickAction ? { quickAction: quickToSave(next.quickAction) } : {}),
           ...(next.business ? { business: { look: next.business.look } } : {}),
           ...(next.portfolio ? { portfolio: { look: next.portfolio.look } } : {}),
           ...(next.store
@@ -895,6 +905,22 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         <ColourPicker value={draft.theme.color} colors={options.colors} onChange={(color) => edit({ theme: { ...draft.theme, color } })} />
       </div>
       </Group>
+
+      {draft.type !== "store" ? (
+        <Group title="Style" hint="Fonts, corners, buttons and more. Each starts as the template's own; change only what you want.">
+          <StylePanel
+            draft={draft}
+            accent={options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45")}
+            onChange={(style) => edit({ theme: { ...draft.theme, ...style } })}
+          />
+        </Group>
+      ) : null}
+
+      {draft.type !== "store" ? (
+        <Group title="Quick action button" hint="A one-tap button for customers: WhatsApp, a call, Instagram, or any link. Rename it and pick its colour.">
+          <QuickActionEditor draft={draft} kinds={options.quickActions} onChange={(quickAction) => edit({ quickAction })} />
+        </Group>
+      ) : null}
 
       <Group title="Logo, name and tab icon">
       <div>

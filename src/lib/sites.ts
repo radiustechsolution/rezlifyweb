@@ -52,7 +52,9 @@ export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | 
 export type SiteContent = {
   type: SiteType;
   /** grid: the hero's grid background; strip: the moving strip under the hero. */
-  theme: { color: string; mode: "light" | "dark"; layout: "classic" | "bold" | "minimal"; grid: boolean; strip: boolean; accent?: string };
+  theme: { color: string; mode: "light" | "dark"; layout: "classic" | "bold" | "minimal"; grid: boolean; strip: boolean; accent?: string } & Partial<SiteStyle>;
+  /** The quick action button (WhatsApp by default). */
+  quickAction?: QuickAction;
   headline: string | null;
   about: string | null;
   heroPhotoId: number | null;
@@ -84,6 +86,8 @@ export type SiteContent = {
 };
 
 export type { SiteBrand } from "@/lib/brand-mark";
+import type { QuickAction, QuickActionKind, SiteStyle } from "@/lib/site-style";
+export type { QuickAction, SiteStyle } from "@/lib/site-style";
 
 
 export type StoreLook = "boutique" | "mega" | "minimal";
@@ -148,6 +152,9 @@ export type SiteOptions = {
   /** Categories the store sells in (for banners). */
   categories?: { slug: string; name: string }[];
   ctaButtons: SiteCta["button"][];
+  /** Style choices ("auto" keeps the template's own). */
+  style?: { fonts: SiteStyle["font"][]; corners: SiteStyle["corners"][]; buttons: SiteStyle["buttons"][]; textures: SiteStyle["texture"][]; spacings: SiteStyle["spacing"][] };
+  quickActions?: QuickActionKind[];
   domain: string;
 };
 

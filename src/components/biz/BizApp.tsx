@@ -6,6 +6,7 @@ import type { SiteContent, SitePublic, SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 import { BizHome } from "./BizHome";
 import { Footer, Header, MobileBar } from "./BizFrame";
+import { fontsHref, inkOn, quickLink, styleClass, styleOf, styleVars } from "@/lib/site-style";
 import { baseLook, Biz, btn, cardClass, Icon, Img, lookStyle, nameFor, newTab, radius, serif, type BizCtx, type Variant, useBiz } from "./kit";
 
 /**
@@ -88,6 +89,9 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
   const summary = shop?.serviceReviews?.summary;
   const rating = summary?.count ? { average: summary.average, count: summary.count } : shop?.owner.ratingCount ? { average: shop.owner.ratingAvg, count: shop.owner.ratingCount } : null;
   const home = work ? work.homeHref : homeHref;
+  const style = styleOf(c.theme);
+  const fonts = fontsHref(style.font);
+  const q = quickLink(c.quickAction ?? (c.contact.whatsapp ? { on: true, action: "whatsapp", label: null, color: null, value: null } : null), c.contact);
 
   const ctx: BizCtx = {
     look,
@@ -108,6 +112,7 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
         ? { href: `https://wa.me/234${c.contact.whatsapp.replace(/^0/, "")}`, label: kind === "portfolio" ? "Let's talk" : "Chat with us", icon: "whatsapp" }
         : { href: shopUrl, label: "See us on Rezlify", icon: "bag" },
     whatsapp: c.contact.whatsapp,
+    quick: q ? { ...q, ink: inkOn(q.color) } : null,
     place: [shop?.city, shop?.state].filter(Boolean).join(", ") || site.shop.place,
     offersServices,
     rating,
@@ -121,7 +126,12 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
 
   return (
     <Biz.Provider value={ctx}>
-      <div style={lookStyle(variant, accent)} className={cn("@container relative min-h-full overflow-x-clip bg-[var(--bz-bg)] font-sans text-[var(--bz-ink)] antialiased", look === "bold" && "[color-scheme:dark]")}>
+      <div
+        style={{ ...lookStyle(variant, accent), ...styleVars(style) }}
+        className={cn("@container relative min-h-full overflow-x-clip bg-[var(--bz-bg)] font-sans text-[var(--bz-ink)] antialiased", look === "bold" && "[color-scheme:dark]", styleClass(style))}
+      >
+        {/* The owner's font pair, when they picked one (React puts the link in the page's head). */}
+        {fonts ? <link rel="stylesheet" href={fonts} precedence="default" /> : null}
         <style>{KEYFRAMES}</style>
         <Header />
         {work ? <WorkView project={work.project} /> : <BizHome />}
