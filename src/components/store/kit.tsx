@@ -104,7 +104,7 @@ export function Icon({ name, className = "h-5 w-5", fill = false, stroke = 1.6 }
 }
 
 /** A photo that falls back to a calm block when it can't load. */
-export function Img({ src, alt = "", className }: { src: string | null | undefined; alt?: string; className?: string }) {
+export function Img({ src, alt = "", className, style }: { src: string | null | undefined; alt?: string; className?: string; style?: React.CSSProperties }) {
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {
@@ -113,7 +113,7 @@ export function Img({ src, alt = "", className }: { src: string | null | undefin
     if (el && el.complete && el.naturalWidth === 0 && src) setFailed(true);
   }, [src]);
   if (!src || failed) return <span className={cn("block bg-[var(--st-soft)]", className)} aria-hidden />;
-  return <img ref={ref} src={src} alt={alt} className={className} onError={() => setFailed(true)} referrerPolicy="no-referrer" loading="lazy" />;
+  return <img ref={ref} src={src} alt={alt} className={className} style={style} onError={() => setFailed(true)} referrerPolicy="no-referrer" loading="lazy" />;
 }
 
 export const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;

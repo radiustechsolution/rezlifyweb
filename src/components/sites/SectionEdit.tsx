@@ -26,6 +26,8 @@ export type SectionEditApi = {
   swap?: (key: string) => void;
   /** Change a piece of text right on the page ("headline", "offerings.0.title", ...). */
   setText?: (path: string, value: string) => void;
+  /** Open the photo picker for a spot on the page ("hero", "about", "offer2", ...). */
+  pickPhoto?: (slot: string) => void;
 };
 
 export const SectionEdit = createContext<SectionEditApi | null>(null);
@@ -213,5 +215,34 @@ export function EditText({
       },
     },
     value,
+  );
+}
+
+/**
+ * A "Change photo" button over a photo on the builder's preview (nothing on the real website).
+ * Put it inside a positioned box that holds the photo.
+ */
+export function EditPhoto({ slot, className }: { slot: string; className?: string }) {
+  const api = useContext(SectionEdit);
+  if (!api?.pickPhoto) return null;
+  const pick = api.pickPhoto;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        pick(slot);
+      }}
+      className={cn(
+        "absolute z-[38] flex items-center gap-1.5 rounded-lg bg-[#111827]/90 px-2.5 py-1.5 font-sans text-[12px] font-semibold text-white shadow-lg backdrop-blur transition hover:bg-[#2563EB]",
+        className ?? "bottom-3 right-3",
+      )}
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 7h3l2-2h6l2 2h3v12H4zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
+      </svg>
+      Change photo
+    </button>
   );
 }

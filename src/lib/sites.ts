@@ -51,6 +51,8 @@ export type SiteTestimonial = {
 };
 export type SiteFaq = { q: string; a: string };
 export type SiteStep = { title: string; text: string | null };
+/** A photo placed on the page: a business photo (ref is its id) or one uploaded for the page (ref is its path). x/y: the point kept in view, in %. */
+export type SiteImage = { kind: "shop" | "upload"; ref: string; x: number; y: number; url?: string | null };
 export type SiteTemplate = "svc-clean" | "svc-bold" | "svc-booking";
 export type SiteCta = { title: string; text: string | null; button: "whatsapp" | "book" | "shop" | "call" };
 export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "linkedin";
@@ -77,6 +79,10 @@ export type SiteContent = {
   steps?: SiteStep[];
   /** Areas served. */
   areas?: string[];
+  /** Photos placed on a template, by spot (hero, hero2, hero3, about, offer0..offer7). */
+  images?: Record<string, SiteImage>;
+  /** How much the top photo is darkened behind the words (0 to 85; null: the template's). */
+  heroShade?: number | null;
   /** Store: up to 8 products picked by hand (listing ids). */
   featured: string[];
   /** Store: the "Under ₦X" shelf, in naira (null: no shelf). */
@@ -354,10 +360,10 @@ export const sitePreviewLink = () => call<{ url: string; expiresAt: string; mess
 export const paySite = (body: { payer_name?: string; note?: string }) => call<Saved>("/api/me/site/payment", { method: "POST", body: JSON.stringify(body) });
 /** A photo for the page (a testimonial's face): stored, then saved in the draft by its path. */
 /** kind "icon": a browser-tab icon (kept small). */
-export async function uploadSitePhoto(file: File, kind: "photo" | "icon" = "photo"): Promise<{ path: string; url: string }> {
+export async function uploadSitePhoto(file: File, kind: "photo" | "icon" | "wide" = "photo"): Promise<{ path: string; url: string }> {
   const data = new FormData();
   data.set("photo", file);
-  if (kind === "icon") data.set("kind", "icon");
+  if (kind !== "photo") data.set("kind", kind);
   let res: Response;
   try {
     res = await fetch("/api/me/site/photos", { method: "POST", body: data, headers: { Accept: "application/json" } });

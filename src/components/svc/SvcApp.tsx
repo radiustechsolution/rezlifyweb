@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import { BrandLogo } from "@/components/sites/BrandLogo";
-import { EditText, Editable } from "@/components/sites/SectionEdit";
+import { EditPhoto, EditText, Editable } from "@/components/sites/SectionEdit";
 import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx } from "@/components/biz/kit";
 import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
@@ -120,9 +120,33 @@ function usePhotos(): (i: number) => string | null {
   return (i) => (pool.length ? pool[i % pool.length] : null);
 }
 
+/**
+ * The photo for a spot: the one the owner placed there, else one from the pool (index), with the
+ * point they chose kept in view.
+ */
+function useSlot(slot: string, fallback: number): { src: string | null; x: number; y: number } {
+  const { c } = useBiz();
+  const photo = usePhotos();
+  const placed = c.images?.[slot];
+  if (placed?.url) return { src: placed.url, x: placed.x, y: placed.y };
+  // The old "main photo" still leads the top of the page until they place one.
+  return { src: photo(fallback), x: 50, y: 50 };
+}
+
+/** A placed photo (with its focus point) and its "Change photo" button in the builder. */
+function SlotPhoto({ slot, fallback, className, frame, button }: { slot: string; fallback: number; className?: string; frame?: string; button?: string }) {
+  const p = useSlot(slot, fallback);
+  return (
+    <span className={cn("relative block", frame)}>
+      <Photo src={p.src} className={className} x={p.x} y={p.y} />
+      <EditPhoto slot={slot} className={button} />
+    </span>
+  );
+}
+
 /** A photo, or a calm tinted block until there is one. */
-function Photo({ src, className, alt = "" }: { src: string | null; className?: string; alt?: string }) {
-  if (src) return <Img src={src} alt={alt} className={cn("object-cover", className)} />;
+function Photo({ src, className, alt = "", x = 50, y = 50 }: { src: string | null; className?: string; alt?: string; x?: number; y?: number }) {
+  if (src) return <Img src={src} alt={alt} className={cn("object-cover [object-position:var(--fx)_var(--fy)]", className)} style={{ ["--fx" as string]: `${x}%`, ["--fy" as string]: `${y}%` }} />;
   return <span aria-hidden className={cn("block bg-[linear-gradient(135deg,color-mix(in_srgb,var(--sv-accent)_28%,#cbd5e1),color-mix(in_srgb,var(--sv-accent)_55%,#334155))]", className)} />;
 }
 
@@ -358,7 +382,6 @@ function Trust({ dark }: { dark?: boolean }) {
 function HeroCentered() {
   const { book } = useActions();
   const h = useHero();
-  const photo = usePhotos();
   const texture = useTexture();
   return (
     <section id="top" className={cn("relative overflow-hidden", texture)}>
@@ -383,9 +406,9 @@ function HeroCentered() {
           <Trust />
         </div>
         <div className="mt-12 grid grid-cols-2 gap-3 @3xl:mt-16 @3xl:grid-cols-[1fr_1.25fr_1fr] @3xl:gap-5">
-          <Photo src={photo(0)} className="col-span-2 h-[200px] w-full rounded-[var(--rz-r-lg)] @3xl:col-span-1 @3xl:h-[300px]" />
-          <Photo src={photo(1)} className="h-[160px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[300px]" />
-          <Photo src={photo(2)} className="h-[160px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[300px]" />
+          <SlotPhoto slot="hero" fallback={0} frame="col-span-2 @3xl:col-span-1" className="h-[200px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[300px]" />
+          <SlotPhoto slot="hero2" fallback={1} className="h-[160px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[300px]" />
+          <SlotPhoto slot="hero3" fallback={2} className="h-[160px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[300px]" />
         </div>
       </div>
     </section>
@@ -395,14 +418,16 @@ function HeroCentered() {
 function HeroSplit() {
   const { book, call } = useActions();
   const h = useHero();
-  const photo = usePhotos();
+  const hero = useSlot("hero", 0);
+  const shade = useShade();
   const trade = useTrade();
   const { spec } = useSvc();
   return (
     <section id="top" className="relative isolate overflow-hidden bg-[var(--sv-dark)] text-[var(--sv-dark-ink)]">
-      <div aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden w-[46%] [clip-path:polygon(22%_0,100%_0,100%_100%,0_100%)] @5xl:block">
-        <Photo src={photo(0)} className="h-full w-full opacity-60" />
-        <span className="absolute inset-0 bg-gradient-to-l from-transparent to-[var(--sv-dark)]/60" />
+      <div className="absolute inset-y-0 right-0 -z-10 hidden w-[46%] [clip-path:polygon(22%_0,100%_0,100%_100%,0_100%)] @5xl:block">
+        <Photo src={hero.src} x={hero.x} y={hero.y} className="h-full w-full" />
+        <span aria-hidden className="absolute inset-0 bg-[var(--sv-dark)]" style={{ opacity: shade(40) }} />
+        <EditPhoto slot="hero" className="right-4 top-4" />
       </div>
       {trade ? (
         <span aria-hidden className="pointer-events-none absolute -bottom-6 left-0 -z-10 whitespace-nowrap text-[120px] font-black uppercase leading-none tracking-[-0.04em] text-transparent [-webkit-text-stroke:1px_rgb(255_255_255/0.08)] @3xl:text-[240px]">
@@ -447,14 +472,16 @@ function HeroSplit() {
 function HeroOverlap() {
   const { book, call } = useActions();
   const h = useHero();
-  const photo = usePhotos();
+  const hero = useSlot("hero", 0);
+  const shade = useShade();
   const { c, rating } = useBiz();
   const badges = useBadgeList();
   return (
     <section id="top">
       <div className="relative isolate overflow-hidden bg-[var(--sv-dark)] pb-44 pt-14 text-white [clip-path:ellipse(160%_100%_at_50%_0)] @3xl:pb-52 @3xl:pt-24">
-        <Photo src={photo(0)} className="absolute inset-0 -z-20 h-full w-full" />
-        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(15_23_42/0.92),color-mix(in_srgb,var(--sv-accent)_70%,transparent)_60%,color-mix(in_srgb,var(--sv-accent)_30%,transparent))]" />
+        <Photo src={hero.src} x={hero.x} y={hero.y} className="absolute inset-0 -z-20 h-full w-full" />
+        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(15_23_42/0.92),color-mix(in_srgb,var(--sv-accent)_70%,transparent)_60%,color-mix(in_srgb,var(--sv-accent)_30%,transparent))]" style={{ opacity: shade(100) / 1 }} />
+        <EditPhoto slot="hero" className="right-4 top-4" />
         <div className={WRAP}>
           {h.line ? <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/80">{h.line}</p> : null}
           <EditText path="headline" value={h.headline} as="h1" max={80} className="mt-5 max-w-3xl break-words text-[42px] font-extrabold leading-[1.02] tracking-[-0.04em] @3xl:text-[72px]" />
@@ -507,12 +534,15 @@ function HeroOverlap() {
 function HeroPhoto() {
   const { book } = useActions();
   const h = useHero();
-  const photo = usePhotos();
+  const hero = useSlot("hero", 0);
+  const shade = useShade();
   const { spec } = useSvc();
   return (
     <section id="top" className="relative isolate flex min-h-[560px] items-end overflow-hidden text-white @3xl:min-h-[680px]">
-      <Photo src={photo(0)} className="absolute inset-0 -z-20 h-full w-full" />
+      <Photo src={hero.src} x={hero.x} y={hero.y} className="absolute inset-0 -z-20 h-full w-full" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-black" style={{ opacity: shade(0) }} />
+      <EditPhoto slot="hero" className="right-4 top-4" />
       <div className={cn(WRAP, "pb-14 pt-28 @3xl:pb-20")}>
         {h.line ? <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/80">{h.line}</p> : null}
         <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-4 max-w-4xl break-words text-[44px] font-extrabold leading-[1] tracking-[-0.04em] @3xl:text-[80px]", spec.caps && "uppercase")} />
@@ -529,6 +559,19 @@ function HeroPhoto() {
       </div>
     </section>
   );
+}
+
+/**
+ * How dark the top photo is behind the words: the owner's choice (0 to 85%), else the design's
+ * own. Returns an opacity for a dark layer; the design's default is given in % (100 = as designed).
+ */
+function useShade(): (designed: number) => number {
+  const { c } = useBiz();
+  return (designed) => {
+    if (c.heroShade === null || c.heroShade === undefined) return designed === 100 ? 1 : designed / 100;
+    // Gradient designs: scale their layer; plain layers: the owner's darkness.
+    return designed === 100 ? Math.min(1, 0.35 + c.heroShade / 85) : c.heroShade / 100;
+  };
 }
 
 /** The texture class for the top of the page (the owner's, else the template's). */
@@ -729,7 +772,6 @@ function Offers() {
   const d = design("offerings");
   const offers = useOffers();
   const { book } = useBiz();
-  const photo = usePhotos();
   const head = <Heading kicker="What we do" title="Services we provide" center={d === "rows" || d === "tiers"} />;
 
   if (d === "tiles") {
@@ -739,7 +781,8 @@ function Offers() {
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--rz-r-md)] bg-[var(--sv-line)] @5xl:grid-cols-4">
           {offers.slice(0, 8).map((o, i) => (
             <a key={o.title} href={book.href} {...newTab} className="group relative flex h-[280px] flex-col justify-end overflow-hidden p-5 text-white @3xl:h-[400px] @3xl:p-7">
-              <Photo src={photo(i + 1)} className="absolute inset-0 -z-0 h-full w-full transition duration-500 group-hover:scale-105" />
+              <OfferPhoto i={i} className="absolute inset-0 -z-0 h-full w-full transition duration-500 group-hover:scale-105" />
+              <EditPhoto slot={`offer${i}`} className="right-3 top-3" />
               <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-[var(--sv-dark)]/10 to-[var(--sv-dark)]/90" />
               <span className="absolute left-5 top-5 text-sm font-extrabold text-[var(--sv-on-dark)] @3xl:left-7 @3xl:top-7">{String(i + 1).padStart(2, "0")}</span>
               <span className="relative">
@@ -764,7 +807,10 @@ function Offers() {
         <div className="space-y-14 @3xl:space-y-20">
           {offers.slice(0, 6).map((o, i) => (
             <div key={o.title} className="grid items-center gap-7 @3xl:grid-cols-2 @3xl:gap-16">
-              <Photo src={photo(i + 1)} className={cn("h-[240px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[380px]", i % 2 === 1 && "@3xl:order-2")} />
+              <span className={cn("relative block", i % 2 === 1 && "@3xl:order-2")}>
+                <OfferPhoto i={i} className="h-[240px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[380px]" />
+                <EditPhoto slot={`offer${i}`} />
+              </span>
               <div>
                 <p className="flex items-center gap-3 text-sm font-extrabold text-[var(--accent-text)]">
                   {String(i + 1).padStart(2, "0")}
@@ -894,13 +940,12 @@ function Steps() {
 function About() {
   const { c, shop } = useBiz();
   const { design } = useSvc();
-  const photo = usePhotos();
   const founder = design("about") === "founder";
   const ownerName = shop?.owner.name ?? null;
   return (
     <div className={cn(WRAP, "grid items-center gap-10 @5xl:grid-cols-2 @5xl:gap-20")}>
       <div className="relative">
-        <Photo src={photo(3)} className="h-[340px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[520px]" />
+        <SlotPhoto slot="about" fallback={3} className="h-[340px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[520px]" />
         {!founder && shop?.profilePhotoUrl ? <Img src={shop.profilePhotoUrl} alt="" className="absolute -bottom-6 right-6 h-24 w-24 rounded-full border-4 border-[var(--sv-bg)] object-cover shadow-lg" /> : null}
       </div>
       <div>
@@ -1343,4 +1388,10 @@ function OfferText({ o, field, className, as = "span" }: { o: { i: number | null
   const value = field === "title" ? o.title : o.text;
   if (o.i === null) return value ? <span className={className}>{value}</span> : null;
   return <EditText path={`offerings.${o.i}.${field}`} value={value} as={as} className={className} max={field === "title" ? 60 : 240} placeholder={field === "title" ? "Service name" : "Add a short description"} multiline={field === "description"} />;
+}
+
+/** A service's photo (placed by the owner, else from the pool). The tile's button sits on the tile. */
+function OfferPhoto({ i, className }: { i: number; className?: string }) {
+  const p = useSlot(`offer${i}`, i + 1);
+  return <Photo src={p.src} x={p.x} y={p.y} className={className} />;
 }

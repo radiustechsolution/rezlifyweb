@@ -13,6 +13,7 @@ import { useSession, useSessionStatus } from "@/lib/session";
 import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
 import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, StepsEditor, TemplatePicker } from "@/components/sites/TemplateControls";
+import { HeroPhotos, PhotoPicker } from "@/components/sites/PhotoPicker";
 import {
   checkSiteName,
   connectSiteDomain,
@@ -301,6 +302,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   const [tab, setTab] = useState<Tab>("style");
   // The part of the page whose settings are open (Page tab), shared with the preview.
   const [openPart, setOpenPart] = useState<string | null>("top");
+  // The spot whose photo is being chosen (templates).
+  const [pickSlot, setPickSlot] = useState<string | null>(null);
   const previewBox = useRef<HTMLDivElement>(null);
   const fromPreview = useRef(false);
   const [device, setDevice] = useState<"phone" | "computer">("computer");
@@ -350,6 +353,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
             : {}),
           template: next.template ?? null,
           heroDesign: next.heroDesign ?? null,
+          heroShade: next.heroShade ?? null,
+          images: Object.fromEntries(Object.entries(next.images ?? {}).map(([k, img]) => [k, { kind: img.kind, ref: img.ref, x: img.x, y: img.y }])),
           badges: next.badges ?? [],
           steps: (next.steps ?? []).filter((st) => st.title.trim()).map((st) => ({ title: st.title.trim(), text: st.text?.trim() || null })),
           areas: next.areas ?? [],
@@ -414,6 +419,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
     },
     hide: (key) => edit({ sections: draft.sections.map((x) => (x.key === key ? { ...x, on: false } : x)) }),
     label: (key) => (key === "top" ? "Top of the page" : sectionName(key as SiteSection, draft)),
+    // Photos: pick one for a spot right on the page.
+    pickPhoto: (slot) => setPickSlot(slot),
     // Text changed by clicking it on the page.
     setText: (path, value) => edit(textPatch(draft, path, value)),
     // Templates: try the section's next design right on the page.
@@ -591,7 +598,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 }}
               />
             ) : null}
-            {tab === "page" ? <PageTab draft={draft} edit={edit} options={options} goTo={setTab} open={openPart} setOpen={setOpenPart} /> : null}
+            {tab === "page" ? <PageTab draft={draft} edit={edit} options={options} goTo={setTab} open={openPart} setOpen={setOpenPart} pickPhoto={setPickSlot} /> : null}
             {tab === "contact" ? <ContactTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "settings" ? <SettingsTab draft={draft} edit={edit} site={site} onChange={onChange} /> : null}
           </div>
@@ -636,6 +643,21 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               pageHref={site.url ? `${site.url}/{page}` : null}
             />
             </SectionEdit.Provider>
+            {pickSlot ? (
+              <PhotoPicker
+                slot={pickSlot}
+                value={draft.images?.[pickSlot]}
+                photos={options.photos}
+                onClose={() => setPickSlot(null)}
+                onSave={(img) => {
+                  const images = { ...(draft.images ?? {}) };
+                  if (img) images[pickSlot] = img;
+                  else delete images[pickSlot];
+                  edit({ images });
+                  setPickSlot(null);
+                }}
+              />
+            ) : null}
           </div>
         </div>
       </div>
@@ -1774,7 +1796,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
  * The page, top to bottom: the top of the page, then every section in order. Tap a section to
  * edit what's in it; tick to show it; arrows to move it.
  */
-function PageTab({ draft, edit, options, goTo, open, setOpen }: EditProps & { options: SiteOptions; goTo: (t: Tab) => void; open: string | null; setOpen: (k: string | null) => void }) {
+function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto }: EditProps & { options: SiteOptions; goTo: (t: Tab) => void; open: string | null; setOpen: (k: string | null) => void; pickPhoto: (slot: string) => void }) {
   const list = draft.sections;
   const isStore = draft.type === "store";
   function move(i: number, by: -1 | 1) {
@@ -1851,7 +1873,7 @@ function PageTab({ draft, edit, options, goTo, open, setOpen }: EditProps & { op
             {isStore ? <BannersEditor {...props} /> : null}
             <DesignPicker draft={draft} options={options} k="top" onChange={(heroDesign) => edit({ heroDesign })} />
             <HeadlineEditor draft={draft} edit={edit} />
-            <HeroPhotoEditor {...props} />
+            {draft.template ? <HeroPhotos draft={draft} onPick={pickPhoto} onShade={(heroShade) => edit({ heroShade })} /> : <HeroPhotoEditor {...props} />}
             {draft.template ? <BadgesEditor draft={draft} options={options} onChange={(badges) => edit({ badges })} /> : null}
           </div>
         ) : null}
