@@ -12,6 +12,7 @@ import {
   type BusinessKind,
   type MyShop,
 } from "@/lib/business";
+import { shrinkImage, totalMb } from "@/lib/shrink-image";
 import { rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
 import { findTrade } from "@/lib/trades";
@@ -133,6 +134,7 @@ export function BusinessForm({
   const [showCac, setShowCac] = useState(Boolean(previous?.cacNumber));
   const [cacNumber, setCacNumber] = useState(previous?.cacNumber ?? "");
   const [cacFile, setCacFile] = useState<File | null>(null);
+  const [shrinking, setShrinking] = useState(false);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [cover, setCover] = useState<string | null>(null);
   const [storefront, setStorefront] = useState<string | null>(null);
@@ -150,13 +152,17 @@ export function BusinessForm({
   const place = pro ? "office" : artisan ? "workshop" : "shop";
   const frontLabel = pro ? "Office" : artisan ? "Workshop" : "Storefront";
 
-  function addPhotos(list: FileList | null) {
-    const files = Array.from(list ?? []).filter(
-      (f) => f.type.startsWith("image/") && f.size <= MAX_MB * 1024 * 1024,
-    );
+  async function addPhotos(list: FileList | null) {
+    const picked = Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
+    if (photoInput.current) photoInput.current.value = "";
     const room = MAX_PHOTOS - photos.length;
+    // Smaller copies first: ten full-size phone photos are too big to send in one go.
+    setShrinking(true);
+    const shrunk = await Promise.all(picked.slice(0, room).map((f) => shrinkImage(f)));
+    setShrinking(false);
+    const files = shrunk.filter((f) => f.size <= MAX_MB * 1024 * 1024);
+    if (files.length < shrunk.length) setErrors((e) => ({ ...e, photos: `Some photos were too big even after shrinking (over ${MAX_MB}MB) and were left out.` }));
     const added = files
-      .slice(0, room)
       .map((file) => ({
         id: `${file.name}-${Math.random().toString(36).slice(2)}`,
         file,
@@ -167,8 +173,7 @@ export function BusinessForm({
     // Sensible starting choices: first photo is the storefront, second is the cover.
     if (!storefront && next[0]) setStorefront(next[0].id);
     if (!cover && next[0]) setCover((next[1] ?? next[0]).id);
-    setErrors((e) => ({ ...e, photos: undefined }));
-    if (photoInput.current) photoInput.current.value = "";
+    if (files.length === shrunk.length) setErrors((e) => ({ ...e, photos: undefined }));
   }
 
   function removePhoto(id: string) {
@@ -396,6 +401,11 @@ export function BusinessForm({
       ),
     );
 
+    // Our server takes about 4MB per request: check before sending, with a clear message.
+    if (totalMb([...photos.map((p) => p.file), cacFile]) > 4) {
+      setErrors({ form: "Your photos are too large to send together. Remove a photo or two (or use smaller ones) and try again." });
+      return;
+    }
     setSending(true);
     try {
       const res = await fetch("/api/me/business", {
@@ -624,8 +634,9 @@ export function BusinessForm({
                   accept="image/*"
                   multiple
                   className="sr-only"
-                  onChange={(e) => addPhotos(e.target.files)}
+                  onChange={(e) => void addPhotos(e.target.files)}
                 />
+                {shrinking ? <p className="mb-2 text-sm text-muted">Preparing your photos…</p> : null}
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {photos.map((p) => (
                     <div
@@ -939,7 +950,12 @@ export function BusinessForm({
                     <input
                       type="file"
                       accept="image/*,application/pdf"
-                      onChange={(e) => setCacFile(e.target.files?.[0] ?? null)}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        // A photo of the certificate is shrunk like the others; a PDF is sent as it is.
+                        if (f) void shrinkImage(f, 2000, 0.85).then(setCacFile);
+                        else setCacFile(null);
+                      }}
                       className="block w-full text-sm file:mr-3 file:h-10 file:rounded-[10px] file:border-0 file:bg-ink file:px-4 file:text-sm file:font-semibold file:text-white"
                     />
                     <p className="mt-1.5 text-xs text-muted">

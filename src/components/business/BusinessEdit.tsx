@@ -7,6 +7,7 @@ import { FieldError } from "@/components/sell/Fields";
 import { fieldClass, labelClass } from "@/components/sell/types";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { TownPicker } from "@/components/ui/TownPicker";
+import { shrinkImage } from "@/lib/shrink-image";
 import { inNigeria, mapsLink, type ChangeItem, type MyBusiness, type MyShop } from "@/lib/business";
 import { states } from "@/lib/mock/locations";
 import { useSessionStatus } from "@/lib/session";
@@ -292,18 +293,21 @@ function PhotosCard({ shop, onChange }: CardProps) {
     onChange(json.data, json.message);
   }
 
-  function add(list: FileList | null) {
-    const files = Array.from(list ?? []).filter((f) => f.type.startsWith("image/") && f.size <= MAX_MB * 1024 * 1024);
+  async function add(list: FileList | null) {
+    const picked = Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
     if (input.current) input.current.value = "";
+    if (!picked.length) return;
+    // Smaller copies: full-size phone photos are too big to send several at once.
+    const files = (await Promise.all(picked.slice(0, MAX_PHOTOS - shop.photos.length).map((f) => shrinkImage(f)))).filter((f) => f.size <= MAX_MB * 1024 * 1024);
     if (!files.length) return;
     const body = new FormData();
-    files.slice(0, MAX_PHOTOS - shop.photos.length).forEach((f) => body.append("photos[]", f));
+    files.forEach((f) => body.append("photos[]", f));
     void run("/api/me/business/photos", "POST", body);
   }
 
   return (
     <Card title="Photos" hint="Add or remove photos and choose the cover. A new storefront photo is checked by our team." badge="instant">
-      <input ref={input} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => add(e.target.files)} />
+      <input ref={input} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => void add(e.target.files)} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {shop.photos.map((p) => (
           <div key={p.id} className="overflow-hidden rounded-2xl border border-line bg-paper">
