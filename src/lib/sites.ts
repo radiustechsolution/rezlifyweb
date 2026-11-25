@@ -62,7 +62,7 @@ export type Handover = "pickup" | "dropoff" | "home";
 export type PriceItem = { name: string; price: number | null; unit: string | null };
 /** "Order by item" on the request form: the owner's price list (laundry, tailoring, cleaning…). */
 export type PriceList = { on: boolean; dates: boolean; handover: Handover[]; groups: { name: string | null; items: PriceItem[] }[] };
-export type SiteTemplate = "svc-clean" | "svc-bold" | "svc-booking" | "shop-atelier" | "shop-market";
+export type SiteTemplate = "svc-clean" | "svc-bold" | "svc-booking" | "shop-atelier" | "shop-market" | "shop-fresh";
 export type SiteCta = { title: string; text: string | null; button: "whatsapp" | "book" | "shop" | "call" };
 export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "linkedin";
 

@@ -10,7 +10,7 @@ export type ShopTemplate = Extract<SiteTemplate, `shop-${string}`>;
 
 export type ShopSpec = {
   /** Which set of parts draws it (header, home, product cards, footer). */
-  kind: "atelier" | "market";
+  kind: "atelier" | "market" | "fresh";
   title: string;
   text: string;
   bestFor: string;
@@ -43,6 +43,16 @@ export const SHOP_TEMPLATES: Record<ShopTemplate, ShopSpec> = {
     fonts: { head: "Archivo", body: "Inter", headWeight: 700, google: "family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600" },
     corners: { sm: "0px", md: "0px", lg: "0px", btn: "0px" },
     spaced: true,
+  },
+  "shop-fresh": {
+    kind: "fresh",
+    title: "Fresh",
+    text: "Warm and friendly: product photos, feature boxes, deals and reviews.",
+    bestFor: "Groceries, foodstuff, drinks, organic and beauty products, pharmacies",
+    palette: { bg: "#FFFFFF", soft: "#F7F5EF", card: "#F4F3EE", ink: "#1F271F", muted: "#687064", line: "#E6E2D6", dark: "#1C1D1B", darkInk: "#FFFFFF", darkMuted: "#B5B8AE" },
+    fonts: { head: "Merriweather", body: "Inter", headWeight: 700, google: "family=Merriweather:wght@400;700;900&family=Inter:wght@400;500;600;700" },
+    corners: { sm: "6px", md: "10px", lg: "14px", btn: "6px" },
+    spaced: false,
   },
 };
 

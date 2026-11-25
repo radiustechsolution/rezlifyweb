@@ -39,12 +39,13 @@ function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
 
 export function ProductsPage({ result, query }: { result: StoreProducts | null; query: ProductQuery }) {
   const { spec } = useShop();
-  return spec.kind === "market" ? <MarketProducts result={result} query={query} /> : <ListProducts result={result} query={query} />;
+  return spec.kind !== "atelier" ? <MarketProducts result={result} query={query} /> : <ListProducts result={result} query={query} />;
 }
 
 /** Market: a filter column on the left (search, categories, sort) and a dense grid. */
 function MarketProducts({ result, query }: { result: StoreProducts | null; query: ProductQuery }) {
-  const { links } = useShop();
+  const { links, spec } = useShop();
+  const caps = spec.kind === "market";
   const [q, setQ] = useState(query.q ?? "");
   const [filters, setFilters] = useState(false);
   const cats = result?.categories ?? [];
@@ -115,7 +116,7 @@ function MarketProducts({ result, query }: { result: StoreProducts | null; query
       <Crumbs items={[{ label: "Shop", href: links.products() }, ...(current || query.q ? [{ label: title }] : [])]} />
       <div className="mt-6 flex items-end justify-between gap-4 border-b border-[var(--sh-line)] pb-5">
         <div>
-          <h1 className={cn(head, "text-[30px] uppercase leading-none tracking-[0.04em] @3xl:text-[40px]")}>{title}</h1>
+          <h1 className={cn(head, "text-[30px] leading-none @3xl:text-[40px]", caps && "uppercase tracking-[0.04em]")}>{title}</h1>
           {result ? <p className="mt-2 text-[13px] text-[var(--sh-muted)]">{result.meta.total} products</p> : null}
         </div>
         <button type="button" onClick={() => setFilters((f) => !f)} aria-expanded={filters} className={cn(small, "flex h-10 items-center gap-2 border border-[var(--sh-line)] px-4 @5xl:hidden")}>
@@ -129,7 +130,7 @@ function MarketProducts({ result, query }: { result: StoreProducts | null; query
             <p className="py-24 text-center text-[var(--sh-muted)]">We couldn&apos;t load the products. Please try again in a minute.</p>
           ) : !result.data.length ? (
             <div className="py-24 text-center">
-              <p className={cn(head, "text-[24px] uppercase")}>Nothing here yet</p>
+              <p className={cn(head, "text-[24px]", caps && "uppercase")}>Nothing here yet</p>
               <a href={links.products()} className={cn(btn("solid", "md"), "mt-6")}>
                 See everything
               </a>
@@ -250,7 +251,7 @@ function ListProducts({ result, query }: { result: StoreProducts | null; query: 
 export function ProductPage({ product }: { product: StoreProductPage }) {
   const { links, cart, openBag, checkoutHref, c, framed, spec } = useShop();
   const label = useLabel();
-  const market = spec.kind === "market";
+  const market = spec.kind !== "atelier";
   const l = product.data;
   const photos = l.photos.length ? l.photos : l.photo ? [l.photo] : [];
   const [shown, setShown] = useState(0);
@@ -380,7 +381,7 @@ export function ProductPage({ product }: { product: StoreProductPage }) {
 
       {product.related.length ? (
         <section className="pt-24 @3xl:pt-32">
-          <h2 className={cn(head, "mb-10 leading-none", market ? "text-center text-[22px] uppercase tracking-[0.14em] @3xl:text-[28px]" : "text-[40px] @3xl:text-[56px]")}>You may also like</h2>
+          <h2 className={cn(head, "mb-10 leading-none", market ? cn("text-center text-[22px] @3xl:text-[28px]", spec.kind === "market" && "uppercase tracking-[0.14em]") : "text-[40px] @3xl:text-[56px]")}>You may also like</h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 @3xl:gap-x-8 @5xl:grid-cols-4">
             {product.related.slice(0, 4).map((r) => (
               <ProductCard key={r.id} item={r} />

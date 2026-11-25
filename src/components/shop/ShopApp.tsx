@@ -13,6 +13,7 @@ import { styleClass, styleOf, styleVars } from "@/lib/site-style";
 import { POLICY_TITLES, type PolicyKey, type ProductQuery, type SiteContent, type SitePublic, type StoreFeed, type StoreProductPage, type StoreProducts } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { FreshCard, FreshFooter, FreshHeader, FreshHome } from "./Fresh";
 import { MarketCard, MarketFooter, MarketHeader, MarketHome } from "./Market";
 import { ShopHome } from "./ShopHome";
 import { PolicyPage, ProductPage, ProductsPage, TrackPage } from "./ShopPages";
@@ -195,7 +196,7 @@ export function ShopApp({ content: c, template, site, page, rezlify, store, prod
         className={cn("@container relative min-h-full overflow-x-clip bg-[var(--sh-bg)] text-[var(--sh-ink)] antialiased [font-family:var(--rz-font-body)]", styleClass({ ...style, texture: "none" }))}>
         {!ownFonts ? <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${spec.fonts.google}&display=swap`} precedence="default" /> : null}
         <style>{`@keyframes sh-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}.sh-in{animation:sh-in .35s cubic-bezier(.2,.7,.2,1) both}@media (prefers-reduced-motion:reduce){.sh-in{animation:none!important}}`}</style>
-        {spec.kind === "market" ? <MarketAnnouncement /> : <Announcement />}
+        {spec.kind === "atelier" ? <Announcement /> : <MarketAnnouncement />}
         <Header />
         <main>
           {view.kind === "products" ? (
@@ -207,10 +208,10 @@ export function ShopApp({ content: c, template, site, page, rezlify, store, prod
           ) : view.kind === "track" ? (
             <TrackPage />
           ) : (
-            spec.kind === "market" ? <MarketHome /> : <ShopHome />
+            spec.kind === "market" ? <MarketHome /> : spec.kind === "fresh" ? <FreshHome /> : <ShopHome />
           )}
         </main>
-        {spec.kind === "market" ? <MarketFooter /> : <Footer />}
+        {spec.kind === "market" ? <MarketFooter /> : spec.kind === "fresh" ? <FreshFooter /> : <Footer />}
         <Bag open={bag} onClose={() => setBag(false)} />
       </div>
     </ShopCtx.Provider>
@@ -285,6 +286,7 @@ export function ProductCard({ item, number }: { item: ListingSummary; number?: n
   const { links, cart, openBag, spec } = useShop();
   const label = useLabel();
   if (spec.kind === "market") return <MarketCard item={item} />;
+  if (spec.kind === "fresh") return <FreshCard item={item} />;
   const soldOut = item.inStock === false;
   return (
     <article className="group relative">
@@ -359,10 +361,11 @@ function Header() {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(false);
   const { spec } = useShop();
-  if (spec.kind === "market") {
+  if (spec.kind !== "atelier") {
+    const Top = spec.kind === "fresh" ? FreshHeader : MarketHeader;
     return (
       <>
-        <MarketHeader onMenu={() => setOpen(true)} onSearch={() => setSearch(true)} />
+        <Top onMenu={() => setOpen(true)} onSearch={() => setSearch(true)} />
         {open ? <Menu menu={menu} onClose={() => setOpen(false)} /> : null}
         {search ? <Search onClose={() => setSearch(false)} /> : null}
       </>
