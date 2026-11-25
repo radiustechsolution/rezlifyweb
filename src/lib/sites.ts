@@ -1,4 +1,5 @@
 import type { SiteBrand } from "@/lib/brand-mark";
+import type { TradeForm } from "@/lib/bookings";
 import type { ListingDetail, ListingSummary } from "@/lib/types";
 
 /**
@@ -84,6 +85,8 @@ export type SiteContent = {
   /** Short trust lines under the top of the page ("Licensed and insured"). */
   badges?: string[];
   priceList?: PriceList | null;
+  /** Each of their trades' own questions for the request form, by trade (from the API, read-only). */
+  requestForms?: Record<string, TradeForm>;
   /** How it works, in up to 4 steps. */
   steps?: SiteStep[];
   /** Areas served. */
@@ -216,6 +219,11 @@ export type SiteLead = {
   phone: string;
   area: string | null;
   details: string | null;
+  /** The trade the request was for, and its own questions' answers. */
+  trade: string | null;
+  answers: { key: string; label: string; value: string | number }[];
+  /** The customer's photos. */
+  photos: string[];
   /** Order by item: what they counted, priced from the price list when they sent it. */
   items: { group: string | null; name: string; qty: number; price: number | null; unit: string | null }[] | null;
   estimate: number | null;
@@ -236,21 +244,42 @@ export const updateSiteLead = (id: number, patch: { status?: SiteLead["status"];
   call<{ data: SiteLead }>(`/api/me/site/requests/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 
 /** A customer's request from a business website (live websites only). */
-export const sendSiteRequest = (
-  name: string,
-  body: {
-    service: string | null;
-    name: string;
-    phone: string;
-    area: string | null;
-    details: string | null;
-    website: string;
-    items?: { group: string | null; name: string; qty: number }[];
-    handover?: Handover | null;
-    date?: string | null;
-  },
-) =>
-  call<{ message: string }>(`/api/sites/${encodeURIComponent(name)}/requests`, { method: "POST", body: JSON.stringify(body) });
+export type SiteRequestBody = {
+  service: string | null;
+  name: string;
+  phone: string;
+  area: string | null;
+  details: string | null;
+  website: string;
+  items?: { group: string | null; name: string; qty: number }[];
+  handover?: Handover | null;
+  date?: string | null;
+  /** The trade's own questions. */
+  trade?: string | null;
+  answers?: Record<string, string>;
+};
+
+/** A request from the website's form. With photos it goes as multipart (the fields in one "payload"). */
+export async function sendSiteRequest(name: string, body: SiteRequestBody, photos: File[] = []): Promise<{ message: string }> {
+  const url = `/api/sites/${encodeURIComponent(name)}/requests`;
+  if (!photos.length) return call<{ message: string }>(url, { method: "POST", body: JSON.stringify(body) });
+  const data = new FormData();
+  data.set("payload", JSON.stringify(body));
+  photos.forEach((f) => data.append("photos[]", f));
+  let res: Response;
+  try {
+    res = await fetch(url, { method: "POST", body: data, headers: { Accept: "application/json" } });
+  } catch {
+    throw new SiteError("No internet connection. Please check and try again.", 0);
+  }
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors: Record<string, string[]> = out?.errors ?? {};
+    if (res.status === 413) throw new SiteError("Those photos are too big together. Try fewer photos.", 413);
+    throw new SiteError(Object.values(errors)[0]?.[0] ?? out?.message ?? "We couldn't send your request. Please try again.", res.status, errors);
+  }
+  return out as { message: string };
+}
 
 export type MySite = {
   /** Requests from the website's form not opened yet. */

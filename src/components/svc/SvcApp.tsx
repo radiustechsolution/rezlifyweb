@@ -7,6 +7,8 @@ import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx 
 import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
 import { fontsHref, styleClass, styleOf, styleVars, type SiteStyle } from "@/lib/site-style";
+import { isAsked } from "@/lib/bookings";
+import { shrinkImage } from "@/lib/shrink-image";
 import { SiteError, sendSiteRequest, type Handover, type PriceList, type SiteSection, type SiteTemplate } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -686,7 +688,7 @@ function useTexture(): string {
  */
 /** preset: the service the visitor is looking at (its own page), chosen already. */
 export function RequestForm({ className, title, preset = null }: { className?: string; title: string; preset?: string | null }) {
-  const { c, site, framed } = useBiz();
+  const { c, site, framed, shop } = useBiz();
   const offers = useOffers();
   const [asked, setAsked] = useState<string | null>(preset);
   const options = [...(asked ? [asked] : []), ...offers.slice(0, 4).map((o) => o.title).filter((t) => t !== asked), "Other"];
@@ -714,6 +716,15 @@ export function RequestForm({ className, title, preset = null }: { className?: s
   const estimate = priced.length ? priced.reduce((n, it) => n + it.price! * it.qty, 0) : null;
   const unpriced = picked.some((it) => it.price === null);
   const HANDOVER_TEXT: Record<Handover, string> = { pickup: "Pick up from me", dropoff: "I'll drop it off", home: "Come to me" };
+  // The trade's own questions (the car, the type of place…): the chosen service's trade, else their main one.
+  const forms = c.requestForms ?? {};
+  const pickedTrade = offers.find((o) => o.title === pick)?.slug ?? null;
+  const trade = list ? null : pickedTrade && forms[pickedTrade] ? pickedTrade : shop?.artisan?.trade?.slug && forms[shop.artisan.trade.slug] ? shop.artisan.trade.slug : null;
+  const tradeForm = trade ? forms[trade] : null;
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const questions = (tradeForm?.fields ?? []).filter((f) => isAsked(f, answers));
+  const [photos, setPhotos] = useState<File[]>([]);
+  const maxPhotos = Math.min(tradeForm?.photos.max ?? 3, 3);
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const wa = c.contact.whatsapp;
@@ -727,6 +738,7 @@ export function RequestForm({ className, title, preset = null }: { className?: s
     ...picked.map((it) => `• ${it.qty} × ${it.name}${it.group ? ` (${it.group})` : ""}`),
     estimate !== null ? `Estimate: ${naira(estimate)}${unpriced ? " plus items priced on request" : ""}` : null,
     picked.length && handover ? HANDOVER_TEXT[handover] : null,
+    ...questions.filter((f) => answers[f.key]).map((f) => `${f.label.replace(/\?$/, "")}: ${answers[f.key]}`),
     form.date && `When: ${new Date(`${form.date}T12:00:00`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}`,
     form.name && `Name: ${form.name}`,
     form.area && `Area: ${form.area}`,
@@ -753,7 +765,8 @@ export function RequestForm({ className, title, preset = null }: { className?: s
         details: form.details || null,
         website: form.website,
         ...(list ? { items: picked.map((it) => ({ group: it.group, name: it.name, qty: it.qty })), handover: picked.length ? handover : null, date: form.date || null } : {}),
-      });
+        ...(trade ? { trade, answers: Object.fromEntries(questions.filter((f) => answers[f.key]).map((f) => [f.key, answers[f.key]])), date: form.date || null } : {}),
+      }, await Promise.all(photos.map((f) => shrinkImage(f, 1600).catch(() => f))));
       setState("sent");
     } catch (err) {
       setState("idle");
@@ -799,6 +812,56 @@ export function RequestForm({ className, title, preset = null }: { className?: s
           </div>
         </>
       )}
+      {tradeForm && questions.length ? (
+        <div className="mt-4 grid gap-3 @2xl:grid-cols-2">
+          {questions.map((f) => {
+            const pills = f.type === "select" && (f.options?.length ?? 0) <= 4;
+            // Choices as buttons sit in a group, not a label (a label would press the first one).
+            const Wrap = pills ? "div" : "label";
+            return (
+            <Wrap key={f.key} {...(pills ? { role: "group", "aria-label": f.label } : {})} className={cn("block", (f.type === "textarea" || pills) && "@2xl:col-span-2")}>
+              <span className={label}>
+                {f.label}
+                {f.required ? "" : " (optional)"}
+              </span>
+              {pills ? (
+                <span className="flex flex-wrap gap-2">
+                  {f.options!.map((o) => (
+                    <button key={o} type="button" onClick={() => setAnswers({ ...answers, [f.key]: o })} className={cn("rounded-full border px-3.5 py-2 text-[13px] font-semibold transition", answers[f.key] === o ? "border-[var(--sv-accent)] bg-[var(--sv-accent)] text-[var(--accent-ink)]" : "border-[var(--sv-line)] hover:border-[var(--sv-ink)]/30")}>
+                      {o}
+                    </button>
+                  ))}
+                </span>
+              ) : f.type === "select" ? (
+                <select required={f.required} value={answers[f.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} className={field}>
+                  <option value="">Choose…</option>
+                  {f.options!.map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              ) : f.type === "textarea" ? (
+                <textarea required={f.required} rows={2} maxLength={1000} value={answers[f.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} placeholder={f.placeholder} className={cn(field, "h-auto py-3")} />
+              ) : (
+                <input
+                  required={f.required}
+                  type={f.type === "number" ? "number" : "text"}
+                  min={f.min}
+                  max={f.max}
+                  maxLength={120}
+                  value={answers[f.key] ?? ""}
+                  onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                  placeholder={f.placeholder}
+                  className={field}
+                />
+              )}
+              {f.hint ? <span className="mt-1 block text-[12px] text-[var(--sv-muted)]">{f.hint}</span> : null}
+            </Wrap>
+            );
+          })}
+        </div>
+      ) : null}
       {list && (list.handover.length > 1 || list.dates) ? (
         <div className="mt-4 grid gap-3 @2xl:grid-cols-2">
           {list.handover.length > 1 ? (
@@ -836,9 +899,16 @@ export function RequestForm({ className, title, preset = null }: { className?: s
         <input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} placeholder={list && handover === "dropoff" ? "Where are you? (optional)" : "Where should we come?"} className={field} />
       </label>
       <label className="mt-3 block">
-        <span className={label}>Details (optional)</span>
-        <textarea value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} rows={3} placeholder="Tell us a little about the job" className={cn(field, "h-auto py-3")} />
+        <span className={label}>{tradeForm ? `${tradeForm.note.label} (optional)` : "Details (optional)"}</span>
+        <textarea value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} rows={3} placeholder={tradeForm?.note.placeholder ?? "Tell us a little about the job"} className={cn(field, "h-auto py-3")} />
       </label>
+      {tradeForm ? (
+        <label className="mt-3 block">
+          <span className={label}>{tradeForm.when.label} (optional)</span>
+          <input type="date" min={new Date().toISOString().slice(0, 10)} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={field} />
+        </label>
+      ) : null}
+      {!list ? <PhotoAdder label={tradeForm?.photos.label ?? "Photos (optional)"} files={photos} max={maxPhotos} onChange={setPhotos} /> : null}
       {/* People never see this; bots fill it in. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="absolute h-0 w-0 opacity-0" />
       {error ? <p className="mt-4 rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--sv-ink)]">{error}</p> : null}
@@ -858,6 +928,49 @@ export function RequestForm({ className, title, preset = null }: { className?: s
         )}
       </p>
     </form>
+  );
+}
+
+/** Up to a few photos of the job, with previews; each can be removed. */
+function PhotoAdder({ label, files, max, onChange }: { label: string; files: File[]; max: number; onChange: (f: File[]) => void }) {
+  const [urls, setUrls] = useState<string[]>([]);
+  useEffect(() => {
+    const next = files.map((f) => URL.createObjectURL(f));
+    setUrls(next);
+    return () => next.forEach((u) => URL.revokeObjectURL(u));
+  }, [files]);
+  return (
+    <div className="mt-3">
+      <span className="mb-1.5 block text-[13px] font-bold text-[var(--sv-ink)]">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {urls.map((u, i) => (
+          <span key={u} className="relative block h-20 w-20 overflow-hidden rounded-[var(--rz-r-sm)] border border-[var(--sv-line)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={u} alt="" className="h-full w-full object-cover" />
+            <button type="button" onClick={() => onChange(files.filter((_, j) => j !== i))} aria-label="Remove photo" className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-xs text-white">
+              ✕
+            </button>
+          </span>
+        ))}
+        {files.length < max ? (
+          <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--rz-r-sm)] border border-dashed border-[var(--sv-line)] text-[11px] font-semibold text-[var(--sv-muted)] hover:border-[var(--sv-accent)]">
+            <Icon name="plus" className="h-5 w-5" />
+            Add photo
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                const picked = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/"));
+                onChange([...files, ...picked].slice(0, max));
+                e.target.value = "";
+              }}
+            />
+          </label>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

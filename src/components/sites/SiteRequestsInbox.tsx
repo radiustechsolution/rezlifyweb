@@ -217,6 +217,32 @@ function LeadCard({ lead, onChange }: { lead: SiteLead; onChange: (patch: { stat
               </div>
             ) : null}
           </dl>
+          {lead.answers?.length ? (
+            <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line p-3.5 text-sm sm:grid-cols-2">
+              {lead.trade ? (
+                <div>
+                  <dt className="text-xs text-muted">Trade</dt>
+                  <dd className="font-semibold">{lead.trade}</dd>
+                </div>
+              ) : null}
+              {lead.answers.map((a) => (
+                <div key={a.key}>
+                  <dt className="text-xs text-muted">{a.label}</dt>
+                  <dd className="font-semibold">{a.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {lead.photos?.length ? (
+            <div className="flex flex-wrap gap-2">
+              {lead.photos.map((u) => (
+                <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="block h-24 w-24 overflow-hidden rounded-xl border border-line">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt="Photo from the customer" className="h-full w-full object-cover" />
+                </a>
+              ))}
+            </div>
+          ) : null}
           {lead.items?.length ? (
             <div className="overflow-hidden rounded-xl border border-line">
               <table className="w-full text-sm">
