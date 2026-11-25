@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Editable } from "@/components/sites/SectionEdit";
 import type { SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 import { btn, cardClass, Icon, Img, MODES, naira, newTab, radius, serif, Stars, Title, useBiz, waLink } from "./kit";
@@ -17,18 +18,22 @@ export function BizHome() {
   const plain: SiteSection[] = on.filter((k) => k !== "highlights" && k !== "cta");
   return (
     <main>
-      {kind === "portfolio" ? <PortfolioHero /> : <Hero />}
+      <Editable k="top" fixed>
+        {kind === "portfolio" ? <PortfolioHero /> : <Hero />}
+      </Editable>
       {kind === "portfolio" ? <SkillsStrip /> : <TrustStrip />}
       {on.map((key) => {
         const band = key === "highlights" || key === "cta";
         // Every other section on a soft background, so the page has a rhythm.
         const soft = !band && plain.indexOf(key) % 2 === 1;
         return (
-          <section key={key} id={key} className={cn("scroll-mt-20", band ? "" : compact ? "py-14" : "py-16 @3xl:py-24", soft && "bg-[var(--bz-soft)]", look === "bold" && !band && "border-t border-[var(--bz-line)]")}>
+          <Editable key={key} k={key}>
+          <section id={key} className={cn("scroll-mt-20", band ? "" : compact ? "py-14" : "py-16 @3xl:py-24", soft && "bg-[var(--bz-soft)]", look === "bold" && !band && "border-t border-[var(--bz-line)]")}>
             <Reveal>
               <Section k={key} index={plain.indexOf(key)} />
             </Reveal>
           </section>
+          </Editable>
         );
       })}
     </main>

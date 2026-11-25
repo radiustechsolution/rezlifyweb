@@ -1,0 +1,132 @@
+"use client";
+
+import { createContext, useContext, useState } from "react";
+import { cn } from "@/lib/utils";
+
+/**
+ * Editing on the builder's live preview: every section gets an outline and a small toolbar on
+ * hover, to drag it somewhere else, move it up or down, hide it, or open its settings. The builder
+ * provides SectionEdit around the preview; on the real website there's no provider, so sections
+ * render as they are and none of this exists.
+ */
+
+export type SectionEditApi = {
+  /** The section whose settings are open in the builder. */
+  selected: string | null;
+  select: (key: string) => void;
+  /** Put `key` just before or after `target`. */
+  move: (key: string, target: string, place: "before" | "after") => void;
+  /** One place up or down among the sections shown. */
+  step: (key: string, dir: -1 | 1) => void;
+  hide: (key: string) => void;
+  label: (key: string) => string;
+};
+
+export const SectionEdit = createContext<SectionEditApi | null>(null);
+
+// The section being dragged (only one drag at a time).
+let dragging: string | null = null;
+
+const BTN = "flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 hover:bg-white/15 disabled:opacity-30";
+
+export function Editable({ k, children, fixed = false }: { k: string; children: React.ReactNode; fixed?: boolean }) {
+  const api = useContext(SectionEdit);
+  const [armed, setArmed] = useState(false);
+  const [over, setOver] = useState<"before" | "after" | null>(null);
+  const [dragged, setDragged] = useState(false);
+  if (!api) return <>{children}</>;
+  const selected = api.selected === k;
+
+  return (
+    <div
+      data-edit-key={k}
+      className={cn("group/edit relative", dragged && "opacity-40")}
+      draggable={!fixed && armed}
+      onDragStart={(e) => {
+        dragging = k;
+        // Changing the page during dragstart can cancel the drag in Chrome, so fade it a moment later.
+        window.setTimeout(() => setDragged(true), 0);
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", k);
+      }}
+      onDragEnd={() => {
+        dragging = null;
+        setDragged(false);
+        setArmed(false);
+      }}
+      onDragOver={(e) => {
+        if (fixed || !dragging || dragging === k) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        const box = e.currentTarget.getBoundingClientRect();
+        setOver(e.clientY < box.top + box.height / 2 ? "before" : "after");
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        const from = dragging ?? e.dataTransfer.getData("text/plain");
+        if (from && from !== k && over) api.move(from, k, over);
+        setOver(null);
+      }}
+    >
+      {children}
+
+      {/* Outline */}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-0 z-[35] transition-shadow",
+          selected ? "shadow-[inset_0_0_0_2px_#2563EB]" : "group-hover/edit:shadow-[inset_0_0_0_2px_rgb(37_99_235/0.55)]",
+        )}
+      />
+      {/* Where it will land */}
+      {over ? <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 z-[36] h-1 rounded-full bg-[#2563EB]", over === "before" ? "top-0 -translate-y-1/2" : "bottom-0 translate-y-1/2")} /> : null}
+
+      {/* Toolbar: stays in view (below a store's pinned header) while the section is on screen. */}
+      <div className="pointer-events-none absolute inset-0 z-40">
+      <div
+        className={cn(
+          "pointer-events-auto sticky left-3 top-20 ml-3 mt-3 flex w-fit items-center gap-0.5 rounded-lg bg-[#111827] p-1 font-sans text-[12px] font-semibold text-white shadow-lg transition-opacity",
+          selected ? "opacity-100" : "opacity-0 group-hover/edit:opacity-100 focus-within:opacity-100",
+        )}
+      >
+        {!fixed ? (
+          <span
+            title="Drag to move"
+            onMouseDown={() => setArmed(true)}
+            onMouseUp={() => setArmed(false)}
+            className="flex h-7 w-6 cursor-grab items-center justify-center rounded-md text-white/70 hover:bg-white/15 active:cursor-grabbing"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+              {[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r={1.6} />))}
+            </svg>
+          </span>
+        ) : null}
+        <button type="button" onClick={() => api.select(k)} className={cn(BTN, "max-w-[160px] truncate px-2")}>
+          {api.label(k)}
+        </button>
+        {!fixed ? (
+          <>
+            <button type="button" onClick={() => api.step(k, -1)} aria-label="Move up" title="Move up" className={BTN}>
+              ↑
+            </button>
+            <button type="button" onClick={() => api.step(k, 1)} aria-label="Move down" title="Move down" className={BTN}>
+              ↓
+            </button>
+            <button type="button" onClick={() => api.hide(k)} aria-label="Hide" title="Hide this section" className={BTN}>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
+                <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6a17 17 0 0 1-3 3.6M6.4 7.4C4.4 8.7 3 10.6 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+              </svg>
+            </button>
+          </>
+        ) : null}
+        <button type="button" onClick={() => api.select(k)} className={cn(BTN, "bg-[#2563EB] px-2.5 hover:bg-[#1D4ED8]")}>
+          Edit
+        </button>
+      </div>
+      </div>
+    </div>
+  );
+}

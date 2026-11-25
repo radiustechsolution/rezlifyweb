@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { StoreBanner, StoreCollection, StoreShelf } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
+import { Editable } from "@/components/sites/SectionEdit";
 import { cn } from "@/lib/utils";
 import { Icon, Img, ProductCard, ProductGrid, SectionTitle, naira, nairaWhole, serif, useStore, btnClass, wishItem } from "./kit";
 
@@ -49,10 +50,16 @@ export function StoreHome() {
 
   return (
     <main className={cn(look === "mega" ? "pb-16" : "pb-20 @3xl:pb-28")}>
-      <Hero />
+      <Editable k="top" fixed>
+        <Hero />
+      </Editable>
       <PromiseBar wrap={wrap} />
       <div className={cn(look === "mega" ? "space-y-8 @3xl:space-y-12" : "space-y-20 @3xl:space-y-28", look === "mega" ? "mt-8 @3xl:mt-12" : "mt-16 @3xl:mt-24")}>
-        {sections}
+        {sections.map((el) => (
+          <Editable key={String(el.key)} k={String(el.key)}>
+            {el}
+          </Editable>
+        ))}
         {!shelves.length && !ownSections.length ? <EmptyShop wrap={wrap} /> : null}
       </div>
     </main>

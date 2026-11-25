@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LogoMaker } from "@/components/sites/LogoMaker";
+import { SectionEdit, type SectionEditApi } from "@/components/sites/SectionEdit";
 import { SitePage } from "@/components/sites/SitePage";
 import { readable } from "@/lib/color";
 import { storeSerif } from "@/lib/store-font";
@@ -36,6 +37,7 @@ import {
   type StoreLook,
   type BusinessLook,
   type PortfolioLook,
+  type SiteSection,
   type StoreSettings,
   type StoreBanner,
   type PolicyKey,
@@ -253,6 +255,10 @@ function Start({ res, onStarted }: { res: MySiteResponse; onStarted: (site: MySi
 function Builder({ site, options, shopPage, onChange }: { site: MySite; options: SiteOptions; shopPage: ShopPage | null; onChange: (s: MySite) => void }) {
   const [draft, setDraft] = useState<SiteContent>(site.draft);
   const [tab, setTab] = useState<Tab>("style");
+  // The part of the page whose settings are open (Page tab), shared with the preview.
+  const [openPart, setOpenPart] = useState<string | null>("top");
+  const previewBox = useRef<HTMLDivElement>(null);
+  const fromPreview = useRef(false);
   const [device, setDevice] = useState<"phone" | "computer">("computer");
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
@@ -331,6 +337,48 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // Editing on the preview: move, hide and open sections right where they are on the page.
+  const shownKeys = () => Array.from(previewBox.current?.querySelectorAll<HTMLElement>("[data-edit-key]") ?? []).map((el) => el.dataset.editKey!).filter((k) => k !== "top");
+  const sectionEdit: SectionEditApi = {
+    selected: tab === "page" ? openPart : null,
+    select: (key) => {
+      fromPreview.current = true;
+      setTab("page");
+      setOpenPart(key);
+      // Bring its settings into view in the controls.
+      window.setTimeout(() => document.getElementById(`part-${key}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+    },
+    move: (key, target, place) => {
+      const list = draft.sections.filter((x) => x.key !== key);
+      const moving = draft.sections.find((x) => x.key === key);
+      const at = list.findIndex((x) => x.key === target);
+      if (!moving || at < 0) return;
+      list.splice(place === "before" ? at : at + 1, 0, moving);
+      edit({ sections: list });
+    },
+    step: (key, dir) => {
+      const keys = shownKeys();
+      const neighbour = keys[keys.indexOf(key) + dir];
+      if (neighbour) sectionEdit.move(key, neighbour, dir < 0 ? "before" : "after");
+    },
+    hide: (key) => edit({ sections: draft.sections.map((x) => (x.key === key ? { ...x, on: false } : x)) }),
+    label: (key) => (key === "top" ? "Top of the page" : sectionName(key as SiteSection, draft)),
+  };
+
+  // Opening a part in the Page tab scrolls the preview to it (not when it was tapped there).
+  useEffect(() => {
+    if (fromPreview.current) {
+      fromPreview.current = false;
+      return;
+    }
+    const box = previewBox.current;
+    if (!box || !openPart || tab !== "page") return;
+    const el = box.querySelector<HTMLElement>(`[data-edit-key="${CSS.escape(openPart)}"]`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12;
+    box.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }, [openPart, tab]);
 
   // A store's shelves, as saved (refreshed after each save).
   const [store, setStore] = useState<StoreFeed | null>(null);
@@ -483,7 +531,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 }}
               />
             ) : null}
-            {tab === "page" ? <PageTab draft={draft} edit={edit} options={options} goTo={setTab} /> : null}
+            {tab === "page" ? <PageTab draft={draft} edit={edit} options={options} goTo={setTab} open={openPart} setOpen={setOpenPart} /> : null}
             {tab === "contact" ? <ContactTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "settings" ? <SettingsTab draft={draft} edit={edit} site={site} onChange={onChange} /> : null}
           </div>
@@ -493,7 +541,9 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       {/* Live preview */}
       <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-ink-3">Preview</p>
+          <p className="text-sm font-semibold text-ink-3">
+            Preview <span className="hidden font-normal text-muted xl:inline">· point at a section to move, hide or edit it</span>
+          </p>
           <div className="inline-flex rounded-lg bg-sand p-1">
             {(["computer", "phone"] as const).map((d) => (
               <button key={d} type="button" onClick={() => setDevice(d)} className={cn("h-8 rounded-md px-3 text-xs font-semibold capitalize", device === d ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-muted")}>
@@ -509,7 +559,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
             <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
             <span className="ml-2 truncate rounded-md bg-card px-2 py-0.5 text-[11px] text-muted">{site.name ? `${site.name}.${options.domain}` : "yourbusiness.rezlify.com"}</span>
           </div>
-          <div className={cn("h-[72vh] overflow-y-auto", storeSerif.variable)}>
+          <div ref={previewBox} className={cn("h-[72vh] overflow-y-auto", storeSerif.variable)}>
+            <SectionEdit.Provider value={sectionEdit}>
             <SitePage
               content={preview}
               site={{ shop: { slug: shopPage?.shop.slug ?? "", name: shopPage?.shop.name ?? "", kind: shopPage?.shop.kind ?? "shop", logoUrl: shopPage?.shop.profilePhotoUrl ?? null, place: [shopPage?.shop.city, shopPage?.shop.state].filter(Boolean).join(", "), address: draft.contact.showAddress ? (shopPage?.shop.address ?? null) : null, isVerified: Boolean(shopPage?.shop.owner.isVerified), isBusinessVerified: Boolean(shopPage?.shop.isCacVerified) } }}
@@ -524,6 +575,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               productHref={site.url ? `${site.url}/p/{slug}` : null}
               pageHref={site.url ? `${site.url}/{page}` : null}
             />
+            </SectionEdit.Provider>
           </div>
         </div>
       </div>
@@ -1637,10 +1689,9 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
  * The page, top to bottom: the top of the page, then every section in order. Tap a section to
  * edit what's in it; tick to show it; arrows to move it.
  */
-function PageTab({ draft, edit, options, goTo }: EditProps & { options: SiteOptions; goTo: (t: Tab) => void }) {
+function PageTab({ draft, edit, options, goTo, open, setOpen }: EditProps & { options: SiteOptions; goTo: (t: Tab) => void; open: string | null; setOpen: (k: string | null) => void }) {
   const list = draft.sections;
   const isStore = draft.type === "store";
-  const [open, setOpen] = useState<string | null>("top");
   function move(i: number, by: -1 | 1) {
     const next = [...list];
     const j = i + by;
@@ -1690,7 +1741,7 @@ function PageTab({ draft, edit, options, goTo }: EditProps & { options: SiteOpti
       <p className="text-sm text-muted">Your page from top to bottom. Tap a part to change what&apos;s in it, tick it to show it, and use the arrows to move it.</p>
 
       {/* The top of the page */}
-      <div className={cn("rounded-xl border", open === "top" ? "border-ink/25" : "border-line")}>
+      <div id="part-top" className={cn("scroll-mt-4 rounded-xl border", open === "top" ? "border-ink/25" : "border-line")}>
         <button type="button" onClick={() => setOpen(open === "top" ? null : "top")} className="flex w-full items-center gap-3 px-3 py-3 text-left">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sand text-sm">★</span>
           <span className="min-w-0 flex-1">
@@ -1713,7 +1764,7 @@ function PageTab({ draft, edit, options, goTo }: EditProps & { options: SiteOpti
         {list.map((s, i) => {
           const isOpen = open === s.key;
           return (
-            <li key={s.key} className={cn("rounded-xl border", isOpen ? "border-ink/25" : "border-line", !s.on && "bg-paper")}>
+            <li key={s.key} id={`part-${s.key}`} className={cn("scroll-mt-4 rounded-xl border", isOpen ? "border-ink/25" : "border-line", !s.on && "bg-paper")}>
               <div className="flex items-center gap-1.5 px-2 py-1.5">
                 <input
                   type="checkbox"
