@@ -1029,7 +1029,7 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto, trades }: Ed
         </div>
       </div>
 
-      {draft.type === "store" ? <ShopTemplatePicker draft={draft} options={options} onPick={(template) => edit({ template })} /> : null}
+      {draft.type === "store" ? <ShopTemplatePicker draft={draft} options={options} onPick={(template) => edit({ template, heroDesign: null })} onHero={(heroDesign) => edit({ heroDesign })} /> : null}
 
       {draft.type === "store" && !draft.template ? (
         <div>

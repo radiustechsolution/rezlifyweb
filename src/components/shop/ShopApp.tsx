@@ -511,6 +511,10 @@ function Footer() {
           </div>
         ) : null}
       </div>
+      {/* Their name, big and faint, as the last thing on the page. */}
+      <div aria-hidden className={cn(WRAP, "overflow-hidden")}>
+        <p className={cn(head, "select-none whitespace-nowrap text-center text-[clamp(64px,17cqw,240px)] leading-[0.8] text-[var(--sh-ink)] opacity-[0.07]")}>{shopName}</p>
+      </div>
       <div className="border-t border-[var(--sh-line)]">
         <div className={cn(WRAP, label, "flex flex-col gap-2 py-6 text-[10px] text-[var(--sh-muted)] @2xl:flex-row @2xl:justify-between")}>
           <span>

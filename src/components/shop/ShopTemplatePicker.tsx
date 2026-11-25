@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { isShopTemplate, SHOP_TEMPLATES, type ShopTemplate } from "./templates";
 
 /** Builder: the store templates (built from scratch), and the older store looks as a way back. */
-export function ShopTemplatePicker({ draft, options, onPick }: { draft: SiteContent; options: SiteOptions; onPick: (t: ShopTemplate | null) => void }) {
+export function ShopTemplatePicker({ draft, options, onPick, onHero }: { draft: SiteContent; options: SiteOptions; onPick: (t: ShopTemplate | null) => void; onHero: (design: "split" | "photo" | null) => void }) {
   const list = (options.templates ?? (Object.keys(SHOP_TEMPLATES) as ShopTemplate[])).filter(isShopTemplate);
   const current = isShopTemplate(draft.template) ? draft.template : null;
   if (!list.length) return null;
@@ -38,6 +38,26 @@ export function ShopTemplatePicker({ draft, options, onPick }: { draft: SiteCont
             </button>
           );
         })}
+        {current ? (
+          <div className="mt-1">
+            <span className="mb-1.5 block text-sm font-semibold">Top of the page</span>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["split", "Photo beside words"],
+                  ["photo", "Full-width photo"],
+                ] as const
+              ).map(([d, t]) => {
+                const on = (draft.heroDesign === "photo" ? "photo" : "split") === d;
+                return (
+                  <button key={d} type="button" onClick={() => onHero(d === "split" ? null : d)} className={cn("rounded-xl border px-3 py-2.5 text-left text-sm", on ? "border-ink bg-sand font-bold" : "border-line text-muted hover:border-ink/30")}>
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
         <button type="button" onClick={() => current && onPick(null)} className={cn("rounded-xl border px-3 py-2.5 text-left text-sm", current === null ? "border-ink bg-sand font-bold" : "border-line text-muted hover:border-ink/30")}>
           Classic store looks
           <span className="block text-xs font-normal text-muted">Boutique, Mega store or Minimal, as before.</span>
