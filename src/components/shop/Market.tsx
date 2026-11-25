@@ -141,6 +141,8 @@ export function MarketHome() {
           </Editable>
         );
       })}
+      <BrandRows startGrey={!soft} />
+      <ShortLists />
       <Brands />
       <Updates />
       <Promise />
@@ -390,13 +392,109 @@ function Closing() {
   );
 }
 
+/** Every product on the home page's shelves, once each. */
+function useAllProducts(): ListingSummary[] {
+  const { store } = useShop();
+  const seen = new Set<string>();
+  return [...Object.values(store?.shelves ?? {}).flat(), ...Object.values(store?.collections ?? {}).flat()].filter((l): l is ListingSummary => {
+    if (!l || seen.has(l.id)) return false;
+    seen.add(l.id);
+    return true;
+  });
+}
+
+/**
+ * A row for each of their biggest brands ("By PUMA", "By Lacoste"), when a brand has at least
+ * four products. Up to three brands; the owner can hide them all by clearing the first title.
+ */
+function BrandRows({ startGrey }: { startGrey: boolean }) {
+  const { c, links } = useShop();
+  const all = useAllProducts();
+  if (c.texts?.["brandrows/on"] === null) return null;
+  const byBrand = new Map<string, ListingSummary[]>();
+  all.forEach((l) => l.brand && byBrand.set(l.brand, [...(byBrand.get(l.brand) ?? []), l]));
+  const rows = [...byBrand.entries()].filter(([, items]) => items.length >= 4).sort((a, b) => b[1].length - a[1].length).slice(0, 3);
+  if (!rows.length) return null;
+  return (
+    <>
+      {rows.map(([brand, items], i) => {
+        const id = `brand-${brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30)}`;
+        return (
+          <section key={brand} className={cn("py-16 @3xl:py-20", (i % 2 === 0) === startGrey && "bg-[var(--sh-soft)]")}>
+            <div className={WRAP}>
+              <div className="mb-10 text-center">
+                {i === 0 ? <T k="brandrows/on" def="Shop by brand" className={cn(label, "block text-[var(--sh-muted)]")} max={40} /> : null}
+                <T k={`${id}/title`} def={`By ${brand}`} as="h2" max={60} className={cn(title, "mt-2 block")} />
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-8 @3xl:grid-cols-4 @3xl:gap-x-5 @6xl:grid-cols-5">
+                {items.slice(0, 5).map((l) => (
+                  <MarketCard key={l.id} item={l} />
+                ))}
+              </div>
+              <div className="mt-10 text-center">
+                <a href={links.products({ q: brand })} className={btn("solid", "md")}>
+                  Shop {brand}
+                </a>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+/** Three short lists side by side (E-Business): best selling, new in, our picks. */
+function ShortLists() {
+  const { store, links, c } = useShop();
+  if (c.texts?.["lists/best"] === null && c.texts?.["lists/new"] === null && c.texts?.["lists/picks"] === null) return null;
+  const s = store?.shelves ?? {};
+  const cols = [
+    { k: "best", def: "Best selling", items: s.popular?.length ? s.popular : (s.hot ?? []), more: links.products({ sort: "popular" }) },
+    { k: "new", def: "New in", items: s.new ?? [], more: links.products() },
+    { k: "picks", def: "Our picks", items: s.featured ?? [], more: links.products() },
+  ].filter((col) => col.items.length && c.texts?.[`lists/${col.k}`] !== null);
+  if (cols.length < 2) return null;
+  return (
+    <section className={cn(WRAP, "py-16 @3xl:py-20")}>
+      <div className={cn("grid gap-10 @3xl:gap-8", cols.length === 3 ? "@3xl:grid-cols-3" : "@3xl:grid-cols-2")}>
+        {cols.map((col) => (
+          <div key={col.k}>
+            <div className="mb-5 flex items-baseline justify-between gap-4 border-b border-[var(--sh-ink)] pb-3">
+              <T k={`lists/${col.k}`} def={col.def} as="h2" max={30} className={cn(head, "block text-[18px] uppercase tracking-[0.08em]")} />
+              <a href={col.more} className={cn(label, "shrink-0 text-[10px] text-[var(--sh-muted)] hover:text-[var(--sh-ink)]")}>
+                View all
+              </a>
+            </div>
+            <ul className="space-y-4">
+              {col.items.slice(0, 3).map((l) => (
+                <li key={l.id}>
+                  <a href={links.product(l)} className="group flex items-center gap-4">
+                    <span className="block h-20 w-20 shrink-0 overflow-hidden bg-[var(--sh-card)]">
+                      <Photo src={l.photo?.url} alt="" className="h-full w-full mix-blend-multiply transition group-hover:scale-105" />
+                    </span>
+                    <span className="min-w-0">
+                      {l.brand ? <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--sh-muted)]">{l.brand}</span> : null}
+                      <span className="line-clamp-2 block text-[14px] leading-snug group-hover:underline">{l.title}</span>
+                      <span className="mt-1 block text-[14px] font-bold tabular-nums">{naira(l.price)}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** The brands they sell, from their own products (shown when there are a few). */
 function Brands() {
-  const { store, links } = useShop();
+  const { links } = useShop();
+  const all = useAllProducts();
   const counts = new Map<string, number>();
-  Object.values(store?.shelves ?? {})
-    .flat()
-    .forEach((l) => l?.brand && counts.set(l.brand, (counts.get(l.brand) ?? 0) + 1));
+  all.forEach((l) => l.brand && counts.set(l.brand, (counts.get(l.brand) ?? 0) + 1));
   const brands = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([b]) => b);
   if (brands.length < 3) return null;
   return (

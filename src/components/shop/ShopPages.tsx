@@ -38,6 +38,130 @@ function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
 /* ------------------------------- all products ------------------------------ */
 
 export function ProductsPage({ result, query }: { result: StoreProducts | null; query: ProductQuery }) {
+  const { spec } = useShop();
+  return spec.kind === "market" ? <MarketProducts result={result} query={query} /> : <ListProducts result={result} query={query} />;
+}
+
+/** Market: a filter column on the left (search, categories, sort) and a dense grid. */
+function MarketProducts({ result, query }: { result: StoreProducts | null; query: ProductQuery }) {
+  const { links } = useShop();
+  const [q, setQ] = useState(query.q ?? "");
+  const [filters, setFilters] = useState(false);
+  const cats = result?.categories ?? [];
+  const current = cats.find((c) => c.slug === query.category) ?? null;
+  const page = result?.meta.current_page ?? 1;
+  const last = result?.meta.last_page ?? 1;
+  const go = (values: Record<string, string | null | undefined>) => links.products({ q: query.q, category: query.category, sort: query.sort, buy_now: query.buy_now, ...values, page: values.page ?? null });
+  const title = query.q ? `“${query.q}”` : current ? current.name : query.buy_now ? "Buy it now" : "All products";
+  const small = "text-[11px] font-semibold uppercase tracking-[0.16em]";
+  const side = (
+    <div className="space-y-8">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          window.location.href = go({ q: q.trim() || null });
+        }}
+        className="flex items-center gap-2 border border-[var(--sh-line)] px-3"
+      >
+        <Icon name="search" className="h-4 w-4 shrink-0 text-[var(--sh-muted)]" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" aria-label="Search the shop" className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none" />
+      </form>
+      <div>
+        <p className={small}>Category</p>
+        <ul className="mt-3 space-y-1">
+          <li>
+            <a href={go({ category: null })} className={cn("flex justify-between py-1.5 text-[14px] hover:underline", !query.category && "font-bold")}>
+              All <span className="text-[var(--sh-muted)]">{result?.meta.total ?? ""}</span>
+            </a>
+          </li>
+          {cats.map((c) => (
+            <li key={c.slug}>
+              <a href={go({ category: c.slug })} className={cn("flex justify-between gap-3 py-1.5 text-[14px] hover:underline", query.category === c.slug && "font-bold")}>
+                <span className="truncate">{c.name}</span> <span className="text-[var(--sh-muted)]">{c.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <p className={small}>Sort by</p>
+        <ul className="mt-3 space-y-1">
+          {PRODUCT_SORTS.map(([v, t]) => {
+            const on = (query.sort ?? "newest") === v;
+            return (
+              <li key={v}>
+                <a href={go({ sort: v === "newest" ? null : v })} className={cn("flex items-center gap-2.5 py-1.5 text-[14px] hover:underline", on && "font-bold")}>
+                  <span aria-hidden className={cn("h-3.5 w-3.5 rounded-full border", on ? "border-[5px] border-[var(--sh-ink)]" : "border-[var(--sh-line)]")} />
+                  {t}
+                </a>
+              </li>
+            );
+          })}
+          <li>
+            <a href={go({ buy_now: query.buy_now ? null : "1" })} className={cn("flex items-center gap-2.5 py-1.5 text-[14px] hover:underline", query.buy_now && "font-bold")}>
+              <span aria-hidden className={cn("flex h-3.5 w-3.5 items-center justify-center border", query.buy_now ? "border-[var(--sh-ink)] bg-[var(--sh-ink)]" : "border-[var(--sh-line)]")}>
+                {query.buy_now ? <Icon name="check" className="h-2.5 w-2.5 text-white" stroke={3} /> : null}
+              </span>
+              Can buy now
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className={cn(WRAP, "pt-8 @3xl:pt-10")}>
+      <Crumbs items={[{ label: "Shop", href: links.products() }, ...(current || query.q ? [{ label: title }] : [])]} />
+      <div className="mt-6 flex items-end justify-between gap-4 border-b border-[var(--sh-line)] pb-5">
+        <div>
+          <h1 className={cn(head, "text-[30px] uppercase leading-none tracking-[0.04em] @3xl:text-[40px]")}>{title}</h1>
+          {result ? <p className="mt-2 text-[13px] text-[var(--sh-muted)]">{result.meta.total} products</p> : null}
+        </div>
+        <button type="button" onClick={() => setFilters((f) => !f)} aria-expanded={filters} className={cn(small, "flex h-10 items-center gap-2 border border-[var(--sh-line)] px-4 @5xl:hidden")}>
+          Filter
+        </button>
+      </div>
+      <div className="mt-8 grid gap-10 @5xl:grid-cols-[240px_1fr]">
+        <aside className={cn(filters ? "block" : "hidden", "@5xl:block")}>{side}</aside>
+        <div>
+          {!result ? (
+            <p className="py-24 text-center text-[var(--sh-muted)]">We couldn&apos;t load the products. Please try again in a minute.</p>
+          ) : !result.data.length ? (
+            <div className="py-24 text-center">
+              <p className={cn(head, "text-[24px] uppercase")}>Nothing here yet</p>
+              <a href={links.products()} className={cn(btn("solid", "md"), "mt-6")}>
+                See everything
+              </a>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-8 @3xl:grid-cols-3 @3xl:gap-x-5 @6xl:grid-cols-4">
+              {result.data.map((l) => (
+                <ProductCard key={l.id} item={l} />
+              ))}
+            </div>
+          )}
+          {last > 1 ? (
+            <nav aria-label="Pages" className="mt-14 flex items-center justify-center gap-2">
+              {Array.from({ length: last }, (_, i) => i + 1)
+                .filter((n) => n === 1 || n === last || Math.abs(n - page) <= 1)
+                .map((n, i, all) => (
+                  <span key={n} className="flex items-center gap-2">
+                    {i > 0 && n - all[i - 1] > 1 ? <span className="text-[var(--sh-muted)]">…</span> : null}
+                    <a href={go({ page: n === 1 ? null : String(n) })} aria-current={n === page ? "page" : undefined} className={cn("flex h-10 min-w-10 items-center justify-center border px-3 text-[14px] tabular-nums", n === page ? "border-[var(--sh-ink)] bg-[var(--sh-ink)] text-[var(--sh-bg)]" : "border-[var(--sh-line)] hover:border-[var(--sh-ink)]")}>
+                      {n}
+                    </a>
+                  </span>
+                ))}
+            </nav>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ListProducts({ result, query }: { result: StoreProducts | null; query: ProductQuery }) {
   const { links } = useShop();
   const label = useLabel();
   const [q, setQ] = useState(query.q ?? "");
@@ -124,8 +248,9 @@ export function ProductsPage({ result, query }: { result: StoreProducts | null; 
 /* ------------------------------- one product ------------------------------- */
 
 export function ProductPage({ product }: { product: StoreProductPage }) {
-  const { links, cart, openBag, checkoutHref, c, framed } = useShop();
+  const { links, cart, openBag, checkoutHref, c, framed, spec } = useShop();
   const label = useLabel();
+  const market = spec.kind === "market";
   const l = product.data;
   const photos = l.photos.length ? l.photos : l.photo ? [l.photo] : [];
   const [shown, setShown] = useState(0);
@@ -150,20 +275,22 @@ export function ProductPage({ product }: { product: StoreProductPage }) {
             {photos.length > 1
               ? photos.map((ph, i) => (
                   <button key={ph.url ?? i} type="button" onClick={() => setShown(i)} aria-label={`Photo ${i + 1}`} className={cn("shrink-0 overflow-hidden rounded-[var(--rz-r-sm)] border", shown === i ? "border-[var(--sh-ink)]" : "border-transparent opacity-70 hover:opacity-100")}>
-                    <Photo src={ph.url} className="h-20 w-16 @3xl:h-[88px] @3xl:w-[72px]" />
+                    <Photo src={ph.url} className={cn(market ? "h-16 w-16 mix-blend-multiply @3xl:h-[72px] @3xl:w-[72px]" : "h-20 w-16 @3xl:h-[88px] @3xl:w-[72px]")} />
                   </button>
                 ))
               : null}
           </div>
           <div className="order-1 @3xl:order-2">
-            <Photo src={photos[shown]?.url} alt={l.title} className="aspect-[4/5] w-full rounded-[var(--rz-r-lg)] bg-[var(--sh-soft)]" />
+            <div className={cn(market && "bg-[var(--sh-card)]")}>
+              <Photo src={photos[shown]?.url} alt={l.title} className={cn("w-full rounded-[var(--rz-r-lg)]", market ? "aspect-square mix-blend-multiply" : "aspect-[4/5] bg-[var(--sh-soft)]")} />
+            </div>
           </div>
         </div>
 
         <div className="@5xl:sticky @5xl:top-32 @5xl:self-start">
           <p className={cn(label, "text-[11px] text-[var(--sh-muted)]")}>{l.brand ?? l.category.name}</p>
-          <h1 className={cn(head, "mt-4 text-[40px] leading-[1.02] @3xl:text-[56px]")}>{l.title}</h1>
-          <p className="mt-5 text-[22px] font-semibold tabular-nums">{naira(l.price)}</p>
+          <h1 className={cn(head, market ? "mt-3 text-[26px] leading-tight @3xl:text-[32px]" : "mt-4 text-[40px] leading-[1.02] @3xl:text-[56px]")}>{l.title}</h1>
+          <p className={cn("mt-5 tabular-nums", market ? "text-[26px] font-bold" : "text-[22px] font-semibold")}>{naira(l.price)}</p>
           {l.isNegotiable ? <p className="mt-1 text-[14px] text-[var(--sh-muted)]">Price can be discussed</p> : null}
 
           {l.highlights.length ? (
@@ -253,7 +380,7 @@ export function ProductPage({ product }: { product: StoreProductPage }) {
 
       {product.related.length ? (
         <section className="pt-24 @3xl:pt-32">
-          <h2 className={cn(head, "mb-10 text-[40px] leading-none @3xl:text-[56px]")}>You may also like</h2>
+          <h2 className={cn(head, "mb-10 leading-none", market ? "text-center text-[22px] uppercase tracking-[0.14em] @3xl:text-[28px]" : "text-[40px] @3xl:text-[56px]")}>You may also like</h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 @3xl:gap-x-8 @5xl:grid-cols-4">
             {product.related.slice(0, 4).map((r) => (
               <ProductCard key={r.id} item={r} />
