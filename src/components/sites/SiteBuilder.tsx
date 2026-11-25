@@ -12,6 +12,7 @@ import type { ShopPage } from "@/lib/server/shops";
 import { useSession, useSessionStatus } from "@/lib/session";
 import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
+import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, StepsEditor, TemplatePicker } from "@/components/sites/TemplateControls";
 import {
   checkSiteName,
   connectSiteDomain,
@@ -313,6 +314,11 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 },
               }
             : {}),
+          template: next.template ?? null,
+          heroDesign: next.heroDesign ?? null,
+          badges: next.badges ?? [],
+          steps: (next.steps ?? []).filter((st) => st.title.trim()).map((st) => ({ title: st.title.trim(), text: st.text?.trim() || null })),
+          areas: next.areas ?? [],
           headline: next.headline,
           about: next.about,
           heroPhotoId: next.heroPhotoId,
@@ -374,6 +380,14 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
     },
     hide: (key) => edit({ sections: draft.sections.map((x) => (x.key === key ? { ...x, on: false } : x)) }),
     label: (key) => (key === "top" ? "Top of the page" : sectionName(key as SiteSection, draft)),
+    // Templates: try the section's next design right on the page.
+    nextDesign: (key) => nextDesign(draft, options, key)?.name ?? null,
+    swap: (key) => {
+      const next = nextDesign(draft, options, key);
+      if (!next) return;
+      if (key === "top") edit({ heroDesign: next.design });
+      else edit({ sections: draft.sections.map((x) => (x.key === key ? (next.design ? { ...x, design: next.design } : { key: x.key, on: x.on }) : x)) });
+    },
   };
 
   // Opening a part in the Page tab scrolls the preview to it (not when it was tapped there).
@@ -858,6 +872,15 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
       ) : null}
 
       {draft.type === "business" ? (
+        <TemplatePicker
+          draft={draft}
+          options={options}
+          accent={options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45")}
+          onPick={(t) => edit(applyTemplate(draft, t))}
+        />
+      ) : null}
+
+      {draft.type === "business" && !draft.template ? (
         <div>
           <span className={label}>Business look</span>
           <div className="grid gap-2" style={{ ["--swatch" as string]: options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45") }}>
@@ -1741,6 +1764,16 @@ function PageTab({ draft, edit, options, goTo, open, setOpen }: EditProps & { op
         return <TestimonialsTab {...props} />;
       case "faq":
         return <FaqEditor {...props} />;
+      case "steps":
+        return <StepsEditor draft={draft} options={options} onChange={(steps) => edit({ steps })} />;
+      case "areas":
+        return <AreasEditor draft={draft} options={options} onChange={(areas) => edit({ areas })} />;
+      case "request":
+        return (
+          <p className="text-sm text-muted">
+            A form customers fill in to ask for a quote. For now it opens WhatsApp with their request written out; requests straight into your Rezlify dashboard are coming.
+          </p>
+        );
       case "cta":
         return <CtaEditor {...props} />;
       case "featured":
@@ -1780,8 +1813,10 @@ function PageTab({ draft, edit, options, goTo, open, setOpen }: EditProps & { op
           <div className="space-y-5 border-t border-line p-3">
             {isStore ? <AnnouncementEditor {...props} /> : null}
             {isStore ? <BannersEditor {...props} /> : null}
+            <DesignPicker draft={draft} options={options} k="top" onChange={(heroDesign) => edit({ heroDesign })} />
             <HeadlineEditor draft={draft} edit={edit} />
             <HeroPhotoEditor {...props} />
+            {draft.template ? <BadgesEditor draft={draft} options={options} onChange={(badges) => edit({ badges })} /> : null}
           </div>
         ) : null}
       </div>
@@ -1810,7 +1845,12 @@ function PageTab({ draft, edit, options, goTo, open, setOpen }: EditProps & { op
                   ↓
                 </button>
               </div>
-              {isOpen ? <div className="space-y-4 border-t border-line p-3">{body(s.key)}</div> : null}
+              {isOpen ? (
+                <div className="space-y-4 border-t border-line p-3">
+                  <DesignPicker draft={draft} options={options} k={s.key} onChange={(design) => edit({ sections: list.map((x) => (x.key === s.key ? (design ? { ...x, design } : { key: x.key, on: x.on }) : x)) })} />
+                  {body(s.key)}
+                </div>
+              ) : null}
             </li>
           );
         })}

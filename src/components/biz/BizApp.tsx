@@ -5,6 +5,8 @@ import type { ShopPage } from "@/lib/server/shops";
 import type { SiteContent, SitePublic, SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 import { BizHome } from "./BizHome";
+import { SvcApp } from "@/components/svc/SvcApp";
+import { isTemplate } from "@/components/svc/templates";
 import { Footer, Header, MobileBar } from "./BizFrame";
 import { fontsHref, inkOn, quickLink, styleClass, styleOf, styleVars } from "@/lib/site-style";
 import { baseLook, Biz, btn, cardClass, Icon, Img, lookStyle, nameFor, newTab, radius, serif, type BizCtx, type Variant, useBiz } from "./kit";
@@ -72,6 +74,13 @@ function hasContent(k: SiteSection, c: SiteContent, page: ShopPage | null): bool
       return Boolean(c.cta?.title);
     case "contact":
       return true;
+    // The section library: only templates draw these.
+    case "steps":
+      return Boolean(c.template && c.steps?.length);
+    case "areas":
+      return Boolean(c.template && (c.areas?.length || c.contact.hours));
+    case "request":
+      return Boolean(c.template && (c.contact.whatsapp || c.contact.phone));
     default:
       return false;
   }
@@ -123,6 +132,11 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
     workHref,
     anchor: (key) => (work ? `${home.split("#")[0]}#${key}` : `#${key}`),
   };
+
+  // A template from the section library draws the whole page its own way (not project pages yet).
+  if (isTemplate(c.template) && kind === "business" && !work) {
+    return <SvcApp ctx={ctx} template={c.template} keyframes={KEYFRAMES} />;
+  }
 
   return (
     <Biz.Provider value={ctx}>

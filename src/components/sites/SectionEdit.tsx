@@ -20,6 +20,10 @@ export type SectionEditApi = {
   step: (key: string, dir: -1 | 1) => void;
   hide: (key: string) => void;
   label: (key: string) => string;
+  /** Templates: the name of the section's next design (null: it has only one). */
+  nextDesign?: (key: string) => string | null;
+  /** Switch the section to its next design. */
+  swap?: (key: string) => void;
 };
 
 export const SectionEdit = createContext<SectionEditApi | null>(null);
@@ -121,6 +125,14 @@ export function Editable({ k, children, fixed = false }: { k: string; children: 
               </svg>
             </button>
           </>
+        ) : null}
+        {api.nextDesign?.(k) ? (
+          <button type="button" onClick={() => api.swap?.(k)} title={`Try the ${api.nextDesign(k)} design`} className={cn(BTN, "gap-1 px-2")}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" />
+            </svg>
+            Design
+          </button>
         ) : null}
         <button type="button" onClick={() => api.select(k)} className={cn(BTN, "bg-[#2563EB] px-2.5 hover:bg-[#1D4ED8]")}>
           Edit

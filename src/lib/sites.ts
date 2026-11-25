@@ -29,6 +29,10 @@ export type SiteSection =
   | "faq"
   | "cta"
   | "contact"
+  /** The section library: how it works, areas served, a request form. */
+  | "steps"
+  | "areas"
+  | "request"
   /** A store's own section: "col:{id}". */
   | `col:${string}`;
 
@@ -46,6 +50,8 @@ export type SiteTestimonial = {
   social: { network: SocialKey; url: string | null } | null;
 };
 export type SiteFaq = { q: string; a: string };
+export type SiteStep = { title: string; text: string | null };
+export type SiteTemplate = "svc-clean" | "svc-bold" | "svc-booking";
 export type SiteCta = { title: string; text: string | null; button: "whatsapp" | "book" | "shop" | "call" };
 export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "linkedin";
 
@@ -59,7 +65,18 @@ export type SiteContent = {
   about: string | null;
   heroPhotoId: number | null;
   heroPhotoUrl?: string | null;
-  sections: { key: SiteSection; on: boolean }[];
+  /** design: how the section is drawn (none: the template's choice). */
+  sections: { key: SiteSection; on: boolean; design?: string }[];
+  /** A full design for a kind of business (null: the classic looks). */
+  template?: SiteTemplate | null;
+  /** How the top of the page is drawn (null: the template's choice). */
+  heroDesign?: string | null;
+  /** Short trust lines under the top of the page ("Licensed and insured"). */
+  badges?: string[];
+  /** How it works, in up to 4 steps. */
+  steps?: SiteStep[];
+  /** Areas served. */
+  areas?: string[];
   /** Store: up to 8 products picked by hand (listing ids). */
   featured: string[];
   /** Store: the "Under ₦X" shelf, in naira (null: no shelf). */
@@ -143,7 +160,7 @@ export type SiteOptions = {
   socials: SocialKey[];
   photos: { id: number; url: string | null }[];
   nameRules: { min: number; max: number; holdHours: number };
-  limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number; banners?: number };
+  limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number; banners?: number; steps?: number; areas?: number; badges?: number };
   storeLooks?: StoreLook[];
   businessLooks?: BusinessLook[];
   portfolioLooks?: PortfolioLook[];
@@ -155,6 +172,9 @@ export type SiteOptions = {
   /** Style choices ("auto" keeps the template's own). */
   style?: { fonts: SiteStyle["font"][]; corners: SiteStyle["corners"][]; buttons: SiteStyle["buttons"][]; textures: SiteStyle["texture"][]; spacings: SiteStyle["spacing"][] };
   quickActions?: QuickActionKind[];
+  templates?: SiteTemplate[];
+  /** The designs each section can be drawn in ("top" is the top of the page). */
+  sectionDesigns?: Record<string, string[]>;
   domain: string;
 };
 
@@ -282,6 +302,9 @@ export const sectionLabel: Record<Exclude<SiteSection, `col:${string}`>, string>
   faq: "Questions",
   cta: "Closing band",
   contact: "Contact",
+  steps: "How it works",
+  areas: "Areas we cover",
+  request: "Request form",
 };
 
 export const socialLabel: Record<SocialKey, string> = {
