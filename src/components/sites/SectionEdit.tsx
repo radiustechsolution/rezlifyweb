@@ -28,6 +28,8 @@ export type SectionEditApi = {
   setText?: (path: string, value: string) => void;
   /** Open the photo picker for a spot on the page ("hero", "about", "offer2", ...). */
   pickPhoto?: (slot: string) => void;
+  /** Set which profile items a section shows, in order (products, portfolio, packages, reviews, services). */
+  setPicks?: (key: string, ids: (string | number)[]) => void;
 };
 
 export const SectionEdit = createContext<SectionEditApi | null>(null);
@@ -244,5 +246,42 @@ export function EditPhoto({ slot, className }: { slot: string; className?: strin
       </svg>
       Change photo
     </button>
+  );
+}
+
+/**
+ * Small buttons on an item from the profile (a product, project, review…) in the builder's preview:
+ * move it earlier or later, or take it off the website. `shown` is the list as it appears now
+ * (automatic or chosen); any change makes it the owner's own list.
+ */
+export function ItemTools({ section, id, shown, className }: { section: string; id: string | number; shown: (string | number)[]; className?: string }) {
+  const api = useContext(SectionEdit);
+  if (!api?.setPicks) return null;
+  const set = api.setPicks;
+  const at = shown.indexOf(id);
+  const move = (by: number) => {
+    const next = [...shown];
+    const to = at + by;
+    if (to < 0 || to >= next.length) return;
+    [next[at], next[to]] = [next[to], next[at]];
+    set(section, next);
+  };
+  const stop = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const btn = "flex h-7 w-7 items-center justify-center rounded-md hover:bg-white/15 disabled:opacity-30";
+  return (
+    <span className={cn("absolute right-2 top-2 z-[38] flex items-center gap-0.5 rounded-lg bg-[#111827]/90 p-0.5 font-sans text-[13px] font-semibold text-white opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-within:opacity-100", className)}>
+      <button type="button" aria-label="Move earlier" title="Move earlier" disabled={at <= 0} onClick={(e) => (stop(e), move(-1))} className={btn}>
+        ←
+      </button>
+      <button type="button" aria-label="Move later" title="Move later" disabled={at === shown.length - 1} onClick={(e) => (stop(e), move(1))} className={btn}>
+        →
+      </button>
+      <button type="button" aria-label="Take off the website" title="Take off the website" onClick={(e) => (stop(e), set(section, shown.filter((x) => x !== id)))} className={btn}>
+        ✕
+      </button>
+    </span>
   );
 }

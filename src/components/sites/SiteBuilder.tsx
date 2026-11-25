@@ -14,6 +14,7 @@ import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
 import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, ResetWords, StepsEditor, TemplatePicker, TrustToggles } from "@/components/sites/TemplateControls";
 import { HeroPhotos, PhotoPicker } from "@/components/sites/PhotoPicker";
+import { ItemPicker, type PickItem } from "@/components/sites/ItemPicker";
 import {
   checkSiteName,
   connectSiteDomain,
@@ -370,6 +371,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           heroDesign: next.heroDesign ?? null,
           heroShade: next.heroShade ?? null,
           texts: next.texts ?? {},
+          // Each section: the owner's list, or null for automatic.
+          picks: Object.fromEntries((["products", "portfolio", "packages", "reviews", "services"] as const).map((k) => [k, next.picks?.[k] ?? null])),
           images: Object.fromEntries(Object.entries(next.images ?? {}).map(([k, img]) => [k, { kind: img.kind, ref: img.ref, x: img.x, y: img.y }])),
           badges: next.badges ?? [],
           steps: (next.steps ?? []).filter((st) => st.title.trim()).map((st) => ({ title: st.title.trim(), text: st.text?.trim() || null })),
@@ -435,6 +438,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
     },
     hide: (key) => edit({ sections: draft.sections.map((x) => (x.key === key ? { ...x, on: false } : x)) }),
     label: (key) => (key === "top" ? "Top of the page" : sectionName(key as SiteSection, draft)),
+    // Items from the profile: hide or reorder them right on the page.
+    setPicks: (key, ids) => edit({ picks: { ...(draft.picks ?? {}), [key]: ids } }),
     // Photos: pick one for a spot right on the page.
     pickPhoto: (slot) => setPickSlot(slot),
     // Text changed by clicking it on the page.
@@ -483,6 +488,17 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       ...draft,
       theme: { ...draft.theme, accent: /^#[0-9A-Fa-f]{6}$/.test(draft.theme.color) ? draft.theme.color.toUpperCase() : options.colors.find((c) => c.key === draft.theme.color)?.hex },
       heroPhotoUrl: options.photos.find((p) => p.id === draft.heroPhotoId)?.url ?? null,
+      // Chosen products and reviews, from what the builder already has (the live page gets them from the API).
+      picked: {
+        products: (draft.picks?.products ?? [])
+          .map((id) => options.listings.find((l) => l.id === id))
+          .filter((l): l is SiteOptions["listings"][number] => Boolean(l))
+          .map((l) => ({ id: l.id, title: l.title, price: l.price, photo: l.photoUrl ? { url: l.photoUrl } : null }) as never),
+        reviews: (draft.picks?.reviews ?? [])
+          .map((id) => options.reviews?.find((r) => r.id === id))
+          .filter((r): r is NonNullable<SiteOptions["reviews"]>[number] => Boolean(r))
+          .map((r) => ({ id: r.id, rating: r.rating, comment: r.comment, reviewer: { name: r.name, avatarUrl: null }, service: r.trade ? { trade: r.trade } : null }) as never),
+      },
       // Stock photos for their trade, as the live page will have them once a template is on.
       stockPhotos: draft.template ? (options.stockPhotos ?? []).slice(0, 12) : [],
       galleryPhotos: draft.gallery
@@ -622,7 +638,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 }}
               />
             ) : null}
-            {tab === "page" ? <PageTab draft={draft} edit={edit} options={options} goTo={setTab} open={openPart} setOpen={setOpenPart} pickPhoto={setPickSlot} /> : null}
+            {tab === "page" ? <PageTab draft={draft} edit={edit} options={options} goTo={setTab} open={openPart} setOpen={setOpenPart} pickPhoto={setPickSlot} shopPage={shopPage} /> : null}
             {tab === "contact" ? <ContactTab draft={draft} options={options} edit={edit} /> : null}
             {tab === "settings" ? <SettingsTab draft={draft} edit={edit} site={site} onChange={onChange} /> : null}
           </div>
@@ -1821,7 +1837,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
  * The page, top to bottom: the top of the page, then every section in order. Tap a section to
  * edit what's in it; tick to show it; arrows to move it.
  */
-function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto }: EditProps & { options: SiteOptions; goTo: (t: Tab) => void; open: string | null; setOpen: (k: string | null) => void; pickPhoto: (slot: string) => void }) {
+function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto, shopPage }: EditProps & { options: SiteOptions; goTo: (t: Tab) => void; open: string | null; setOpen: (k: string | null) => void; pickPhoto: (slot: string) => void; shopPage: ShopPage | null }) {
   const list = draft.sections;
   const isStore = draft.type === "store";
   function move(i: number, by: -1 | 1) {
@@ -1847,6 +1863,41 @@ function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto }: EditP
         return <TestimonialsTab {...props} />;
       case "faq":
         return <FaqEditor {...props} />;
+      case "products":
+      case "portfolio":
+      case "packages":
+      case "reviews":
+      case "services": {
+        if (!draft.template) return <p className="text-sm text-muted">{AUTO_NOTE[key] ?? "Fills itself from Rezlify."}</p>;
+        const shop = shopPage?.shop;
+        const lists: Record<string, { items: PickItem[]; noun: string }> = {
+          products: { noun: "product", items: options.listings.map((l) => ({ id: l.id, title: l.title, sub: `₦${Math.round(l.price / 100).toLocaleString("en-NG")}`, photo: l.photoUrl })) },
+          portfolio: { noun: "project", items: (shop?.portfolio ?? []).map((p) => ({ id: p.id, title: p.title, sub: p.trade?.name ?? null, photo: p.photos[0]?.url ?? null })) },
+          packages: { noun: "package", items: (shop?.packages ?? []).map((p) => ({ id: p.id, title: p.title, sub: `₦${p.price.toLocaleString("en-NG")}` })) },
+          reviews: { noun: "review", items: (options.reviews ?? []).map((r) => ({ id: r.id, title: `“${r.comment}”`, sub: `${"★".repeat(r.rating)} ${r.name}${r.trade ? ` · ${r.trade}` : ""}` })) },
+          services: { noun: "service", items: [shop?.artisan?.trade, ...(shop?.artisan?.extraTrades ?? [])].filter(Boolean).map((t) => ({ id: t!.slug, title: t!.name })) },
+        };
+        const auto: Record<string, number> = { products: 10, portfolio: 9, packages: 3, reviews: 3, services: 5 };
+        const { items, noun } = lists[key];
+        return (
+          <>
+            {key === "reviews" ? <p className="-mb-1 text-xs text-muted">Real reviews from customers who paid through Rezlify. Choose which to feature; the words can&apos;t be changed.</p> : null}
+            <ItemPicker
+              items={items}
+              value={draft.picks?.[key as "products"]}
+              auto={auto[key]}
+              limit={options.pickLimits?.[key as "products"] ?? 10}
+              noun={noun}
+              onChange={(ids) => {
+                const picks = { ...(draft.picks ?? {}) };
+                if (ids) picks[key as "products"] = ids;
+                else delete picks[key as "products"];
+                edit({ picks });
+              }}
+            />
+          </>
+        );
+      }
       case "steps":
         return <StepsEditor draft={draft} options={options} onChange={(steps) => edit({ steps })} />;
       case "areas":

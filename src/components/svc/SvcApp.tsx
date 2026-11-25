@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import { BrandLogo } from "@/components/sites/BrandLogo";
-import { EditPhoto, EditText, Editable, SectionEdit } from "@/components/sites/SectionEdit";
+import { EditPhoto, EditText, Editable, ItemTools, SectionEdit } from "@/components/sites/SectionEdit";
 import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx } from "@/components/biz/kit";
 import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
@@ -183,13 +183,28 @@ function Heading({ id, kicker, title, intro, center, dark }: { id: string; kicke
 
 const card = "rounded-[var(--rz-r-md)] border border-[var(--sv-line)] bg-[var(--sv-card)]";
 
+/**
+ * A section's items from the profile: the owner's chosen ones in their order, else the first
+ * `auto` (newest first, as the profile gives them).
+ */
+function usePicks<T>(key: "products" | "portfolio" | "packages" | "reviews" | "services", all: T[], idOf: (t: T) => string | number, auto: number): T[] {
+  const { c } = useBiz();
+  const ids = c.picks?.[key];
+  if (!ids) return all.slice(0, auto);
+  const byId = new Map(all.map((t) => [String(idOf(t)), t]));
+  return ids.map((id) => byId.get(String(id))).filter((t): t is T => Boolean(t));
+}
+
 /** What they offer: their own list with prices, else the trades on their business page. */
 function useOffers() {
   const { c, shop } = useBiz();
-  if (c.offerings.length) return c.offerings.map((o, i) => ({ i, title: o.title, text: o.description, price: o.price !== null ? `${o.from ? "From " : ""}${naira(o.price)}` : null }));
+  if (c.offerings.length) return c.offerings.map((o, i) => ({ i, slug: null as string | null, title: o.title, text: o.description, price: o.price !== null ? `${o.from ? "From " : ""}${naira(o.price)}` : null }));
   const a = shop?.artisan;
-  // The trades fill themselves from the business page (edited there, not here).
-  return ([a?.trade, ...(a?.extraTrades ?? [])].filter(Boolean) as { name: string }[]).map((t) => ({ i: null as number | null, title: t.name, text: null as string | null, price: null as string | null }));
+  // The trades fill themselves from the business page, in the owner's chosen order.
+  const trades = [a?.trade, ...(a?.extraTrades ?? [])].filter(Boolean) as { slug: string; name: string }[];
+  const ids = c.picks?.services;
+  const shown = ids ? (ids.map((id) => trades.find((t) => t.slug === id)).filter(Boolean) as typeof trades) : trades;
+  return shown.map((t) => ({ i: null as number | null, slug: t.slug as string | null, title: t.name, text: null as string | null, price: null as string | null }));
 }
 
 function useTrade(): string | null {
@@ -926,7 +941,8 @@ function Offers() {
       {head}
       <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3 @5xl:gap-5">
         {offers.map((o) => (
-          <a key={o.title} href={book.href} {...(book.external ? newTab : {})} className={cn(card, "group flex flex-col p-7 transition hover:border-[var(--sv-accent)] hover:shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--sv-accent)_60%,transparent)]")}>
+          <a key={o.title} href={book.href} {...(book.external ? newTab : {})} className={cn(card, "group relative flex flex-col p-7 transition hover:border-[var(--sv-accent)] hover:shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--sv-accent)_60%,transparent)]")}>
+            {o.slug ? <ItemTools section="services" id={o.slug} shown={offers.map((x) => x.slug).filter((x): x is string => Boolean(x))} /> : null}
             <span className="flex h-12 w-12 items-center justify-center rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] text-lg font-extrabold text-[var(--accent-text)]">{o.title.slice(0, 1).toUpperCase()}</span>
             <OfferText o={o} field="title" className="mt-6 text-[20px] font-bold tracking-[-0.02em]" />
             <OfferText o={o} field="description" className="mt-2 text-[15px] leading-relaxed text-[var(--sv-muted)]" />
@@ -941,7 +957,7 @@ function Offers() {
   );
 }
 
-function Tiers({ items, head }: { items: { title: string; price: string | null; text: string | null; includes: string[] }[]; head: React.ReactNode }) {
+function Tiers({ items, head }: { items: { title: string; price: string | null; text: string | null; includes: string[]; tools?: React.ReactNode }[]; head: React.ReactNode }) {
   const book = useBook();
   return (
     <div className={WRAP}>
@@ -950,7 +966,8 @@ function Tiers({ items, head }: { items: { title: string; price: string | null; 
         {items.map((t, i) => {
           const hot = items.length === 3 ? i === 1 : i === 0;
           return (
-            <div key={t.title} className={cn("relative flex flex-col rounded-[var(--rz-r-md)] border p-8", hot ? "border-[var(--sv-dark)] bg-[var(--sv-dark)] text-[var(--sv-dark-ink)]" : "border-[var(--sv-line)] bg-[var(--sv-card)]")}>
+            <div key={t.title} className={cn("group relative flex flex-col rounded-[var(--rz-r-md)] border p-8", hot ? "border-[var(--sv-dark)] bg-[var(--sv-dark)] text-[var(--sv-dark-ink)]" : "border-[var(--sv-line)] bg-[var(--sv-card)]")}>
+              {t.tools}
               {hot ? <span className="absolute right-6 top-0 -translate-y-1/2 rounded-[var(--rz-r-sm)] bg-[var(--sv-accent)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-ink)]"><T k="tiers/badge" def="Most booked" max={24} /></span> : null}
               <p className={cn("text-[13px] font-bold uppercase tracking-[0.1em]", hot ? "text-[var(--sv-on-dark)]" : "text-[var(--accent-text)]")}>{t.title}</p>
               <p className="mt-4 text-[40px] font-black leading-none tracking-[-0.03em]">{t.price ?? "Custom"}</p>
@@ -978,7 +995,9 @@ function Tiers({ items, head }: { items: { title: string; price: string | null; 
 
 function Packages() {
   const { shop } = useBiz();
-  const items = (shop?.packages ?? []).slice(0, 3).map((p) => ({ title: p.title, price: naira(p.price), text: p.description, includes: p.includes }));
+  const picked = usePicks("packages", shop?.packages ?? [], (p) => p.id, 3);
+  const shown = picked.map((p) => p.id);
+  const items = picked.map((p) => ({ title: p.title, price: naira(p.price), text: p.description, includes: p.includes, tools: <ItemTools section="packages" id={p.id} shown={shown} className="right-3 top-3" /> }));
   return <Tiers items={items} head={<Heading id="packages" kicker="Packages" title="Simple, upfront prices" center />} />;
 }
 
@@ -1103,7 +1122,8 @@ function Gallery() {
 
 function Projects() {
   const { shop, workHref } = useBiz();
-  const list = (shop?.portfolio ?? []).slice(0, 6);
+  const list = usePicks("portfolio", shop?.portfolio ?? [], (p) => p.id, 9);
+  const shown = list.map((p) => p.id);
   return (
     <div className={WRAP}>
       <Heading id="portfolio" kicker="Recent projects" title="Work we're proud of" />
@@ -1113,6 +1133,7 @@ function Projects() {
           return (
             <a key={p.id} href={href} className="group block">
               <span className="relative block overflow-hidden rounded-[var(--rz-r-md)]">
+                <ItemTools section="portfolio" id={p.id} shown={shown} />
                 <Photo src={p.photos[0]?.url ?? null} className="aspect-[4/3] w-full transition duration-500 group-hover:scale-105" />
                 <span className="absolute left-3 top-3 rounded-[var(--rz-r-sm)] bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#111]">{p.trade?.name ?? "Project"}</span>
               </span>
@@ -1126,15 +1147,18 @@ function Projects() {
 }
 
 function Products() {
-  const { page } = useBiz();
+  const { page, c } = useBiz();
   const book = useBook();
-  const list = (page?.listings ?? []).slice(0, 8);
+  // Chosen ones come ready from the API (they may not be among the newest); else the newest 10.
+  const list = c.picks?.products ? (c.picked?.products ?? []) : (page?.listings ?? []).slice(0, 10);
+  const shown = list.map((l) => l.id);
   return (
     <div className={WRAP}>
       <Heading id="products" kicker="Shop" title="Products we sell" />
       <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         {list.map((l) => (
-          <a key={l.id} href={book.href} {...(book.external ? newTab : {})} className="group block">
+          <a key={l.id} href={book.href} {...(book.external ? newTab : {})} className="group relative block">
+            <ItemTools section="products" id={l.id} shown={shown} />
             <Photo src={l.photo?.url ?? null} className="aspect-square w-full rounded-[var(--rz-r-md)]" />
             <span className="mt-2.5 line-clamp-2 block text-[15px] font-semibold">{l.title}</span>
             <span className="mt-1 block text-[15px] font-extrabold">{naira(l.price / 100)}</span>
@@ -1152,10 +1176,13 @@ type Voice = { name: string; role: string | null; quote: string; rating: number 
 function Voices({ k }: { k: "testimonials" | "reviews" }) {
   const { c, shop, rating } = useBiz();
   const { design } = useSvc();
-  const voices: Voice[] =
+  // Rezlify reviews: the ones the owner chose (never edited), else the latest.
+  const reviews = c.picks?.reviews ? (c.picked?.reviews ?? []) : (shop?.serviceReviews?.latest ?? []);
+  const voices: (Voice & { id?: number })[] =
     k === "testimonials"
       ? c.testimonials.map((t) => ({ name: t.name, role: t.role, quote: t.quote, rating: t.rating, photo: t.photoUrl ?? null }))
-      : (shop?.serviceReviews?.latest ?? []).filter((r) => r.comment).map((r) => ({ name: r.reviewer.name, role: r.service?.trade ?? null, quote: r.comment!, rating: r.rating, photo: r.reviewer.avatarUrl }));
+      : reviews.filter((r) => r.comment).map((r) => ({ id: r.id, name: r.reviewer.name, role: r.service?.trade ?? null, quote: r.comment!, rating: r.rating, photo: r.reviewer.avatarUrl }));
+  const shownReviews = voices.map((v) => v.id).filter((id): id is number => id !== undefined);
   const score = design(k) === "score" && rating;
   const title = k === "reviews" ? "What customers say on Rezlify" : "Kind words from customers";
   return (
@@ -1171,8 +1198,9 @@ function Voices({ k }: { k: "testimonials" | "reviews" }) {
             <p className="text-[15px] font-semibold">From {rating.count} verified reviews on Rezlify</p>
           </div>
         ) : null}
-        {voices.slice(0, score ? 2 : 6).map((v, i) => (
-          <figure key={i} className={cn(card, "flex flex-col gap-5 p-7")}>
+        {voices.slice(0, score ? 2 : 9).map((v, i) => (
+          <figure key={i} className={cn(card, "group relative flex flex-col gap-5 p-7")}>
+            {v.id !== undefined ? <ItemTools section="reviews" id={v.id} shown={shownReviews} /> : null}
             {v.rating ? <Stars value={v.rating} /> : null}
             <blockquote className="text-[17px] leading-relaxed">“{v.quote}”</blockquote>
             <figcaption className="mt-auto flex items-center gap-3 text-sm">

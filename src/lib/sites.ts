@@ -51,6 +51,8 @@ export type SiteTestimonial = {
 };
 export type SiteFaq = { q: string; a: string };
 export type SiteStep = { title: string; text: string | null };
+/** Sections filled from the business's profile that the owner can choose items for. */
+export type PickKey = "products" | "portfolio" | "packages" | "reviews" | "services";
 export type StockPhoto = { id: number; url: string | null; alt: string | null };
 /** A photo placed on the page: a business photo (ref is its id) or one uploaded for the page (ref is its path). x/y: the point kept in view, in %. */
 export type SiteImage = { kind: "shop" | "upload" | "stock"; ref: string; x: number; y: number; url?: string | null };
@@ -84,6 +86,10 @@ export type SiteContent = {
   images?: Record<string, SiteImage>;
   /** Stock photos for their trade (templates use them until the owner adds their own). */
   stockPhotos?: StockPhoto[];
+  /** What shows in the sections filled from the profile, in the owner's order (missing: automatic). */
+  picks?: Partial<Record<PickKey, (string | number)[]>>;
+  /** Chosen products and reviews, ready to show. */
+  picked?: { products?: import("@/lib/types").ListingSummary[]; reviews?: import("@/lib/reviews").Review[] };
   /** Words on a template the owner changed by clicking them ("offerings/title"); null hides them. */
   texts?: Record<string, string | null>;
   /** How much the top photo is darkened behind the words (0 to 85; null: the template's). */
@@ -186,6 +192,9 @@ export type SiteOptions = {
   style?: { fonts: SiteStyle["font"][]; corners: SiteStyle["corners"][]; buttons: SiteStyle["buttons"][]; textures: SiteStyle["texture"][]; spacings: SiteStyle["spacing"][] };
   quickActions?: QuickActionKind[];
   templates?: SiteTemplate[];
+  /** Their Rezlify reviews with words, to choose which to feature. */
+  reviews?: { id: number; rating: number; comment: string; name: string; trade: string | null }[];
+  pickLimits?: Record<PickKey, number>;
   /** The designs each section can be drawn in ("top" is the top of the page). */
   sectionDesigns?: Record<string, string[]>;
   domain: string;
