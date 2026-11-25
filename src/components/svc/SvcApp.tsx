@@ -197,9 +197,26 @@ function useTrade(): string | null {
   return shop?.artisan?.trade?.name ?? shop?.categories?.[0]?.name ?? null;
 }
 
-/** Where the quick action and the call go. */
+/**
+ * The main button ("Book now"): it stays on this website. It goes to the request form on the
+ * page; with no form, to the quick action (WhatsApp, call…), then a call. Only a page with none
+ * of those falls back to the business page on Rezlify.
+ */
+function useBook(): { href: string; label: string; external: boolean } {
+  const { book, quick, c, on } = useBiz();
+  const { hero } = useSvc();
+  const formOnPage = hero === "split" || hero === "overlap" || on.includes("request");
+  const call = c.contact.phone ?? c.contact.whatsapp;
+  if (formOnPage) return { href: "#request", label: book.label, external: false };
+  if (quick) return { href: quick.href, label: book.label, external: quick.external };
+  if (call) return { href: `tel:${call.replace(/\s/g, "")}`, label: book.label, external: false };
+  return { href: book.href, label: book.label, external: true };
+}
+
+/** Where the main button, the quick action and the call go. */
 function useActions() {
-  const { book, quick, c } = useBiz();
+  const { quick, c } = useBiz();
+  const book = useBook();
   const call = c.contact.phone ?? c.contact.whatsapp;
   return { book, quick, call };
 }
@@ -236,7 +253,8 @@ function useNav() {
 }
 
 function Header() {
-  const { c, site, shop, accent, book, framed } = useBiz();
+  const { c, site, shop, accent, framed } = useBiz();
+  const book = useBook();
   const { spec, template } = useSvc();
   const nav = useNav();
   const [open, setOpen] = useState(false);
@@ -309,7 +327,7 @@ function Header() {
               </span>
             </a>
           ) : (
-            <a href={book.href} {...newTab} className={cn(btn("solid"), "ml-auto hidden @2xl:inline-flex @5xl:ml-2")}>
+            <a href={book.href} {...(book.external ? newTab : {})} className={cn(btn("solid"), "ml-auto hidden @2xl:inline-flex @5xl:ml-2")}>
               {book.label}
             </a>
           )}
@@ -324,7 +342,8 @@ function Header() {
 }
 
 function Menu({ nav, onClose }: { nav: { key: string; label: string; href: string }[]; onClose: () => void }) {
-  const { book, framed } = useBiz();
+  const { framed } = useBiz();
+  const book = useBook();
   return (
     <div className={cn(framed ? "absolute" : "fixed", "inset-0 z-50")} role="dialog" aria-modal aria-label="Menu">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/45" />
@@ -340,7 +359,7 @@ function Menu({ nav, onClose }: { nav: { key: string; label: string; href: strin
           ))}
         </nav>
         <div className="mt-auto space-y-3 pt-8">
-          <a href={book.href} {...newTab} className={cn(btn("solid", "lg"), "w-full")}>
+          <a href={book.href} {...(book.external ? newTab : {})} className={cn(btn("solid", "lg"), "w-full")}>
             {book.label}
           </a>
           <QuickLink kind="brand" className="w-full" />
@@ -377,9 +396,9 @@ function Hero() {
  * reword them. "Payment protected" only shows while bookings go through Rezlify.
  */
 function Trust({ dark }: { dark?: boolean }) {
-  const { rating, site, c, book } = useBiz();
+  const { rating, site, c, offersServices } = useBiz();
   const hidden = (k: string) => Object.prototype.hasOwnProperty.call(c.texts ?? {}, `trust/${k}`) && c.texts?.[`trust/${k}`] === null;
-  const protectedPay = book.href.includes("/book");
+  const protectedPay = offersServices;
   const items = [
     rating && !hidden("rating") ? (
       <span key="r" className="flex items-center gap-1.5">
@@ -420,7 +439,7 @@ function HeroCentered() {
         <EditText path="headline" value={h.headline} as="h1" max={80} className="mx-auto mt-6 max-w-4xl break-words text-[clamp(32px,8.4cqw,76px)] font-extrabold leading-[1.02] tracking-[-0.045em] [text-wrap:balance]" />
         <T k="hero/intro" def={h.intro} as="p" max={240} className="mx-auto mt-6 block max-w-2xl text-[17px] leading-relaxed text-[var(--sv-muted)] @3xl:text-lg" />
         <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <a href={book.href} {...newTab} className={btn("solid", "lg")}>
+          <a href={book.href} {...(book.external ? newTab : {})} className={btn("solid", "lg")}>
             {book.label}
             <Icon name="arrow" className="h-4 w-4" />
           </a>
@@ -469,7 +488,7 @@ function HeroSplit() {
           <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-5 break-words text-[clamp(34px,7.6cqw,84px)] font-black leading-[0.94] tracking-[-0.04em] [text-wrap:balance]", spec.caps && "uppercase")} />
           <T k="hero/intro" def={h.intro} as="p" max={240} className="mt-6 block max-w-xl text-[17px] leading-relaxed text-[var(--sv-dark-ink)]/70" />
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href={book.href} {...newTab} className={btn("solid", "lg")}>
+            <a href={book.href} {...(book.external ? newTab : {})} className={btn("solid", "lg")}>
               {book.label}
               <Icon name="arrow" className="h-4 w-4" />
             </a>
@@ -511,7 +530,7 @@ function HeroOverlap() {
           <EditText path="headline" value={h.headline} as="h1" max={80} className="mt-5 max-w-3xl break-words text-[clamp(32px,7.4cqw,72px)] font-extrabold leading-[1.02] tracking-[-0.04em] [text-wrap:balance]" />
           <T k="hero/intro" def={h.intro} as="p" max={240} className="mt-6 block max-w-xl text-[17px] leading-relaxed text-white/80" />
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <a href={book.href} {...newTab} className={btn("solid", "lg")}>
+            <a href={book.href} {...(book.external ? newTab : {})} className={btn("solid", "lg")}>
               {book.label}
               <Icon name="arrow" className="h-4 w-4" />
             </a>
@@ -572,7 +591,7 @@ function HeroPhoto() {
         <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-4 max-w-4xl break-words text-[clamp(34px,7.8cqw,80px)] font-extrabold leading-[1] tracking-[-0.04em] [text-wrap:balance]", spec.caps && "uppercase")} />
         <T k="hero/intro" def={h.intro} as="p" max={240} className="mt-6 block max-w-xl text-[17px] leading-relaxed text-white/80" />
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href={book.href} {...newTab} className={btn("solid", "lg")}>
+          <a href={book.href} {...(book.external ? newTab : {})} className={btn("solid", "lg")}>
             {book.label}
           </a>
           <QuickLink kind="ghost-dark" />
@@ -723,9 +742,9 @@ function RequestForm({ className, title }: { className?: string; title: string }
 
 /** Their own trust lines, else what Rezlify knows about them. */
 function useBadgeList(): string[] {
-  const { c, site, shop, rating, book } = useBiz();
+  const { c, site, shop, rating, offersServices } = useBiz();
   // Their own badges; Rezlify's payment promise only while bookings actually go through Rezlify.
-  if (c.badges?.length) return c.badges.filter((b) => book.href.includes("/book") || !/payment protected by rezlify/i.test(b));
+  if (c.badges?.length) return c.badges.filter((b) => offersServices || !/payment protected by rezlify/i.test(b));
   const years = shop?.artisan?.yearsExperience;
   return [
     site.shop.isVerified ? "Verified on Rezlify" : null,
@@ -733,7 +752,7 @@ function useBadgeList(): string[] {
     years ? `${years}+ years of experience` : null,
     rating ? `${rating.average.toFixed(1)}★ from ${rating.count} reviews` : null,
     // Only true while bookings go through Rezlify.
-    book.href.includes("/book") ? "Payment protected by Rezlify" : null,
+    offersServices ? "Payment protected by Rezlify" : null,
   ].filter(Boolean) as string[];
 }
 
@@ -838,7 +857,7 @@ function Offers() {
   const { design } = useSvc();
   const d = design("offerings");
   const offers = useOffers();
-  const { book } = useBiz();
+  const book = useBook();
   const head = <Heading id="offerings" kicker="What we do" title="Services we provide" center={d === "rows" || d === "tiers"} />;
 
   if (d === "tiles") {
@@ -847,7 +866,7 @@ function Offers() {
         {head}
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--rz-r-md)] bg-[var(--sv-line)] @5xl:grid-cols-4">
           {offers.slice(0, 8).map((o, i) => (
-            <a key={o.title} href={book.href} {...newTab} className="group relative flex h-[280px] flex-col justify-end overflow-hidden p-5 text-white @3xl:h-[400px] @3xl:p-7">
+            <a key={o.title} href={book.href} {...(book.external ? newTab : {})} className="group relative flex h-[280px] flex-col justify-end overflow-hidden p-5 text-white @3xl:h-[400px] @3xl:p-7">
               <OfferPhoto i={i} className="absolute inset-0 -z-0 h-full w-full transition duration-500 group-hover:scale-105" />
               <EditPhoto slot={`offer${i}`} className="right-3 top-3" />
               <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-[var(--sv-dark)]/10 to-[var(--sv-dark)]/90" />
@@ -887,7 +906,7 @@ function Offers() {
                 <OfferText o={o} field="description" className="mt-3 block text-[17px] leading-relaxed text-[var(--sv-muted)]" />
                 <div className="mt-6 flex flex-wrap items-center gap-5">
                   {o.price ? <span className="text-[22px] font-extrabold">{o.price}</span> : null}
-                  <a href={book.href} {...newTab} className="flex items-center gap-1.5 font-bold text-[var(--accent-text)]">
+                  <a href={book.href} {...(book.external ? newTab : {})} className="flex items-center gap-1.5 font-bold text-[var(--accent-text)]">
                     <T k="offerings/book-this" def="Book this" max={24} />
                     <Icon name="arrow" className="h-4 w-4" />
                   </a>
@@ -907,7 +926,7 @@ function Offers() {
       {head}
       <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3 @5xl:gap-5">
         {offers.map((o) => (
-          <a key={o.title} href={book.href} {...newTab} className={cn(card, "group flex flex-col p-7 transition hover:border-[var(--sv-accent)] hover:shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--sv-accent)_60%,transparent)]")}>
+          <a key={o.title} href={book.href} {...(book.external ? newTab : {})} className={cn(card, "group flex flex-col p-7 transition hover:border-[var(--sv-accent)] hover:shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--sv-accent)_60%,transparent)]")}>
             <span className="flex h-12 w-12 items-center justify-center rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] text-lg font-extrabold text-[var(--accent-text)]">{o.title.slice(0, 1).toUpperCase()}</span>
             <OfferText o={o} field="title" className="mt-6 text-[20px] font-bold tracking-[-0.02em]" />
             <OfferText o={o} field="description" className="mt-2 text-[15px] leading-relaxed text-[var(--sv-muted)]" />
@@ -923,7 +942,7 @@ function Offers() {
 }
 
 function Tiers({ items, head }: { items: { title: string; price: string | null; text: string | null; includes: string[] }[]; head: React.ReactNode }) {
-  const { book } = useBiz();
+  const book = useBook();
   return (
     <div className={WRAP}>
       {head}
@@ -946,7 +965,7 @@ function Tiers({ items, head }: { items: { title: string; price: string | null; 
                   ))}
                 </ul>
               ) : null}
-              <a href={book.href} {...newTab} className={cn(btn(hot ? "solid" : "ghost", "lg"), "mt-8 w-full")}>
+              <a href={book.href} {...(book.external ? newTab : {})} className={cn(btn(hot ? "solid" : "ghost", "lg"), "mt-8 w-full")}>
                 <T k="tiers/button" def="Book this" max={24} />
               </a>
             </div>
@@ -1107,14 +1126,15 @@ function Projects() {
 }
 
 function Products() {
-  const { page, shopUrl } = useBiz();
+  const { page } = useBiz();
+  const book = useBook();
   const list = (page?.listings ?? []).slice(0, 8);
   return (
     <div className={WRAP}>
       <Heading id="products" kicker="Shop" title="Products we sell" />
       <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         {list.map((l) => (
-          <a key={l.id} href={`${shopUrl}`} {...newTab} className="group block">
+          <a key={l.id} href={book.href} {...(book.external ? newTab : {})} className="group block">
             <Photo src={l.photo?.url ?? null} className="aspect-square w-full rounded-[var(--rz-r-md)]" />
             <span className="mt-2.5 line-clamp-2 block text-[15px] font-semibold">{l.title}</span>
             <span className="mt-1 block text-[15px] font-extrabold">{naira(l.price / 100)}</span>
@@ -1279,7 +1299,8 @@ function Faq() {
 /* ------------------------------ closing band ------------------------------ */
 
 function Cta() {
-  const { c, book } = useBiz();
+  const { c } = useBiz();
+  const book = useBook();
   const { design, spec } = useSvc();
   const cta = c.cta!;
   if (design("cta") === "band") {
@@ -1290,7 +1311,7 @@ function Cta() {
           <EditText path="cta.title" value={cta.title} as="h2" max={80} className={cn("block max-w-2xl break-words text-[36px] font-black leading-[1] tracking-[-0.03em] @3xl:text-[56px]", spec.caps && "uppercase")} />
           <EditText path="cta.text" value={cta.text} as="p" max={160} className="mt-5 block max-w-xl text-[17px] text-[var(--sv-dark-ink)]/70" placeholder="Add a short line" />
           <div className="mt-9 flex flex-wrap gap-3">
-            <a href={book.href} {...newTab} className={btn("solid", "lg")}>
+            <a href={book.href} {...(book.external ? newTab : {})} className={btn("solid", "lg")}>
               {book.label}
               <Icon name="arrow" className="h-4 w-4" />
             </a>
@@ -1309,7 +1330,7 @@ function Cta() {
           <EditText path="cta.text" value={cta.text} as="p" max={160} className="mt-4 block max-w-lg text-[var(--sv-dark-ink)]/70" placeholder="Add a short line" />
         </div>
         <div className="flex flex-wrap gap-3">
-          <a href={book.href} {...newTab} className={btn("solid", "lg")}>
+          <a href={book.href} {...(book.external ? newTab : {})} className={btn("solid", "lg")}>
             {book.label}
             <Icon name="arrow" className="h-4 w-4" />
           </a>
@@ -1377,7 +1398,7 @@ function Contact() {
 /* ---------------------------------- footer --------------------------------- */
 
 function Footer() {
-  const { c, name, site, shop, accent, shopUrl, framed } = useBiz();
+  const { c, name, site, shop, accent, framed } = useBiz();
   const { spec } = useSvc();
   const nav = useNav();
   const offers = useOffers();
@@ -1425,9 +1446,7 @@ function Footer() {
           <span>
             © {new Date().getFullYear()} {shopName}
           </span>
-          <a href={shopUrl} {...newTab} className="hover:text-[var(--sv-dark-ink)]">
-            Verified on Rezlify · Pay safely
-          </a>
+          <span>Verified on Rezlify</span>
         </div>
       </div>
     </footer>
@@ -1437,13 +1456,14 @@ function Footer() {
 /* -------------------------------- phone bar -------------------------------- */
 
 function MobileBar() {
-  const { book, quick, framed } = useBiz();
+  const { quick, framed } = useBiz();
+  const book = useBook();
   if (framed) return null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--sv-line)] bg-[var(--sv-bg)]/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl @2xl:hidden">
       <div className="flex gap-2.5">
         {quick && quick.href !== book.href ? <QuickLink kind="brand" size="md" className="flex-1" /> : null}
-        <a href={book.href} {...newTab} className={cn(btn("solid"), "flex-[1.4]")}>
+        <a href={book.href} {...(book.external ? newTab : {})} className={cn(btn("solid"), "flex-[1.4]")}>
           {book.label}
         </a>
       </div>
