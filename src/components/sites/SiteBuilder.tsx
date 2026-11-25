@@ -752,10 +752,10 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               store={isStore ? store : null}
               productsHref={isStore && site.url ? `${site.url}/products` : null}
               workHref={site.url ? `${site.url}/work/{id}` : null}
-              homeHref={site.url ?? undefined}
+              homeHref={svcPages ? "#rz-page:home" : (site.url ?? undefined)}
               productHref={site.url ? `${site.url}/p/{slug}` : null}
               pageHref={svcPages ? "#rz-page:{page}" : site.url ? `${site.url}/{page}` : null}
-              {...(svcPages ? { homeHref: "#rz-page:home", svcView: svcView } : {})}
+              svcView={svcView}
             />
             </SectionEdit.Provider>
             {pickSlot ? (
