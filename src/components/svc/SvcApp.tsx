@@ -531,12 +531,12 @@ function HeroOverlap() {
             <T k="hero/why" def="Why choose us" max={40} />
           </p>
           <ul className="mt-5 space-y-3">
-            {badges.slice(0, 4).map((b) => (
-              <li key={b} className="flex items-center gap-3 text-[16px] font-semibold">
+            {badges.slice(0, 4).map((b, i) => (
+              <li key={`${i}-${b}`} className="flex items-center gap-3 text-[16px] font-semibold">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--sv-accent-soft)] text-[var(--accent-text)]">
                   <Icon name="check" className="h-4 w-4" stroke={2.2} />
                 </span>
-                {b}
+                <BadgeText list={badges} i={i} />
               </li>
             ))}
           </ul>
@@ -724,7 +724,8 @@ function RequestForm({ className, title }: { className?: string; title: string }
 /** Their own trust lines, else what Rezlify knows about them. */
 function useBadgeList(): string[] {
   const { c, site, shop, rating, book } = useBiz();
-  if (c.badges?.length) return c.badges;
+  // Their own badges; Rezlify's payment promise only while bookings actually go through Rezlify.
+  if (c.badges?.length) return c.badges.filter((b) => book.href.includes("/book") || !/payment protected by rezlify/i.test(b));
   const years = shop?.artisan?.yearsExperience;
   return [
     site.shop.isVerified ? "Verified on Rezlify" : null,
@@ -745,10 +746,10 @@ function Badges() {
     return (
       <div className="bg-[var(--sv-accent-soft)]">
         <div className={cn(WRAP, "flex flex-wrap items-center justify-center gap-x-10 gap-y-3 py-7 text-[15px] font-extrabold text-[var(--accent-text)] @3xl:justify-between", spec.caps && "uppercase tracking-[0.04em] text-[13px]")}>
-          {list.map((b) => (
-            <span key={b} className="flex items-center gap-2">
+          {list.map((b, i) => (
+            <span key={`${i}-${b}`} className="flex items-center gap-2">
               <Icon name="shield" className="h-[18px] w-[18px]" />
-              {b}
+              <BadgeText list={list} i={i} />
             </span>
           ))}
         </div>
@@ -758,10 +759,10 @@ function Badges() {
   return (
     <div className={WRAP}>
       <div className="flex flex-wrap gap-x-8 gap-y-3 border-y border-[var(--sv-line)] py-6 text-[15px] font-semibold text-[var(--sv-muted)] @3xl:justify-between">
-        {list.map((b) => (
-          <span key={b} className="flex items-center gap-2">
+        {list.map((b, i) => (
+          <span key={`${i}-${b}`} className="flex items-center gap-2">
             <Icon name="check" className="h-4 w-4 text-[var(--accent-text)]" stroke={2.2} />
-            {b}
+            <BadgeText list={list} i={i} />
           </span>
         ))}
       </div>
@@ -1461,4 +1462,12 @@ function OfferText({ o, field, className, as = "span" }: { o: { i: number | null
 function OfferPhoto({ i, className }: { i: number; className?: string }) {
   const p = useSlot(`offer${i}`, i + 1);
   return <Photo src={p.src} x={p.x} y={p.y} className={className} />;
+}
+
+/**
+ * A trust badge, editable on the preview. Changing one of Rezlify's automatic badges turns the
+ * whole shown list into the owner's own (so the others stay as they were); emptying one removes it.
+ */
+function BadgeText({ list, i }: { list: string[]; i: number }) {
+  return <EditText path={`badges:${i}:${encodeURIComponent(JSON.stringify(list))}`} value={list[i]} max={40} placeholder="Trust badge" />;
 }

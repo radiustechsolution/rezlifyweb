@@ -73,6 +73,19 @@ type Tab = "style" | "page" | "contact" | "settings";
  */
 function textPatch(d: SiteContent, path: string, value: string): Partial<SiteContent> {
   const v = value.trim();
+  // A trust badge: the list shown (Rezlify's or theirs) becomes theirs, with this one changed or removed.
+  if (path.startsWith("badges:")) {
+    const [, index, list] = path.split(":");
+    let shown: string[] = [];
+    try {
+      shown = JSON.parse(decodeURIComponent(list)) as string[];
+    } catch {
+      return {};
+    }
+    const at = Number(index);
+    const next = (v ? shown.map((b, j) => (j === at ? v.slice(0, 40) : b)) : shown.filter((_, j) => j !== at)).filter((b, j, all) => b.trim() && all.indexOf(b) === j).slice(0, 6);
+    return { badges: next };
+  }
   // A template's own words: changed, or hidden when emptied (null).
   if (path.startsWith("texts:")) return { texts: { ...(d.texts ?? {}), [path.slice(6)]: v || null } };
   const [head, index, field] = path.split(".");
