@@ -13,7 +13,8 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  *
  * 3. name.rezlify.com (any other subdomain) shows that business's webpage (/site-render/{name}),
  *    a store's /products page, products (/p/{slug}-{id}), policies (/policies/{key}) and /track,
- *    each portfolio project (/work/{id}) and /brand-icon.png (the icon they made, for phones).
+ *    each portfolio project (/work/{id}), a template website's /services, /services/{slug}, /about,
+ *    /work and /contact, and /brand-icon.png (the icon they made, for phones).
  *    Any other path goes back home.
  *
  * 4. A business's own domain (adadesigns.com, connected in their builder) shows their webpage too.
@@ -90,7 +91,8 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
 }
 
 /** The pages a business webpage has besides its home (and /work/{id}). */
-const SITE_SUBPAGES = new Set(["/products", "/track"]);
+// Services template websites also have /services, /about, /work and /contact (others send them home).
+const SITE_SUBPAGES = new Set(["/products", "/track", "/services", "/about", "/work", "/contact"]);
 
 /** name.rezlify.com: a business webpage. Its home and its own pages; anything else goes back home. */
 function businessSite(request: NextRequest, name: string, path: string): NextResponse {
@@ -102,7 +104,9 @@ function businessSite(request: NextRequest, name: string, path: string): NextRes
   // A store's product: /p/{slug}-{id}
   const isProduct = /^\/p\/[a-z0-9-]{0,140}[0-9A-Za-z]{26}$/.test(clean);
   const isPolicy = /^\/policies\/(shipping|returns|privacy|terms)$/.test(clean);
-  if (clean !== "/" && !SITE_SUBPAGES.has(clean) && !isWork && !isProduct && !isPolicy) return NextResponse.redirect(new URL("/", request.url), 307);
+  // One service: /services/{slug}
+  const isService = /^\/services\/[a-z0-9-]{1,70}$/.test(clean);
+  if (clean !== "/" && !SITE_SUBPAGES.has(clean) && !isWork && !isProduct && !isPolicy && !isService) return NextResponse.redirect(new URL("/", request.url), 307);
   const sub = clean === "/" ? "" : clean;
   return NextResponse.rewrite(new URL(`/site-render/${name}${sub}${request.nextUrl.search}`, request.url));
 }

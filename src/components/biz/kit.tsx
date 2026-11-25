@@ -150,6 +150,8 @@ export type BizCtx = {
   workHref: string | null;
   /** The quick action button (WhatsApp by default), if it's on and leads somewhere. */
   quick: { href: string; label: string; color: string; ink: string; icon: QuickActionKind; external: boolean } | null;
+  /** Templates: a link to one of the website's own pages ("services", "services/cleaning", "about"…). Null in the builder's preview. */
+  pageHref: ((path: string) => string) | null;
   /** A link to a section of the home page (from another page of the site, it goes home first). */
   anchor: (key: string) => string;
 };

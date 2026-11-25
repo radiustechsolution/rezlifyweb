@@ -11,6 +11,8 @@ import { SiteError, sendSiteRequest, type SiteSection, type SiteTemplate } from 
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { TEMPLATES, type HeroDesign, type TemplateSpec } from "./templates";
+import { serviceList, tradesOf, type SvcView } from "./pages";
+import { SvcPageView } from "./SvcPages";
 
 /**
  * A business website drawn from the section library, in one of the Services templates
@@ -22,20 +24,21 @@ import { TEMPLATES, type HeroDesign, type TemplateSpec } from "./templates";
  * the page's own width (container queries), so the builder's preview matches a real phone.
  */
 
-type Svc = { spec: TemplateSpec; template: SiteTemplate; hero: HeroDesign; design: (k: SiteSection) => string };
+/** view: one of the website's own pages (null on the home page). */
+type Svc = { spec: TemplateSpec; template: SiteTemplate; hero: HeroDesign; design: (k: SiteSection) => string; view: SvcView | null };
 const SvcCtx = createContext<Svc | null>(null);
-function useSvc(): Svc {
+export function useSvc(): Svc {
   const v = useContext(SvcCtx);
   if (!v) throw new Error("useSvc outside SvcApp");
   return v;
 }
 
-const WRAP = "mx-auto w-full max-w-[1200px] px-5 @3xl:px-8";
-const SECTION = "scroll-mt-20 py-[calc(var(--rz-sec)*0.67)] @3xl:py-[var(--rz-sec)]";
+export const WRAP = "mx-auto w-full max-w-[1200px] px-5 @3xl:px-8";
+export const SECTION = "scroll-mt-20 py-[calc(var(--rz-sec)*0.67)] @3xl:py-[var(--rz-sec)]";
 
 /* ---------------------------------- shell ---------------------------------- */
 
-export function SvcApp({ ctx, template, keyframes }: { ctx: BizCtx; template: SiteTemplate; keyframes: string }) {
+export function SvcApp({ ctx, template, keyframes, view = null }: { ctx: BizCtx; template: SiteTemplate; keyframes: string; view?: SvcView | null }) {
   const spec = TEMPLATES[template];
   const c = ctx.c;
   const owner = styleOf(c.theme);
@@ -53,6 +56,7 @@ export function SvcApp({ ctx, template, keyframes }: { ctx: BizCtx; template: Si
     template,
     hero: (c.heroDesign as HeroDesign | null | undefined) ?? spec.hero,
     design: (k) => designs[k] ?? spec.designs[k] ?? "cards",
+    view,
   };
 
   const vars = {
@@ -85,11 +89,17 @@ export function SvcApp({ ctx, template, keyframes }: { ctx: BizCtx; template: Si
           <style>{keyframes}</style>
           <Header />
           <main>
-            <Editable k="top" fixed>
-              <Hero />
-            </Editable>
-            <Badges />
-            <Sections />
+            {view ? (
+              <SvcPageView view={view} />
+            ) : (
+              <>
+                <Editable k="top" fixed>
+                  <Hero />
+                </Editable>
+                <Badges />
+                <Sections />
+              </>
+            )}
           </main>
           <Footer />
           <MobileBar />
@@ -101,7 +111,7 @@ export function SvcApp({ ctx, template, keyframes }: { ctx: BizCtx; template: Si
 
 /* --------------------------------- helpers --------------------------------- */
 
-function btn(kind: "solid" | "ghost" | "ghost-dark" | "light" = "solid", size: "md" | "lg" = "md") {
+export function btn(kind: "solid" | "ghost" | "ghost-dark" | "light" = "solid", size: "md" | "lg" = "md") {
   const { spec } = useSvc();
   return cn(
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--rz-r-btn)] font-semibold transition",
@@ -115,7 +125,7 @@ function btn(kind: "solid" | "ghost" | "ghost-dark" | "light" = "solid", size: "
 }
 
 /** Photos to dress the page with: the gallery, then the business's own, then stock for their trade. */
-function usePhotos(): (i: number) => string | null {
+export function usePhotos(): (i: number) => string | null {
   const { c, shop } = useBiz();
   // Their own photos first; stock photos for their trade fill the rest (or all, until they add some).
   const own = [c.heroPhotoUrl, ...(c.galleryPhotos ?? []).map((p) => p.url), ...(shop?.photos ?? []).map((p) => p.url)];
@@ -138,7 +148,7 @@ function useSlot(slot: string, fallback: number): { src: string | null; x: numbe
 }
 
 /** A placed photo (with its focus point) and its "Change photo" button in the builder. */
-function SlotPhoto({ slot, fallback, className, frame, button }: { slot: string; fallback: number; className?: string; frame?: string; button?: string }) {
+export function SlotPhoto({ slot, fallback, className, frame, button }: { slot: string; fallback: number; className?: string; frame?: string; button?: string }) {
   const p = useSlot(slot, fallback);
   return (
     <span className={cn("relative block", frame)}>
@@ -149,7 +159,7 @@ function SlotPhoto({ slot, fallback, className, frame, button }: { slot: string;
 }
 
 /** A photo, or a calm tinted block until there is one. */
-function Photo({ src, className, alt = "", x = 50, y = 50 }: { src: string | null; className?: string; alt?: string; x?: number; y?: number }) {
+export function Photo({ src, className, alt = "", x = 50, y = 50 }: { src: string | null; className?: string; alt?: string; x?: number; y?: number }) {
   if (src) return <Img src={src} alt={alt} className={cn("object-cover [object-position:var(--fx)_var(--fy)]", className)} style={{ ["--fx" as string]: `${x}%`, ["--fy" as string]: `${y}%` }} />;
   return <span aria-hidden className={cn("block bg-[linear-gradient(135deg,color-mix(in_srgb,var(--sv-accent)_28%,#cbd5e1),color-mix(in_srgb,var(--sv-accent)_55%,#334155))]", className)} />;
 }
@@ -158,7 +168,7 @@ function Photo({ src, className, alt = "", x = 50, y = 50 }: { src: string | nul
  * Words on the template the owner can change by clicking them. A missing key uses the template's
  * words (def); null hides them (in the builder they show faintly so they can be brought back).
  */
-function T({ k, def, as = "span", className, max = 120, multiline }: { k: string; def: string | null | undefined; as?: "span" | "p" | "h2" | "h3"; className?: string; max?: number; multiline?: boolean }) {
+export function T({ k, def, as = "span", className, max = 120, multiline }: { k: string; def: string | null | undefined; as?: "span" | "p" | "h2" | "h3"; className?: string; max?: number; multiline?: boolean }) {
   const { c } = useBiz();
   const editing = Boolean(useContext(SectionEdit)?.setText);
   const texts = c.texts ?? {};
@@ -168,7 +178,7 @@ function T({ k, def, as = "span", className, max = 120, multiline }: { k: string
   return <EditText path={`texts:${k}`} value={value ?? ""} as={as} className={className} max={max} multiline={multiline} placeholder={def ?? "Add a short line (optional)"} />;
 }
 
-function Heading({ id, kicker, title, intro, center, dark }: { id: string; kicker: string; title: string; intro?: string | null; center?: boolean; dark?: boolean }) {
+export function Heading({ id, kicker, title, intro, center, dark }: { id: string; kicker: string; title: string; intro?: string | null; center?: boolean; dark?: boolean }) {
   const { spec } = useSvc();
   return (
     <div className={cn("mb-10 max-w-2xl @3xl:mb-14", center && "mx-auto text-center")}>
@@ -182,7 +192,7 @@ function Heading({ id, kicker, title, intro, center, dark }: { id: string; kicke
   );
 }
 
-const card = "rounded-[var(--rz-r-md)] border border-[var(--sv-line)] bg-[var(--sv-card)]";
+export const card = "rounded-[var(--rz-r-md)] border border-[var(--sv-line)] bg-[var(--sv-card)]";
 
 /**
  * A section's items from the profile: the owner's chosen ones in their order, else the first
@@ -196,19 +206,25 @@ function usePicks<T>(key: "products" | "portfolio" | "packages" | "reviews" | "s
   return ids.map((id) => byId.get(String(id))).filter((t): t is T => Boolean(t));
 }
 
-/** What they offer: their own list with prices, else the trades on their business page. */
-function useOffers() {
-  const { c, shop } = useBiz();
-  if (c.offerings.length) return c.offerings.map((o, i) => ({ i, slug: null as string | null, title: o.title, text: o.description, price: o.price !== null ? `${o.from ? "From " : ""}${naira(o.price)}` : null }));
-  const a = shop?.artisan;
-  // The trades fill themselves from the business page, in the owner's chosen order.
-  const trades = [a?.trade, ...(a?.extraTrades ?? [])].filter(Boolean) as { slug: string; name: string }[];
-  const ids = c.picks?.services;
-  const shown = ids ? (ids.map((id) => trades.find((t) => t.slug === id)).filter(Boolean) as typeof trades) : trades;
-  return shown.map((t) => ({ i: null as number | null, slug: t.slug as string | null, title: t.name, text: null as string | null, price: null as string | null }));
+/**
+ * What they offer: their own list with prices, else the trades on their business page (in the
+ * owner's chosen order). slug: the trade (for choosing which show); key: the service's page;
+ * href: that page, on the live website.
+ */
+export function useOffers() {
+  const { c, shop, pageHref } = useBiz();
+  return serviceList(c, tradesOf(shop?.artisan)).map((o) => ({
+    i: o.i,
+    slug: o.trade,
+    key: o.key,
+    title: o.title,
+    text: o.text,
+    price: o.price !== null ? `${o.from ? "From " : ""}${naira(o.price)}` : null,
+    href: pageHref ? pageHref(`services/${o.key}`) : null,
+  }));
 }
 
-function useTrade(): string | null {
+export function useTrade(): string | null {
   const { shop } = useBiz();
   return shop?.artisan?.trade?.name ?? shop?.categories?.[0]?.name ?? null;
 }
@@ -218,9 +234,10 @@ function useTrade(): string | null {
  * page; with no form, to the quick action (WhatsApp, call…), then a call. Only a page with none
  * of those falls back to the business page on Rezlify.
  */
-function useBook(): { href: string; label: string; external: boolean } {
+export function useBook(): { href: string; label: string; external: boolean } {
   const { book, quick, c, on } = useBiz();
   const { hero } = useSvc();
+  // The home page has the form, and so does every other page of the website (at the bottom).
   const formOnPage = hero === "split" || hero === "overlap" || on.includes("request");
   const call = c.contact.phone ?? c.contact.whatsapp;
   if (formOnPage) return { href: "#request", label: book.label, external: false };
@@ -237,7 +254,7 @@ function useActions() {
   return { book, quick, call };
 }
 
-function QuickLink({ kind = "ghost", size = "lg", className }: { kind?: "ghost" | "ghost-dark" | "brand"; size?: "md" | "lg"; className?: string }) {
+export function QuickLink({ kind = "ghost", size = "lg", className }: { kind?: "ghost" | "ghost-dark" | "brand"; size?: "md" | "lg"; className?: string }) {
   const { quick } = useBiz();
   const cls = btn(kind === "brand" ? "light" : kind, size);
   if (!quick) return null;
@@ -251,27 +268,31 @@ function QuickLink({ kind = "ghost", size = "lg", className }: { kind?: "ghost" 
 
 /* ---------------------------------- header --------------------------------- */
 
-const NAV: { label: string; keys: SiteSection[] }[] = [
-  { label: "Services", keys: ["offerings", "services", "packages"] },
-  { label: "Our work", keys: ["gallery", "portfolio"] },
-  { label: "About", keys: ["about"] },
+/** The menu. On the live website, most items open their own page; in the builder they scroll. */
+const NAV: { label: string; keys: SiteSection[]; page?: string }[] = [
+  { label: "Services", keys: ["offerings", "services", "packages"], page: "services" },
+  { label: "Our work", keys: ["gallery", "portfolio"], page: "work" },
+  { label: "About", keys: ["about"], page: "about" },
   { label: "Reviews", keys: ["reviews", "testimonials"] },
   { label: "Areas", keys: ["areas"] },
-  { label: "Contact", keys: ["contact", "request"] },
+  { label: "Contact", keys: ["contact", "request"], page: "contact" },
 ];
 
 function useNav() {
-  const { on, anchor, c } = useBiz();
+  const { on, anchor, c, pageHref } = useBiz();
   return NAV.flatMap((n) => {
     const key = n.keys.find((k) => on.includes(k));
-    return key ? [{ key: n.label.toLowerCase().replace(/\s+/g, "-"), label: c.texts?.[`nav/${n.label.toLowerCase().replace(/\s+/g, "-")}`] || n.label, href: anchor(key) }] : [];
+    const id = n.label.toLowerCase().replace(/\s+/g, "-");
+    return key ? [{ key: id, page: n.page ?? null, label: c.texts?.[`nav/${id}`] || n.label, href: n.page && pageHref ? pageHref(n.page) : anchor(key) }] : [];
   });
 }
 
 function Header() {
-  const { c, site, shop, accent, framed } = useBiz();
+  const { c, site, shop, accent, framed, homeHref } = useBiz();
   const book = useBook();
-  const { spec, template } = useSvc();
+  const { spec, template, view } = useSvc();
+  // The page that's open, to mark it in the menu.
+  const here = view ? (view.kind === "service" ? "services" : view.kind === "project" ? "work" : view.kind) : null;
   const nav = useNav();
   const [open, setOpen] = useState(false);
   const shopName = shop?.name ?? site.shop.name;
@@ -314,7 +335,7 @@ function Header() {
 
       <header className={cn("z-30", framed ? "relative" : "sticky top-0", dark ? "bg-[var(--sv-dark)] text-[var(--sv-dark-ink)]" : "border-b border-[var(--sv-line)] bg-[var(--sv-bg)]/90 backdrop-blur-xl")}>
         <div className={cn(WRAP, "flex h-16 items-center gap-4 @3xl:h-[76px]")}>
-          <a href="#top" className="min-w-0">
+          <a href={view ? homeHref : "#top"} className="min-w-0">
             <BrandLogo
               brand={brandOf(c.brand, shopName)}
               shopName={shopName}
@@ -327,7 +348,16 @@ function Header() {
           </a>
           <nav className="ml-auto hidden items-center gap-7 @5xl:flex">
             {nav.map((n) => (
-              <a key={n.label} href={n.href} className={cn("text-[15px] font-medium transition-colors", dark ? "text-[var(--sv-dark-ink)]/70 hover:text-[var(--sv-dark-ink)]" : "text-[var(--sv-muted)] hover:text-[var(--sv-ink)]")}>
+              <a
+                key={n.label}
+                href={n.href}
+                aria-current={n.page && n.page === here ? "page" : undefined}
+                className={cn(
+                  "text-[15px] font-medium transition-colors",
+                  dark ? "text-[var(--sv-dark-ink)]/70 hover:text-[var(--sv-dark-ink)] aria-[current=page]:text-[var(--sv-dark-ink)]" : "text-[var(--sv-muted)] hover:text-[var(--sv-ink)] aria-[current=page]:text-[var(--sv-ink)]",
+                  "aria-[current=page]:font-bold",
+                )}
+              >
                 <T k={`nav/${n.key}`} def={n.label} max={24} />
               </a>
             ))}
@@ -358,7 +388,8 @@ function Header() {
 }
 
 function Menu({ nav, onClose }: { nav: { key: string; label: string; href: string }[]; onClose: () => void }) {
-  const { framed } = useBiz();
+  const { framed, homeHref } = useBiz();
+  const { view } = useSvc();
   const book = useBook();
   return (
     <div className={cn(framed ? "absolute" : "fixed", "inset-0 z-50")} role="dialog" aria-modal aria-label="Menu">
@@ -368,6 +399,11 @@ function Menu({ nav, onClose }: { nav: { key: string; label: string; href: strin
           <Icon name="close" className="h-6 w-6" />
         </button>
         <nav className="mt-4 flex flex-col">
+          {view ? (
+            <a href={homeHref} onClick={onClose} className="border-b border-[var(--sv-line)] py-4 text-xl font-semibold">
+              Home
+            </a>
+          ) : null}
           {nav.map((n) => (
             <a key={n.label} href={n.href} onClick={onClose} className="border-b border-[var(--sv-line)] py-4 text-xl font-semibold">
               {n.label}
@@ -648,11 +684,12 @@ function useTexture(): string {
  * Customers say what they need. It's saved on Rezlify and the business gets an email; they can
  * also follow up on WhatsApp with the request written out. In the builder's preview nothing is sent.
  */
-function RequestForm({ className, title }: { className?: string; title: string }) {
+/** preset: the service the visitor is looking at (its own page), chosen already. */
+export function RequestForm({ className, title, preset = null }: { className?: string; title: string; preset?: string | null }) {
   const { c, site, framed } = useBiz();
   const offers = useOffers();
-  const [asked, setAsked] = useState<string | null>(null);
-  const options = [...(asked ? [asked] : []), ...offers.slice(0, 4).map((o) => o.title), "Other"];
+  const [asked, setAsked] = useState<string | null>(preset);
+  const options = [...(asked ? [asked] : []), ...offers.slice(0, 4).map((o) => o.title).filter((t) => t !== asked), "Other"];
   const [pick, setPick] = useState(options[0]);
   // "Ask about this" on a product fills the form with it.
   useEffect(() => {
@@ -768,7 +805,7 @@ function RequestForm({ className, title }: { className?: string; title: string }
 /* --------------------------------- badges --------------------------------- */
 
 /** Their own trust lines, else what Rezlify knows about them. */
-function useBadgeList(): string[] {
+export function useBadgeList(): string[] {
   const { c, site, shop, rating, offersServices } = useBiz();
   // Their own badges; Rezlify's payment promise only while bookings actually go through Rezlify.
   if (c.badges?.length) return c.badges.filter((b) => offersServices || !/payment protected by rezlify/i.test(b));
@@ -880,20 +917,24 @@ function Section({ k }: { k: SiteSection }) {
 
 /* ------------------------------- what we offer ------------------------------ */
 
-function Offers() {
-  const { design } = useSvc();
+/** all: the Services page (every service, no "See all" link). */
+export function Offers({ all = false }: { all?: boolean }) {
+  const { design, view } = useSvc();
   const d = design("offerings");
   const offers = useOffers();
   const book = useBook();
   const head = <Heading id="offerings" kicker="What we do" title="Services we provide" center={d === "rows" || d === "tiers"} />;
+  // Each service opens its own page on the live website; in the builder, the booking.
+  const go = (o: { href: string | null }) => (o.href ? { href: o.href } : { href: book.href, ...(book.external ? newTab : {}) });
+  const more = !all && !view ? <MoreLink page="services" k="offerings/all" def="See all services" /> : null;
 
   if (d === "tiles") {
     return (
       <div className={WRAP}>
         {head}
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--rz-r-md)] bg-[var(--sv-line)] @5xl:grid-cols-4">
-          {offers.slice(0, 8).map((o, i) => (
-            <a key={o.title} href={book.href} {...(book.external ? newTab : {})} className="group relative flex h-[280px] flex-col justify-end overflow-hidden p-5 text-white @3xl:h-[400px] @3xl:p-7">
+          {offers.slice(0, all ? 24 : 8).map((o, i) => (
+            <a key={o.key} {...go(o)} className="group relative flex h-[280px] flex-col justify-end overflow-hidden p-5 text-white @3xl:h-[400px] @3xl:p-7">
               <OfferPhoto i={i} className="absolute inset-0 -z-0 h-full w-full transition duration-500 group-hover:scale-105" />
               <EditPhoto slot={`offer${i}`} className="right-3 top-3" />
               <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-[var(--sv-dark)]/10 to-[var(--sv-dark)]/90" />
@@ -902,13 +943,14 @@ function Offers() {
                 <OfferText o={o} field="title" className="block text-[18px] font-extrabold uppercase leading-tight tracking-tight @3xl:text-[22px]" />
                 {o.text ? <OfferText o={o} field="description" className="mt-2 line-clamp-2 hidden text-sm leading-relaxed text-white/75 @3xl:block" /> : null}
                 <span className="mt-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em]">
-                  {o.price ?? <T k="offerings/book" def="Book now" max={24} />}
+                  {o.price ?? (o.href ? <T k="offerings/more" def="Learn more" max={24} /> : <T k="offerings/book" def="Book now" max={24} />)}
                   <Icon name="arrow" className="h-4 w-4" />
                 </span>
               </span>
             </a>
           ))}
         </div>
+        {more}
       </div>
     );
   }
@@ -918,8 +960,8 @@ function Offers() {
       <div className={WRAP}>
         {head}
         <div className="space-y-14 @3xl:space-y-20">
-          {offers.slice(0, 6).map((o, i) => (
-            <div key={o.title} className="grid items-center gap-7 @3xl:grid-cols-2 @3xl:gap-16">
+          {offers.slice(0, all ? 24 : 6).map((o, i) => (
+            <div key={o.key} className="grid items-center gap-7 @3xl:grid-cols-2 @3xl:gap-16">
               <span className={cn("relative block", i % 2 === 1 && "@3xl:order-2")}>
                 <OfferPhoto i={i} className="h-[240px] w-full rounded-[var(--rz-r-lg)] @3xl:h-[380px]" />
                 <EditPhoto slot={`offer${i}`} />
@@ -933,8 +975,8 @@ function Offers() {
                 <OfferText o={o} field="description" className="mt-3 block text-[17px] leading-relaxed text-[var(--sv-muted)]" />
                 <div className="mt-6 flex flex-wrap items-center gap-5">
                   {o.price ? <span className="text-[22px] font-extrabold">{o.price}</span> : null}
-                  <a href={book.href} {...(book.external ? newTab : {})} className="flex items-center gap-1.5 font-bold text-[var(--accent-text)]">
-                    <T k="offerings/book-this" def="Book this" max={24} />
+                  <a {...go(o)} className="flex items-center gap-1.5 font-bold text-[var(--accent-text)]">
+                    {o.href ? <T k="offerings/more" def="Learn more" max={24} /> : <T k="offerings/book-this" def="Book this" max={24} />}
                     <Icon name="arrow" className="h-4 w-4" />
                   </a>
                 </div>
@@ -942,18 +984,19 @@ function Offers() {
             </div>
           ))}
         </div>
+        {more}
       </div>
     );
   }
 
-  if (d === "tiers") return <Tiers items={offers.slice(0, 3).map((o) => ({ title: o.title, price: o.price, text: o.text, includes: [] }))} head={head} />;
+  if (d === "tiers") return <Tiers items={offers.slice(0, all ? 24 : 3).map((o) => ({ title: o.title, price: o.price, text: o.text, includes: [], href: o.href }))} head={head} more={more} />;
 
   return (
     <div className={WRAP}>
       {head}
       <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3 @5xl:gap-5">
         {offers.map((o) => (
-          <a key={o.title} href={book.href} {...(book.external ? newTab : {})} className={cn(card, "group relative flex flex-col p-7 transition hover:border-[var(--sv-accent)] hover:shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--sv-accent)_60%,transparent)]")}>
+          <a key={o.key} {...go(o)} className={cn(card, "group relative flex flex-col p-7 transition hover:border-[var(--sv-accent)] hover:shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--sv-accent)_60%,transparent)]")}>
             {o.slug ? <ItemTools section="services" id={o.slug} shown={offers.map((x) => x.slug).filter((x): x is string => Boolean(x))} /> : null}
             <span className="flex h-12 w-12 items-center justify-center rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] text-lg font-extrabold text-[var(--accent-text)]">{o.title.slice(0, 1).toUpperCase()}</span>
             <OfferText o={o} field="title" className="mt-6 text-[20px] font-bold tracking-[-0.02em]" />
@@ -965,11 +1008,26 @@ function Offers() {
           </a>
         ))}
       </div>
+      {more}
     </div>
   );
 }
 
-function Tiers({ items, head }: { items: { title: string; price: string | null; text: string | null; includes: string[]; tools?: React.ReactNode }[]; head: React.ReactNode }) {
+/** "See all services →" under a home-page section, on the live website. */
+export function MoreLink({ page, k, def }: { page: string; k: string; def: string }) {
+  const { pageHref } = useBiz();
+  if (!pageHref) return null;
+  return (
+    <div className="mt-10 text-center">
+      <a href={pageHref(page)} className="inline-flex items-center gap-2 font-bold text-[var(--accent-text)] hover:underline hover:underline-offset-4">
+        <T k={k} def={def} max={40} />
+        <Icon name="arrow" className="h-4 w-4" />
+      </a>
+    </div>
+  );
+}
+
+function Tiers({ items, head, more }: { items: { title: string; price: string | null; text: string | null; includes: string[]; tools?: React.ReactNode; href?: string | null }[]; head: React.ReactNode; more?: React.ReactNode }) {
   const book = useBook();
   return (
     <div className={WRAP}>
@@ -994,18 +1052,19 @@ function Tiers({ items, head }: { items: { title: string; price: string | null; 
                   ))}
                 </ul>
               ) : null}
-              <a href={book.href} {...(book.external ? newTab : {})} className={cn(btn(hot ? "solid" : "ghost", "lg"), "mt-8 w-full")}>
-                <T k="tiers/button" def="Book this" max={24} />
+              <a {...(t.href ? { href: t.href } : { href: book.href, ...(book.external ? newTab : {}) })} className={cn(btn(hot ? "solid" : "ghost", "lg"), "mt-8 w-full")}>
+                {t.href ? <T k="tiers/more" def="Learn more" max={24} /> : <T k="tiers/button" def="Book this" max={24} />}
               </a>
             </div>
           );
         })}
       </div>
+      {more}
     </div>
   );
 }
 
-function Packages() {
+export function Packages() {
   const { shop } = useBiz();
   const picked = usePicks("packages", shop?.packages ?? [], (p) => p.id, 3);
   const shown = picked.map((p) => p.id);
@@ -1015,7 +1074,7 @@ function Packages() {
 
 /* ------------------------------- how it works ------------------------------- */
 
-function Steps() {
+export function Steps() {
   const { c } = useBiz();
   const { design } = useSvc();
   const steps = c.steps ?? [];
@@ -1054,7 +1113,7 @@ function Steps() {
 
 /* ---------------------------------- about ---------------------------------- */
 
-function About() {
+export function About() {
   const { c, shop } = useBiz();
   const { design } = useSvc();
   const founder = design("about") === "founder";
@@ -1082,7 +1141,7 @@ function About() {
 
 /* ---------------------------------- stats ---------------------------------- */
 
-function Stats() {
+export function Stats() {
   const { c } = useBiz();
   const { design } = useSvc();
   if (design("highlights") === "band") {
@@ -1115,30 +1174,35 @@ function Stats() {
 
 /* ------------------------------ gallery, work ------------------------------ */
 
-function Gallery() {
+/** all: the Work page (every photo, in a plain grid). */
+export function Gallery({ all = false }: { all?: boolean }) {
   const { c } = useBiz();
-  const { design } = useSvc();
+  const { design, view } = useSvc();
   const photos = (c.galleryPhotos ?? []).filter((p) => p.url);
-  const mosaic = design("gallery") === "mosaic";
+  const mosaic = !all && design("gallery") === "mosaic";
   return (
     <div className={WRAP}>
       <Heading id="gallery" kicker="Our work" title="Jobs we're proud of" />
       <div className={cn("grid gap-3 @3xl:gap-4", mosaic ? "grid-cols-2 @3xl:grid-cols-3 @3xl:grid-rows-[260px_260px]" : "grid-cols-2 @3xl:grid-cols-3")}>
-        {photos.slice(0, mosaic ? 5 : 9).map((p, i) => (
+        {photos.slice(0, all ? 60 : mosaic ? 5 : 9).map((p, i) => (
           <Photo key={p.id} src={p.url} className={cn("w-full rounded-[var(--rz-r-md)]", mosaic ? (i === 0 ? "col-span-2 h-[260px] @3xl:col-span-1 @3xl:row-span-2 @3xl:h-full" : "h-[160px] @3xl:h-full") : "aspect-square")} />
         ))}
       </div>
+      {!all && !view && photos.length > (mosaic ? 5 : 9) ? <MoreLink page="work" k="gallery/all" def="See all our work" /> : null}
     </div>
   );
 }
 
-function Projects() {
+/** all: the Work page (every project). except: the project already open. */
+export function Projects({ all = false, except, title }: { all?: boolean; except?: number; title?: string }) {
   const { shop, workHref } = useBiz();
-  const list = usePicks("portfolio", shop?.portfolio ?? [], (p) => p.id, 9);
+  const { view } = useSvc();
+  const picked = usePicks("portfolio", shop?.portfolio ?? [], (p) => p.id, 9);
+  const list = (all ? (shop?.portfolio ?? []) : picked).filter((p) => p.id !== except);
   const shown = list.map((p) => p.id);
   return (
     <div className={WRAP}>
-      <Heading id="portfolio" kicker="Recent projects" title="Work we're proud of" />
+      <Heading id="portfolio" kicker="Recent projects" title={title ?? "Work we're proud of"} />
       <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {list.map((p) => {
           const href = workHref ? workHref.replace("{id}", String(p.id)) : undefined;
@@ -1154,6 +1218,7 @@ function Projects() {
           );
         })}
       </div>
+      {!all && !view && (shop?.portfolio?.length ?? 0) > list.length ? <MoreLink page="work" k="portfolio/all" def="See all projects" /> : null}
     </div>
   );
 }
@@ -1274,7 +1339,7 @@ function ProductSheet({ item, onClose }: { item: ListingSummary; onClose: () => 
 
 type Voice = { name: string; role: string | null; quote: string; rating: number | null; photo: string | null };
 
-function Voices({ k }: { k: "testimonials" | "reviews" }) {
+export function Voices({ k }: { k: "testimonials" | "reviews" }) {
   const { c, shop, rating } = useBiz();
   const { design } = useSvc();
   // Rezlify reviews: the ones the owner chose (never edited), else the latest.
@@ -1334,7 +1399,7 @@ function Hours() {
   );
 }
 
-function Areas() {
+export function Areas() {
   const { c, place, shop } = useBiz();
   const { design } = useSvc();
   const areas = c.areas ?? [];
@@ -1392,7 +1457,7 @@ function Areas() {
 
 /* ----------------------------------- faq ----------------------------------- */
 
-function Faq() {
+export function Faq() {
   const { c } = useBiz();
   const { design } = useSvc();
   const split = design("faq") === "split";
@@ -1427,7 +1492,7 @@ function Faq() {
 
 /* ------------------------------ closing band ------------------------------ */
 
-function Cta() {
+export function Cta() {
   const { c } = useBiz();
   const book = useBook();
   const { design, spec } = useSvc();
@@ -1472,7 +1537,7 @@ function Cta() {
 
 /* --------------------------- request, contact --------------------------- */
 
-function RequestSection() {
+export function RequestSection({ preset = null }: { preset?: string | null }) {
   const { design } = useSvc();
   const { c } = useBiz();
   if (design("request") === "split") {
@@ -1482,19 +1547,19 @@ function RequestSection() {
           <Heading id="request" kicker="Get a quote" title="Tell us what you need" intro="Send a quick request and we'll reply with a price and a time that suits you." />
           {c.contact.hours ? <p className="-mt-4 text-sm text-[var(--sv-muted)]">{c.contact.hours}</p> : null}
         </div>
-        <RequestForm title="Request a free quote" />
+        <RequestForm title="Request a free quote" preset={preset} />
       </div>
     );
   }
   return (
     <div className={cn(WRAP, "max-w-[720px]")}>
       <Heading id="request" kicker="Get a quote" title="Tell us what you need" center />
-      <RequestForm title="Request a free quote" className="shadow-[0_30px_70px_-40px_rgb(15_23_42/0.45)]" />
+      <RequestForm title="Request a free quote" preset={preset} className="shadow-[0_30px_70px_-40px_rgb(15_23_42/0.45)]" />
     </div>
   );
 }
 
-function Contact() {
+export function Contact() {
   const { c, shop } = useBiz();
   const intl = (n: string) => {
     const d = n.replace(/\D/g, "");
@@ -1544,7 +1609,7 @@ function Footer() {
             <T k="footer/services" def="Services" as="p" max={30} className="block text-[13px] font-bold uppercase tracking-[0.12em]" />
             <ul className="mt-4 space-y-2.5 text-[var(--sv-dark-ink)]/65">
               {offers.slice(0, 5).map((o) => (
-                <li key={o.title}>{o.title}</li>
+                <li key={o.key}>{o.href ? <a href={o.href} className="hover:text-[var(--sv-dark-ink)]">{o.title}</a> : o.title}</li>
               ))}
             </ul>
           </div>
@@ -1608,7 +1673,7 @@ function OfferText({ o, field, className, as = "span" }: { o: { i: number | null
 }
 
 /** A service's photo (placed by the owner, else from the pool). The tile's button sits on the tile. */
-function OfferPhoto({ i, className }: { i: number; className?: string }) {
+export function OfferPhoto({ i, className }: { i: number; className?: string }) {
   const p = useSlot(`offer${i}`, i + 1);
   return <Photo src={p.src} x={p.x} y={p.y} className={className} />;
 }

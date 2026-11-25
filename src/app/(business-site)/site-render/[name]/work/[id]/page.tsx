@@ -83,6 +83,7 @@ export default async function SiteWork({ params, searchParams }: Props) {
         rezlify={rezlify.url}
         productsHref={s.content.type === "store" ? sitePath(base, "/products", preview) : null}
         workHref={sitePath(base, "/work/{id}", preview)}
+        pageHref={sitePath(base, "/{page}", preview)}
         work={{ project, homeHref: home }}
       />
     </>

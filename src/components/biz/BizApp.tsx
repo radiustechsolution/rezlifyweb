@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { BizHome } from "./BizHome";
 import { SvcApp } from "@/components/svc/SvcApp";
 import { isTemplate } from "@/components/svc/templates";
+import type { SvcView } from "@/components/svc/pages";
 import { Footer, Header, MobileBar } from "./BizFrame";
 import { fontsHref, inkOn, quickLink, styleClass, styleOf, styleVars } from "@/lib/site-style";
 import { baseLook, Biz, btn, cardClass, Icon, Img, lookStyle, nameFor, newTab, radius, serif, type BizCtx, type Variant, useBiz } from "./kit";
@@ -31,6 +32,10 @@ type Props = {
   workHref?: string | null;
   /** Show one project instead of the home page. */
   work?: { project: PortfolioProject; homeHref: string } | null;
+  /** Templates: the website's own pages, with {page} in place of e.g. "services/cleaning". */
+  pageHref?: string | null;
+  /** Templates: show one of the website's own pages instead of the home page. */
+  svcView?: SvcView | null;
   compact?: boolean;
   framed?: boolean;
 };
@@ -86,7 +91,7 @@ function hasContent(k: SiteSection, c: SiteContent, page: ShopPage | null): bool
   }
 }
 
-export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHref = null, work = null, compact = false, framed = false }: Props) {
+export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHref = null, work = null, pageHref = null, svcView = null, compact = false, framed = false }: Props) {
   const kind = c.type === "portfolio" ? "portfolio" : "business";
   const variant: Variant = kind === "portfolio" ? (c.portfolio?.look ?? "studio") : (c.business?.look ?? "professional");
   const look = baseLook(variant);
@@ -98,6 +103,10 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
   const summary = shop?.serviceReviews?.summary;
   const rating = summary?.count ? { average: summary.average, count: summary.count } : shop?.owner.ratingCount ? { average: shop.owner.ratingAvg, count: shop.owner.ratingCount } : null;
   const home = work ? work.homeHref : homeHref;
+  const templated = isTemplate(c.template) && kind === "business";
+  // A project shown by a template is one of its own pages.
+  const view: SvcView | null = templated ? (svcView ?? (work ? { kind: "project", project: work.project } : null)) : null;
+  const offHome = Boolean(work || view);
   const style = styleOf(c.theme);
   const fonts = fontsHref(style.font);
   const q = quickLink(c.quickAction ?? (c.contact.whatsapp ? { on: true, action: "whatsapp", label: null, color: null, value: null } : null), c.contact);
@@ -130,12 +139,13 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
     compact,
     homeHref: home,
     workHref,
-    anchor: (key) => (work ? `${home.split("#")[0]}#${key}` : `#${key}`),
+    pageHref: templated && pageHref && !framed ? (path) => pageHref.replace("{page}", path) : null,
+    anchor: (key) => (offHome ? `${home.split("#")[0]}#${key}` : `#${key}`),
   };
 
-  // A template from the section library draws the whole page its own way (not project pages yet).
-  if (isTemplate(c.template) && kind === "business" && !work) {
-    return <SvcApp ctx={ctx} template={c.template} keyframes={KEYFRAMES} />;
+  // A template from the section library draws the whole website its own way, every page of it.
+  if (templated) {
+    return <SvcApp ctx={ctx} template={c.template!} keyframes={KEYFRAMES} view={view} />;
   }
 
   return (

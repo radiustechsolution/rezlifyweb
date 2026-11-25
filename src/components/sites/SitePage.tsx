@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- photos come from several hosts and must work on any domain */
 
 import { useEffect, useRef, useState } from "react";
+import type { SvcView } from "@/components/svc/pages";
 import { BizApp } from "@/components/biz/BizApp";
 import { BrandLogo } from "@/components/sites/BrandLogo";
 import { AddToCart, CartButton, CartDrawer } from "@/components/sites/SiteCart";
@@ -65,6 +66,8 @@ type Props = {
   product?: StoreProductPage | null;
   /** Stores: their simple pages, with {page} in place of e.g. "track". */
   pageHref?: string | null;
+  /** Business templates: show one of the website's own pages (services, a service, about, work, contact). */
+  svcView?: SvcView | null;
   /** Stores: show a policy or Track order. */
   storeView?: { kind: "policy"; policy: PolicyKey } | { kind: "track" } | null;
 };
@@ -300,6 +303,8 @@ export function SitePage(props: Props) {
         homeHref={props.homeHref ?? props.work?.homeHref ?? undefined}
         workHref={props.workHref ?? null}
         work={props.work ?? null}
+        pageHref={props.pageHref ?? null}
+        svcView={props.svcView ?? null}
         compact={props.compact}
         framed={props.framed}
       />
