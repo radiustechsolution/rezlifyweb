@@ -12,7 +12,7 @@ import type { ShopPage } from "@/lib/server/shops";
 import { useSession, useSessionStatus } from "@/lib/session";
 import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
-import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, StepsEditor, TemplatePicker } from "@/components/sites/TemplateControls";
+import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, ResetWords, StepsEditor, TemplatePicker, TrustToggles } from "@/components/sites/TemplateControls";
 import { HeroPhotos, PhotoPicker } from "@/components/sites/PhotoPicker";
 import {
   checkSiteName,
@@ -73,6 +73,8 @@ type Tab = "style" | "page" | "contact" | "settings";
  */
 function textPatch(d: SiteContent, path: string, value: string): Partial<SiteContent> {
   const v = value.trim();
+  // A template's own words: changed, or hidden when emptied (null).
+  if (path.startsWith("texts:")) return { texts: { ...(d.texts ?? {}), [path.slice(6)]: v || null } };
   const [head, index, field] = path.split(".");
   const i = Number(index);
   switch (head) {
@@ -354,6 +356,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           template: next.template ?? null,
           heroDesign: next.heroDesign ?? null,
           heroShade: next.heroShade ?? null,
+          texts: next.texts ?? {},
           images: Object.fromEntries(Object.entries(next.images ?? {}).map(([k, img]) => [k, { kind: img.kind, ref: img.ref, x: img.x, y: img.y }])),
           badges: next.badges ?? [],
           steps: (next.steps ?? []).filter((st) => st.title.trim()).map((st) => ({ title: st.title.trim(), text: st.text?.trim() || null })),
@@ -1888,6 +1891,8 @@ function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto }: EditP
             <HeadlineEditor draft={draft} edit={edit} />
             {draft.template ? <HeroPhotos draft={draft} onPick={pickPhoto} onShade={(heroShade) => edit({ heroShade })} /> : <HeroPhotoEditor {...props} />}
             {draft.template ? <BadgesEditor draft={draft} options={options} onChange={(badges) => edit({ badges })} /> : null}
+            {draft.template ? <TrustToggles draft={draft} onChange={(texts) => edit({ texts })} /> : null}
+            <ResetWords draft={draft} prefixes={["hero", "form", "header", "nav", "footer"]} onChange={(texts) => edit({ texts })} />
           </div>
         ) : null}
       </div>
@@ -1920,6 +1925,7 @@ function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto }: EditP
                 <div className="space-y-4 border-t border-line p-3">
                   <DesignPicker draft={draft} options={options} k={s.key} onChange={(design) => edit({ sections: list.map((x) => (x.key === s.key ? (design ? { ...x, design } : { key: x.key, on: x.on }) : x)) })} />
                   {body(s.key)}
+                  <ResetWords draft={draft} prefixes={[s.key]} onChange={(texts) => edit({ texts })} />
                 </div>
               ) : null}
             </li>

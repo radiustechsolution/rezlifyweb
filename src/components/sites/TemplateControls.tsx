@@ -237,3 +237,64 @@ export function StepsEditor({ draft, options, onChange }: { draft: SiteContent; 
     </div>
   );
 }
+
+/**
+ * The facts under the top of the page (rating, verified, payment protected): the owner can hide
+ * them, not reword them. Stored as hidden words (null) so they come back with one tick.
+ */
+export function TrustToggles({ draft, onChange }: { draft: SiteContent; onChange: (texts: Record<string, string | null>) => void }) {
+  const texts = draft.texts ?? {};
+  const items = [
+    { k: "rating", label: "Your rating and number of reviews" },
+    { k: "verified", label: "Verified on Rezlify" },
+    { k: "payment", label: "Payment protected by Rezlify (only while bookings go through Rezlify)" },
+  ];
+  return (
+    <div>
+      <span className={label}>Under the buttons</span>
+      <div className="space-y-1.5">
+        {items.map((it) => {
+          const key = `trust/${it.k}`;
+          const shown = !(Object.prototype.hasOwnProperty.call(texts, key) && texts[key] === null);
+          return (
+            <label key={it.k} className="flex items-center gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={shown}
+                onChange={(e) => {
+                  const next = { ...texts };
+                  if (e.target.checked) delete next[key];
+                  else next[key] = null;
+                  onChange(next);
+                }}
+                className="h-4 w-4 accent-[var(--color-ink)]"
+              />
+              {it.label}
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Puts a part's words back to the template's (only shown when some were changed or hidden). */
+export function ResetWords({ draft, prefixes, onChange }: { draft: SiteContent; prefixes: string[]; onChange: (texts: Record<string, string | null>) => void }) {
+  const texts = draft.texts ?? {};
+  // Hidden trust facts have their own ticks.
+  const mine = Object.keys(texts).filter((k) => prefixes.some((p) => k.startsWith(`${p}/`)) && !k.startsWith("trust/"));
+  if (!draft.template || !mine.length) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const next = { ...texts };
+        mine.forEach((k) => delete next[k]);
+        onChange(next);
+      }}
+      className="text-xs font-semibold text-muted underline underline-offset-4 hover:text-ink"
+    >
+      Put back the template&apos;s words here ({mine.length} changed)
+    </button>
+  );
+}

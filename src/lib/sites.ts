@@ -84,6 +84,8 @@ export type SiteContent = {
   images?: Record<string, SiteImage>;
   /** Stock photos for their trade (templates use them until the owner adds their own). */
   stockPhotos?: StockPhoto[];
+  /** Words on a template the owner changed by clicking them ("offerings/title"); null hides them. */
+  texts?: Record<string, string | null>;
   /** How much the top photo is darkened behind the words (0 to 85; null: the template's). */
   heroShade?: number | null;
   /** Store: up to 8 products picked by hand (listing ids). */

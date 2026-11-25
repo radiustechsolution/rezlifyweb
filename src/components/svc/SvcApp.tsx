@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import { BrandLogo } from "@/components/sites/BrandLogo";
-import { EditPhoto, EditText, Editable } from "@/components/sites/SectionEdit";
+import { EditPhoto, EditText, Editable, SectionEdit } from "@/components/sites/SectionEdit";
 import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx } from "@/components/biz/kit";
 import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
@@ -153,16 +153,30 @@ function Photo({ src, className, alt = "", x = 50, y = 50 }: { src: string | nul
   return <span aria-hidden className={cn("block bg-[linear-gradient(135deg,color-mix(in_srgb,var(--sv-accent)_28%,#cbd5e1),color-mix(in_srgb,var(--sv-accent)_55%,#334155))]", className)} />;
 }
 
-function Heading({ kicker, title, intro, center, dark }: { kicker: string; title: string; intro?: string | null; center?: boolean; dark?: boolean }) {
+/**
+ * Words on the template the owner can change by clicking them. A missing key uses the template's
+ * words (def); null hides them (in the builder they show faintly so they can be brought back).
+ */
+function T({ k, def, as = "span", className, max = 120, multiline }: { k: string; def: string | null | undefined; as?: "span" | "p" | "h2" | "h3"; className?: string; max?: number; multiline?: boolean }) {
+  const { c } = useBiz();
+  const editing = Boolean(useContext(SectionEdit)?.setText);
+  const texts = c.texts ?? {};
+  const own = Object.prototype.hasOwnProperty.call(texts, k);
+  const value = own ? texts[k] : def;
+  if (!value && !editing) return null;
+  return <EditText path={`texts:${k}`} value={value ?? ""} as={as} className={className} max={max} multiline={multiline} placeholder={def ?? "Add a short line (optional)"} />;
+}
+
+function Heading({ id, kicker, title, intro, center, dark }: { id: string; kicker: string; title: string; intro?: string | null; center?: boolean; dark?: boolean }) {
   const { spec } = useSvc();
   return (
     <div className={cn("mb-10 max-w-2xl @3xl:mb-14", center && "mx-auto text-center")}>
       <p className={cn("inline-flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.16em]", dark ? "text-[var(--sv-on-dark)]" : "text-[var(--accent-text)]")}>
         {spec.heading === "rule" ? <span aria-hidden className="h-0.5 w-7 bg-current" /> : null}
-        {kicker}
+        <T k={`${id}/kicker`} def={kicker} max={40} />
       </p>
-      <h2 className={cn("mt-3 break-words text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] @3xl:text-[46px]", spec.caps && "uppercase leading-[1]", dark ? "text-[var(--sv-dark-ink)]" : "text-[var(--sv-ink)]")}>{title}</h2>
-      {intro ? <p className={cn("mt-4 text-[17px] leading-relaxed", dark ? "text-[var(--sv-dark-ink)]/70" : "text-[var(--sv-muted)]")}>{intro}</p> : null}
+      <T k={`${id}/title`} def={title} as="h2" max={90} className={cn("mt-3 block break-words text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] @3xl:text-[46px]", spec.caps && "uppercase leading-[1]", dark ? "text-[var(--sv-dark-ink)]" : "text-[var(--sv-ink)]")} />
+      <T k={`${id}/intro`} def={intro} as="p" max={240} className={cn("mt-4 block text-[17px] leading-relaxed", dark ? "text-[var(--sv-dark-ink)]/70" : "text-[var(--sv-muted)]")} />
     </div>
   );
 }
@@ -214,10 +228,10 @@ const NAV: { label: string; keys: SiteSection[] }[] = [
 ];
 
 function useNav() {
-  const { on, anchor } = useBiz();
+  const { on, anchor, c } = useBiz();
   return NAV.flatMap((n) => {
     const key = n.keys.find((k) => on.includes(k));
-    return key ? [{ label: n.label, href: anchor(key) }] : [];
+    return key ? [{ key: n.label.toLowerCase().replace(/\s+/g, "-"), label: c.texts?.[`nav/${n.label.toLowerCase().replace(/\s+/g, "-")}`] || n.label, href: anchor(key) }] : [];
   });
 }
 
@@ -238,7 +252,7 @@ function Header() {
           <div className={cn(WRAP, "flex h-9 items-center justify-between gap-4 text-[12px] font-semibold @3xl:text-[13px]")}>
             <span className="flex items-center gap-2">
               <Icon name="bolt" className="h-4 w-4" />
-              Call us any time: {phone}
+              <T k="header/strip" def="Call us any time:" max={60} /> {phone}
             </span>
             {c.contact.hours ? <span className="hidden @3xl:inline">{c.contact.hours}</span> : null}
           </div>
@@ -280,7 +294,7 @@ function Header() {
           <nav className="ml-auto hidden items-center gap-7 @5xl:flex">
             {nav.map((n) => (
               <a key={n.label} href={n.href} className={cn("text-[15px] font-medium transition-colors", dark ? "text-[var(--sv-dark-ink)]/70 hover:text-[var(--sv-dark-ink)]" : "text-[var(--sv-muted)] hover:text-[var(--sv-ink)]")}>
-                {n.label}
+                <T k={`nav/${n.key}`} def={n.label} max={24} />
               </a>
             ))}
           </nav>
@@ -290,7 +304,7 @@ function Header() {
                 <Icon name="phone" className="h-[18px] w-[18px]" />
               </span>
               <span className="text-sm font-bold leading-tight">
-                <span className="block text-[11px] font-medium text-[var(--sv-muted)]">Call any time</span>
+                <T k="header/call" def="Call any time" className="block text-[11px] font-medium text-[var(--sv-muted)]" max={40} />
                 {phone}
               </span>
             </a>
@@ -309,7 +323,7 @@ function Header() {
   );
 }
 
-function Menu({ nav, onClose }: { nav: { label: string; href: string }[]; onClose: () => void }) {
+function Menu({ nav, onClose }: { nav: { key: string; label: string; href: string }[]; onClose: () => void }) {
   const { book, framed } = useBiz();
   return (
     <div className={cn(framed ? "absolute" : "fixed", "inset-0 z-50")} role="dialog" aria-modal aria-label="Menu">
@@ -358,18 +372,25 @@ function Hero() {
   return <HeroCentered />;
 }
 
+/**
+ * What Rezlify can vouch for, in one line. These are facts, so the owner can hide them but not
+ * reword them. "Payment protected" only shows while bookings go through Rezlify.
+ */
 function Trust({ dark }: { dark?: boolean }) {
-  const { rating, site } = useBiz();
+  const { rating, site, c, book } = useBiz();
+  const hidden = (k: string) => Object.prototype.hasOwnProperty.call(c.texts ?? {}, `trust/${k}`) && c.texts?.[`trust/${k}`] === null;
+  const protectedPay = book.href.includes("/book");
   const items = [
-    rating ? (
+    rating && !hidden("rating") ? (
       <span key="r" className="flex items-center gap-1.5">
         <Stars value={rating.average} className="h-3.5 w-3.5" />
         <b className={dark ? "text-white" : "text-[var(--sv-ink)]"}>{rating.average.toFixed(1)}</b> from {rating.count} review{rating.count === 1 ? "" : "s"}
       </span>
     ) : null,
-    site.shop.isVerified ? <span key="v">Verified on Rezlify</span> : null,
-    <span key="p">Payment protected by Rezlify</span>,
+    site.shop.isVerified && !hidden("verified") ? <span key="v">Verified on Rezlify</span> : null,
+    protectedPay && !hidden("payment") ? <span key="p">Payment protected by Rezlify</span> : null,
   ].filter(Boolean);
+  if (!items.length) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 text-sm", dark ? "text-white/70" : "text-[var(--sv-muted)]")}>
       {items.map((it, i) => (
@@ -393,11 +414,11 @@ function HeroCentered() {
         {h.line ? (
           <p className="inline-flex items-center gap-2 rounded-full border border-[var(--sv-line)] bg-[var(--sv-card)] py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium">
             <span className="rounded-full bg-[var(--sv-accent-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)]">Verified</span>
-            {h.line}
+            <T k="hero/line" def={h.line} max={80} />
           </p>
         ) : null}
-        <EditText path="headline" value={h.headline} as="h1" max={80} className="mx-auto mt-6 max-w-4xl break-words text-[42px] font-extrabold leading-[1.02] tracking-[-0.045em] @3xl:text-[76px]" />
-        {h.intro ? <p className="mx-auto mt-6 max-w-2xl text-[17px] leading-relaxed text-[var(--sv-muted)] @3xl:text-lg">{h.intro}</p> : null}
+        <EditText path="headline" value={h.headline} as="h1" max={80} className="mx-auto mt-6 max-w-4xl break-words text-[clamp(32px,8.4cqw,76px)] font-extrabold leading-[1.02] tracking-[-0.045em] [text-wrap:balance]" />
+        <T k="hero/intro" def={h.intro} as="p" max={240} className="mx-auto mt-6 block max-w-2xl text-[17px] leading-relaxed text-[var(--sv-muted)] @3xl:text-lg" />
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a href={book.href} {...newTab} className={btn("solid", "lg")}>
             {book.label}
@@ -442,11 +463,11 @@ function HeroSplit() {
           {h.line ? (
             <p className="inline-flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.16em] text-[var(--sv-on-dark)]">
               <span aria-hidden className="h-0.5 w-7 bg-current" />
-              {h.line}
+              <T k="hero/line" def={h.line} max={80} />
             </p>
           ) : null}
-          <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-5 break-words text-[44px] font-black leading-[0.94] tracking-[-0.04em] @3xl:text-[84px]", spec.caps && "uppercase")} />
-          {h.intro ? <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-[var(--sv-dark-ink)]/70">{h.intro}</p> : null}
+          <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-5 break-words text-[clamp(34px,7.6cqw,84px)] font-black leading-[0.94] tracking-[-0.04em] [text-wrap:balance]", spec.caps && "uppercase")} />
+          <T k="hero/intro" def={h.intro} as="p" max={240} className="mt-6 block max-w-xl text-[17px] leading-relaxed text-[var(--sv-dark-ink)]/70" />
           <div className="mt-8 flex flex-wrap gap-3">
             <a href={book.href} {...newTab} className={btn("solid", "lg")}>
               {book.label}
@@ -460,7 +481,7 @@ function HeroSplit() {
                 <Icon name="phone" className="h-5 w-5" />
               </span>
               <span>
-                <span className="block text-[13px] text-[var(--sv-dark-ink)]/60">Need help now? Call us</span>
+                <T k="hero/call" def="Need help now? Call us" className="block text-[13px] text-[var(--sv-dark-ink)]/60" max={60} />
                 <span className="text-2xl font-extrabold tracking-tight">{call}</span>
               </span>
             </a>
@@ -486,9 +507,9 @@ function HeroOverlap() {
         <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(15_23_42/0.92),color-mix(in_srgb,var(--sv-accent)_70%,transparent)_60%,color-mix(in_srgb,var(--sv-accent)_30%,transparent))]" style={{ opacity: shade(100) / 1 }} />
         <EditPhoto slot="hero" className="right-4 top-4" />
         <div className={WRAP}>
-          {h.line ? <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/80">{h.line}</p> : null}
-          <EditText path="headline" value={h.headline} as="h1" max={80} className="mt-5 max-w-3xl break-words text-[42px] font-extrabold leading-[1.02] tracking-[-0.04em] @3xl:text-[72px]" />
-          {h.intro ? <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/80">{h.intro}</p> : null}
+          <T k="hero/line" def={h.line} as="p" max={80} className="block text-[12px] font-bold uppercase tracking-[0.18em] text-white/80" />
+          <EditText path="headline" value={h.headline} as="h1" max={80} className="mt-5 max-w-3xl break-words text-[clamp(32px,7.4cqw,72px)] font-extrabold leading-[1.02] tracking-[-0.04em] [text-wrap:balance]" />
+          <T k="hero/intro" def={h.intro} as="p" max={240} className="mt-6 block max-w-xl text-[17px] leading-relaxed text-white/80" />
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <a href={book.href} {...newTab} className={btn("solid", "lg")}>
               {book.label}
@@ -507,7 +528,7 @@ function HeroOverlap() {
         <div className="order-2 @5xl:order-1 @5xl:pt-52">
           <p className="inline-flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.16em] text-[var(--accent-text)]">
             <span aria-hidden className="h-0.5 w-7 bg-current" />
-            Why choose us
+            <T k="hero/why" def="Why choose us" max={40} />
           </p>
           <ul className="mt-5 space-y-3">
             {badges.slice(0, 4).map((b) => (
@@ -547,9 +568,9 @@ function HeroPhoto() {
       <span aria-hidden className="absolute inset-0 -z-10 bg-black" style={{ opacity: shade(0) }} />
       <EditPhoto slot="hero" className="right-4 top-4" />
       <div className={cn(WRAP, "pb-14 pt-28 @3xl:pb-20")}>
-        {h.line ? <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/80">{h.line}</p> : null}
-        <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-4 max-w-4xl break-words text-[44px] font-extrabold leading-[1] tracking-[-0.04em] @3xl:text-[80px]", spec.caps && "uppercase")} />
-        {h.intro ? <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/80">{h.intro}</p> : null}
+        <T k="hero/line" def={h.line} as="p" max={80} className="block text-[12px] font-bold uppercase tracking-[0.18em] text-white/80" />
+        <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-4 max-w-4xl break-words text-[clamp(34px,7.8cqw,80px)] font-extrabold leading-[1] tracking-[-0.04em] [text-wrap:balance]", spec.caps && "uppercase")} />
+        <T k="hero/intro" def={h.intro} as="p" max={240} className="mt-6 block max-w-xl text-[17px] leading-relaxed text-white/80" />
         <div className="mt-8 flex flex-wrap gap-3">
           <a href={book.href} {...newTab} className={btn("solid", "lg")}>
             {book.label}
@@ -648,9 +669,9 @@ function RequestForm({ className, title }: { className?: string; title: string }
   const label = "mb-1.5 block text-[13px] font-bold text-[var(--sv-ink)]";
   return (
     <form id="request" onSubmit={send} className={cn("relative scroll-mt-24 rounded-[var(--rz-r-lg)] border border-[var(--sv-line)] bg-[var(--sv-card)] p-6 text-[var(--sv-ink)] @3xl:p-8", className)}>
-      <h3 className="text-[24px] font-extrabold tracking-[-0.02em]">{title}</h3>
-      <p className="mt-1 text-sm text-[var(--sv-muted)]">Free quote. We reply as soon as we can.</p>
-      <p className={cn(label, "mt-5")}>What do you need?</p>
+      <T k="form/title" def={title} as="h3" max={60} className="block text-[24px] font-extrabold tracking-[-0.02em]" />
+      <T k="form/text" def="Free quote. We reply as soon as we can." as="p" max={120} className="mt-1 block text-sm text-[var(--sv-muted)]" />
+      <T k="form/ask" def="What do you need?" as="p" max={60} className={cn(label, "mt-5")} />
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button key={o} type="button" onClick={() => setPick(o)} className={cn("rounded-full border px-3.5 py-2 text-[13px] font-semibold transition", pick === o ? "border-[var(--sv-accent)] bg-[var(--sv-accent)] text-[var(--accent-ink)]" : "border-[var(--sv-line)] hover:border-[var(--sv-ink)]/30")}>
@@ -680,7 +701,7 @@ function RequestForm({ className, title }: { className?: string; title: string }
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="absolute h-0 w-0 opacity-0" />
       {error ? <p className="mt-4 rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--sv-ink)]">{error}</p> : null}
       <button type="submit" disabled={state === "sending"} className={cn(btn("solid", "lg"), "mt-5 w-full disabled:opacity-60")}>
-        {state === "sending" ? "Sending…" : "Send request"}
+        {state === "sending" ? "Sending…" : <T k="form/button" def="Send request" max={30} />}
       </button>
       <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 text-[12px] text-[var(--sv-muted)]">
         {call ? (
@@ -702,7 +723,7 @@ function RequestForm({ className, title }: { className?: string; title: string }
 
 /** Their own trust lines, else what Rezlify knows about them. */
 function useBadgeList(): string[] {
-  const { c, site, shop, rating } = useBiz();
+  const { c, site, shop, rating, book } = useBiz();
   if (c.badges?.length) return c.badges;
   const years = shop?.artisan?.yearsExperience;
   return [
@@ -710,7 +731,8 @@ function useBadgeList(): string[] {
     shop?.isCacVerified ? "Registered business (CAC)" : null,
     years ? `${years}+ years of experience` : null,
     rating ? `${rating.average.toFixed(1)}★ from ${rating.count} reviews` : null,
-    "Payment protected by Rezlify",
+    // Only true while bookings go through Rezlify.
+    book.href.includes("/book") ? "Payment protected by Rezlify" : null,
   ].filter(Boolean) as string[];
 }
 
@@ -816,7 +838,7 @@ function Offers() {
   const d = design("offerings");
   const offers = useOffers();
   const { book } = useBiz();
-  const head = <Heading kicker="What we do" title="Services we provide" center={d === "rows" || d === "tiers"} />;
+  const head = <Heading id="offerings" kicker="What we do" title="Services we provide" center={d === "rows" || d === "tiers"} />;
 
   if (d === "tiles") {
     return (
@@ -833,7 +855,7 @@ function Offers() {
                 <OfferText o={o} field="title" className="block text-[18px] font-extrabold uppercase leading-tight tracking-tight @3xl:text-[22px]" />
                 {o.text ? <OfferText o={o} field="description" className="mt-2 line-clamp-2 hidden text-sm leading-relaxed text-white/75 @3xl:block" /> : null}
                 <span className="mt-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em]">
-                  {o.price ?? "Book now"}
+                  {o.price ?? <T k="offerings/book" def="Book now" max={24} />}
                   <Icon name="arrow" className="h-4 w-4" />
                 </span>
               </span>
@@ -865,7 +887,7 @@ function Offers() {
                 <div className="mt-6 flex flex-wrap items-center gap-5">
                   {o.price ? <span className="text-[22px] font-extrabold">{o.price}</span> : null}
                   <a href={book.href} {...newTab} className="flex items-center gap-1.5 font-bold text-[var(--accent-text)]">
-                    Book this
+                    <T k="offerings/book-this" def="Book this" max={24} />
                     <Icon name="arrow" className="h-4 w-4" />
                   </a>
                 </div>
@@ -889,7 +911,7 @@ function Offers() {
             <OfferText o={o} field="title" className="mt-6 text-[20px] font-bold tracking-[-0.02em]" />
             <OfferText o={o} field="description" className="mt-2 text-[15px] leading-relaxed text-[var(--sv-muted)]" />
             <span className="mt-auto flex items-center justify-between pt-6 text-sm text-[var(--sv-muted)]">
-              {o.price ? <b className="text-[16px] text-[var(--sv-ink)]">{o.price}</b> : <span>Ask for a quote</span>}
+              {o.price ? <b className="text-[16px] text-[var(--sv-ink)]">{o.price}</b> : <T k="offerings/quote" def="Ask for a quote" max={30} />}
               <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]" />
             </span>
           </a>
@@ -909,7 +931,7 @@ function Tiers({ items, head }: { items: { title: string; price: string | null; 
           const hot = items.length === 3 ? i === 1 : i === 0;
           return (
             <div key={t.title} className={cn("relative flex flex-col rounded-[var(--rz-r-md)] border p-8", hot ? "border-[var(--sv-dark)] bg-[var(--sv-dark)] text-[var(--sv-dark-ink)]" : "border-[var(--sv-line)] bg-[var(--sv-card)]")}>
-              {hot ? <span className="absolute right-6 top-0 -translate-y-1/2 rounded-[var(--rz-r-sm)] bg-[var(--sv-accent)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-ink)]">Most booked</span> : null}
+              {hot ? <span className="absolute right-6 top-0 -translate-y-1/2 rounded-[var(--rz-r-sm)] bg-[var(--sv-accent)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-ink)]"><T k="tiers/badge" def="Most booked" max={24} /></span> : null}
               <p className={cn("text-[13px] font-bold uppercase tracking-[0.1em]", hot ? "text-[var(--sv-on-dark)]" : "text-[var(--accent-text)]")}>{t.title}</p>
               <p className="mt-4 text-[40px] font-black leading-none tracking-[-0.03em]">{t.price ?? "Custom"}</p>
               {t.text ? <p className={cn("mt-3 text-[15px] leading-relaxed", hot ? "text-[var(--sv-dark-ink)]/70" : "text-[var(--sv-muted)]")}>{t.text}</p> : null}
@@ -924,7 +946,7 @@ function Tiers({ items, head }: { items: { title: string; price: string | null; 
                 </ul>
               ) : null}
               <a href={book.href} {...newTab} className={cn(btn(hot ? "solid" : "ghost", "lg"), "mt-8 w-full")}>
-                Book this
+                <T k="tiers/button" def="Book this" max={24} />
               </a>
             </div>
           );
@@ -937,7 +959,7 @@ function Tiers({ items, head }: { items: { title: string; price: string | null; 
 function Packages() {
   const { shop } = useBiz();
   const items = (shop?.packages ?? []).slice(0, 3).map((p) => ({ title: p.title, price: naira(p.price), text: p.description, includes: p.includes }));
-  return <Tiers items={items} head={<Heading kicker="Packages" title="Simple, upfront prices" center />} />;
+  return <Tiers items={items} head={<Heading id="packages" kicker="Packages" title="Simple, upfront prices" center />} />;
 }
 
 /* ------------------------------- how it works ------------------------------- */
@@ -949,7 +971,7 @@ function Steps() {
   if (design("steps") === "line") {
     return (
       <div className={WRAP}>
-        <Heading kicker="How it works" title={`Done in ${steps.length} simple steps`} />
+        <Heading id="steps" kicker="How it works" title={`Done in ${steps.length} simple steps`} />
         <ol className="relative grid gap-8 @3xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: steps.length }}>
           <span aria-hidden className="absolute left-0 right-0 top-6 hidden h-px bg-[var(--sv-line)] @3xl:block" />
           {steps.map((s, i) => (
@@ -965,7 +987,7 @@ function Steps() {
   }
   return (
     <div className={WRAP}>
-      <Heading kicker="How it works" title={`Booked in ${steps.length} simple steps`} />
+      <Heading id="steps" kicker="How it works" title={`Booked in ${steps.length} simple steps`} />
       <ol className="grid gap-4 @3xl:grid-cols-[repeat(var(--n),minmax(0,1fr))] @3xl:gap-5" style={{ ["--n" as string]: steps.length }}>
         {steps.map((s, i) => (
           <li key={i} className="rounded-[var(--rz-r-md)] bg-[var(--sv-accent-soft)] p-7">
@@ -993,12 +1015,12 @@ function About() {
         {!founder && shop?.profilePhotoUrl ? <Img src={shop.profilePhotoUrl} alt="" className="absolute -bottom-6 right-6 h-24 w-24 rounded-full border-4 border-[var(--sv-bg)] object-cover shadow-lg" /> : null}
       </div>
       <div>
-        <Heading kicker="About us" title={founder ? "A business that treats your home like ours" : "Who we are"} />
+        <Heading id="about" kicker="About us" title={founder ? "A business that treats your home like ours" : "Who we are"} />
         <EditText path="about" value={c.about} as="p" multiline max={1500} className="-mt-4 block whitespace-pre-line break-words text-[17px] leading-relaxed text-[var(--sv-muted)]" placeholder="Tell customers about your business" />
         {founder && ownerName ? (
           <div className="mt-7">
             <p className="font-[cursive] text-[32px] leading-none text-[var(--accent-text)]">{ownerName}</p>
-            <p className="mt-2 text-sm text-[var(--sv-muted)]">Founder</p>
+            <T k="about/role" def="Founder" as="p" max={40} className="mt-2 block text-sm text-[var(--sv-muted)]" />
           </div>
         ) : null}
       </div>
@@ -1048,7 +1070,7 @@ function Gallery() {
   const mosaic = design("gallery") === "mosaic";
   return (
     <div className={WRAP}>
-      <Heading kicker="Our work" title="Jobs we're proud of" />
+      <Heading id="gallery" kicker="Our work" title="Jobs we're proud of" />
       <div className={cn("grid gap-3 @3xl:gap-4", mosaic ? "grid-cols-2 @3xl:grid-cols-3 @3xl:grid-rows-[260px_260px]" : "grid-cols-2 @3xl:grid-cols-3")}>
         {photos.slice(0, mosaic ? 5 : 9).map((p, i) => (
           <Photo key={p.id} src={p.url} className={cn("w-full rounded-[var(--rz-r-md)]", mosaic ? (i === 0 ? "col-span-2 h-[260px] @3xl:col-span-1 @3xl:row-span-2 @3xl:h-full" : "h-[160px] @3xl:h-full") : "aspect-square")} />
@@ -1063,7 +1085,7 @@ function Projects() {
   const list = (shop?.portfolio ?? []).slice(0, 6);
   return (
     <div className={WRAP}>
-      <Heading kicker="Recent projects" title="Work we're proud of" />
+      <Heading id="portfolio" kicker="Recent projects" title="Work we're proud of" />
       <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {list.map((p) => {
           const href = workHref ? workHref.replace("{id}", String(p.id)) : undefined;
@@ -1087,7 +1109,7 @@ function Products() {
   const list = (page?.listings ?? []).slice(0, 8);
   return (
     <div className={WRAP}>
-      <Heading kicker="Shop" title="Products we sell" />
+      <Heading id="products" kicker="Shop" title="Products we sell" />
       <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         {list.map((l) => (
           <a key={l.id} href={`${shopUrl}`} {...newTab} className="group block">
@@ -1116,7 +1138,7 @@ function Voices({ k }: { k: "testimonials" | "reviews" }) {
   const title = k === "reviews" ? "What customers say on Rezlify" : "Kind words from customers";
   return (
     <div className={WRAP}>
-      <Heading kicker={k === "reviews" ? "Reviews" : "Testimonials"} title={title} />
+      <Heading id={k} kicker={k === "reviews" ? "Reviews" : "Testimonials"} title={title} />
       <div className={cn("grid gap-4 @3xl:gap-5", score ? "@5xl:grid-cols-[0.8fr_1fr_1fr]" : "@3xl:grid-cols-2 @5xl:grid-cols-3")}>
         {score ? (
           <div className="flex flex-col justify-between gap-8 rounded-[var(--rz-r-md)] bg-[var(--sv-accent)] p-8 text-[var(--accent-ink)]">
@@ -1154,7 +1176,7 @@ function Hours() {
     <div className={cn(card, "p-7")}>
       <p className="flex items-center gap-2 text-[18px] font-bold">
         <Icon name="clock" className="h-5 w-5 text-[var(--accent-text)]" />
-        Working hours
+        <T k="areas/hours" def="Working hours" max={40} />
       </p>
       <p className="mt-4 whitespace-pre-line leading-relaxed text-[var(--sv-muted)]">{c.contact.hours.replace(/;\s*/g, "\n")}</p>
     </div>
@@ -1179,19 +1201,19 @@ function Areas() {
     const address = c.contact.showAddress ? shop?.address : null;
     return (
       <div className={WRAP}>
-        <Heading kicker="Where and when" title="Areas we cover" />
+        <Heading id="areas" kicker="Where and when" title="Areas we cover" />
         <div className="grid gap-4 @3xl:grid-cols-3 @3xl:gap-5">
           <div className={cn(card, "p-7")}>
             <p className="flex items-center gap-2 text-[18px] font-bold">
               <Icon name="pin" className="h-5 w-5 text-[var(--accent-text)]" />
-              {travel || "We come to you"}
+              <T k="areas/travel" def={travel || "We come to you"} max={80} />
             </p>
             <div className="mt-4">{chips}</div>
           </div>
           <Hours />
           {address || c.contact.phone ? (
             <div className={cn(card, "p-7")}>
-              <p className="text-[18px] font-bold">Visit or call</p>
+              <T k="areas/visit" def="Visit or call" as="p" max={40} className="block text-[18px] font-bold" />
               <div className="mt-4 space-y-2 text-[var(--sv-muted)]">
                 {address ? <p>{address}</p> : null}
                 {c.contact.phone ? <p>{c.contact.phone}</p> : null}
@@ -1205,10 +1227,10 @@ function Areas() {
   }
   return (
     <div className={WRAP}>
-      <Heading kicker="Where and when" title="Areas we cover" />
+      <Heading id="areas" kicker="Where and when" title="Areas we cover" />
       <div className="grid gap-4 @3xl:grid-cols-[1.2fr_1fr] @3xl:gap-5">
         <div className={cn(card, "p-7")}>
-          {travel ? <p className="text-[18px] font-bold">{travel}</p> : null}
+          <T k="areas/travel" def={travel} as="p" max={80} className="block text-[18px] font-bold" />
           <div className="mt-4">{chips}</div>
         </div>
         <Hours />
@@ -1239,14 +1261,14 @@ function Faq() {
   if (split) {
     return (
       <div className={cn(WRAP, "grid gap-8 @5xl:grid-cols-[0.8fr_1.2fr] @5xl:gap-16")}>
-        <Heading kicker="FAQ" title="Questions, answered" />
+        <Heading id="faq" kicker="FAQ" title="Questions, answered" />
         {list}
       </div>
     );
   }
   return (
     <div className={WRAP}>
-      <Heading kicker="FAQ" title="Questions, answered" center />
+      <Heading id="faq" kicker="FAQ" title="Questions, answered" center />
       <div className="mx-auto max-w-3xl">{list}</div>
     </div>
   );
@@ -1305,7 +1327,7 @@ function RequestSection() {
     return (
       <div className={cn(WRAP, "grid items-start gap-10 @5xl:grid-cols-2 @5xl:gap-16")}>
         <div>
-          <Heading kicker="Get a quote" title="Tell us what you need" intro="Send a quick request and we'll reply with a price and a time that suits you." />
+          <Heading id="request" kicker="Get a quote" title="Tell us what you need" intro="Send a quick request and we'll reply with a price and a time that suits you." />
           {c.contact.hours ? <p className="-mt-4 text-sm text-[var(--sv-muted)]">{c.contact.hours}</p> : null}
         </div>
         <RequestForm title="Request a free quote" />
@@ -1314,7 +1336,7 @@ function RequestSection() {
   }
   return (
     <div className={cn(WRAP, "max-w-[720px]")}>
-      <Heading kicker="Get a quote" title="Tell us what you need" center />
+      <Heading id="request" kicker="Get a quote" title="Tell us what you need" center />
       <RequestForm title="Request a free quote" className="shadow-[0_30px_70px_-40px_rgb(15_23_42/0.45)]" />
     </div>
   );
@@ -1334,7 +1356,7 @@ function Contact() {
   ].filter(Boolean) as { icon: "whatsapp" | "phone" | "mail" | "pin"; label: string; value: string; href: string }[];
   return (
     <div className={WRAP}>
-      <Heading kicker="Contact" title="Get in touch" />
+      <Heading id="contact" kicker="Contact" title="Get in touch" />
       <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-4">
         {items.map((it) => (
           <a key={it.label} href={it.href} {...(it.href.startsWith("http") ? newTab : {})} className={cn(card, "p-6 transition hover:border-[var(--sv-accent)]")}>
@@ -1363,11 +1385,11 @@ function Footer() {
       <div className={cn(WRAP, "grid gap-10 py-16 @3xl:grid-cols-[1.6fr_1fr_1fr_1fr] @3xl:py-20")}>
         <div>
           <BrandLogo brand={brandOf(c.brand, shopName)} shopName={shopName} shopPhoto={site.shop.logoUrl ?? shop?.profilePhotoUrl ?? null} accent={accent} size={36} letterFallback nameClass={cn("text-[18px] font-extrabold text-[var(--sv-dark-ink)]", spec.caps && "uppercase")} />
-          <p className="mt-4 max-w-xs leading-relaxed text-[var(--sv-dark-ink)]/60">{c.headline?.trim() || name}</p>
+          <T k="footer/text" def={c.headline?.trim() || name} as="p" max={160} className="mt-4 block max-w-xs leading-relaxed text-[var(--sv-dark-ink)]/60" />
         </div>
         {offers.length ? (
           <div>
-            <p className="text-[13px] font-bold uppercase tracking-[0.12em]">Services</p>
+            <T k="footer/services" def="Services" as="p" max={30} className="block text-[13px] font-bold uppercase tracking-[0.12em]" />
             <ul className="mt-4 space-y-2.5 text-[var(--sv-dark-ink)]/65">
               {offers.slice(0, 5).map((o) => (
                 <li key={o.title}>{o.title}</li>
@@ -1376,19 +1398,19 @@ function Footer() {
           </div>
         ) : null}
         <div>
-          <p className="text-[13px] font-bold uppercase tracking-[0.12em]">Company</p>
+          <T k="footer/company" def="Company" as="p" max={30} className="block text-[13px] font-bold uppercase tracking-[0.12em]" />
           <ul className="mt-4 space-y-2.5 text-[var(--sv-dark-ink)]/65">
             {nav.map((n) => (
               <li key={n.label}>
                 <a href={n.href} className="hover:text-[var(--sv-dark-ink)]">
-                  {n.label}
+                  <T k={`nav/${n.key}`} def={n.label} max={24} />
                 </a>
               </li>
             ))}
           </ul>
         </div>
         <div>
-          <p className="text-[13px] font-bold uppercase tracking-[0.12em]">Contact</p>
+          <T k="footer/contact" def="Contact" as="p" max={30} className="block text-[13px] font-bold uppercase tracking-[0.12em]" />
           <ul className="mt-4 space-y-2.5 text-[var(--sv-dark-ink)]/65">
             {c.contact.phone ? <li>{c.contact.phone}</li> : null}
             {c.contact.email ? <li className="break-words">{c.contact.email}</li> : null}
