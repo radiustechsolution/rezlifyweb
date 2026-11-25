@@ -23,9 +23,18 @@ const NAV: { label: string; keys: SiteSection[] }[] = [
   { label: "Contact", keys: ["contact"] },
 ];
 
+/** Portfolios: work first. */
+const PORTFOLIO_NAV: { label: string; keys: SiteSection[] }[] = [
+  { label: "Work", keys: ["portfolio", "gallery"] },
+  { label: "About", keys: ["about"] },
+  { label: "Services", keys: ["services", "offerings", "packages", "lawyer"] },
+  { label: "Kind words", keys: ["testimonials", "reviews"] },
+  { label: "Contact", keys: ["contact"] },
+];
+
 export function useNav() {
-  const { on, anchor } = useBiz();
-  return NAV.flatMap((n) => {
+  const { on, anchor, kind } = useBiz();
+  return (kind === "portfolio" ? PORTFOLIO_NAV : NAV).flatMap((n) => {
     const key = n.keys.find((k) => on.includes(k));
     return key ? [{ label: n.label, href: anchor(key) }] : [];
   });

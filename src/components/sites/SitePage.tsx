@@ -289,8 +289,8 @@ export function SitePage(props: Props) {
       />
     );
   }
-  // Businesses (artisans and services): their own website in one of three looks.
-  if (props.content.type === "business") {
+  // Businesses (artisans and services) and portfolios: their own website in one of three looks each.
+  if (props.content.type === "business" || props.content.type === "portfolio") {
     return (
       <BizApp
         content={props.content}

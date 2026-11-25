@@ -79,6 +79,8 @@ export type SiteContent = {
   brand?: SiteBrand;
   /** A business page's look. */
   business?: { look: BusinessLook };
+  /** A portfolio's look. */
+  portfolio?: { look: PortfolioLook };
 };
 
 export type { SiteBrand } from "@/lib/brand-mark";
@@ -86,6 +88,7 @@ export type { SiteBrand } from "@/lib/brand-mark";
 
 export type StoreLook = "boutique" | "mega" | "minimal";
 export type BusinessLook = "professional" | "bold" | "friendly";
+export type PortfolioLook = "studio" | "showcase" | "editorial";
 export type CollectionStyle = "grid" | "carousel" | "banner" | "spotlight";
 export type StoreCollection = {
   id: string;
@@ -139,6 +142,7 @@ export type SiteOptions = {
   limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number; banners?: number };
   storeLooks?: StoreLook[];
   businessLooks?: BusinessLook[];
+  portfolioLooks?: PortfolioLook[];
   collectionStyles?: CollectionStyle[];
   collectionLimits?: { sections: number; products: number };
   /** Categories the store sells in (for banners). */

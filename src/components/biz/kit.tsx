@@ -5,7 +5,7 @@ import { Icon, Img, serif } from "@/components/store/kit";
 import { brandName, brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable, tooDarkForDark } from "@/lib/color";
 import type { ShopPage, ShopProfile } from "@/lib/server/shops";
-import type { BusinessLook, SiteContent, SitePublic, SiteSection } from "@/lib/sites";
+import type { BusinessLook, PortfolioLook, SiteContent, SitePublic, SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
 export { Icon, Img, serif };
@@ -15,15 +15,34 @@ export { Icon, Img, serif };
  *   professional  clean and trust first (plumbers, electricians, cleaners, consultants)
  *   bold          dark, big photos, strong type (barbers, makeup, photographers, tailors)
  *   friendly      warm and soft, rounded (caterers, cake makers, tutors, coaches, laundry)
+ * Portfolios (type "portfolio") use the same parts, work first, in their own three looks:
+ *   studio     clean white, huge type, a big work grid (designers, developers, agencies)
+ *   showcase   dark, the work fills the screen (photographers, videographers, artists)
+ *   editorial  warm paper, serif, personal (writers, coaches, consultants)
+ * Each portfolio look is drawn like its business cousin (studio ~ professional, showcase ~ bold,
+ * editorial ~ friendly) with its own palette and a work-first top of the page.
  * Colours are CSS variables on the page's root (--bz-*), so one set of parts draws every look.
  */
+
+export type Variant = BusinessLook | PortfolioLook;
+
+/** How a look is drawn: portfolio looks share their business cousin's shapes. */
+export function baseLook(v: Variant): BusinessLook {
+  return v === "studio" ? "professional" : v === "showcase" ? "bold" : v === "editorial" ? "friendly" : v;
+}
 
 /* ---------------------------------- looks ---------------------------------- */
 
 type Tokens = { bg: string; soft: string; card: string; ink: string; muted: string; line: string; footer: string; footerInk: string };
 
-function tokens(look: BusinessLook): Tokens {
+function tokens(look: Variant): Tokens {
   switch (look) {
+    case "studio":
+      return { bg: "#FFFFFF", soft: "#F5F5F4", card: "#FFFFFF", ink: "#0A0A0A", muted: "#6B6B6B", line: "#E7E5E4", footer: "#0A0A0A", footerInk: "#F2F2F2" };
+    case "showcase":
+      return { bg: "#050505", soft: "#0F0F10", card: "#121213", ink: "#F4F4F5", muted: "#9D9DA3", line: "#232326", footer: "#000000", footerInk: "#EDEDED" };
+    case "editorial":
+      return { bg: "#F6F1E9", soft: "#EFE7DA", card: "#FFFDF9", ink: "#1F1B16", muted: "#6F665B", line: "#E3D8C8", footer: "#1F1B16", footerInk: "#F3EBDF" };
     case "bold":
       return { bg: "#0B0B0C", soft: "#141416", card: "#161618", ink: "#F5F5F4", muted: "#A1A1A6", line: "#2A2A2E", footer: "#000000", footerInk: "#EDEDED" };
     case "friendly":
@@ -34,9 +53,9 @@ function tokens(look: BusinessLook): Tokens {
 }
 
 /** The page's colours: the look's own plus the business's colour, kept readable on it. */
-export function lookStyle(look: BusinessLook, accent: string): React.CSSProperties {
-  const t = tokens(look);
-  const dark = look === "bold";
+export function lookStyle(variant: Variant, accent: string): React.CSSProperties {
+  const t = tokens(variant);
+  const dark = baseLook(variant) === "bold";
   const button = dark && tooDarkForDark(accent) ? onDark(accent) : accent;
   return {
     ["--bz-bg" as string]: t.bg,
@@ -89,7 +108,12 @@ export function btn(look: BusinessLook, kind: "solid" | "ghost" | "light", size:
 export type Action = { href: string; label: string; icon: "whatsapp" | "calendar" | "bag" | "phone" };
 
 export type BizCtx = {
+  /** How it's drawn (portfolio looks map to their business cousin). */
   look: BusinessLook;
+  /** The look the owner picked. */
+  variant: Variant;
+  /** business: services first; portfolio: work first. */
+  kind: "business" | "portfolio";
   c: SiteContent;
   site: Pick<SitePublic, "shop"> & { name?: string | null };
   page: ShopPage | null;

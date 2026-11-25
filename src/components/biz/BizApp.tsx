@@ -6,11 +6,12 @@ import type { SiteContent, SitePublic, SiteSection } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 import { BizHome } from "./BizHome";
 import { Footer, Header, MobileBar } from "./BizFrame";
-import { Biz, btn, cardClass, Icon, Img, lookStyle, nameFor, newTab, radius, serif, type BizCtx, useBiz } from "./kit";
+import { baseLook, Biz, btn, cardClass, Icon, Img, lookStyle, nameFor, newTab, radius, serif, type BizCtx, type Variant, useBiz } from "./kit";
 
 /**
  * A business website (type "business"): artisans and services, in one of three looks
- * (Professional, Bold, Friendly). Booking and paying happen on Rezlify, so the money is held
+ * (Professional, Bold, Friendly). Portfolios (type "portfolio") use the same parts, work first,
+ * in their own looks (Studio, Showcase, Editorial). Booking and paying happen on Rezlify, so the money is held
  * safely until the job is done.
  *
  * Layout follows the page's own width (container queries), so the builder's preview box shows
@@ -76,7 +77,9 @@ function hasContent(k: SiteSection, c: SiteContent, page: ShopPage | null): bool
 }
 
 export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHref = null, work = null, compact = false, framed = false }: Props) {
-  const look = c.business?.look ?? "professional";
+  const kind = c.type === "portfolio" ? "portfolio" : "business";
+  const variant: Variant = kind === "portfolio" ? (c.portfolio?.look ?? "studio") : (c.business?.look ?? "professional");
+  const look = baseLook(variant);
   const accent = c.theme.accent ?? "#0B6B45";
   const shop = page?.shop ?? null;
   const shopName = shop?.name ?? site.shop.name;
@@ -88,6 +91,8 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
 
   const ctx: BizCtx = {
     look,
+    variant,
+    kind,
     c,
     site,
     page,
@@ -96,7 +101,12 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
     accent,
     rezlify,
     shopUrl,
-    book: offersServices ? { href: `${shopUrl}/book`, label: "Book now", icon: "calendar" } : c.contact.whatsapp ? { href: `https://wa.me/234${c.contact.whatsapp.replace(/^0/, "")}`, label: "Chat with us", icon: "whatsapp" } : { href: shopUrl, label: "See us on Rezlify", icon: "bag" },
+    // Portfolios: "Start a project" (book on Rezlify or chat); businesses: "Book now".
+    book: offersServices
+      ? { href: `${shopUrl}/book`, label: kind === "portfolio" ? "Start a project" : "Book now", icon: "calendar" }
+      : c.contact.whatsapp
+        ? { href: `https://wa.me/234${c.contact.whatsapp.replace(/^0/, "")}`, label: kind === "portfolio" ? "Let's talk" : "Chat with us", icon: "whatsapp" }
+        : { href: shopUrl, label: "See us on Rezlify", icon: "bag" },
     whatsapp: c.contact.whatsapp,
     place: [shop?.city, shop?.state].filter(Boolean).join(", ") || site.shop.place,
     offersServices,
@@ -111,7 +121,7 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
 
   return (
     <Biz.Provider value={ctx}>
-      <div style={lookStyle(look, accent)} className={cn("@container relative min-h-full overflow-x-clip bg-[var(--bz-bg)] font-sans text-[var(--bz-ink)] antialiased", look === "bold" && "[color-scheme:dark]")}>
+      <div style={lookStyle(variant, accent)} className={cn("@container relative min-h-full overflow-x-clip bg-[var(--bz-bg)] font-sans text-[var(--bz-ink)] antialiased", look === "bold" && "[color-scheme:dark]")}>
         <style>{KEYFRAMES}</style>
         <Header />
         {work ? <WorkView project={work.project} /> : <BizHome />}

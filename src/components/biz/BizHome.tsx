@@ -13,12 +13,12 @@ import { btn, cardClass, Icon, Img, MODES, naira, newTab, radius, serif, Stars, 
 const WRAP = "mx-auto w-full max-w-6xl px-5 @3xl:px-8";
 
 export function BizHome() {
-  const { on, look, compact } = useBiz();
+  const { on, look, compact, kind } = useBiz();
   const plain: SiteSection[] = on.filter((k) => k !== "highlights" && k !== "cta");
   return (
     <main>
-      <Hero />
-      <TrustStrip />
+      {kind === "portfolio" ? <PortfolioHero /> : <Hero />}
+      {kind === "portfolio" ? <SkillsStrip /> : <TrustStrip />}
       {on.map((key) => {
         const band = key === "highlights" || key === "cta";
         // Every other section on a soft background, so the page has a rhythm.
@@ -216,6 +216,161 @@ function Hero() {
           {photo ? <Img src={photo} alt="" className="aspect-[5/4] w-full rounded-3xl object-cover shadow-[0_30px_60px_-30px_rgb(15_23_42/0.45)] @5xl:aspect-[4/5]" /> : null}
           <BookingCard className={cn(photo ? "relative -mt-20 mx-4 @3xl:absolute @3xl:-bottom-8 @3xl:-left-10 @3xl:mx-0 @3xl:mt-0 @3xl:w-[320px]" : "")} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Where a project opens: its page on this site, if there is one. */
+function useProjectLink() {
+  const { workHref } = useBiz();
+  return (id: number) => (workHref ? workHref.replace("{id}", String(id)) : null);
+}
+
+/** A portfolio's top: work first. */
+function PortfolioHero() {
+  const ctx = useBiz();
+  const { variant, c, name, place, book, anchor, on, shop, framed } = ctx;
+  const facts = useHeroFacts();
+  const projects = shop?.portfolio ?? [];
+  const link = useProjectLink();
+  const headline = c.headline?.trim() || name;
+  const intro = c.about?.trim().split("\n")[0]?.slice(0, 220) ?? null;
+  const work = on.includes("portfolio") ? anchor("portfolio") : on.includes("gallery") ? anchor("gallery") : null;
+  const cover = projects[0]?.photos[0]?.url ?? heroPhoto(ctx);
+  const kicker = [facts.trade, place].filter(Boolean).join(" · ");
+  const buttons = (light = false) => (
+    <div className="flex flex-wrap gap-3">
+      <a href={book.href} {...newTab} className={btn(ctx.look, "solid", "lg")}>
+        <Icon name={book.icon} className="h-5 w-5" />
+        {book.label}
+      </a>
+      {work ? (
+        <a href={work} className={cn(btn(ctx.look, light ? "ghost" : "ghost", "lg"))}>
+          See the work
+          <Icon name="arrow" className="h-4 w-4" />
+        </a>
+      ) : null}
+    </div>
+  );
+
+  if (variant === "showcase") {
+    return (
+      <div id="top" className="relative isolate flex min-h-[620px] items-end overflow-hidden @3xl:min-h-[780px]">
+        {cover ? <Img src={cover} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" /> : null}
+        <span className={cn("absolute inset-0 -z-10", cover ? "bg-gradient-to-t from-black via-black/40 to-black/10" : "bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--bz-accent)_40%,transparent),transparent_65%)]")} aria-hidden />
+        <div className={cn(WRAP, "w-full pb-14 pt-32 text-center @3xl:pb-20")}>
+          {kicker ? <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/70">{kicker}</p> : null}
+          <h1 className="mx-auto mt-5 max-w-5xl break-words text-[44px] font-black uppercase leading-[0.88] tracking-[-0.04em] text-white @2xl:text-[76px] @5xl:text-[112px]">{headline}</h1>
+          {intro ? <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-white/75">{intro}</p> : null}
+          <div className="mt-9 flex justify-center">{buttons(true)}</div>
+          {projects.length ? <p className="mt-14 font-mono text-[11px] uppercase tracking-[0.3em] text-white/50">{projects.length} project{projects.length === 1 ? "" : "s"} below ↓</p> : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "editorial") {
+    const portrait = shop?.profilePhotoUrl ?? heroPhoto(ctx);
+    return (
+      <div id="top" className={cn(WRAP, "grid items-center gap-12 py-14 @3xl:py-24", portrait && "@5xl:grid-cols-[1.25fr_1fr] @5xl:gap-20")}>
+        <div>
+          {kicker ? <p className={cn(serif, "text-[19px] italic text-[var(--accent-text)]")}>{kicker}</p> : null}
+          <h1 className={cn(serif, "mt-4 break-words text-[50px] leading-[1] text-[var(--bz-ink)] @3xl:text-[84px]")}>{headline}</h1>
+          {intro ? <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-[var(--bz-muted)]">{intro}</p> : null}
+          <div className="mt-9">{buttons()}</div>
+          <div className="mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-[var(--bz-line)] pt-6">
+            {projects.length ? <Fact value={String(projects.length)} label={`project${projects.length === 1 ? "" : "s"} shown`} /> : null}
+            {facts.years ? <Fact value={`${facts.years}+`} label="years of practice" /> : null}
+            {facts.rating ? <Fact value={facts.rating.average.toFixed(1)} label={`from ${facts.rating.count} review${facts.rating.count === 1 ? "" : "s"}`} /> : null}
+          </div>
+        </div>
+        {portrait ? (
+          <div className="relative mx-auto w-full max-w-[440px]">
+            <Img src={portrait} alt="" className="aspect-[3/4] w-full rounded-t-[999px] object-cover" />
+            <span className={cn(serif, "absolute -bottom-5 -left-4 rounded-full bg-[var(--bz-accent)] px-5 py-2.5 text-lg italic text-[var(--accent-ink)] shadow-lg")}>{name}</span>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  // Studio
+  return (
+    <div id="top" className="border-b border-[var(--bz-line)]">
+      <div className={cn(WRAP, "py-16 @3xl:py-24")}>
+        <p className="inline-flex flex-wrap items-center gap-2.5 text-sm font-medium text-[var(--bz-muted)]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--bz-line)] px-3 py-1 text-[var(--bz-ink)]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22C55E] opacity-60 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#22C55E]" />
+            </span>
+            Available for new projects
+          </span>
+          {kicker}
+        </p>
+        <h1 className="mt-7 max-w-5xl break-words text-[46px] font-semibold leading-[0.98] tracking-[-0.05em] text-[var(--bz-ink)] @3xl:text-[88px]">{headline}</h1>
+        <div className="mt-10 grid items-end gap-8 @5xl:grid-cols-[1fr_auto]">
+          {intro ? <p className="max-w-xl text-[18px] leading-relaxed text-[var(--bz-muted)]">{intro}</p> : <span />}
+          {buttons()}
+        </div>
+      </div>
+      {projects.length ? (
+        <div className={cn(WRAP, "grid grid-cols-2 gap-3 pb-16 @3xl:grid-cols-3 @3xl:gap-5")}>
+          {projects.slice(0, 3).map((p, i) => {
+            const href = link(p.id);
+            const img = <Img src={p.photos[0]?.url} alt={p.title} className="aspect-[4/3] w-full rounded-2xl object-cover transition-transform duration-700 group-hover:scale-[1.03]" />;
+            return href ? (
+              <a key={p.id} href={href} {...(framed ? newTab : {})} className={cn("group block overflow-hidden rounded-2xl", i === 2 && "hidden @3xl:block")}>
+                {img}
+              </a>
+            ) : (
+              <div key={p.id} className={cn("overflow-hidden rounded-2xl", i === 2 && "hidden @3xl:block")}>
+                {img}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Fact({ value, label }: { value: string; label: string }) {
+  return (
+    <div>
+      <p className={cn(serif, "text-4xl text-[var(--bz-ink)]")}>{value}</p>
+      <p className="mt-1 text-sm text-[var(--bz-muted)]">{label}</p>
+    </div>
+  );
+}
+
+/** A portfolio's moving line: what they do, how they work, and that payment is protected. */
+function SkillsStrip() {
+  const { variant, shop, c } = useBiz();
+  const a = shop?.artisan;
+  const words = [
+    ...([a?.trade, ...(a?.extraTrades ?? [])].filter(Boolean) as { name: string }[]).map((t) => t.name),
+    ...c.offerings.slice(0, 4).map((o) => o.title),
+    ...(a?.modes ?? []).map((m) => MODES[m]).filter(Boolean),
+    "Payment protected by Rezlify",
+  ].filter((w, i, all) => w && all.indexOf(w) === i) as string[];
+  if (words.length < 2) return null;
+  const item =
+    variant === "showcase"
+      ? "text-[13px] font-bold uppercase tracking-[0.24em]"
+      : variant === "editorial"
+        ? cn(serif, "text-[26px] italic")
+        : "text-[22px] font-semibold tracking-[-0.02em]";
+  return (
+    <div className={cn("overflow-hidden py-5", variant === "showcase" ? "bg-[var(--bz-accent)] text-[var(--accent-ink)]" : "border-b border-[var(--bz-line)] text-[var(--bz-ink)]")}>
+      <div className="flex w-max animate-[bz-marquee_45s_linear_infinite] items-center gap-10 whitespace-nowrap motion-reduce:animate-none">
+        {[...words, ...words, ...words].map((w, i) => (
+          <span key={i} className="inline-flex items-center gap-10">
+            <span className={item}>{w}</span>
+            <span className={cn(variant === "showcase" ? "opacity-70" : "text-[var(--accent-text)]")}>✦</span>
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -582,12 +737,14 @@ function monthLabel(ym: string | null): string | null {
 }
 
 function Portfolio({ index }: { index: number }) {
-  const { shop, look, workHref, framed } = useBiz();
+  const { shop, look, workHref, framed, kind } = useBiz();
   const projects = shop?.portfolio ?? [];
   const href = (id: number) => (workHref ? workHref.replace("{id}", String(id)) : null);
+  if (kind === "portfolio" && look === "professional") return <StudioWork index={index} />;
+  if (kind === "portfolio" && look === "friendly") return <EditorialWork index={index} />;
   return (
     <div className={WRAP}>
-      <Title kicker="Our work" title={look === "bold" ? "Recent work" : look === "friendly" ? "Things we've made" : "Recent projects"} index={index} />
+      <Title kicker={kind === "portfolio" ? "Portfolio" : "Our work"} title={kind === "portfolio" ? "Selected work" : look === "bold" ? "Recent work" : look === "friendly" ? "Things we've made" : "Recent projects"} index={index} />
       <div className={cn("grid grid-cols-1 gap-5 @2xl:grid-cols-2", look !== "bold" && "@5xl:grid-cols-3")}>
         {projects.map((p, i) => {
           const link = href(p.id);
@@ -628,6 +785,88 @@ function Portfolio({ index }: { index: number }) {
             <div key={p.id} className={cls}>
               {inner}
             </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Studio: numbered, big cards two by two; the first takes the full width. */
+function StudioWork({ index }: { index: number }) {
+  const { shop, framed } = useBiz();
+  const link = useProjectLink();
+  const projects = shop?.portfolio ?? [];
+  return (
+    <div className={WRAP}>
+      <Title kicker="Portfolio" title="Selected work" index={index} />
+      <div className="grid grid-cols-1 gap-x-6 gap-y-12 @2xl:grid-cols-2">
+        {projects.map((p, i) => {
+          const href = link(p.id);
+          const inner = (
+            <>
+              <span className="block overflow-hidden rounded-2xl bg-[var(--bz-soft)]">
+                <Img src={p.photos[0]?.url} alt={p.title} className={cn("w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]", i === 0 ? "aspect-[4/3] @2xl:aspect-[21/9]" : "aspect-[4/3]")} />
+              </span>
+              <span className="mt-4 flex items-start justify-between gap-4">
+                <span className="min-w-0">
+                  <span className="block text-xl font-semibold tracking-tight text-[var(--bz-ink)] @3xl:text-2xl">{p.title}</span>
+                  <span className="mt-1 block text-sm text-[var(--bz-muted)]">{[p.trade?.name, monthLabel(p.completedOn), p.verified ? "Done through Rezlify" : null].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className="shrink-0 font-mono text-sm text-[var(--bz-muted)]">{String(i + 1).padStart(2, "0")}</span>
+              </span>
+            </>
+          );
+          const cls = cn("group block", i === 0 && "@2xl:col-span-2");
+          return href ? (
+            <a key={p.id} href={href} {...(framed ? newTab : {})} className={cls}>
+              {inner}
+            </a>
+          ) : (
+            <div key={p.id} className={cls}>
+              {inner}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Editorial: one project at a time, photo and story side by side, swapping sides. */
+function EditorialWork({ index }: { index: number }) {
+  const { shop, framed } = useBiz();
+  const link = useProjectLink();
+  const projects = shop?.portfolio ?? [];
+  return (
+    <div className={WRAP}>
+      <Title kicker="Portfolio" title="Selected work" index={index} />
+      <div className="space-y-16 @3xl:space-y-24">
+        {projects.map((p, i) => {
+          const href = link(p.id);
+          return (
+            <article key={p.id} className="grid items-center gap-8 @3xl:grid-cols-2 @3xl:gap-16">
+              <Img src={p.photos[0]?.url} alt={p.title} className={cn("aspect-[4/3] w-full rounded-[28px] object-cover", i % 2 === 1 && "@3xl:order-2")} />
+              <div>
+                <p className={cn(serif, "text-[19px] italic text-[var(--accent-text)]")}>{[p.trade?.name, monthLabel(p.completedOn)].filter(Boolean).join(", ") || `No. ${i + 1}`}</p>
+                <h3 className={cn(serif, "mt-2 text-[34px] leading-tight text-[var(--bz-ink)] @3xl:text-[44px]")}>{p.title}</h3>
+                {p.description ? <p className="mt-4 line-clamp-4 text-[16px] leading-relaxed text-[var(--bz-muted)]">{p.description}</p> : null}
+                <div className="mt-6 flex flex-wrap items-center gap-4">
+                  {href ? (
+                    <a href={href} {...(framed ? newTab : {})} className="inline-flex items-center gap-2 border-b border-[var(--bz-ink)] pb-0.5 text-sm font-semibold text-[var(--bz-ink)]">
+                      Read the story
+                      <Icon name="arrow" className="h-4 w-4" />
+                    </a>
+                  ) : null}
+                  {p.verified ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)]">
+                      <Icon name="shield" className="h-3.5 w-3.5" />
+                      Done through Rezlify
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </article>
           );
         })}
       </div>

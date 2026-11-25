@@ -35,6 +35,7 @@ import {
   type SiteType,
   type StoreLook,
   type BusinessLook,
+  type PortfolioLook,
   type StoreSettings,
   type StoreBanner,
   type PolicyKey,
@@ -270,6 +271,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           type: next.type,
           theme: { color: next.theme.color, mode: next.theme.mode, layout: next.theme.layout, grid: next.theme.grid, strip: next.theme.strip },
           ...(next.business ? { business: { look: next.business.look } } : {}),
+          ...(next.portfolio ? { portfolio: { look: next.portfolio.look } } : {}),
           ...(next.store
             ? {
                 store: {
@@ -625,6 +627,47 @@ const BUSINESS_LOOKS: Record<BusinessLook, { title: string; text: string; for: s
   friendly: { title: "Friendly", text: "Warm, soft colours and rounded cards. Feels personal.", for: "Caterers, cake makers, tutors, coaches, laundry" },
 };
 
+const PORTFOLIO_LOOKS: Record<PortfolioLook, { title: string; text: string; for: string }> = {
+  studio: { title: "Studio", text: "Clean white, huge type and a big grid of your work.", for: "Designers, developers, agencies, architects" },
+  showcase: { title: "Showcase", text: "Dark, with your work filling the screen.", for: "Photographers, videographers, artists, makeup artists" },
+  editorial: { title: "Editorial", text: "Warm paper and serif type. Personal, with your story.", for: "Writers, coaches, consultants, speakers" },
+};
+
+/** A tiny drawing of each portfolio look. */
+function PortfolioSwatch({ look }: { look: PortfolioLook }) {
+  if (look === "showcase") {
+    return (
+      <span className="relative flex h-14 w-20 shrink-0 flex-col items-center justify-end gap-1 overflow-hidden rounded-md bg-[#050505] p-1.5 ring-1 ring-line">
+        <span className="absolute inset-0 bg-gradient-to-b from-[#3a3a3e] to-transparent" />
+        <span className="relative h-2 w-12 bg-white" />
+        <span className="relative h-2 w-6 bg-[var(--swatch)]" />
+      </span>
+    );
+  }
+  if (look === "editorial") {
+    return (
+      <span className="flex h-14 w-20 shrink-0 items-center gap-1.5 rounded-md bg-[#F6F1E9] p-1.5 ring-1 ring-line">
+        <span className="flex flex-1 flex-col gap-1">
+          <span className="h-1.5 w-full rounded-full bg-[#1F1B16]" />
+          <span className="h-1.5 w-2/3 rounded-full bg-[#1F1B16]" />
+          <span className="mt-0.5 h-2.5 w-6 rounded-full bg-[var(--swatch)]" />
+        </span>
+        <span className="h-10 w-6 rounded-t-full bg-[#CDBFAA]" />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-14 w-20 shrink-0 flex-col gap-1 rounded-md bg-white p-1.5 ring-1 ring-line">
+      <span className="h-2 w-14 rounded-sm bg-[#0A0A0A]" />
+      <span className="flex flex-1 gap-1">
+        <span className="flex-1 rounded-sm bg-[#E7E5E4]" />
+        <span className="flex-1 rounded-sm bg-[#E7E5E4]" />
+        <span className="flex-1 rounded-sm bg-[var(--swatch)] opacity-70" />
+      </span>
+    </span>
+  );
+}
+
 /** A tiny drawing of each business look. */
 function BusinessSwatch({ look }: { look: BusinessLook }) {
   if (look === "bold") {
@@ -702,15 +745,7 @@ function LookSwatch({ look }: { look: StoreLook }) {
 }
 
 function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps & { options: SiteOptions; onType: (t: SiteType) => void; name: string; shopPhoto: string | null }) {
-  const toggle = (key: "grid" | "strip", text: string, hint: string) => (
-    <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-line p-3">
-      <span>
-        <span className="block text-sm font-semibold">{text}</span>
-        <span className="block text-xs text-muted">{hint}</span>
-      </span>
-      <input type="checkbox" checked={draft.theme[key] !== false} onChange={(e) => edit({ theme: { ...draft.theme, [key]: e.target.checked } })} className="mt-1 h-4 w-4 shrink-0 accent-ink" />
-    </label>
-  );
+
 
   return (
     <>
@@ -781,6 +816,26 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         </div>
       ) : null}
 
+      {draft.type === "portfolio" ? (
+        <div>
+          <span className={label}>Portfolio look</span>
+          <div className="grid gap-2" style={{ ["--swatch" as string]: options.colors.find((x) => x.key === draft.theme.color)?.hex ?? (draft.theme.color.startsWith("#") ? draft.theme.color : "#0B6B45") }}>
+            {(options.portfolioLooks ?? ["studio", "showcase", "editorial"]).map((l) => {
+              const on = (draft.portfolio?.look ?? "studio") === l;
+              return (
+                <button key={l} type="button" onClick={() => edit({ portfolio: { look: l } })} className={cn("flex items-center gap-3 rounded-xl border p-2.5 text-left", on ? "border-ink bg-sand" : "border-line hover:border-ink/30")}>
+                  <PortfolioSwatch look={l} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold">{PORTFOLIO_LOOKS[l].title}</span>
+                    <span className="block text-xs text-muted">{PORTFOLIO_LOOKS[l].text}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted/80">Good for: {PORTFOLIO_LOOKS[l].for}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
       </Group>
 
       <Group title="Colour" hint="Used for buttons, links and highlights. Text stays readable whatever you pick.">
@@ -804,38 +859,7 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
 
       </Group>
 
-      {draft.type === "portfolio" ? (
-        <Group title="Layout and effects">
-          <div className="space-y-5">
-      <div className="space-y-2">
-        <span className={label}>Effects</span>
-        {toggle("grid", "Grid background", "The fine grid behind your headline that glows where the pointer is.")}
-        {toggle("strip", "Moving strip", "The line of words that scrolls under the top of your page.")}
-      </div>
-      <div>
-        <span className={label}>Layout</span>
-        <div className="grid grid-cols-3 gap-2">
-          {options.layouts.map((l) => (
-            <button key={l} type="button" onClick={() => edit({ theme: { ...draft.theme, layout: l } })} className={cn("rounded-xl border p-2.5 text-left", draft.theme.layout === l ? "border-ink bg-sand" : "border-line hover:border-ink/30")}>
-              <span className="block text-sm font-semibold capitalize">{l}</span>
-              <span className="block text-[11px] text-muted">{l === "classic" ? "Words and photo" : l === "bold" ? "Big photo" : "Clean, centred"}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <span className={label}>Background</span>
-        <div className="inline-flex rounded-lg bg-sand p-1">
-          {options.modes.map((m) => (
-            <button key={m} type="button" onClick={() => edit({ theme: { ...draft.theme, mode: m } })} className={cn("h-8 rounded-md px-4 text-sm font-semibold capitalize", draft.theme.mode === m ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-muted")}>
-              {m}
-            </button>
-          ))}
-        </div>
-      </div>
-          </div>
-        </Group>
-      ) : null}
+
     </>
   );
 }
