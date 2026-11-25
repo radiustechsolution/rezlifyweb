@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { BrandLogo } from "@/components/sites/BrandLogo";
 import { EditPhoto, EditText, Editable, ItemTools, SectionEdit } from "@/components/sites/SectionEdit";
 import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx } from "@/components/biz/kit";
@@ -8,6 +8,7 @@ import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
 import { fontsHref, styleClass, styleOf, styleVars, type SiteStyle } from "@/lib/site-style";
 import { SiteError, sendSiteRequest, type SiteSection, type SiteTemplate } from "@/lib/sites";
+import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { TEMPLATES, type HeroDesign, type TemplateSpec } from "./templates";
 
@@ -650,8 +651,19 @@ function useTexture(): string {
 function RequestForm({ className, title }: { className?: string; title: string }) {
   const { c, site, framed } = useBiz();
   const offers = useOffers();
-  const options = [...offers.slice(0, 4).map((o) => o.title), "Other"];
+  const [asked, setAsked] = useState<string | null>(null);
+  const options = [...(asked ? [asked] : []), ...offers.slice(0, 4).map((o) => o.title), "Other"];
   const [pick, setPick] = useState(options[0]);
+  // "Ask about this" on a product fills the form with it.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const what = (e as CustomEvent<string>).detail;
+      setAsked(what);
+      setPick(what);
+    };
+    window.addEventListener("rz-request", on);
+    return () => window.removeEventListener("rz-request", on);
+  }, []);
   const [form, setForm] = useState({ name: "", phone: "", area: "", details: "", website: "" });
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
@@ -1148,7 +1160,7 @@ function Projects() {
 
 function Products() {
   const { page, c } = useBiz();
-  const book = useBook();
+  const [open, setOpen] = useState<ListingSummary | null>(null);
   // Chosen ones come ready from the API (they may not be among the newest); else the newest 10.
   const list = c.picks?.products ? (c.picked?.products ?? []) : (page?.listings ?? []).slice(0, 10);
   const shown = list.map((l) => l.id);
@@ -1157,13 +1169,102 @@ function Products() {
       <Heading id="products" kicker="Shop" title="Products we sell" />
       <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         {list.map((l) => (
-          <a key={l.id} href={book.href} {...(book.external ? newTab : {})} className="group relative block">
+          <a
+            key={l.id}
+            href={`#product-${l.id}`}
+            onClick={(e) => {
+              e.preventDefault();
+              setOpen(l);
+            }}
+            className="group relative block text-left"
+          >
             <ItemTools section="products" id={l.id} shown={shown} />
-            <Photo src={l.photo?.url ?? null} className="aspect-square w-full rounded-[var(--rz-r-md)]" />
+            <Photo src={l.photo?.url ?? null} className="aspect-square w-full rounded-[var(--rz-r-md)] transition group-hover:opacity-90" />
             <span className="mt-2.5 line-clamp-2 block text-[15px] font-semibold">{l.title}</span>
             <span className="mt-1 block text-[15px] font-extrabold">{naira(l.price / 100)}</span>
           </a>
         ))}
+      </div>
+      {open ? <ProductSheet item={open} onClose={() => setOpen(null)} /> : null}
+    </div>
+  );
+}
+
+/**
+ * A product, on the website itself: its photo, price and details, and ways to order or ask
+ * about it (WhatsApp with the product written in, a call, or the request form).
+ */
+function ProductSheet({ item, onClose }: { item: ListingSummary; onClose: () => void }) {
+  const { c, framed } = useBiz();
+  const price = naira(item.price / 100);
+  const wa = c.contact.whatsapp;
+  const call = c.contact.phone ?? wa;
+  const intl = (n: string) => {
+    const d = n.replace(/\D/g, "");
+    return d.startsWith("0") ? `234${d.slice(1)}` : d;
+  };
+  const message = `Hello, I'm interested in "${item.title}" (${price}). Is it still available?`;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  // The builder's preview may only know the basics (name, price, photo).
+  const facts = [item.conditionLabel ?? null, item.brand ?? null, ...(item.highlights ?? []), item.isNegotiable ? "Price negotiable" : null].filter(Boolean) as string[];
+
+  return (
+    <div className={cn(framed ? "absolute" : "fixed", "inset-0 z-50 flex items-end justify-center @3xl:items-center @3xl:p-6")} role="dialog" aria-modal aria-label={item.title}>
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/50" />
+      <div className="sp-in relative grid max-h-[92%] w-full max-w-3xl overflow-y-auto rounded-t-[var(--rz-r-lg)] bg-[var(--sv-bg)] text-[var(--sv-ink)] @3xl:grid-cols-2 @3xl:rounded-[var(--rz-r-lg)]">
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#111] shadow">
+          <Icon name="close" className="h-5 w-5" />
+        </button>
+        <Photo src={item.photo?.url ?? null} className="aspect-square w-full @3xl:h-full" />
+        <div className="flex flex-col p-6 @3xl:p-8">
+          {item.category?.name ? <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--accent-text)]">{item.category.name}</p> : null}
+          <h3 className="mt-2 text-[24px] font-extrabold leading-tight tracking-[-0.02em]">{item.title}</h3>
+          <p className="mt-3 text-[28px] font-black tracking-[-0.02em]">{price}</p>
+          {facts.length ? (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {facts.map((f) => (
+                <li key={f} className="rounded-full bg-[var(--sv-soft)] px-3 py-1.5 text-[13px] font-semibold">
+                  {f}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {item.location?.city ? (
+            <p className="mt-4 flex items-center gap-1.5 text-sm text-[var(--sv-muted)]">
+              <Icon name="pin" className="h-4 w-4" />
+              {item.location.city}, {item.location.state}
+            </p>
+          ) : null}
+          <div className="mt-auto space-y-2.5 pt-7">
+            {wa ? (
+              <a href={`https://wa.me/${intl(wa)}?text=${encodeURIComponent(message)}`} {...newTab} className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--rz-r-btn)] bg-[#25D366] text-[15px] font-bold text-white">
+                <Icon name="whatsapp" className="h-5 w-5" />
+                Order on WhatsApp
+              </a>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                window.dispatchEvent(new CustomEvent("rz-request", { detail: item.title.slice(0, 80) }));
+                window.setTimeout(() => document.getElementById("request")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              }}
+              className={cn(btn("solid", "lg"), "w-full")}
+            >
+              Ask about this
+            </button>
+            {call ? (
+              <a href={`tel:${call.replace(/\s/g, "")}`} className="flex h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-[var(--sv-muted)] hover:text-[var(--sv-ink)]">
+                <Icon name="phone" className="h-4 w-4" />
+                Call {call}
+              </a>
+            ) : null}
+          </div>
+        </div>
       </div>
     </div>
   );
