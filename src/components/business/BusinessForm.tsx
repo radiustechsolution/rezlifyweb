@@ -12,6 +12,7 @@ import {
   type BusinessKind,
   type MyShop,
 } from "@/lib/business";
+import { failureMessage } from "@/lib/request-error";
 import { shrinkImage, totalMb } from "@/lib/shrink-image";
 import { rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
@@ -406,12 +407,15 @@ export function BusinessForm({
       setErrors({ form: "Your photos are too large to send together. Remove a photo or two (or use smaller ones) and try again." });
       return;
     }
+    const uploadMb = totalMb([...photos.map((p) => p.file), cacFile]);
     setSending(true);
     try {
       const res = await fetch("/api/me/business", {
         method: "POST",
         body: data,
         headers: { Accept: "application/json" },
+        // Give slow connections time, but don't spin forever.
+        signal: AbortSignal.timeout(120_000),
       });
       const body = (await res.json().catch(() => ({}))) as {
         message?: string;
@@ -419,21 +423,20 @@ export function BusinessForm({
       };
       if (!res.ok) {
         const next: Errors = {};
-        for (const [k, v] of Object.entries(body.errors ?? {}))
-          next[k.split(".")[0]] = v[0];
+        // Field problems (422) point at the field; anything else gets a clear reason.
+        if (res.status === 422)
+          for (const [k, v] of Object.entries(body.errors ?? {}))
+            next[k.split(".")[0]] = v[0];
         if (!Object.keys(next).length)
-          next.form =
-            body.message ?? "We couldn't send your request. Please try again.";
+          next.form = failureMessage({ status: res.status, message: body.message, uploadMb });
         const first = Object.keys(next).find((k) => k !== "form");
         if (first) goTo(stepFor(first));
         setErrors(next);
         return;
       }
       onDone();
-    } catch {
-      setErrors({
-        form: "We couldn't reach the server. Check your connection and try again.",
-      });
+    } catch (error) {
+      setErrors({ form: failureMessage({ error, uploadMb }) });
     } finally {
       setSending(false);
     }

@@ -7,6 +7,7 @@ import { FieldError } from "@/components/sell/Fields";
 import { fieldClass, labelClass } from "@/components/sell/types";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { TownPicker } from "@/components/ui/TownPicker";
+import { failureMessage } from "@/lib/request-error";
 import { shrinkImage } from "@/lib/shrink-image";
 import { inNigeria, mapsLink, type ChangeItem, type MyBusiness, type MyShop } from "@/lib/business";
 import { states } from "@/lib/mock/locations";
@@ -22,12 +23,23 @@ const MAX_MB = 10;
 
 async function send(url: string, method: string, body?: FormData | object): Promise<{ ok: boolean; json: Result }> {
   const isForm = body instanceof FormData;
-  const res = await fetch(url, {
-    method,
-    headers: isForm || !body ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
-    body: isForm ? body : body ? JSON.stringify(body) : undefined,
-  });
-  return { ok: res.ok, json: (await res.json().catch(() => ({}))) as Result };
+  const uploadMb = isForm ? [...body.values()].reduce((n, v) => n + (typeof v === "string" ? 0 : v.size), 0) / (1024 * 1024) : 0;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: isForm || !body ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
+      body: isForm ? body : body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(120_000),
+    });
+  } catch (error) {
+    // No answer at all: say why, as a form message.
+    return { ok: false, json: { message: failureMessage({ error, uploadMb }) } as Result };
+  }
+  const json = (await res.json().catch(() => ({}))) as Result;
+  // Field problems (422) keep the API's words; anything else gets a clear reason.
+  if (!res.ok && res.status !== 422) return { ok: false, json: { ...json, errors: undefined, message: failureMessage({ status: res.status, message: json.message, uploadMb }) } as Result };
+  return { ok: res.ok, json };
 }
 
 /** Field errors from the API, keyed by the first part ("extra_trades.0" → "extra_trades"). */
