@@ -1017,9 +1017,10 @@ function About() {
       <div>
         <Heading id="about" kicker="About us" title={founder ? "A business that treats your home like ours" : "Who we are"} />
         <EditText path="about" value={c.about} as="p" multiline max={1500} className="-mt-4 block whitespace-pre-line break-words text-[17px] leading-relaxed text-[var(--sv-muted)]" placeholder="Tell customers about your business" />
-        {founder && ownerName ? (
+        {founder ? (
           <div className="mt-7">
-            <p className="font-[cursive] text-[32px] leading-none text-[var(--accent-text)]">{ownerName}</p>
+            {/* The signature: their account name until they write the one they want (e.g. "Funmi Adeyemi"). */}
+            <T k="about/name" def={ownerName} as="p" max={40} className="block font-[cursive] text-[32px] leading-none text-[var(--accent-text)]" />
             <T k="about/role" def="Founder" as="p" max={40} className="mt-2 block text-sm text-[var(--sv-muted)]" />
           </div>
         ) : null}
