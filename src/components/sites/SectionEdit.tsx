@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, createElement, useContext, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,6 +24,8 @@ export type SectionEditApi = {
   nextDesign?: (key: string) => string | null;
   /** Switch the section to its next design. */
   swap?: (key: string) => void;
+  /** Change a piece of text right on the page ("headline", "offerings.0.title", ...). */
+  setText?: (path: string, value: string) => void;
 };
 
 export const SectionEdit = createContext<SectionEditApi | null>(null);
@@ -140,5 +142,76 @@ export function Editable({ k, children, fixed = false }: { k: string; children: 
       </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Text the owner can change by clicking it on the builder's preview. On the real website it's
+ * plain text. Plain text only (pasting drops formatting); Enter finishes a one-line text, Escape
+ * puts it back. The change is saved when they click away.
+ */
+export function EditText({
+  path,
+  value,
+  as = "span",
+  className,
+  multiline = false,
+  max,
+  placeholder = "Type here",
+}: {
+  path: string;
+  value: string | null | undefined;
+  as?: "span" | "p" | "h1" | "h2" | "h3" | "blockquote" | "dt" | "dd" | "summary";
+  className?: string;
+  multiline?: boolean;
+  max: number;
+  placeholder?: string;
+}) {
+  const api = useContext(SectionEdit);
+  if (!api?.setText) return createElement(as, { className }, value);
+  const setText = api.setText;
+  return createElement(
+    as,
+    {
+      // A new value (after saving or undo) starts a fresh element, so React and the typing never clash.
+      key: value ?? "",
+      className: cn(
+        className,
+        "cursor-text rounded-[3px] outline-none transition-shadow hover:shadow-[0_0_0_2px_rgb(37_99_235/0.45)] focus:shadow-[0_0_0_2px_#2563EB]",
+        "empty:before:pointer-events-none empty:before:opacity-40 empty:before:content-[attr(data-placeholder)]",
+        multiline && "whitespace-pre-line",
+      ),
+      contentEditable: "plaintext-only",
+      suppressContentEditableWarning: true,
+      spellCheck: true,
+      role: "textbox",
+      "aria-label": "Edit text",
+      "data-placeholder": placeholder,
+      // Text inside links and buttons: edit it instead of following them.
+      onClick: (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+        if (e.key === "Enter" && !multiline) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+        if (e.key === "Escape") {
+          e.currentTarget.innerText = value ?? "";
+          e.currentTarget.blur();
+        }
+      },
+      onPaste: (e: React.ClipboardEvent<HTMLElement>) => {
+        e.preventDefault();
+        const text = e.clipboardData.getData("text/plain");
+        document.execCommand("insertText", false, multiline ? text : text.replace(/\s*\n\s*/g, " "));
+      },
+      onBlur: (e: React.FocusEvent<HTMLElement>) => {
+        const next = e.currentTarget.innerText.replace(/\u00a0/g, " ").trim().slice(0, max);
+        if (next !== (value ?? "").trim()) setText(path, next);
+      },
+    },
+    value,
   );
 }

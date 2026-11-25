@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import { BrandLogo } from "@/components/sites/BrandLogo";
-import { Editable } from "@/components/sites/SectionEdit";
+import { EditText, Editable } from "@/components/sites/SectionEdit";
 import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx } from "@/components/biz/kit";
 import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
@@ -145,9 +145,10 @@ const card = "rounded-[var(--rz-r-md)] border border-[var(--sv-line)] bg-[var(--
 /** What they offer: their own list with prices, else the trades on their business page. */
 function useOffers() {
   const { c, shop } = useBiz();
-  if (c.offerings.length) return c.offerings.map((o) => ({ title: o.title, text: o.description, price: o.price !== null ? `${o.from ? "From " : ""}${naira(o.price)}` : null }));
+  if (c.offerings.length) return c.offerings.map((o, i) => ({ i, title: o.title, text: o.description, price: o.price !== null ? `${o.from ? "From " : ""}${naira(o.price)}` : null }));
   const a = shop?.artisan;
-  return ([a?.trade, ...(a?.extraTrades ?? [])].filter(Boolean) as { name: string }[]).map((t) => ({ title: t.name, text: null as string | null, price: null as string | null }));
+  // The trades fill themselves from the business page (edited there, not here).
+  return ([a?.trade, ...(a?.extraTrades ?? [])].filter(Boolean) as { name: string }[]).map((t) => ({ i: null as number | null, title: t.name, text: null as string | null, price: null as string | null }));
 }
 
 function useTrade(): string | null {
@@ -369,7 +370,7 @@ function HeroCentered() {
             {h.line}
           </p>
         ) : null}
-        <h1 className="mx-auto mt-6 max-w-4xl break-words text-[42px] font-extrabold leading-[1.02] tracking-[-0.045em] @3xl:text-[76px]">{h.headline}</h1>
+        <EditText path="headline" value={h.headline} as="h1" max={80} className="mx-auto mt-6 max-w-4xl break-words text-[42px] font-extrabold leading-[1.02] tracking-[-0.045em] @3xl:text-[76px]" />
         {h.intro ? <p className="mx-auto mt-6 max-w-2xl text-[17px] leading-relaxed text-[var(--sv-muted)] @3xl:text-lg">{h.intro}</p> : null}
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a href={book.href} {...newTab} className={btn("solid", "lg")}>
@@ -416,7 +417,7 @@ function HeroSplit() {
               {h.line}
             </p>
           ) : null}
-          <h1 className={cn("mt-5 break-words text-[44px] font-black leading-[0.94] tracking-[-0.04em] @3xl:text-[84px]", spec.caps && "uppercase")}>{h.headline}</h1>
+          <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-5 break-words text-[44px] font-black leading-[0.94] tracking-[-0.04em] @3xl:text-[84px]", spec.caps && "uppercase")} />
           {h.intro ? <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-[var(--sv-dark-ink)]/70">{h.intro}</p> : null}
           <div className="mt-8 flex flex-wrap gap-3">
             <a href={book.href} {...newTab} className={btn("solid", "lg")}>
@@ -456,7 +457,7 @@ function HeroOverlap() {
         <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(15_23_42/0.92),color-mix(in_srgb,var(--sv-accent)_70%,transparent)_60%,color-mix(in_srgb,var(--sv-accent)_30%,transparent))]" />
         <div className={WRAP}>
           {h.line ? <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/80">{h.line}</p> : null}
-          <h1 className="mt-5 max-w-3xl break-words text-[42px] font-extrabold leading-[1.02] tracking-[-0.04em] @3xl:text-[72px]">{h.headline}</h1>
+          <EditText path="headline" value={h.headline} as="h1" max={80} className="mt-5 max-w-3xl break-words text-[42px] font-extrabold leading-[1.02] tracking-[-0.04em] @3xl:text-[72px]" />
           {h.intro ? <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/80">{h.intro}</p> : null}
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <a href={book.href} {...newTab} className={btn("solid", "lg")}>
@@ -514,7 +515,7 @@ function HeroPhoto() {
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
       <div className={cn(WRAP, "pb-14 pt-28 @3xl:pb-20")}>
         {h.line ? <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/80">{h.line}</p> : null}
-        <h1 className={cn("mt-4 max-w-4xl break-words text-[44px] font-extrabold leading-[1] tracking-[-0.04em] @3xl:text-[80px]", spec.caps && "uppercase")}>{h.headline}</h1>
+        <EditText path="headline" value={h.headline} as="h1" max={80} className={cn("mt-4 max-w-4xl break-words text-[44px] font-extrabold leading-[1] tracking-[-0.04em] @3xl:text-[80px]", spec.caps && "uppercase")} />
         {h.intro ? <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/80">{h.intro}</p> : null}
         <div className="mt-8 flex flex-wrap gap-3">
           <a href={book.href} {...newTab} className={btn("solid", "lg")}>
@@ -742,8 +743,8 @@ function Offers() {
               <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-[var(--sv-dark)]/10 to-[var(--sv-dark)]/90" />
               <span className="absolute left-5 top-5 text-sm font-extrabold text-[var(--sv-on-dark)] @3xl:left-7 @3xl:top-7">{String(i + 1).padStart(2, "0")}</span>
               <span className="relative">
-                <span className="block text-[18px] font-extrabold uppercase leading-tight tracking-tight @3xl:text-[22px]">{o.title}</span>
-                {o.text ? <span className="mt-2 line-clamp-2 hidden text-sm leading-relaxed text-white/75 @3xl:block">{o.text}</span> : null}
+                <OfferText o={o} field="title" className="block text-[18px] font-extrabold uppercase leading-tight tracking-tight @3xl:text-[22px]" />
+                {o.text ? <OfferText o={o} field="description" className="mt-2 line-clamp-2 hidden text-sm leading-relaxed text-white/75 @3xl:block" /> : null}
                 <span className="mt-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em]">
                   {o.price ?? "Book now"}
                   <Icon name="arrow" className="h-4 w-4" />
@@ -769,8 +770,8 @@ function Offers() {
                   {String(i + 1).padStart(2, "0")}
                   <span aria-hidden className="h-px w-12 bg-current" />
                 </p>
-                <h3 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em] @3xl:text-[34px]">{o.title}</h3>
-                {o.text ? <p className="mt-3 text-[17px] leading-relaxed text-[var(--sv-muted)]">{o.text}</p> : null}
+                <OfferText o={o} field="title" as="h3" className="mt-3 block text-[28px] font-extrabold leading-tight tracking-[-0.03em] @3xl:text-[34px]" />
+                <OfferText o={o} field="description" className="mt-3 block text-[17px] leading-relaxed text-[var(--sv-muted)]" />
                 <div className="mt-6 flex flex-wrap items-center gap-5">
                   {o.price ? <span className="text-[22px] font-extrabold">{o.price}</span> : null}
                   <a href={book.href} {...newTab} className="flex items-center gap-1.5 font-bold text-[var(--accent-text)]">
@@ -795,8 +796,8 @@ function Offers() {
         {offers.map((o) => (
           <a key={o.title} href={book.href} {...newTab} className={cn(card, "group flex flex-col p-7 transition hover:border-[var(--sv-accent)] hover:shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--sv-accent)_60%,transparent)]")}>
             <span className="flex h-12 w-12 items-center justify-center rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] text-lg font-extrabold text-[var(--accent-text)]">{o.title.slice(0, 1).toUpperCase()}</span>
-            <span className="mt-6 text-[20px] font-bold tracking-[-0.02em]">{o.title}</span>
-            {o.text ? <span className="mt-2 text-[15px] leading-relaxed text-[var(--sv-muted)]">{o.text}</span> : null}
+            <OfferText o={o} field="title" className="mt-6 text-[20px] font-bold tracking-[-0.02em]" />
+            <OfferText o={o} field="description" className="mt-2 text-[15px] leading-relaxed text-[var(--sv-muted)]" />
             <span className="mt-auto flex items-center justify-between pt-6 text-sm text-[var(--sv-muted)]">
               {o.price ? <b className="text-[16px] text-[var(--sv-ink)]">{o.price}</b> : <span>Ask for a quote</span>}
               <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]" />
@@ -864,8 +865,8 @@ function Steps() {
           {steps.map((s, i) => (
             <li key={i} className="relative">
               <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-[var(--sv-accent)] text-[15px] font-extrabold text-[var(--accent-ink)] ring-8 ring-[var(--sv-bg)]">{i + 1}</span>
-              <h3 className="mt-6 text-[20px] font-extrabold tracking-[-0.02em]">{s.title}</h3>
-              {s.text ? <p className="mt-2 leading-relaxed text-[var(--sv-muted)]">{s.text}</p> : null}
+              <EditText path={`steps.${i}.title`} value={s.title} as="h3" max={40} className="mt-6 block text-[20px] font-extrabold tracking-[-0.02em]" />
+              <EditText path={`steps.${i}.text`} value={s.text} as="p" max={160} className="mt-2 block leading-relaxed text-[var(--sv-muted)]" placeholder="Add a short line" />
             </li>
           ))}
         </ol>
@@ -879,8 +880,8 @@ function Steps() {
         {steps.map((s, i) => (
           <li key={i} className="rounded-[var(--rz-r-md)] bg-[var(--sv-accent-soft)] p-7">
             <span className="text-[15px] font-extrabold text-[var(--accent-text)]">{String(i + 1).padStart(2, "0")}</span>
-            <h3 className="mt-10 text-[22px] font-extrabold tracking-[-0.02em]">{s.title}</h3>
-            {s.text ? <p className="mt-2 leading-relaxed text-[var(--sv-muted)]">{s.text}</p> : null}
+            <EditText path={`steps.${i}.title`} value={s.title} as="h3" max={40} className="mt-10 block text-[22px] font-extrabold tracking-[-0.02em]" />
+            <EditText path={`steps.${i}.text`} value={s.text} as="p" max={160} className="mt-2 block leading-relaxed text-[var(--sv-muted)]" placeholder="Add a short line" />
           </li>
         ))}
       </ol>
@@ -904,7 +905,7 @@ function About() {
       </div>
       <div>
         <Heading kicker="About us" title={founder ? "A business that treats your home like ours" : "Who we are"} />
-        <p className="-mt-4 whitespace-pre-line break-words text-[17px] leading-relaxed text-[var(--sv-muted)]">{c.about}</p>
+        <EditText path="about" value={c.about} as="p" multiline max={1500} className="-mt-4 block whitespace-pre-line break-words text-[17px] leading-relaxed text-[var(--sv-muted)]" placeholder="Tell customers about your business" />
         {founder && ownerName ? (
           <div className="mt-7">
             <p className="font-[cursive] text-[32px] leading-none text-[var(--accent-text)]">{ownerName}</p>
@@ -926,9 +927,9 @@ function Stats() {
       <div className="bg-[var(--sv-dark)] text-[var(--sv-dark-ink)]">
         <dl className={cn(WRAP, "grid grid-cols-2 @3xl:grid-cols-4")}>
           {c.highlights.map((h, i) => (
-            <div key={h.label} className={cn("border-white/10 px-2 py-10 @3xl:px-6 @3xl:py-14", i > 0 && "@3xl:border-l")}>
-              <dt className="text-[44px] font-black leading-none tracking-[-0.04em] @3xl:text-[64px]">{h.value}</dt>
-              <dd className="mt-3 text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--sv-dark-ink)]/60">{h.label}</dd>
+            <div key={i} className={cn("border-white/10 px-2 py-10 @3xl:px-6 @3xl:py-14", i > 0 && "@3xl:border-l")}>
+              <EditText path={`highlights.${i}.value`} value={h.value} as="dt" max={12} className="block text-[44px] font-black leading-none tracking-[-0.04em] @3xl:text-[64px]" />
+              <EditText path={`highlights.${i}.label`} value={h.label} as="dd" max={40} className="mt-3 block text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--sv-dark-ink)]/60" />
             </div>
           ))}
         </dl>
@@ -938,10 +939,10 @@ function Stats() {
   return (
     <div className={cn(WRAP, "py-12 @3xl:py-16")}>
       <dl className="grid grid-cols-2 gap-8 border-y border-[var(--sv-line)] py-10 @3xl:grid-cols-4">
-        {c.highlights.map((h) => (
-          <div key={h.label} className="text-center">
-            <dt className="text-[40px] font-extrabold leading-none tracking-[-0.04em] text-[var(--accent-text)] @3xl:text-[52px]">{h.value}</dt>
-            <dd className="mt-2 text-sm text-[var(--sv-muted)]">{h.label}</dd>
+        {c.highlights.map((h, i) => (
+          <div key={i} className="text-center">
+            <EditText path={`highlights.${i}.value`} value={h.value} as="dt" max={12} className="block text-[40px] font-extrabold leading-none tracking-[-0.04em] text-[var(--accent-text)] @3xl:text-[52px]" />
+            <EditText path={`highlights.${i}.label`} value={h.label} as="dd" max={40} className="mt-2 block text-sm text-[var(--sv-muted)]" />
           </div>
         ))}
       </dl>
@@ -1138,10 +1139,10 @@ function Faq() {
       {c.faq.map((f, i) => (
         <details key={i} open={i === 0} className="group py-5">
           <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[18px] font-bold">
-            {f.q}
+            <EditText path={`faq.${i}.q`} value={f.q} max={120} />
             <span className="mt-0.5 text-2xl font-normal leading-none text-[var(--accent-text)] group-open:rotate-45">+</span>
           </summary>
-          <p className="mt-3 whitespace-pre-line leading-relaxed text-[var(--sv-muted)]">{f.a}</p>
+          <EditText path={`faq.${i}.a`} value={f.a} as="p" multiline max={600} className="mt-3 block whitespace-pre-line leading-relaxed text-[var(--sv-muted)]" />
         </details>
       ))}
     </div>
@@ -1173,8 +1174,8 @@ function Cta() {
       <div className="relative isolate overflow-hidden bg-[var(--sv-dark)] text-[var(--sv-dark-ink)]">
         <span aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden w-[42%] bg-[var(--sv-accent)] [clip-path:polygon(35%_0,100%_0,100%_100%,0_100%)] @3xl:block" />
         <div className={cn(WRAP, "py-20 @3xl:py-28")}>
-          <h2 className={cn("max-w-2xl break-words text-[36px] font-black leading-[1] tracking-[-0.03em] @3xl:text-[56px]", spec.caps && "uppercase")}>{cta.title}</h2>
-          {cta.text ? <p className="mt-5 max-w-xl text-[17px] text-[var(--sv-dark-ink)]/70">{cta.text}</p> : null}
+          <EditText path="cta.title" value={cta.title} as="h2" max={80} className={cn("block max-w-2xl break-words text-[36px] font-black leading-[1] tracking-[-0.03em] @3xl:text-[56px]", spec.caps && "uppercase")} />
+          <EditText path="cta.text" value={cta.text} as="p" max={160} className="mt-5 block max-w-xl text-[17px] text-[var(--sv-dark-ink)]/70" placeholder="Add a short line" />
           <div className="mt-9 flex flex-wrap gap-3">
             <a href={book.href} {...newTab} className={btn("solid", "lg")}>
               {book.label}
@@ -1191,8 +1192,8 @@ function Cta() {
       <div className="relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-[var(--rz-r-lg)] bg-[var(--sv-dark)] p-9 text-[var(--sv-dark-ink)] @3xl:flex-row @3xl:items-center @3xl:p-16">
         <span aria-hidden className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-[var(--sv-accent)] opacity-50 blur-3xl" />
         <div>
-          <h2 className="max-w-xl break-words text-[32px] font-extrabold leading-[1.06] tracking-[-0.03em] @3xl:text-[46px]">{cta.title}</h2>
-          {cta.text ? <p className="mt-4 max-w-lg text-[var(--sv-dark-ink)]/70">{cta.text}</p> : null}
+          <EditText path="cta.title" value={cta.title} as="h2" max={80} className="block max-w-xl break-words text-[32px] font-extrabold leading-[1.06] tracking-[-0.03em] @3xl:text-[46px]" />
+          <EditText path="cta.text" value={cta.text} as="p" max={160} className="mt-4 block max-w-lg text-[var(--sv-dark-ink)]/70" placeholder="Add a short line" />
         </div>
         <div className="flex flex-wrap gap-3">
           <a href={book.href} {...newTab} className={btn("solid", "lg")}>
@@ -1335,4 +1336,11 @@ function MobileBar() {
       </div>
     </div>
   );
+}
+
+/** An offer's title or description: editable when it's from their own price list. */
+function OfferText({ o, field, className, as = "span" }: { o: { i: number | null; title: string; text: string | null }; field: "title" | "description"; className?: string; as?: "span" | "h3" }) {
+  const value = field === "title" ? o.title : o.text;
+  if (o.i === null) return value ? <span className={className}>{value}</span> : null;
+  return <EditText path={`offerings.${o.i}.${field}`} value={value} as={as} className={className} max={field === "title" ? 60 : 240} placeholder={field === "title" ? "Service name" : "Add a short description"} multiline={field === "description"} />;
 }

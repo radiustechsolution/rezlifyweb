@@ -66,6 +66,40 @@ const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 type Tab = "style" | "page" | "contact" | "settings";
 
 /** Only complete items are saved (the API checks each one); half-written ones wait in the builder. */
+/**
+ * A change made by typing on the preview, as a patch for the draft. Lists are changed in place
+ * ("offerings.2.title"); an empty optional line becomes nothing, an empty required one is ignored.
+ */
+function textPatch(d: SiteContent, path: string, value: string): Partial<SiteContent> {
+  const v = value.trim();
+  const [head, index, field] = path.split(".");
+  const i = Number(index);
+  switch (head) {
+    case "headline":
+      return { headline: v || null };
+    case "about":
+      return { about: v || null };
+    case "cta":
+      if (!d.cta) return {};
+      if (index === "title") return v ? { cta: { ...d.cta, title: v } } : {};
+      return { cta: { ...d.cta, text: v || null } };
+    case "offerings":
+      if (field === "title") return v ? { offerings: d.offerings.map((o, j) => (j === i ? { ...o, title: v } : o)) } : {};
+      return { offerings: d.offerings.map((o, j) => (j === i ? { ...o, description: v || null } : o)) };
+    case "steps": {
+      const steps = d.steps ?? [];
+      if (field === "title") return v ? { steps: steps.map((st, j) => (j === i ? { ...st, title: v } : st)) } : {};
+      return { steps: steps.map((st, j) => (j === i ? { ...st, text: v || null } : st)) };
+    }
+    case "faq":
+      return v ? { faq: d.faq.map((f, j) => (j === i ? { ...f, [field]: v } : f)) } : {};
+    case "highlights":
+      return v ? { highlights: d.highlights.map((h, j) => (j === i ? { ...h, [field]: v } : h)) } : {};
+    default:
+      return {};
+  }
+}
+
 /** The quick action as it can be saved: one still waiting for its username or link stays off for now. */
 function quickToSave(qa: QuickAction): QuickAction {
   const value = qa.value?.trim() || null;
@@ -380,6 +414,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
     },
     hide: (key) => edit({ sections: draft.sections.map((x) => (x.key === key ? { ...x, on: false } : x)) }),
     label: (key) => (key === "top" ? "Top of the page" : sectionName(key as SiteSection, draft)),
+    // Text changed by clicking it on the page.
+    setText: (path, value) => edit(textPatch(draft, path, value)),
     // Templates: try the section's next design right on the page.
     nextDesign: (key) => nextDesign(draft, options, key)?.name ?? null,
     swap: (key) => {
@@ -566,7 +602,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-sm font-semibold text-ink-3">
-            Preview <span className="hidden font-normal text-muted xl:inline">· point at a section to move, hide or edit it</span>
+            Preview <span className="hidden font-normal text-muted xl:inline">· {draft.template ? "click any text to change it; point at a section to move or restyle it" : "point at a section to move, hide or edit it"}</span>
           </p>
           <div className="inline-flex rounded-lg bg-sand p-1">
             {(["computer", "phone"] as const).map((d) => (
