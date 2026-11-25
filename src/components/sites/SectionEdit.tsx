@@ -191,6 +191,10 @@ export function EditText({
       role: "textbox",
       "aria-label": "Edit text",
       "data-placeholder": placeholder,
+      // For the AI buttons (TextAiBar): what this text is, how long it may be.
+      "data-edit-path": path,
+      "data-max": max,
+      "data-multiline": multiline ? "1" : undefined,
       // Text inside links and buttons: edit it instead of following them.
       onClick: (e: React.MouseEvent) => {
         e.preventDefault();

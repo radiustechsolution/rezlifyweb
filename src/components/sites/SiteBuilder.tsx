@@ -13,6 +13,7 @@ import { useSession, useSessionStatus } from "@/lib/session";
 import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
 import { AiWriter } from "@/components/sites/AiWriter";
+import { TextAiBar } from "@/components/sites/TextAiBar";
 import { serviceList, tradesOf, type SvcView } from "@/components/svc/pages";
 import { isTemplate } from "@/components/svc/templates";
 import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, ResetWords, StepsEditor, TemplatePicker, TrustToggles } from "@/components/sites/TemplateControls";
@@ -740,7 +741,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               {svcView ? `/${svcPage}` : ""}
             </span>
           </div>
-          <div ref={previewBox} onClickCapture={previewClick} className={cn("h-[72vh] overflow-y-auto", storeSerif.variable)}>
+          <div ref={previewBox} onClickCapture={previewClick} className={cn("relative h-[72vh] overflow-y-auto", storeSerif.variable)}>
             <SectionEdit.Provider value={sectionEdit}>
             <SitePage
               content={preview}
@@ -758,6 +759,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               svcView={svcView}
             />
             </SectionEdit.Provider>
+            {/* AI buttons over the text being edited. */}
+            {options.aiWrite ? <TextAiBar box={previewBox} /> : null}
             {pickSlot ? (
               <PhotoPicker
                 slot={pickSlot}

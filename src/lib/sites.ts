@@ -425,6 +425,10 @@ export const sitePreviewLink = () => call<{ url: string; expiresAt: string; mess
 /** services: the titles of the services on the website now (for their own pages' text). */
 export const writeSite = (answers: WriteAnswers, parts?: WritePart[], services?: string[]) =>
   call<{ data: SiteDraftWords; left: number }>("/api/me/site/write", { method: "POST", body: JSON.stringify({ answers, ...(parts ? { parts } : {}), ...(services?.length ? { services } : {}) }) });
+export type RewriteHow = "rewrite" | "shorter" | "friendlier" | "professional" | "pidgin";
+/** The AI buttons on one piece of text: a new version to keep or throw away. Nothing is saved. */
+export const rewriteSiteText = (body: { text: string; how: RewriteHow; max: number; where?: string }) =>
+  call<{ data: { text: string }; left: number }>("/api/me/site/rewrite", { method: "POST", body: JSON.stringify(body) });
 export const paySite = (body: { payer_name?: string; note?: string }) => call<Saved>("/api/me/site/payment", { method: "POST", body: JSON.stringify(body) });
 /** A photo for the page (a testimonial's face): stored, then saved in the draft by its path. */
 /** kind "icon": a browser-tab icon (kept small). */
