@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SiteError, uploadSitePhoto, type SiteContent, type SiteImage, type SiteOptions } from "@/lib/sites";
+import { SiteError, uploadSitePhoto, type SiteContent, type SiteImage, type SiteOptions, type StockPhoto } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +21,7 @@ export function slotName(slot: string): string {
 
 type Picked = { kind: SiteImage["kind"]; ref: string; url: string; x: number; y: number };
 
-export function PhotoPicker({ slot, value, photos, onSave, onClose }: { slot: string; value: SiteImage | undefined; photos: SiteOptions["photos"]; onSave: (img: SiteImage | null) => void; onClose: () => void }) {
+export function PhotoPicker({ slot, value, photos, stock = [], onSave, onClose }: { slot: string; value: SiteImage | undefined; photos: SiteOptions["photos"]; stock?: StockPhoto[]; onSave: (img: SiteImage | null) => void; onClose: () => void }) {
   const [picked, setPicked] = useState<Picked | null>(value?.url ? { kind: value.kind, ref: value.ref, url: value.url, x: value.x, y: value.y } : null);
   const [uploads, setUploads] = useState<{ path: string; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -155,6 +155,23 @@ export function PhotoPicker({ slot, value, photos, onSave, onClose }: { slot: st
             ) : (
               <p className="text-sm text-muted">No photos on your business page yet. Upload one above.</p>
             )}
+
+            {stock.length ? (
+              <>
+                <p className="mb-1 mt-5 text-sm font-semibold">Stock photos for your trade</p>
+                <p className="mb-2 text-[11px] text-muted">Free to use on your website. Your own photos build more trust, so swap them in when you can.</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {stock.map((p) =>
+                    p.url ? (
+                      <button key={p.id} type="button" title={p.alt ?? undefined} onClick={() => setPicked({ kind: "stock", ref: String(p.id), url: p.url!, x: 50, y: 50 })} className={tile(picked?.kind === "stock" && picked.ref === String(p.id))}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.url} alt={p.alt ?? ""} className="h-full w-full object-cover" />
+                      </button>
+                    ) : null,
+                  )}
+                </div>
+              </>
+            ) : null}
           </div>
         </div>
 

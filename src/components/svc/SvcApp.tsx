@@ -113,10 +113,13 @@ function btn(kind: "solid" | "ghost" | "ghost-dark" | "light" = "solid", size: "
   );
 }
 
-/** Photos to dress the page with: the gallery, then the business's own. */
+/** Photos to dress the page with: the gallery, then the business's own, then stock for their trade. */
 function usePhotos(): (i: number) => string | null {
   const { c, shop } = useBiz();
-  const pool = [c.heroPhotoUrl, ...(c.galleryPhotos ?? []).map((p) => p.url), ...(shop?.photos ?? []).map((p) => p.url)].filter((u, i, all): u is string => Boolean(u) && all.indexOf(u) === i);
+  // Their own photos first; stock photos for their trade fill the rest (or all, until they add some).
+  const own = [c.heroPhotoUrl, ...(c.galleryPhotos ?? []).map((p) => p.url), ...(shop?.photos ?? []).map((p) => p.url)];
+  const stock = (c.stockPhotos ?? []).map((p) => p.url);
+  const pool = [...own, ...stock].filter((u, i, all): u is string => Boolean(u) && all.indexOf(u) === i);
   return (i) => (pool.length ? pool[i % pool.length] : null);
 }
 

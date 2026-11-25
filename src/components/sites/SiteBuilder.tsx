@@ -467,6 +467,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
       ...draft,
       theme: { ...draft.theme, accent: /^#[0-9A-Fa-f]{6}$/.test(draft.theme.color) ? draft.theme.color.toUpperCase() : options.colors.find((c) => c.key === draft.theme.color)?.hex },
       heroPhotoUrl: options.photos.find((p) => p.id === draft.heroPhotoId)?.url ?? null,
+      // Stock photos for their trade, as the live page will have them once a template is on.
+      stockPhotos: draft.template ? (options.stockPhotos ?? []).slice(0, 12) : [],
       galleryPhotos: draft.gallery
         .map((id) => options.photos.find((p) => p.id === id))
         .filter((p): p is { id: number; url: string | null } => Boolean(p))
@@ -648,6 +650,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 slot={pickSlot}
                 value={draft.images?.[pickSlot]}
                 photos={options.photos}
+                stock={options.stockPhotos}
                 onClose={() => setPickSlot(null)}
                 onSave={(img) => {
                   const images = { ...(draft.images ?? {}) };

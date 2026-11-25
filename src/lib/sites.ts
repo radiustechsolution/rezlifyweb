@@ -51,8 +51,9 @@ export type SiteTestimonial = {
 };
 export type SiteFaq = { q: string; a: string };
 export type SiteStep = { title: string; text: string | null };
+export type StockPhoto = { id: number; url: string | null; alt: string | null };
 /** A photo placed on the page: a business photo (ref is its id) or one uploaded for the page (ref is its path). x/y: the point kept in view, in %. */
-export type SiteImage = { kind: "shop" | "upload"; ref: string; x: number; y: number; url?: string | null };
+export type SiteImage = { kind: "shop" | "upload" | "stock"; ref: string; x: number; y: number; url?: string | null };
 export type SiteTemplate = "svc-clean" | "svc-bold" | "svc-booking";
 export type SiteCta = { title: string; text: string | null; button: "whatsapp" | "book" | "shop" | "call" };
 export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "linkedin";
@@ -81,6 +82,8 @@ export type SiteContent = {
   areas?: string[];
   /** Photos placed on a template, by spot (hero, hero2, hero3, about, offer0..offer7). */
   images?: Record<string, SiteImage>;
+  /** Stock photos for their trade (templates use them until the owner adds their own). */
+  stockPhotos?: StockPhoto[];
   /** How much the top photo is darkened behind the words (0 to 85; null: the template's). */
   heroShade?: number | null;
   /** Store: up to 8 products picked by hand (listing ids). */
@@ -165,6 +168,8 @@ export type SiteOptions = {
   listings: { id: string; title: string; price: number; photoUrl: string | null }[];
   socials: SocialKey[];
   photos: { id: number; url: string | null }[];
+  /** Stock photos for their trade, for the photo picker. */
+  stockPhotos?: StockPhoto[];
   nameRules: { min: number; max: number; holdHours: number };
   limits: { highlights: number; offerings: number; gallery: number; testimonials: number; faq: number; featured: number; banners?: number; steps?: number; areas?: number; badges?: number };
   storeLooks?: StoreLook[];
