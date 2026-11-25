@@ -7,7 +7,7 @@ import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx 
 import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
 import { fontsHref, styleClass, styleOf, styleVars, type SiteStyle } from "@/lib/site-style";
-import type { SiteSection, SiteTemplate } from "@/lib/sites";
+import { SiteError, sendSiteRequest, type SiteSection, type SiteTemplate } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 import { TEMPLATES, type HeroDesign, type TemplateSpec } from "./templates";
 
@@ -589,33 +589,65 @@ function useTexture(): string {
 /* ------------------------------ request form ------------------------------ */
 
 /**
- * Customers say what they need; for now it goes to the business on WhatsApp (or a call).
- * Requests saved on Rezlify, with notifications, come with the requests inbox.
+ * Customers say what they need. It's saved on Rezlify and the business gets an email; they can
+ * also follow up on WhatsApp with the request written out. In the builder's preview nothing is sent.
  */
 function RequestForm({ className, title }: { className?: string; title: string }) {
-  const { c } = useBiz();
+  const { c, site, framed } = useBiz();
   const offers = useOffers();
   const options = [...offers.slice(0, 4).map((o) => o.title), "Other"];
   const [pick, setPick] = useState(options[0]);
-  const [form, setForm] = useState({ name: "", phone: "", area: "", details: "" });
+  const [form, setForm] = useState({ name: "", phone: "", area: "", details: "", website: "" });
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState("");
   const wa = c.contact.whatsapp;
   const call = c.contact.phone ?? wa;
   const intl = (n: string) => {
     const d = n.replace(/\D/g, "");
     return d.startsWith("0") ? `234${d.slice(1)}` : d;
   };
+  const text = [`Hello, I'd like to request: ${pick}`, form.name && `Name: ${form.name}`, form.area && `Area: ${form.area}`, form.details && `Details: ${form.details}`].filter(Boolean).join("\n");
+  const waHref = wa ? `https://wa.me/${intl(wa)}?text=${encodeURIComponent(text)}` : null;
 
-  function send(e: React.FormEvent) {
+  async function send(e: React.FormEvent) {
     e.preventDefault();
-    const text = [`Hello, I'd like to request: ${pick}`, form.name && `Name: ${form.name}`, form.phone && `Phone: ${form.phone}`, form.area && `Area: ${form.area}`, form.details && `Details: ${form.details}`].filter(Boolean).join("\n");
-    if (wa) window.open(`https://wa.me/${intl(wa)}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-    else if (call) window.location.href = `tel:${call}`;
+    if (framed || !site.name) {
+      setError("This is a preview. On your live website, requests arrive in your dashboard and by email.");
+      return;
+    }
+    setState("sending");
+    setError("");
+    try {
+      await sendSiteRequest(site.name, { service: pick === "Other" ? null : pick, name: form.name, phone: form.phone, area: form.area || null, details: form.details || null, website: form.website });
+      setState("sent");
+    } catch (err) {
+      setState("idle");
+      setError(err instanceof SiteError ? err.message : "We couldn't send your request. Please try again.");
+    }
+  }
+
+  if (state === "sent") {
+    return (
+      <div id="request" className={cn("scroll-mt-24 rounded-[var(--rz-r-lg)] border border-[var(--sv-line)] bg-[var(--sv-card)] p-6 text-center text-[var(--sv-ink)] @3xl:p-10", className)}>
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--sv-accent-soft)] text-[var(--accent-text)]">
+          <Icon name="check" className="h-7 w-7" stroke={2.2} />
+        </span>
+        <h3 className="mt-5 text-[24px] font-extrabold tracking-[-0.02em]">Request sent</h3>
+        <p className="mx-auto mt-2 max-w-sm text-[var(--sv-muted)]">Thanks, {form.name.split(" ")[0]}. We&apos;ll call or message you on {form.phone} soon.</p>
+        {waHref ? (
+          <a href={waHref} {...newTab} className={cn(btn("ghost"), "mt-6")}>
+            <Icon name="whatsapp" className="h-[18px] w-[18px]" />
+            Also send it on WhatsApp
+          </a>
+        ) : null}
+      </div>
+    );
   }
 
   const field = "h-12 w-full rounded-[var(--rz-r-sm)] border border-[var(--sv-line)] bg-[var(--sv-soft)] px-3.5 text-[15px] text-[var(--sv-ink)] outline-none placeholder:text-[var(--sv-muted)]/70 focus:border-[var(--sv-accent)]";
   const label = "mb-1.5 block text-[13px] font-bold text-[var(--sv-ink)]";
   return (
-    <form id="request" onSubmit={send} className={cn("scroll-mt-24 rounded-[var(--rz-r-lg)] border border-[var(--sv-line)] bg-[var(--sv-card)] p-6 text-[var(--sv-ink)] @3xl:p-8", className)}>
+    <form id="request" onSubmit={send} className={cn("relative scroll-mt-24 rounded-[var(--rz-r-lg)] border border-[var(--sv-line)] bg-[var(--sv-card)] p-6 text-[var(--sv-ink)] @3xl:p-8", className)}>
       <h3 className="text-[24px] font-extrabold tracking-[-0.02em]">{title}</h3>
       <p className="mt-1 text-sm text-[var(--sv-muted)]">Free quote. We reply as soon as we can.</p>
       <p className={cn(label, "mt-5")}>What do you need?</p>
@@ -644,15 +676,24 @@ function RequestForm({ className, title }: { className?: string; title: string }
         <span className={label}>Details (optional)</span>
         <textarea value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} rows={3} placeholder="Tell us a little about the job" className={cn(field, "h-auto py-3")} />
       </label>
-      <button type="submit" disabled={!wa && !call} className={cn(btn("solid", "lg"), "mt-5 w-full disabled:opacity-50")}>
-        {wa ? "Send request" : "Call to book"}
+      {/* People never see this; bots fill it in. */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="absolute h-0 w-0 opacity-0" />
+      {error ? <p className="mt-4 rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--sv-ink)]">{error}</p> : null}
+      <button type="submit" disabled={state === "sending"} className={cn(btn("solid", "lg"), "mt-5 w-full disabled:opacity-60")}>
+        {state === "sending" ? "Sending…" : "Send request"}
       </button>
-      {wa ? (
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[var(--sv-muted)]">
-          <Icon name="whatsapp" className="h-4 w-4" />
-          Opens WhatsApp with your request filled in
-        </p>
-      ) : null}
+      <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 text-[12px] text-[var(--sv-muted)]">
+        {call ? (
+          <>
+            Prefer to talk?{" "}
+            <a href={`tel:${call}`} className="font-semibold text-[var(--accent-text)]">
+              Call {call}
+            </a>
+          </>
+        ) : (
+          "We usually reply the same day."
+        )}
+      </p>
     </form>
   );
 }

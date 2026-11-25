@@ -534,6 +534,12 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           ) : (
             <ReleasedName site={site} onChange={onChange} onChoose={() => setTab("settings")} />
           )}
+          {site.live ? (
+            <Link href="/account/website/requests" className="mt-3 flex items-center justify-between rounded-xl bg-sand px-3 py-2.5 text-sm font-semibold hover:bg-sand/70">
+              Requests from your website
+              {site.unreadRequests ? <span className="rounded-full bg-brand-700 px-2 py-0.5 text-[11px] font-bold text-white">{site.unreadRequests} new</span> : <span className="text-muted">→</span>}
+            </Link>
+          ) : null}
           {site.nameHeldUntil ? <p className="mt-1 text-xs text-muted">Held for you until {new Date(site.nameHeldUntil).toLocaleString("en-NG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}. Send it for review to keep it.</p> : null}
 
           {site.review.status === "rejected" && site.review.note ? (
@@ -1832,7 +1838,11 @@ function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto }: EditP
       case "request":
         return (
           <p className="text-sm text-muted">
-            A form customers fill in to ask for a quote. For now it opens WhatsApp with their request written out; requests straight into your Rezlify dashboard are coming.
+            A form customers fill in to ask for a quote. Each request is saved in{" "}
+            <Link href="/account/website/requests" className="font-semibold text-brand-700 hover:underline">
+              Requests
+            </Link>{" "}
+            and emailed to you. Customers can also send it to your WhatsApp.
           </p>
         );
       case "cta":

@@ -80,7 +80,7 @@ function hasContent(k: SiteSection, c: SiteContent, page: ShopPage | null): bool
     case "areas":
       return Boolean(c.template && (c.areas?.length || c.contact.hours));
     case "request":
-      return Boolean(c.template && (c.contact.whatsapp || c.contact.phone));
+      return Boolean(c.template);
     default:
       return false;
   }

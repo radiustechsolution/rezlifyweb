@@ -189,7 +189,32 @@ export type SiteOptions = {
   domain: string;
 };
 
+/** A request a customer sent from the website's request form. */
+export type SiteLead = {
+  id: number;
+  service: string | null;
+  name: string;
+  phone: string;
+  area: string | null;
+  details: string | null;
+  status: "new" | "contacted" | "won" | "lost" | "spam";
+  read: boolean;
+  createdAt: string | null;
+};
+export type LeadFilter = "open" | SiteLead["status"];
+export type LeadList = { data: SiteLead[]; meta: { page: number; lastPage: number; counts: Record<LeadFilter, number>; unread: number } };
+
+export const fetchSiteLeads = (status: LeadFilter, page = 1) => call<LeadList>(`/api/me/site/requests?status=${status}&page=${page}`);
+export const updateSiteLead = (id: number, patch: { status?: SiteLead["status"]; read?: boolean }) =>
+  call<{ data: SiteLead }>(`/api/me/site/requests/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+
+/** A customer's request from a business website (live websites only). */
+export const sendSiteRequest = (name: string, body: { service: string | null; name: string; phone: string; area: string | null; details: string | null; website: string }) =>
+  call<{ message: string }>(`/api/sites/${encodeURIComponent(name)}/requests`, { method: "POST", body: JSON.stringify(body) });
+
 export type MySite = {
+  /** Requests from the website's form not opened yet. */
+  unreadRequests?: number;
   id: string;
   state: SiteState;
   name: string | null;
