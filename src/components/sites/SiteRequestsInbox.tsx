@@ -155,7 +155,12 @@ export function SiteRequestsInbox() {
 function LeadCard({ lead, onChange }: { lead: SiteLead; onChange: (patch: { status?: SiteLead["status"]; read?: boolean }) => void }) {
   const [open, setOpen] = useState(!lead.read);
   const st = STATUS[lead.status];
-  const greeting = `Hello ${lead.name.split(" ")[0]}, thanks for your request${lead.service ? ` for ${lead.service}` : ""}.`;
+  const pieces = (lead.items ?? []).reduce((n, it) => n + it.qty, 0);
+  const what = pieces ? `${pieces} item${pieces === 1 ? "" : "s"}` : lead.service;
+  const greeting = pieces
+    ? `Hello ${lead.name.split(" ")[0]}, thanks for your order (${(lead.items ?? []).map((it) => `${it.qty} × ${it.name}`).join(", ")}).`
+    : `Hello ${lead.name.split(" ")[0]}, thanks for your request${lead.service ? ` for ${lead.service}` : ""}.`;
+  const money = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
   return (
     <article className={cn("rounded-2xl border bg-card", lead.read ? "border-line" : "border-brand-700/40 shadow-[0_8px_24px_-18px_rgb(5_79_49/0.6)]")}>
@@ -174,7 +179,7 @@ function LeadCard({ lead, onChange }: { lead: SiteLead; onChange: (patch: { stat
             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", st.tone)}>{st.label}</span>
           </span>
           <span className="mt-0.5 block truncate text-sm text-muted">
-            {[lead.service, lead.area].filter(Boolean).join(" · ") || "Request"} · {when(lead.createdAt)}
+            {[what, lead.area].filter(Boolean).join(" · ") || "Request"} · {when(lead.createdAt)}
           </span>
         </span>
         <span className={cn("mt-2 text-muted transition-transform", open && "rotate-180")}>⌄</span>
@@ -199,7 +204,43 @@ function LeadCard({ lead, onChange }: { lead: SiteLead; onChange: (patch: { stat
                 <dd className="font-semibold">{lead.area}</dd>
               </div>
             ) : null}
+            {lead.handoverLabel ? (
+              <div>
+                <dt className="text-xs text-muted">How</dt>
+                <dd className="font-semibold">{lead.handoverLabel}</dd>
+              </div>
+            ) : null}
+            {lead.wantedOn ? (
+              <div>
+                <dt className="text-xs text-muted">When</dt>
+                <dd className="font-semibold">{new Date(`${lead.wantedOn}T12:00:00`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}</dd>
+              </div>
+            ) : null}
           </dl>
+          {lead.items?.length ? (
+            <div className="overflow-hidden rounded-xl border border-line">
+              <table className="w-full text-sm">
+                <tbody className="divide-y divide-line">
+                  {lead.items.map((it, i) => (
+                    <tr key={i}>
+                      <td className="px-3.5 py-2">
+                        <span className="font-semibold">{it.name}</span>
+                        {it.group ? <span className="block text-xs text-muted">{it.group}</span> : null}
+                      </td>
+                      <td className="px-2 py-2 text-right tabular-nums">× {it.qty}</td>
+                      <td className="px-3.5 py-2 text-right tabular-nums text-muted">{it.price !== null ? money(it.price * it.qty) : "On request"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {lead.estimate !== null ? (
+                <div className="flex items-baseline justify-between gap-3 border-t border-line bg-sand px-3.5 py-2.5 text-sm">
+                  <span className="text-muted">{lead.estimatePartial ? "Estimate (some items on request)" : "Estimate"}</span>
+                  <span className="text-base font-extrabold tabular-nums">{money(lead.estimate)}</span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {lead.details ? <p className="whitespace-pre-line rounded-xl bg-sand px-3.5 py-3 text-sm leading-relaxed">{lead.details}</p> : null}
 
           <div className="flex flex-wrap gap-2">

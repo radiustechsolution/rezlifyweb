@@ -7,7 +7,7 @@ import { Biz, Icon, Img, naira, newTab, QUICK_ICONS, Stars, useBiz, type BizCtx 
 import { brandOf } from "@/lib/brand-mark";
 import { accentVars, onDark, readable } from "@/lib/color";
 import { fontsHref, styleClass, styleOf, styleVars, type SiteStyle } from "@/lib/site-style";
-import { SiteError, sendSiteRequest, type SiteSection, type SiteTemplate } from "@/lib/sites";
+import { SiteError, sendSiteRequest, type Handover, type PriceList, type SiteSection, type SiteTemplate } from "@/lib/sites";
 import type { ListingSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { TEMPLATES, type HeroDesign, type TemplateSpec } from "./templates";
@@ -701,7 +701,19 @@ export function RequestForm({ className, title, preset = null }: { className?: s
     window.addEventListener("rz-request", on);
     return () => window.removeEventListener("rz-request", on);
   }, []);
-  const [form, setForm] = useState({ name: "", phone: "", area: "", details: "", website: "" });
+  const [form, setForm] = useState({ name: "", phone: "", area: "", details: "", website: "", date: "" });
+  // Order by item: how many of each ("group index|item index" → count), how it reaches them.
+  const list = c.priceList?.on && c.priceList.groups.some((g) => g.items.length) ? c.priceList : null;
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [handover, setHandover] = useState<Handover | null>(list?.handover[0] ?? null);
+  const picked = list
+    ? list.groups.flatMap((g, gi) => g.items.map((it, ii) => ({ group: g.name, ...it, qty: counts[`${gi}|${ii}`] ?? 0 })).filter((it) => it.qty > 0))
+    : [];
+  const pieces = picked.reduce((n, it) => n + it.qty, 0);
+  const priced = picked.filter((it) => it.price !== null);
+  const estimate = priced.length ? priced.reduce((n, it) => n + it.price! * it.qty, 0) : null;
+  const unpriced = picked.some((it) => it.price === null);
+  const HANDOVER_TEXT: Record<Handover, string> = { pickup: "Pick up from me", dropoff: "I'll drop it off", home: "Come to me" };
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const wa = c.contact.whatsapp;
@@ -710,7 +722,18 @@ export function RequestForm({ className, title, preset = null }: { className?: s
     const d = n.replace(/\D/g, "");
     return d.startsWith("0") ? `234${d.slice(1)}` : d;
   };
-  const text = [`Hello, I'd like to request: ${pick}`, form.name && `Name: ${form.name}`, form.area && `Area: ${form.area}`, form.details && `Details: ${form.details}`].filter(Boolean).join("\n");
+  const text = [
+    picked.length ? "Hello, I'd like to order:" : `Hello, I'd like to request: ${pick}`,
+    ...picked.map((it) => `• ${it.qty} × ${it.name}${it.group ? ` (${it.group})` : ""}`),
+    estimate !== null ? `Estimate: ${naira(estimate)}${unpriced ? " plus items priced on request" : ""}` : null,
+    picked.length && handover ? HANDOVER_TEXT[handover] : null,
+    form.date && `When: ${new Date(`${form.date}T12:00:00`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}`,
+    form.name && `Name: ${form.name}`,
+    form.area && `Area: ${form.area}`,
+    form.details && `Details: ${form.details}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
   const waHref = wa ? `https://wa.me/${intl(wa)}?text=${encodeURIComponent(text)}` : null;
 
   async function send(e: React.FormEvent) {
@@ -722,7 +745,15 @@ export function RequestForm({ className, title, preset = null }: { className?: s
     setState("sending");
     setError("");
     try {
-      await sendSiteRequest(site.name, { service: pick === "Other" ? null : pick, name: form.name, phone: form.phone, area: form.area || null, details: form.details || null, website: form.website });
+      await sendSiteRequest(site.name, {
+        service: list ? null : pick === "Other" ? null : pick,
+        name: form.name,
+        phone: form.phone,
+        area: form.area || null,
+        details: form.details || null,
+        website: form.website,
+        ...(list ? { items: picked.map((it) => ({ group: it.group, name: it.name, qty: it.qty })), handover: picked.length ? handover : null, date: form.date || null } : {}),
+      });
       setState("sent");
     } catch (err) {
       setState("idle");
@@ -754,14 +785,42 @@ export function RequestForm({ className, title, preset = null }: { className?: s
     <form id="request" onSubmit={send} className={cn("relative scroll-mt-24 rounded-[var(--rz-r-lg)] border border-[var(--sv-line)] bg-[var(--sv-card)] p-6 text-[var(--sv-ink)] @3xl:p-8", className)}>
       <T k="form/title" def={title} as="h3" max={60} className="block text-[24px] font-extrabold tracking-[-0.02em]" />
       <T k="form/text" def="Free quote. We reply as soon as we can." as="p" max={120} className="mt-1 block text-sm text-[var(--sv-muted)]" />
-      <T k="form/ask" def="What do you need?" as="p" max={60} className={cn(label, "mt-5")} />
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <button key={o} type="button" onClick={() => setPick(o)} className={cn("rounded-full border px-3.5 py-2 text-[13px] font-semibold transition", pick === o ? "border-[var(--sv-accent)] bg-[var(--sv-accent)] text-[var(--accent-ink)]" : "border-[var(--sv-line)] hover:border-[var(--sv-ink)]/30")}>
-            {o}
-          </button>
-        ))}
-      </div>
+      {list ? (
+        <ItemPicker list={list} counts={counts} setCounts={setCounts} pieces={pieces} estimate={estimate} unpriced={unpriced} />
+      ) : (
+        <>
+          <T k="form/ask" def="What do you need?" as="p" max={60} className={cn(label, "mt-5")} />
+          <div className="flex flex-wrap gap-2">
+            {options.map((o) => (
+              <button key={o} type="button" onClick={() => setPick(o)} className={cn("rounded-full border px-3.5 py-2 text-[13px] font-semibold transition", pick === o ? "border-[var(--sv-accent)] bg-[var(--sv-accent)] text-[var(--accent-ink)]" : "border-[var(--sv-line)] hover:border-[var(--sv-ink)]/30")}>
+                {o}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {list && (list.handover.length > 1 || list.dates) ? (
+        <div className="mt-4 grid gap-3 @2xl:grid-cols-2">
+          {list.handover.length > 1 ? (
+            <div>
+              <T k="form/handover" def="How should we get it?" as="p" max={50} className={label} />
+              <div className="flex flex-wrap gap-2">
+                {list.handover.map((h) => (
+                  <button key={h} type="button" onClick={() => setHandover(h)} className={cn("rounded-full border px-3.5 py-2 text-[13px] font-semibold transition", handover === h ? "border-[var(--sv-accent)] bg-[var(--sv-accent)] text-[var(--accent-ink)]" : "border-[var(--sv-line)] hover:border-[var(--sv-ink)]/30")}>
+                    {HANDOVER_TEXT[h]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {list.dates ? (
+            <label>
+              <T k="form/date" def="When?" as="span" max={40} className={label} />
+              <input type="date" min={new Date().toISOString().slice(0, 10)} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={field} />
+            </label>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mt-4 grid gap-3 @2xl:grid-cols-2">
         <label>
           <span className={label}>Name</span>
@@ -774,7 +833,7 @@ export function RequestForm({ className, title, preset = null }: { className?: s
       </div>
       <label className="mt-3 block">
         <span className={label}>Area</span>
-        <input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} placeholder="Where should we come?" className={field} />
+        <input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} placeholder={list && handover === "dropoff" ? "Where are you? (optional)" : "Where should we come?"} className={field} />
       </label>
       <label className="mt-3 block">
         <span className={label}>Details (optional)</span>
@@ -784,7 +843,7 @@ export function RequestForm({ className, title, preset = null }: { className?: s
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="absolute h-0 w-0 opacity-0" />
       {error ? <p className="mt-4 rounded-[var(--rz-r-sm)] bg-[var(--sv-accent-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--sv-ink)]">{error}</p> : null}
       <button type="submit" disabled={state === "sending"} className={cn(btn("solid", "lg"), "mt-5 w-full disabled:opacity-60")}>
-        {state === "sending" ? "Sending…" : <T k="form/button" def="Send request" max={30} />}
+        {state === "sending" ? "Sending…" : picked.length ? <T k="form/button-order" def="Send my order" max={30} /> : <T k="form/button" def="Send request" max={30} />}
       </button>
       <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 text-[12px] text-[var(--sv-muted)]">
         {call ? (
@@ -799,6 +858,83 @@ export function RequestForm({ className, title, preset = null }: { className?: s
         )}
       </p>
     </form>
+  );
+}
+
+/**
+ * Order by item: the price list with + and − on each item, in groups (tabs when there are
+ * several), and a running estimate.
+ */
+function ItemPicker({
+  list,
+  counts,
+  setCounts,
+  pieces,
+  estimate,
+  unpriced,
+}: {
+  list: PriceList;
+  counts: Record<string, number>;
+  setCounts: (f: (c: Record<string, number>) => Record<string, number>) => void;
+  pieces: number;
+  estimate: number | null;
+  unpriced: boolean;
+}) {
+  const groups = list.groups.map((g, gi) => ({ ...g, gi })).filter((g) => g.items.length);
+  const [tab, setTab] = useState(groups[0]?.gi ?? 0);
+  const group = groups.find((g) => g.gi === tab) ?? groups[0];
+  const bump = (key: string, d: number) => setCounts((c) => ({ ...c, [key]: Math.max(0, Math.min(99, (c[key] ?? 0) + d)) }));
+  const inGroup = (gi: number) => list.groups[gi].items.reduce((n, _, ii) => n + (counts[`${gi}|${ii}`] ?? 0), 0);
+  if (!group) return null;
+  return (
+    <div className="mt-5">
+      <T k="form/items" def="What would you like?" as="p" max={60} className="mb-2 block text-[13px] font-bold text-[var(--sv-ink)]" />
+      {groups.length > 1 ? (
+        <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+          {groups.map((g) => {
+            const n = inGroup(g.gi);
+            return (
+              <button key={g.gi} type="button" onClick={() => setTab(g.gi)} className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition", tab === g.gi ? "border-[var(--sv-ink)] bg-[var(--sv-ink)] text-[var(--sv-bg)]" : "border-[var(--sv-line)] hover:border-[var(--sv-ink)]/30")}>
+                {g.name ?? "Items"}
+                {n ? <span className={cn("rounded-full px-1.5 text-[11px]", tab === g.gi ? "bg-white/20" : "bg-[var(--sv-accent-soft)] text-[var(--accent-text)]")}>{n}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      <ul className="max-h-[340px] divide-y divide-[var(--sv-line)] overflow-y-auto rounded-[var(--rz-r-sm)] border border-[var(--sv-line)]">
+        {group.items.map((it, ii) => {
+          const key = `${group.gi}|${ii}`;
+          const n = counts[key] ?? 0;
+          return (
+            <li key={key} className={cn("flex items-center gap-3 px-3.5 py-2.5", n > 0 && "bg-[var(--sv-accent-soft)]")}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold">{it.name}</span>
+                <span className="block text-[12px] text-[var(--sv-muted)]">{it.price !== null ? `${naira(it.price)}${it.unit ? ` ${it.unit}` : ""}` : "Price on request"}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                <button type="button" onClick={() => bump(key, -1)} disabled={!n} aria-label={`One less ${it.name}`} className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--sv-line)] bg-[var(--sv-card)] text-lg leading-none disabled:opacity-30">
+                  −
+                </button>
+                <span className="w-7 text-center text-[15px] font-bold tabular-nums" aria-live="polite">
+                  {n}
+                </span>
+                <button type="button" onClick={() => bump(key, 1)} aria-label={`One more ${it.name}`} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--sv-accent)] text-lg leading-none text-[var(--accent-ink)]">
+                  +
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-2.5 flex items-baseline justify-between gap-3 rounded-[var(--rz-r-sm)] bg-[var(--sv-soft)] px-3.5 py-3">
+        <span className="text-[13px] font-semibold text-[var(--sv-muted)]">{pieces ? `${pieces} item${pieces === 1 ? "" : "s"}` : "Nothing added yet"}</span>
+        <span className="text-right">
+          <span className="block text-[18px] font-extrabold tabular-nums">{estimate !== null ? naira(estimate) : "—"}</span>
+          <span className="block text-[11px] text-[var(--sv-muted)]">{unpriced ? "Estimate, plus items priced on request" : "Estimate. We confirm the final price."}</span>
+        </span>
+      </div>
+    </div>
   );
 }
 

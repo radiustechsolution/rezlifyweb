@@ -14,6 +14,7 @@ import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
 import { AiWriter } from "@/components/sites/AiWriter";
 import { TextAiBar } from "@/components/sites/TextAiBar";
+import { PriceListEditor } from "@/components/sites/PriceListEditor";
 import { serviceList, tradesOf, type SvcView } from "@/components/svc/pages";
 import { isTemplate } from "@/components/svc/templates";
 import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, ResetWords, StepsEditor, TemplatePicker, TrustToggles } from "@/components/sites/TemplateControls";
@@ -383,6 +384,10 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           badges: next.badges ?? [],
           steps: (next.steps ?? []).filter((st) => st.title.trim()).map((st) => ({ title: st.title.trim(), text: st.text?.trim() || null })),
           areas: next.areas ?? [],
+          // Items still being typed (no name yet) wait until they have one.
+          priceList: next.priceList
+            ? { ...next.priceList, groups: next.priceList.groups.map((g) => ({ name: g.name?.trim() || null, items: g.items.filter((it) => it.name.trim()).map((it) => ({ ...it, name: it.name.trim() })) })) }
+            : null,
           headline: next.headline,
           about: next.about,
           heroPhotoId: next.heroPhotoId,
@@ -1984,13 +1989,16 @@ function PageTab({ draft, edit, options, goTo, open, setOpen, pickPhoto, shopPag
         return <AreasEditor draft={draft} options={options} onChange={(areas) => edit({ areas })} />;
       case "request":
         return (
-          <p className="text-sm text-muted">
-            A form customers fill in to ask for a quote. Each request is saved in{" "}
-            <Link href="/account/website/requests" className="font-semibold text-brand-700 hover:underline">
-              Requests
-            </Link>{" "}
-            and emailed to you. Customers can also send it to your WhatsApp.
-          </p>
+          <>
+            <p className="text-sm text-muted">
+              A form customers fill in to ask for a quote. Each request is saved in{" "}
+              <Link href="/account/website/requests" className="font-semibold text-brand-700 hover:underline">
+                Requests
+              </Link>{" "}
+              and emailed to you. Customers can also send it to your WhatsApp.
+            </p>
+            <PriceListEditor value={draft.priceList} onChange={(priceList) => edit({ priceList })} />
+          </>
         );
       case "cta":
         return <CtaEditor {...props} />;

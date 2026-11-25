@@ -56,6 +56,11 @@ export type PickKey = "products" | "portfolio" | "packages" | "reviews" | "servi
 export type StockPhoto = { id: number; url: string | null; alt: string | null };
 /** A photo placed on the page: a business photo (ref is its id) or one uploaded for the page (ref is its path). x/y: the point kept in view, in %. */
 export type SiteImage = { kind: "shop" | "upload" | "stock"; ref: string; x: number; y: number; url?: string | null };
+/** How a job reaches the business: we pick up, you drop off, we come to you. */
+export type Handover = "pickup" | "dropoff" | "home";
+export type PriceItem = { name: string; price: number | null; unit: string | null };
+/** "Order by item" on the request form: the owner's price list (laundry, tailoring, cleaning…). */
+export type PriceList = { on: boolean; dates: boolean; handover: Handover[]; groups: { name: string | null; items: PriceItem[] }[] };
 export type SiteTemplate = "svc-clean" | "svc-bold" | "svc-booking";
 export type SiteCta = { title: string; text: string | null; button: "whatsapp" | "book" | "shop" | "call" };
 export type SocialKey = "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "linkedin";
@@ -78,6 +83,7 @@ export type SiteContent = {
   heroDesign?: string | null;
   /** Short trust lines under the top of the page ("Licensed and insured"). */
   badges?: string[];
+  priceList?: PriceList | null;
   /** How it works, in up to 4 steps. */
   steps?: SiteStep[];
   /** Areas served. */
@@ -210,6 +216,14 @@ export type SiteLead = {
   phone: string;
   area: string | null;
   details: string | null;
+  /** Order by item: what they counted, priced from the price list when they sent it. */
+  items: { group: string | null; name: string; qty: number; price: number | null; unit: string | null }[] | null;
+  estimate: number | null;
+  /** Some items had no price, so the estimate is only part of it. */
+  estimatePartial: boolean;
+  handover: Handover | null;
+  handoverLabel: string | null;
+  wantedOn: string | null;
   status: "new" | "contacted" | "won" | "lost" | "spam";
   read: boolean;
   createdAt: string | null;
@@ -222,7 +236,20 @@ export const updateSiteLead = (id: number, patch: { status?: SiteLead["status"];
   call<{ data: SiteLead }>(`/api/me/site/requests/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 
 /** A customer's request from a business website (live websites only). */
-export const sendSiteRequest = (name: string, body: { service: string | null; name: string; phone: string; area: string | null; details: string | null; website: string }) =>
+export const sendSiteRequest = (
+  name: string,
+  body: {
+    service: string | null;
+    name: string;
+    phone: string;
+    area: string | null;
+    details: string | null;
+    website: string;
+    items?: { group: string | null; name: string; qty: number }[];
+    handover?: Handover | null;
+    date?: string | null;
+  },
+) =>
   call<{ message: string }>(`/api/sites/${encodeURIComponent(name)}/requests`, { method: "POST", body: JSON.stringify(body) });
 
 export type MySite = {
