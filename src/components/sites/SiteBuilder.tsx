@@ -13,6 +13,8 @@ import { useSession, useSessionStatus } from "@/lib/session";
 import { QUICK_ACTIONS, styleOf, type QuickAction } from "@/lib/site-style";
 import { QuickActionEditor, StylePanel } from "@/components/sites/StylePanel";
 import { AiWriter } from "@/components/sites/AiWriter";
+import { serviceList, tradesOf, type SvcView } from "@/components/svc/pages";
+import { isTemplate } from "@/components/svc/templates";
 import { applyTemplate, AreasEditor, BadgesEditor, DesignPicker, nextDesign, ResetWords, StepsEditor, TemplatePicker, TrustToggles } from "@/components/sites/TemplateControls";
 import { HeroPhotos, PhotoPicker } from "@/components/sites/PhotoPicker";
 import { ItemPicker, type PickItem } from "@/components/sites/ItemPicker";
@@ -321,6 +323,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   const [openPart, setOpenPart] = useState<string | null>("top");
   // The spot whose photo is being chosen (templates).
   const [pickSlot, setPickSlot] = useState<string | null>(null);
+  // Templates: the page of the website shown in the preview ("home", "services", "services/{key}", "about"…).
+  const [svcPage, setSvcPage] = useState("home");
   const previewBox = useRef<HTMLDivElement>(null);
   const fromPreview = useRef(false);
   const [device, setDevice] = useState<"phone" | "computer">("computer");
@@ -484,6 +488,58 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
   }, [isStore, site.name, site.draft]);
 
   // What the preview draws: the draft with the chosen colour and photo filled in.
+  // Templates have more pages than home; the preview can show each one.
+  const templated = draft.type === "business" && isTemplate(draft.template);
+  const trades = useMemo(() => tradesOf(shopPage?.shop.artisan), [shopPage]);
+  const services = useMemo(() => (templated ? serviceList(draft, trades) : []), [templated, draft, trades]);
+  const svcPages = templated
+    ? [
+        { value: "home", label: "Home page" },
+        { value: "services", label: "Services" },
+        ...services.map((o) => ({ value: `services/${o.key}`, label: `  · ${o.title}` })),
+        { value: "about", label: "About" },
+        { value: "work", label: "Our work" },
+        { value: "contact", label: "Contact" },
+      ]
+    : null;
+  const svcView: SvcView | null = !templated
+    ? null
+    : svcPage.startsWith("services/")
+      ? services.some((o) => `services/${o.key}` === svcPage)
+        ? { kind: "service", slug: svcPage.slice(9) }
+        : null
+      : svcPage === "services" || svcPage === "about" || svcPage === "work" || svcPage === "contact"
+        ? { kind: svcPage }
+        : null;
+
+  function openSvcPage(page: string, then?: string) {
+    setSvcPage(page);
+    window.setTimeout(() => {
+      const box = previewBox.current;
+      if (!box) return;
+      const el = then ? box.querySelector<HTMLElement>(`#${CSS.escape(then)}`) : null;
+      box.scrollTo({ top: el ? el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12 : 0 });
+    }, 60);
+  }
+
+  /** Links inside the preview: "#rz-page:services" opens that page here; "#reviews" from another page goes home first. */
+  function previewClick(e: React.MouseEvent<HTMLDivElement>) {
+    if (!templated) return;
+    const a = (e.target as HTMLElement).closest("a");
+    const href = a?.getAttribute("href") ?? "";
+    if (href.startsWith("#rz-page:")) {
+      e.preventDefault();
+      openSvcPage(href.slice(9));
+      return;
+    }
+    if (href.startsWith("#") && href.length > 1 && svcView) {
+      const box = previewBox.current;
+      if (box?.querySelector(`#${CSS.escape(href.slice(1))}`)) return;
+      e.preventDefault();
+      openSvcPage("home", href.slice(1));
+    }
+  }
+
   const preview = useMemo<SiteContent>(
     () => ({
       ...draft,
@@ -631,6 +687,7 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
                 edit={edit}
                 name={shopPage?.shop.name ?? ""}
                 shopPhoto={shopPage?.shop.profilePhotoUrl ?? null}
+                trades={trades}
                 onType={(type) => {
                   // The new type's sections, keeping what was switched on or off (the API does the same).
                   const was = new Map(draft.sections.map((x) => [x.key, x.on]));
@@ -652,6 +709,20 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
           <p className="text-sm font-semibold text-ink-3">
             Preview <span className="hidden font-normal text-muted xl:inline">· {draft.template ? "click any text to change it; point at a section to move or restyle it" : "point at a section to move, hide or edit it"}</span>
           </p>
+          {svcPages ? (
+            <select
+              value={svcView ? svcPage : "home"}
+              onChange={(e) => openSvcPage(e.target.value)}
+              aria-label="Page shown in the preview"
+              className="ml-auto h-10 max-w-[46%] rounded-lg border border-line-strong bg-card px-2.5 text-sm font-semibold"
+            >
+              {svcPages.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
           <div className="inline-flex rounded-lg bg-sand p-1">
             {(["computer", "phone"] as const).map((d) => (
               <button key={d} type="button" onClick={() => setDevice(d)} className={cn("h-8 rounded-md px-3 text-xs font-semibold capitalize", device === d ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-muted")}>
@@ -665,9 +736,11 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
             <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
             <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
             <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-            <span className="ml-2 truncate rounded-md bg-card px-2 py-0.5 text-[11px] text-muted">{site.name ? `${site.name}.${options.domain}` : "yourbusiness.rezlify.com"}</span>
+            <span className="ml-2 truncate rounded-md bg-card px-2 py-0.5 text-[11px] text-muted">{site.name ? `${site.name}.${options.domain}` : "yourbusiness.rezlify.com"}
+              {svcView ? `/${svcPage}` : ""}
+            </span>
           </div>
-          <div ref={previewBox} className={cn("h-[72vh] overflow-y-auto", storeSerif.variable)}>
+          <div ref={previewBox} onClickCapture={previewClick} className={cn("h-[72vh] overflow-y-auto", storeSerif.variable)}>
             <SectionEdit.Provider value={sectionEdit}>
             <SitePage
               content={preview}
@@ -681,7 +754,8 @@ function Builder({ site, options, shopPage, onChange }: { site: MySite; options:
               workHref={site.url ? `${site.url}/work/{id}` : null}
               homeHref={site.url ?? undefined}
               productHref={site.url ? `${site.url}/p/{slug}` : null}
-              pageHref={site.url ? `${site.url}/{page}` : null}
+              pageHref={svcPages ? "#rz-page:{page}" : site.url ? `${site.url}/{page}` : null}
+              {...(svcPages ? { homeHref: "#rz-page:home", svcView: svcView } : {})}
             />
             </SectionEdit.Provider>
             {pickSlot ? (
@@ -920,7 +994,7 @@ function LookSwatch({ look }: { look: StoreLook }) {
   );
 }
 
-function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps & { options: SiteOptions; onType: (t: SiteType) => void; name: string; shopPhoto: string | null }) {
+function DesignTab({ draft, options, edit, onType, name, shopPhoto, trades }: EditProps & { options: SiteOptions; onType: (t: SiteType) => void; name: string; shopPhoto: string | null; trades: { slug: string; name: string }[] }) {
 
 
   return (
@@ -980,7 +1054,7 @@ function DesignTab({ draft, options, edit, onType, name, shopPhoto }: EditProps 
         />
       ) : null}
 
-      {draft.type === "business" && draft.template && options.aiWrite ? <AiWriter draft={draft} onApply={edit} /> : null}
+      {draft.type === "business" && draft.template && options.aiWrite ? <AiWriter draft={draft} trades={trades} onApply={edit} /> : null}
 
       {draft.type === "business" && !draft.template ? (
         <div>

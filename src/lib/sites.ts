@@ -393,7 +393,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 
 
 /** The parts "Write my website with AI" can write, in preview order. */
-export const WRITE_PARTS = ["headline", "intro", "about", "badges", "offerings", "steps", "faq", "cta", "seo"] as const;
+export const WRITE_PARTS = ["headline", "intro", "about", "badges", "offerings", "details", "steps", "faq", "cta", "seo"] as const;
 export type WritePart = (typeof WRITE_PARTS)[number];
 export type WriteTone = "friendly" | "professional" | "bold";
 export type WriteAnswers = { different?: string; customers?: string; tone?: WriteTone };
@@ -404,6 +404,8 @@ export type SiteDraftWords = Partial<{
   about: string;
   badges: string[];
   offerings: { title: string; description: string | null }[];
+  /** The text on each service's own page, by service title. */
+  details: { title: string; text: string }[];
   steps: SiteStep[];
   faq: SiteFaq[];
   cta: { title: string; text: string | null };
@@ -420,8 +422,9 @@ export const renameSite = (name: string) => call<Saved>("/api/me/site/name", { m
 export const submitSite = () => call<Saved>("/api/me/site/submit", { method: "POST", body: "{}" });
 export const sitePreviewLink = () => call<{ url: string; expiresAt: string; message: string }>("/api/me/site/preview-link", { method: "POST", body: "{}" });
 /** Drafts the website's words with AI (takes up to a minute). Nothing is saved. */
-export const writeSite = (answers: WriteAnswers, parts?: WritePart[]) =>
-  call<{ data: SiteDraftWords; left: number }>("/api/me/site/write", { method: "POST", body: JSON.stringify({ answers, ...(parts ? { parts } : {}) }) });
+/** services: the titles of the services on the website now (for their own pages' text). */
+export const writeSite = (answers: WriteAnswers, parts?: WritePart[], services?: string[]) =>
+  call<{ data: SiteDraftWords; left: number }>("/api/me/site/write", { method: "POST", body: JSON.stringify({ answers, ...(parts ? { parts } : {}), ...(services?.length ? { services } : {}) }) });
 export const paySite = (body: { payer_name?: string; note?: string }) => call<Saved>("/api/me/site/payment", { method: "POST", body: JSON.stringify(body) });
 /** A photo for the page (a testimonial's face): stored, then saved in the draft by its path. */
 /** kind "icon": a browser-tab icon (kept small). */

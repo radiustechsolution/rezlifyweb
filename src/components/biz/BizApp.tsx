@@ -139,7 +139,8 @@ export function BizApp({ content: c, site, page, rezlify, homeHref = "/", workHr
     compact,
     homeHref: home,
     workHref,
-    pageHref: templated && pageHref && !framed ? (path) => pageHref.replace("{page}", path) : null,
+    // The live website gives real addresses; the builder gives "#rz-page:…" links it opens in its preview.
+    pageHref: templated && pageHref ? (path) => pageHref.replace("{page}", path) : null,
     anchor: (key) => (offHome ? `${home.split("#")[0]}#${key}` : `#${key}`),
   };
 

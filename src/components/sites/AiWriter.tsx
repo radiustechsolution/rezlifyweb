@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { SiteError, WRITE_PARTS, writeSite, type SiteContent, type SiteDraftWords, type WriteAnswers, type WritePart, type WriteTone } from "@/lib/sites";
 import { cn } from "@/lib/utils";
+import { serviceList } from "@/components/svc/pages";
+
+type Trade = { slug: string; name: string };
 
 /**
  * "Write my website with AI" (templates): drafts the headline, services, steps, questions and the
@@ -22,6 +25,7 @@ const NAMES: Record<WritePart, string> = {
   about: "About us",
   badges: "Trust points",
   offerings: "Services",
+  details: "Each service's own page",
   steps: "How it works",
   faq: "Questions",
   cta: "Closing band",
@@ -47,6 +51,8 @@ function hasOwn(draft: SiteContent, part: WritePart): boolean {
       return (draft.badges ?? []).some((b) => !!b?.trim());
     case "offerings":
       return draft.offerings.length > 0;
+    case "details":
+      return Object.keys(draft.texts ?? {}).some((k) => /^service\/.+\/body$/.test(k));
     case "steps":
       return (draft.steps ?? []).length > 0;
     case "faq":
@@ -59,7 +65,7 @@ function hasOwn(draft: SiteContent, part: WritePart): boolean {
 }
 
 /** The page changes for the ticked parts. Prices already set on a service with the same name are kept. */
-export function wordsPatch(draft: SiteContent, words: SiteDraftWords, parts: WritePart[]): Partial<SiteContent> {
+export function wordsPatch(draft: SiteContent, words: SiteDraftWords, parts: WritePart[], trades: Trade[] = []): Partial<SiteContent> {
   const patch: Partial<SiteContent> = {};
   const on = (p: WritePart) => parts.includes(p) && words[p] !== undefined;
   if (on("headline")) patch.headline = words.headline!;
@@ -72,6 +78,17 @@ export function wordsPatch(draft: SiteContent, words: SiteDraftWords, parts: Wri
       const old = priced.get(o.title.trim().toLowerCase());
       return { title: o.title, description: o.description, price: old?.price ?? null, from: old?.from ?? false };
     });
+  }
+  if (on("details")) {
+    // Each text goes to its service's page: matched by name, else by order when the lists line up.
+    const list = serviceList({ offerings: patch.offerings ?? draft.offerings, picks: draft.picks }, trades);
+    const byTitle = new Map(list.map((o) => [o.title.trim().toLowerCase(), o.key]));
+    const texts = { ...(patch.texts ?? draft.texts ?? {}) };
+    words.details!.forEach((d, i) => {
+      const key = byTitle.get(d.title.trim().toLowerCase()) ?? (list.length === words.details!.length ? list[i]?.key : undefined);
+      if (key) texts[`service/${key}/body`] = d.text;
+    });
+    patch.texts = texts;
   }
   if (on("steps")) patch.steps = words.steps!;
   if (on("faq")) patch.faq = words.faq!;
@@ -89,7 +106,9 @@ function message(e: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-export function AiWriter({ draft, onApply }: { draft: SiteContent; onApply: (patch: Partial<SiteContent>) => void }) {
+/** trades: the trades on their business page (their services, until they write their own list). */
+export function AiWriter({ draft, trades = [], onApply }: { draft: SiteContent; trades?: Trade[]; onApply: (patch: Partial<SiteContent>) => void }) {
+  const services = serviceList(draft, trades).map((o) => o.title);
   const empty = !draft.headline?.trim() && !draft.offerings.length && !draft.faq.length;
   const [stage, setStage] = useState<"closed" | "ask" | "review">("closed");
   const [answers, setAnswers] = useState<WriteAnswers>({ tone: "friendly" });
@@ -103,7 +122,7 @@ export function AiWriter({ draft, onApply }: { draft: SiteContent; onApply: (pat
     setBusy("all");
     setError("");
     try {
-      const res = await writeSite(answers);
+      const res = await writeSite(answers, undefined, services);
       setWords(res.data);
       // Parts they already wrote stay theirs unless they tick them.
       setTicked(WRITE_PARTS.filter((p) => res.data[p] !== undefined && !hasOwn(draft, p)));
@@ -119,7 +138,9 @@ export function AiWriter({ draft, onApply }: { draft: SiteContent; onApply: (pat
     setBusy(part);
     setError("");
     try {
-      const res = await writeSite(answers, [part]);
+      // A new service page text follows the services in this draft, if they're being replaced too.
+      const titles = part === "details" && ticked.includes("offerings") && words.offerings ? words.offerings.map((o) => o.title) : services;
+      const res = await writeSite(answers, [part], titles);
       if (res.data[part] !== undefined) {
         setWords((w) => ({ ...w, [part]: res.data[part] }));
         setTicked((t) => (t.includes(part) ? t : [...t, part]));
@@ -132,7 +153,7 @@ export function AiWriter({ draft, onApply }: { draft: SiteContent; onApply: (pat
   }
 
   function use() {
-    onApply(wordsPatch(draft, words, ticked));
+    onApply(wordsPatch(draft, words, ticked, trades));
     setDone(`Added ${ticked.length} part${ticked.length === 1 ? "" : "s"} to your page. Click any words on the page to change them.`);
     setStage("closed");
   }
@@ -297,6 +318,17 @@ function Preview({ part, words }: { part: WritePart; words: SiteDraftWords }) {
             <li key={i}>
               <span className="font-semibold">{o.title}</span>
               {o.description ? <span className="block text-muted">{o.description}</span> : null}
+            </li>
+          ))}
+        </ul>
+      );
+    case "details":
+      return (
+        <ul className="grid gap-2">
+          {words.details?.map((d, i) => (
+            <li key={i}>
+              <span className="font-semibold">{d.title}</span>
+              <span className="block text-muted">{d.text}</span>
             </li>
           ))}
         </ul>
