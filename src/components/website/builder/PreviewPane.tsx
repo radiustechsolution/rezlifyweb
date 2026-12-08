@@ -74,10 +74,11 @@ export function PreviewPane({ src, version, device, onDevice, address }: { src: 
                 src={key}
                 tabIndex={-1}
                 onLoad={(e) => ready(key, e.currentTarget)}
-                className={cn("absolute left-0 top-0 block border-0 bg-white", key === pending && shown !== "" && "invisible")}
+                className={cn("absolute left-0 top-0 block border-0 bg-white", key === pending && "invisible")}
                 style={{ width: deviceWidth, height: Math.max(size.h - 24, 0) / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}
               />
             ))}
+            {shown === "" && <span role="status" className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-muted">Loading your preview…</span>}
             {pending && shown !== "" && (
               <span role="status" className="absolute bottom-2 right-2 rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-white shadow-lift">Updating…</span>
             )}

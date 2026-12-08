@@ -2,18 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useFeature } from "@/lib/features-client";
-import { aiFillSite, fetchTemplates, startSite, SiteError, type MySite, type TemplateCatalogue } from "@/lib/site-builder";
+import { aiFillSite, fetchTemplates, saveSite, startSite, SiteError, type MySite, type TemplateCatalogue } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { DesignThumb } from "./DesignThumb";
 
 const field = "h-11 w-full rounded-[12px] border border-line-strong bg-card px-3.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const segment = "h-8 rounded-[8px] px-3 text-[13px] font-semibold capitalize";
 
-type Step = "kind" | "design" | "details";
+type Step = "kind" | "design" | "details" | "about";
 
 /**
- * Starting a website, one question at a time: what it is for, which design (look around it first), then its
- * name and address. A step with only one answer is skipped. Only finished designs are offered.
+ * Starting a website, one question at a time: what it is for, which design (look around it first, skipped when
+ * there is only one), its name and address, then a few optional questions about the business. Plain facts (phone,
+ * hours, address) go straight in; the AI writes the descriptive words. Only finished designs are offered.
  */
 export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string; onStarted: (site: MySite, note?: string) => void }) {
   const [catalogue, setCatalogue] = useState<TemplateCatalogue | null>(null);
@@ -25,7 +26,14 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [title, setTitle] = useState(defaultTitle);
   const [address, setAddress] = useState("");
-  const [about, setAbout] = useState("");
+  const [what, setWhat] = useState("");
+  const [special, setSpecial] = useState("");
+  const [area, setArea] = useState("");
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [sameNumber, setSameNumber] = useState(true);
+  const [hours, setHours] = useState("");
+  const [phase, setPhase] = useState("");
   const aiFill = useFeature("siteFill");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +50,7 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
         setCategory(first.category);
         setTemplateKey(first.key);
         setMode(first.mode);
-        setStep(c.categories.length > 1 ? "kind" : "design");
+        setStep(c.categories.length > 1 ? "kind" : c.templates.filter((t) => t.category === first.category).length > 1 ? "design" : "details");
       })
       .catch((e) => alive && setLoadError(e instanceof Error ? e.message : "We couldn't load the designs."));
     return () => {
@@ -52,7 +60,12 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
 
   const designs = useMemo(() => catalogue?.templates.filter((t) => t.category === category) ?? [], [catalogue, category]);
   const chosen = catalogue?.templates.find((t) => t.key === templateKey);
-  const steps: Step[] = catalogue && catalogue.categories.length > 1 ? ["kind", "design", "details"] : ["design", "details"];
+  const steps: Step[] = [
+    ...(catalogue && catalogue.categories.length > 1 ? (["kind"] as Step[]) : []),
+    ...(designs.length > 1 ? (["design"] as Step[]) : []),
+    "details",
+    "about",
+  ];
   const at = step ? steps.indexOf(step) : 0;
   const previewUrl = chosen ? `/template-preview/${chosen.key}/${mode}` : "";
 
@@ -67,29 +80,53 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
     setMode(defaultMode);
   }
 
-  async function start() {
+  /** What the owner told us in plain words, as one description for the AI to write from. */
+  const description = [what.trim(), area.trim() && `Based at ${area.trim()}.`, special.trim() && `What makes us special: ${special.trim()}`].filter(Boolean).join(" ");
+  const wantsAi = aiFill && description.length >= 15;
+
+  async function start(withAnswers: boolean) {
     setBusy(true);
     setError("");
     setErrors({});
+    setPhase("Setting up your pages…");
     try {
       let site = await startSite({ template_key: templateKey, mode, title: title.trim(), ...(address.trim() ? { name: address.trim().toLowerCase() } : {}) });
-      let note: string | undefined;
-      // The website exists now; if the AI can't help, the owner simply keeps the starter words.
-      if (aiFill && about.trim().length >= 15) {
+      const notes: string[] = [];
+
+      // Plain facts go straight in, no AI needed.
+      const contact = withAnswers
+        ? Object.fromEntries(Object.entries({ phone: phone.trim(), whatsapp: (sameNumber ? phone : whatsapp).trim(), address: area.trim(), hours: hours.trim() }).filter(([, v]) => v))
+        : {};
+      if (Object.keys(contact).length > 0) {
+        setPhase("Adding your details…");
         try {
-          const filled = await aiFillSite(about.trim());
-          site = filled.data;
-          note = filled.message;
+          site = await saveSite({ contact: { ...site.contact, ...contact } });
         } catch (e) {
-          note = `Your website is ready. ${e instanceof Error ? e.message : "We couldn't fill in the words."} You can try again from the editor.`;
+          notes.push(`We couldn't save your contact details. ${e instanceof Error ? e.message : ""} Add them under Business details.`);
         }
       }
-      onStarted(site, note);
+
+      // The website exists now; if the AI can't help, the owner simply keeps the starter words.
+      if (withAnswers && wantsAi) {
+        setPhase("Writing the words of your website…");
+        try {
+          const filled = await aiFillSite(description);
+          site = filled.data;
+          if (filled.message) notes.push(filled.message);
+        } catch (e) {
+          notes.push(`Your website is ready. ${e instanceof Error ? e.message : "We couldn't fill in the words."} You can try again from the editor.`);
+        }
+      }
+      onStarted(site, notes.join(" ") || undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
-      if (e instanceof SiteError) setErrors(e.errors);
-    } finally {
+      if (e instanceof SiteError) {
+        setErrors(e.errors);
+        // A problem with the name or address belongs on the step that asks for it.
+        if (e.errors.name || e.errors.title) setStep("details");
+      }
       setBusy(false);
+      setPhase("");
     }
   }
 
@@ -103,11 +140,13 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
         {step === "kind" && "What is your website for?"}
         {step === "design" && "Pick a design"}
         {step === "details" && "Name your website"}
+        {step === "about" && "A little about your business"}
       </h1>
       <p className="mt-1 max-w-xl text-sm text-muted">
         {step === "kind" && "We will show you designs made for it."}
         {step === "design" && "Look around it first. You can change its colours, photos, words and the look of each part afterwards, and hide anything you don't need."}
         {step === "details" && "You can change all of this later."}
+        {step === "about" && "Everything here is optional. It saves you typing: we put your details in and write the words of your website. You check it all before it goes live."}
       </p>
 
       {step === "kind" && (
@@ -118,7 +157,7 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
               type="button"
               onClick={() => {
                 pickCategory(c);
-                setStep("design");
+                setStep(catalogue.templates.filter((t) => t.category === c).length > 1 ? "design" : "details");
               }}
               className="rounded-[16px] border-2 border-line bg-card p-5 text-left hover:border-ink/40"
             >
@@ -199,20 +238,51 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
             </span>
             {errors.name ? <span className="mt-1 block text-[13px] text-red-600">{errors.name[0]}</span> : <span className="mt-1 block text-[13px] text-subtle">Letters, numbers and dashes. You can choose later, but you need one to publish.</span>}
           </label>
-          {aiFill && (
-            <label className="block sm:col-span-2">
-              <span className="text-sm font-semibold">Tell us about your business <span className="font-normal text-muted">(optional)</span></span>
-              <textarea
-                className="mt-1.5 min-h-[104px] w-full rounded-[12px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none"
-                value={about}
-                maxLength={800}
-                placeholder="What you sell or do, where you are, who your customers are. For example: We sell fresh vegetables and groceries in Akure, with free delivery over ₦20,000."
-                onChange={(e) => setAbout(e.target.value)}
-              />
-              <span className="mt-1 block text-[13px] text-subtle">We will write the words of your website from this. You check everything before it goes live, and can change any of it.</span>
-            </label>
-          )}
           {errors.template_key && <p className="text-[13px] text-red-600 sm:col-span-2">{errors.template_key[0]}</p>}
+        </div>
+      )}
+
+      {step === "about" && (
+        <div className="mt-6 grid gap-4 rounded-[16px] border border-line bg-card p-4 sm:grid-cols-2 sm:p-5">
+          {aiFill && (
+            <>
+              <label className="block sm:col-span-2">
+                <span className="text-sm font-semibold">What do you do or sell?</span>
+                <textarea className="mt-1.5 min-h-[88px] w-full rounded-[12px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none" value={what} maxLength={500} placeholder="For example: Home-cooked Nigerian meals, jollof, soups and grills, with free delivery in town." onChange={(e) => setWhat(e.target.value)} />
+              </label>
+              <label className="block sm:col-span-2">
+                <span className="text-sm font-semibold">What makes you special? <span className="font-normal text-muted">(one line)</span></span>
+                <input className={cn(field, "mt-1.5")} value={special} maxLength={200} placeholder="Fresh every morning, family recipes, open late…" onChange={(e) => setSpecial(e.target.value)} />
+              </label>
+            </>
+          )}
+          <label className="block sm:col-span-2">
+            <span className="text-sm font-semibold">Where are you?</span>
+            <input className={cn(field, "mt-1.5")} value={area} maxLength={160} placeholder="12 Oba Adesida Road, Akure" onChange={(e) => setArea(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold">Phone number</span>
+            <input className={cn(field, "mt-1.5")} value={phone} maxLength={30} inputMode="tel" placeholder="0803 123 4567" onChange={(e) => setPhone(e.target.value)} />
+          </label>
+          <div className="block">
+            <span className="text-sm font-semibold">WhatsApp number</span>
+            <input className={cn(field, "mt-1.5")} value={sameNumber ? phone : whatsapp} disabled={sameNumber} maxLength={30} inputMode="tel" placeholder="0803 123 4567" onChange={(e) => setWhatsapp(e.target.value)} />
+            <label className="mt-1.5 flex items-center gap-2 text-[13px] text-muted">
+              <input type="checkbox" className="size-4" checked={sameNumber} onChange={(e) => setSameNumber(e.target.checked)} />
+              Same as my phone number
+            </label>
+          </div>
+          <label className="block sm:col-span-2">
+            <span className="text-sm font-semibold">Opening hours</span>
+            <input className={cn(field, "mt-1.5")} value={hours} maxLength={120} placeholder="Mon–Sat, 8am–6pm" onChange={(e) => setHours(e.target.value)} />
+          </label>
+        </div>
+      )}
+
+      {busy && phase && (
+        <div role="status" className="mt-4 flex items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-sm font-semibold">
+          <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-brand-500" aria-hidden="true" />
+          {phase}
         </div>
       )}
 
@@ -220,15 +290,21 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {at > 0 && (
-          <button type="button" onClick={() => setStep(steps[at - 1])} className="inline-flex h-12 items-center rounded-[12px] border border-line-strong bg-card px-6 text-[15px] font-semibold hover:border-ink/40">Back</button>
+          <button type="button" disabled={busy} onClick={() => setStep(steps[at - 1])} className="inline-flex h-12 items-center rounded-[12px] border border-line-strong bg-card px-6 text-[15px] font-semibold hover:border-ink/40">Back</button>
         )}
         {step === "design" && (
           <button type="button" onClick={() => setStep("details")} className="inline-flex h-12 items-center rounded-[12px] bg-ink px-7 text-[15px] font-semibold text-white hover:bg-ink-3">Use {chosen?.name}</button>
         )}
         {step === "details" && (
-          <button type="button" disabled={busy || title.trim().length < 2} onClick={start} className="inline-flex h-12 items-center rounded-[12px] bg-ink px-7 text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
-            {busy ? (about.trim().length >= 15 && aiFill ? "Writing your website…" : "Starting…") : "Start my website"}
-          </button>
+          <button type="button" disabled={title.trim().length < 2} onClick={() => setStep("about")} className="inline-flex h-12 items-center rounded-[12px] bg-ink px-7 text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-50">Next</button>
+        )}
+        {step === "about" && (
+          <>
+            <button type="button" disabled={busy || title.trim().length < 2} onClick={() => void start(true)} className="inline-flex h-12 items-center rounded-[12px] bg-ink px-7 text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+              {busy ? "Building…" : wantsAi ? "Build my website" : "Start my website"}
+            </button>
+            <button type="button" disabled={busy} onClick={() => void start(false)} className="text-sm font-semibold text-muted underline underline-offset-2 hover:text-ink disabled:opacity-50">Skip for now</button>
+          </>
         )}
       </div>
     </div>
