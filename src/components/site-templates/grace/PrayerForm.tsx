@@ -4,7 +4,25 @@ import { useState } from "react";
 import { sendEnquiry, StoreError } from "@/lib/site-store";
 
 /** "How can we pray for you?" The church is emailed the request and sees it under Enquiries. */
-export function PrayerForm({ site, enabled, buttonLabel, thanks, note }: { site: string; enabled: boolean; buttonLabel: string; thanks: string; note: string }) {
+export function PrayerForm({
+  site,
+  enabled,
+  buttonLabel,
+  thanks,
+  note,
+  service = "Prayer request",
+  messagePlaceholder = "Your prayer request",
+  messageRequired = true,
+}: {
+  site: string;
+  enabled: boolean;
+  buttonLabel: string;
+  thanks: string;
+  note: string;
+  service?: string;
+  messagePlaceholder?: string;
+  messageRequired?: boolean;
+}) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [request, setRequest] = useState("");
@@ -18,11 +36,11 @@ export function PrayerForm({ site, enabled, buttonLabel, thanks, note }: { site:
     if (!enabled) return setError("This is a preview. The form works on your live website.");
     if (name.trim().length < 2) return setError("Tell us your name.");
     if (!phone.trim()) return setError("Enter a phone or WhatsApp number so we can pray with you.");
-    if (!request.trim()) return setError("Write your prayer request.");
+    if (messageRequired && !request.trim()) return setError("Write your message.");
     setError("");
     setBusy(true);
     try {
-      await sendEnquiry(site, { name, phone, service: "Prayer request", details: request, website: trap });
+      await sendEnquiry(site, { name, phone, service, details: request.trim() || undefined, website: trap });
       setSent(true);
     } catch (err) {
       setError(err instanceof StoreError ? err.message : "We could not send your request. Please try again.");
@@ -47,7 +65,7 @@ export function PrayerForm({ site, enabled, buttonLabel, thanks, note }: { site:
       </div>
       <input className="gr-input" placeholder="Your name" aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
       <input className="gr-input" placeholder="Phone or WhatsApp number" aria-label="Phone or WhatsApp number" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={30} />
-      <textarea className="gr-input" placeholder="Your prayer request" aria-label="Your prayer request" value={request} onChange={(e) => setRequest(e.target.value)} maxLength={1000} />
+      <textarea className="gr-input" placeholder={messagePlaceholder} aria-label={messagePlaceholder} value={request} onChange={(e) => setRequest(e.target.value)} maxLength={1000} />
       {error && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "#C2410C" }}>{error}</p>}
       <button type="submit" disabled={busy} className="an-btn min-h-14 cursor-pointer rounded-[14px] border-0 text-base font-bold disabled:opacity-60" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>
         {busy ? "Sending…" : `${buttonLabel} ↗`}

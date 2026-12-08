@@ -1,0 +1,39 @@
+/* Shiloh: a lively, welcoming church website. Uses Anchor's colour variables (--an-*) and Grace's pieces. */
+.sh-root .an-big {
+  font-family: var(--font-archivo), var(--font-jakarta), sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.035em;
+}
+.sh-root em { font-style: italic; color: var(--an-act); }
+.sh-root .sh-card { position: relative; overflow: hidden; transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+.sh-root .sh-card:hover { transform: translateY(-6px); }
+.sh-root .sh-card .an-ph { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.sh-root .sh-card:hover .an-ph { transform: scale(1.05); }
+.sh-root summary { list-style: none; }
+.sh-root summary::-webkit-details-marker { display: none; }
+.sh-root details[open] .sh-plus { transform: rotate(45deg); background: var(--an-btn); color: var(--an-btnt); }
+.sh-root .sh-plus { background: var(--an-card2); transition: transform .3s; }
+.sh-root .gr-input {
+  width: 100%;
+  min-height: 56px;
+  border-radius: 14px;
+  border: 1px solid var(--an-line);
+  background: var(--an-bg);
+  color: var(--an-tx);
+  padding: 0 18px;
+  font: inherit;
+  font-size: 16px;
+}
+.sh-root textarea.gr-input { min-height: 120px; padding: 14px 18px; resize: vertical; }
+.sh-root .gr-input:focus { outline: 2px solid var(--an-act); outline-offset: 1px; }
+@keyframes sh-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,59,48,.6); } 100% { box-shadow: 0 0 0 12px rgba(255,59,48,0); } }
+.sh-root .sh-live { animation: sh-pulse 1.6s infinite; }
+@keyframes sh-swap { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.sh-root .sh-swap { animation: sh-swap .5s cubic-bezier(.2,.7,.2,1) both; }
+.sh-still .sh-live, .sh-still .sh-swap { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sh-root .sh-live, .sh-root .sh-swap { animation: none; }
+  .sh-root .sh-card, .sh-root .sh-card .an-ph, .sh-root .sh-plus { transition: none; }
+}

@@ -248,6 +248,13 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     hero: [{ key: "welcome", label: "Words over one big photo" }],
     about: [{ key: "welcome", label: "Pastor's photo and welcome" }],
   },
+  shiloh: {
+    hero: [{ key: "live", label: "Headline, countdown and live picture" }],
+    faq: [
+      { key: "numbered", label: "Numbered beliefs" },
+      { key: "list", label: "Heading beside the questions" },
+    ],
+  },
   market: {
     hero: [
       { key: "split", label: "Headline beside a photo" },
@@ -459,15 +466,22 @@ export type ListKind = { noun: string; fields: ListField[] };
 /** Designs whose steps and numbers can carry an icon. */
 const ICON_DESIGNS = ["market", "studio", "feast", "muse"];
 
-/** Rows only Grace has: its three values, group photos and giving cards. */
-const GRACE_LISTS: Record<string, ListKind> = {
-  about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
-  ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
-  give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
+/** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series. */
+const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
+  grace: {
+    about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
+    ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
+    give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
+  },
+  shiloh: {
+    services: { noun: "program", fields: [{ key: "day", label: "Day, like Sunday" }, { key: "name", label: "Meeting name" }, { key: "time", label: "Time" }, { key: "text", label: "What happens", long: true }, { key: "photo", label: "Photo", photo: true }] },
+    sermons: { noun: "series", fields: [{ key: "title", label: "Series title" }, { key: "count", label: "How many, like 6 messages" }, { key: "link", label: "Link to watch" }, { key: "photo", label: "Cover picture", photo: true }] },
+  },
 };
 
 export function listFor(type: string, template?: string): ListKind | null {
-  if (template === "grace" && GRACE_LISTS[type]) return GRACE_LISTS[type];
+  const own = template ? DESIGN_LISTS[template]?.[type] : undefined;
+  if (own) return own;
   const kind = baseListFor(type);
   if (kind && !(template && ICON_DESIGNS.includes(template))) return { ...kind, fields: kind.fields.filter((f) => !f.icon) };
   return kind;
