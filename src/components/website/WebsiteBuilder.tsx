@@ -56,6 +56,8 @@ export function WebsiteBuilder() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [pageId, setPageId] = useState<number | null>(null);
+  // The section the checklist sent the owner to. `n` changes on every jump so the same section can be opened again.
+  const [jump, setJump] = useState<{ sectionId: number; n: number } | null>(null);
   const [tab, setTab] = useState<Tab>("look");
   const [preview, setPreview] = useState<"off" | "desktop" | "phone">("off");
   const [version, setVersion] = useState(0);
@@ -206,7 +208,7 @@ export function WebsiteBuilder() {
         </p>
       )}
 
-      <SetupChecklist progress={progress} />
+      <SetupChecklist progress={progress} onJump={(t) => { setPageId(t.pageId); setJump({ sectionId: t.sectionId, n: (jump?.n ?? 0) + 1 }); }} />
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)_300px]">
         {/* Pages */}
@@ -264,7 +266,8 @@ export function WebsiteBuilder() {
           <ul className="mt-2 space-y-3">
             {page.sections.map((s, i) => (
               <SectionCard
-                key={s.id}
+                key={jump?.sectionId === s.id ? `${s.id}-jump-${jump.n}` : s.id}
+                focused={jump?.sectionId === s.id}
                 section={s}
                 template={site.templateKey}
                 first={i === 0}
@@ -371,6 +374,7 @@ function AddSection({ template, busy, onAdd }: { template: string; busy: boolean
 }
 
 function SectionCard({
+  focused,
   section,
   template,
   first,
@@ -380,6 +384,8 @@ function SectionCard({
   onChange,
   onRemove,
 }: {
+  /** Sent here by the checklist: start open and scroll into view. */
+  focused: boolean;
   section: SiteSection;
   template: string;
   first: boolean;
@@ -389,12 +395,16 @@ function SectionCard({
   onChange: (input: Parameters<typeof saveSection>[1]) => Promise<void>;
   onRemove: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(focused);
+  const card = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (focused) card.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [focused]);
   const label = SECTION_TYPES.find((t) => t.type === section.type)?.label ?? section.type;
   const variants = variantsFor(section.type, template);
 
   return (
-    <li className={cn("rounded-[14px] border bg-card", section.isVisible ? "border-line" : "border-dashed border-line-strong opacity-70")}>
+    <li ref={card} className={cn("scroll-mt-24 rounded-[14px] border bg-card", section.isVisible ? (focused ? "border-ink" : "border-line") : "border-dashed border-line-strong opacity-70")}>
       <div className="flex flex-wrap items-center gap-2 p-3">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-w-0 flex-1 text-left">
           <span className="block text-[15px] font-bold">{label}</span>

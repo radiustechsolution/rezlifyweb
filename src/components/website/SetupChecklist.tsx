@@ -5,7 +5,7 @@ import type { SiteProgress } from "@/lib/site-checklist";
  * Three things a new website still needs: photos, real words in place of the [brackets], and publishing.
  * It goes away once all three are done.
  */
-export function SetupChecklist({ progress }: { progress: SiteProgress }) {
+export function SetupChecklist({ progress, onJump }: { progress: SiteProgress; onJump: (target: NonNullable<SiteProgress["firstPlaceholder"]>) => void }) {
   const steps = [
     {
       done: progress.emptyPhotos === 0,
@@ -38,6 +38,11 @@ export function SetupChecklist({ progress }: { progress: SiteProgress }) {
             <div className="min-w-0">
               <p className={cn("m-0 text-sm font-semibold", s.done && "text-muted line-through")}>{s.title}</p>
               <p className="m-0 mt-0.5 text-[13px] leading-[1.5] text-muted">{s.hint}</p>
+              {i === 1 && !s.done && progress.firstPlaceholder && (
+                <button type="button" onClick={() => onJump(progress.firstPlaceholder!)} className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2">
+                  Take me to the next one
+                </button>
+              )}
             </div>
           </li>
         ))}
