@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function WebsitePage() {
   return (
-    <div className="container-x py-6 sm:py-10">
+    <div className="px-4 py-5 sm:px-6 sm:py-8">
       <WebsiteBuilder />
     </div>
   );

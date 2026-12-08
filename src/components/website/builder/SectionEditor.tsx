@@ -1,0 +1,186 @@
+"use client";
+
+import { useState } from "react";
+import { listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
+import { cn } from "@/lib/utils";
+import { ListEditor } from "../ListEditor";
+import { fieldClass, Group, Panel } from "./Group";
+
+type Change = Parameters<typeof saveSection>[1];
+
+export function sectionLabel(type: string): string {
+  return SECTION_TYPES.find((t) => t.type === type)?.label ?? type;
+}
+
+/** A short line that tells one section from another in a list: its first piece of text. */
+export function sectionSummary(section: SiteSection): string {
+  for (const value of Object.values(section.content)) {
+    if (typeof value === "string" && value.trim() && !/^(https?:)?\//.test(value)) return value.trim().replace(/\s+/g, " ").slice(0, 48);
+  }
+  return "";
+}
+
+/** Everything about the chosen section, grouped: its words, photos, rows, and how it looks and moves. */
+export function SectionEditor({ section, template, busy, onChange, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; onChange: (input: Change) => Promise<void>; onRemove: () => void; onClose: () => void }) {
+  const variants = variantsFor(section.type, template);
+  const slots = photoSlotsFor(section.type, section.variant);
+  const list = listFor(section.type, template);
+  const noun = list ? list.noun.charAt(0).toUpperCase() + list.noun.slice(1) + "s" : "";
+
+  return (
+    <Panel>
+      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3.5">
+        <div className="min-w-0">
+          <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Editing</p>
+          <h2 className="m-0 truncate text-[17px] font-extrabold">{sectionLabel(section.type)}</h2>
+        </div>
+        <button type="button" onClick={onClose} className="shrink-0 rounded-[8px] border border-line-strong px-3 py-1.5 text-[13px] font-semibold hover:border-ink/40">
+          Done
+        </button>
+      </div>
+
+      <Group title="Words" defaultOpen>
+        <TextFields content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+      </Group>
+      {slots.length > 0 && (
+        <Group title="Photos" defaultOpen>
+          <PhotoSlots slots={slots} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
+      {list && (
+        <Group title={noun} defaultOpen>
+          <ListEditor kind={list} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
+      <Group title="Style and movement">
+        {variants.length > 1 && (
+          <label className="block">
+            <span className="text-[13px] font-semibold">Style</span>
+            <select className={cn(fieldClass, "mt-1")} value={section.variant} disabled={busy} onChange={(e) => void onChange({ variant: e.target.value })}>
+              {variants.map((v) => (
+                <option key={v.key} value={v.key}>{v.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <fieldset className={cn(variants.length > 1 && "mt-4")}>
+          <legend className="text-[13px] font-semibold">Moving parts</legend>
+          <div className="mt-1.5 space-y-1.5">
+            {MOVING_PARTS.map((part) => {
+              const on = section.settings[part.key] !== false;
+              return (
+                <label key={part.key} className="flex items-start gap-2.5 text-[13px]">
+                  <input type="checkbox" className="mt-0.5 size-4" checked={on} disabled={busy} onChange={() => void onChange({ settings: { [part.key]: !on } })} />
+                  <span>
+                    <span className="font-semibold">{part.label}</span>
+                    <span className="block text-muted">{part.hint}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      </Group>
+      <div className="px-4 py-3.5">
+        <button type="button" onClick={onRemove} disabled={busy} className="text-[13px] font-semibold text-red-600 hover:underline">
+          Remove this section
+        </button>
+      </div>
+    </Panel>
+  );
+}
+
+/** The pictures a section shows: add, replace or remove them. */
+function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+  const [sending, setSending] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  async function add(slot: PhotoSlot, files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const current = slot.many && Array.isArray(content[slot.key]) ? (content[slot.key] as string[]) : [];
+    const room = slot.many ? MAX_SECTION_PHOTOS - current.length : 1;
+    const chosen = Array.from(files).slice(0, Math.max(room, 0));
+    setError("");
+    setSending(slot.key);
+    try {
+      const urls: string[] = [];
+      for (const file of chosen) urls.push(await uploadSitePhoto(file));
+      await onSave({ ...content, [slot.key]: slot.many ? [...current, ...urls] : urls[0] });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The photo could not be saved.");
+    } finally {
+      setSending(null);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {slots.map((slot) => {
+        const raw = content[slot.key];
+        const photos = slot.many ? (Array.isArray(raw) ? (raw as string[]) : []) : typeof raw === "string" && raw ? [raw] : [];
+        const full = slot.many && photos.length >= MAX_SECTION_PHOTOS;
+        return (
+          <div key={slot.key}>
+            <span className="text-[12px] text-muted">{slot.label}</span>
+            <ul className="m-0 mt-1 flex list-none flex-wrap gap-2 p-0">
+              {photos.map((url, i) => (
+                <li key={`${url}-${i}`} className="relative size-16 overflow-hidden rounded-[10px] border border-line-strong">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="size-full object-cover" />
+                  <button
+                    type="button"
+                    disabled={busy || sending !== null}
+                    aria-label="Remove this photo"
+                    onClick={() => void onSave({ ...content, [slot.key]: slot.many ? photos.filter((_, n) => n !== i) : "" })}
+                    className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-black/70 text-[12px] leading-none text-white"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+              {!full && (
+                <li>
+                  <label className={cn("flex size-16 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-line-strong text-center text-[12px] font-semibold text-muted hover:text-ink", (busy || sending !== null) && "pointer-events-none opacity-50")}>
+                    {sending === slot.key ? "Saving…" : slot.many || photos.length === 0 ? "+ Add" : "Change"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple={slot.many} className="sr-only" disabled={busy || sending !== null} onChange={(e) => { void add(slot, e.target.files); e.target.value = ""; }} />
+                  </label>
+                </li>
+              )}
+            </ul>
+          </div>
+        );
+      })}
+      {error && <p role="alert" className="m-0 text-[13px] text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+/** Every plain piece of text in a section (headline, intro, button label…) as a box to type in. */
+function TextFields({ content, busy, onSave }: { content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+  const keys = Object.keys(content).filter((k) => typeof content[k] === "string" && k !== "photo");
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  if (keys.length === 0) return <p className="m-0 text-[13px] text-muted">This section has no words to change.</p>;
+
+  return (
+    <div className="space-y-2.5">
+      {keys.map((key) => {
+        const value = draft[key] ?? (content[key] as string);
+        const long = value.length > 70 || value.includes("\n");
+        const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
+        const commit = () => {
+          if (draft[key] !== undefined && draft[key] !== content[key]) void onSave({ ...content, [key]: draft[key] });
+        };
+        return (
+          <label key={key} className="block">
+            <span className="text-[12px] capitalize text-muted">{label}</span>
+            {long ? (
+              <textarea className={cn(fieldClass, "mt-0.5 h-24 py-2")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
+            ) : (
+              <input className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
+            )}
+          </label>
+        );
+      })}
+    </div>
+  );
+}

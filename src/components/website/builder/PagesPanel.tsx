@@ -1,0 +1,143 @@
+"use client";
+
+import { useState } from "react";
+import { SECTION_TYPES, variantsFor, type SitePage, type SiteSection } from "@/lib/site-builder";
+import { cn } from "@/lib/utils";
+import { fieldClass, Group, Panel, smallButton } from "./Group";
+import { sectionLabel, sectionSummary } from "./SectionEditor";
+
+type Props = {
+  pages: SitePage[];
+  page: SitePage;
+  template: string;
+  selectedId: number | null;
+  busy: boolean;
+  readyShop?: SitePage;
+  onPage: (id: number) => void;
+  onSelect: (id: number) => void;
+  onMovePage: (index: number, by: -1 | 1) => void;
+  onPageChange: (id: number, input: { title?: string; is_visible?: boolean; show_in_menu?: boolean }, done?: string) => void;
+  onRemovePage: (page: SitePage) => void;
+  onAddPage: (title: string) => Promise<void>;
+  onMoveSection: (index: number, by: -1 | 1) => void;
+  onToggleSection: (section: SiteSection) => void;
+  onAddSection: (type: string, variant: string) => Promise<void>;
+};
+
+/** The left column: what is on the website. Pages first, then the sections of the chosen page. */
+export function PagesPanel(p: Props) {
+  return (
+    <Panel>
+      {p.readyShop && (
+        <div className="border-b border-line bg-sand px-4 py-3 text-sm">
+          <p className="m-0 font-semibold">Your shop is ready</p>
+          <p className="m-0 mt-0.5 text-muted">You have products, but the “{p.readyShop.title}” page is still hidden.</p>
+          <button type="button" className={cn(smallButton, "mt-2")} disabled={p.busy} onClick={() => p.onPageChange(p.readyShop!.id, { is_visible: true }, "Page shown.")}>
+            Show “{p.readyShop.title}”
+          </button>
+        </div>
+      )}
+
+      <Group title="Pages" hint={`${p.page.title} · ${p.pages.length} pages`}>
+        <ul className="m-0 list-none space-y-1.5 p-0">
+          {p.pages.map((pg, i) => (
+            <li key={pg.id} className={cn("rounded-[10px] border", pg.id === p.page.id ? "border-ink" : "border-line")}>
+              <button type="button" onClick={() => p.onPage(pg.id)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left">
+                <span className={cn("truncate text-[14px] font-semibold", !pg.isVisible && "text-subtle line-through")}>{pg.title}</span>
+                {!pg.showInMenu && <span className="shrink-0 text-[11px] text-subtle">not in menu</span>}
+              </button>
+              {pg.id === p.page.id && (
+                <div className="space-y-2 border-t border-line px-2.5 py-2">
+                  <PageName key={`${pg.id}-${pg.title}`} page={pg} busy={p.busy} onSave={(title) => p.onPageChange(pg.id, { title })} />
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" className={smallButton} disabled={p.busy || i === 0} onClick={() => p.onMovePage(i, -1)} aria-label="Move page up">↑</button>
+                    <button type="button" className={smallButton} disabled={p.busy || i === p.pages.length - 1} onClick={() => p.onMovePage(i, 1)} aria-label="Move page down">↓</button>
+                    {pg.key !== "home" && (
+                      <>
+                        <button type="button" className={smallButton} disabled={p.busy} onClick={() => p.onPageChange(pg.id, { is_visible: !pg.isVisible })}>{pg.isVisible ? "Hide" : "Show"}</button>
+                        <button type="button" className={smallButton} disabled={p.busy} onClick={() => p.onPageChange(pg.id, { show_in_menu: !pg.showInMenu })}>{pg.showInMenu ? "Leave out of menu" : "Put in menu"}</button>
+                        <button type="button" className={cn(smallButton, "text-red-600")} disabled={p.busy} onClick={() => p.onRemovePage(pg)}>Remove</button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        <AddPage busy={p.busy} onAdd={p.onAddPage} />
+      </Group>
+
+      <Group title={`On the ${p.page.title} page`} hint={`${p.page.sections.length} sections`} defaultOpen>
+        <ul className="m-0 list-none space-y-1.5 p-0">
+          {p.page.sections.map((s, i) => {
+            const summary = sectionSummary(s);
+            const on = s.id === p.selectedId;
+            return (
+              <li key={s.id} className={cn("flex items-center gap-1 rounded-[10px] border pr-1.5", on ? "border-ink bg-sand" : "border-line", !s.isVisible && "border-dashed opacity-70")}>
+                <button type="button" onClick={() => p.onSelect(s.id)} aria-pressed={on} className="min-w-0 flex-1 px-3 py-2 text-left">
+                  <span className="block text-[14px] font-semibold">{sectionLabel(s.type)}</span>
+                  <span className="block truncate text-[12px] text-muted">{s.isVisible ? summary || "Showing" : "Hidden from your website"}</span>
+                </button>
+                <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === 0} onClick={() => p.onMoveSection(i, -1)} aria-label="Move section up">↑</button>
+                <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === p.page.sections.length - 1} onClick={() => p.onMoveSection(i, 1)} aria-label="Move section down">↓</button>
+                <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy} onClick={() => p.onToggleSection(s)}>{s.isVisible ? "Hide" : "Show"}</button>
+              </li>
+            );
+          })}
+          {p.page.sections.length === 0 && <li className="rounded-[10px] border border-dashed border-line-strong p-4 text-center text-[13px] text-muted">Nothing on this page yet.</li>}
+        </ul>
+        <AddSection template={p.template} busy={p.busy} onAdd={p.onAddSection} />
+      </Group>
+    </Panel>
+  );
+}
+
+function AddPage({ busy, onAdd }: { busy: boolean; onAdd: (title: string) => Promise<void> }) {
+  const [title, setTitle] = useState("");
+  return (
+    <form
+      className="mt-3 flex gap-1.5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+        await onAdd(title.trim());
+        setTitle("");
+      }}
+    >
+      <input className={fieldClass} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="New page, e.g. About" aria-label="New page name" />
+      <button type="submit" disabled={busy || !title.trim()} className={cn(smallButton, "h-10 shrink-0")}>Add</button>
+    </form>
+  );
+}
+
+function PageName({ page, busy, onSave }: { page: SitePage; busy: boolean; onSave: (title: string) => void }) {
+  const [title, setTitle] = useState(page.title);
+  return (
+    <input
+      className={fieldClass}
+      value={title}
+      maxLength={80}
+      disabled={busy}
+      aria-label="Page name"
+      onChange={(e) => setTitle(e.target.value)}
+      onBlur={() => title.trim() && title.trim() !== page.title && onSave(title.trim())}
+    />
+  );
+}
+
+function AddSection({ template, busy, onAdd }: { template: string; busy: boolean; onAdd: (type: string, variant: string) => Promise<void> }) {
+  const [type, setType] = useState(SECTION_TYPES[0].type);
+  return (
+    <div className="mt-3 flex gap-1.5">
+      <select className={fieldClass} value={type} onChange={(e) => setType(e.target.value)} aria-label="Kind of section">
+        {SECTION_TYPES.map((t) => (
+          <option key={t.type} value={t.type}>{t.label}</option>
+        ))}
+      </select>
+      <button type="button" disabled={busy} onClick={() => void onAdd(type, variantsFor(type, template)[0].key)} className="inline-flex h-10 shrink-0 items-center rounded-[10px] bg-ink px-3 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+        Add
+      </button>
+    </div>
+  );
+}

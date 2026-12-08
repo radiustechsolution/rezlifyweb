@@ -5,7 +5,7 @@ import type { JumpTarget, SiteProgress } from "@/lib/site-checklist";
  * Three things a new website still needs: photos, real words in place of the [brackets], and publishing.
  * It goes away once all three are done.
  */
-export function SetupChecklist({ progress, onJump }: { progress: SiteProgress; onJump: (target: JumpTarget) => void }) {
+export function SetupChecklist({ progress, onJump, compact = false }: { progress: SiteProgress; onJump: (target: JumpTarget) => void; compact?: boolean }) {
   const steps = [
     {
       done: progress.emptyPhotos === 0,
@@ -33,9 +33,9 @@ export function SetupChecklist({ progress, onJump }: { progress: SiteProgress; o
   if (steps.every((s) => s.done)) return null;
 
   return (
-    <section aria-label="Getting your website ready" className="mt-5 rounded-[14px] border border-line-strong bg-card p-4">
+    <section aria-label="Getting your website ready" className={cn("rounded-[14px] border border-line-strong bg-card p-4", !compact && "mt-5")}>
       <h2 className="m-0 text-sm font-bold uppercase tracking-wide text-muted">Getting your website ready</h2>
-      <ol className="m-0 mt-3 grid list-none gap-3 p-0 md:grid-cols-3">
+      <ol className={cn("m-0 mt-3 grid list-none gap-3 p-0", !compact && "md:grid-cols-3")}>
         {steps.map((s, i) => (
           <li key={s.title} className="flex gap-3">
             <span aria-hidden="true" className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold", s.done ? "bg-ink text-white" : "border border-line-strong text-muted")}>
