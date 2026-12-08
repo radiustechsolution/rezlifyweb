@@ -43,6 +43,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
   const shop: PublishedPage = { key: "shop", slug: "shop", title: product.name, showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
   if (site.templateKey === "anchor") return <Anchor site={site} page={shop} product={product} />;
   if (site.templateKey === "market") return <Market site={site} page={shop} product={product} />;
+  if (site.templateKey === "feast") return <Feast site={site} page={shop} product={product} />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">{product.name}</h1>
@@ -55,6 +56,7 @@ export function renderOrderLookup(site: PublishedSite): ReactNode {
   const shop: PublishedPage = { key: "shop", slug: "shop", title: "Your order", showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
   if (site.templateKey === "anchor") return <Anchor site={site} page={shop} lookup />;
   if (site.templateKey === "market") return <Market site={site} page={shop} lookup />;
+  if (site.templateKey === "feast") return <Feast site={site} page={shop} lookup />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">Your order</h1>

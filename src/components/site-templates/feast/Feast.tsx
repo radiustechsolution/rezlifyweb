@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
-import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
+import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./feast.css";
 import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
 import { BookingForm } from "../studio/BookingForm";
-import { Cta, Faq, Gallery, Photo, Menu, Reviews, Stats, Steps } from "../shared/blocks";
+import { BasketButton, BasketProvider } from "../anchor/Basket";
+import { OrderLookup } from "../anchor/OrderLookup";
+import { ProductCard, ProductPage } from "../anchor/Product";
+import { Cta, Faq, Gallery, Heading, Photo, Menu, Reviews, Stats, Steps } from "../shared/blocks";
 import { feastVars } from "./theme";
 
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
@@ -14,16 +17,24 @@ const lineBorder = { borderColor: "var(--an-line)" } as const;
 const cardStyle = { background: "var(--an-card)", ...lineBorder } as const;
 
 /** Feast: a warm website for restaurants, bakeries and caterers. Draws one page of a published site. */
-export function Feast({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+export function Feast({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
   const still = page.sections.some((s) => !isOn(s, "animations"));
 
   return (
     <div className={cn("an-root fs-root", still && "an-still")} style={feastVars(site) as React.CSSProperties}>
-      <div className="an-wrap">
-        <Header site={site} page={page} />
-        {page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)}
-      </div>
-      <Footer site={site} />
+      <BasketProvider site={site.name} enabled={!site.basePath}>
+        <div className="an-wrap">
+          <Header site={site} page={page} />
+          {lookup ? (
+            <OrderLookup site={site.name} enabled={!site.basePath} />
+          ) : product ? (
+            <ProductPage site={site} product={product} />
+          ) : (
+            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)
+          )}
+        </div>
+        <Footer site={site} />
+      </BasketProvider>
     </div>
   );
 }
@@ -50,7 +61,8 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
           </a>
         ))}
       </nav>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        <BasketButton />
         <a href={bookHref(site)} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-5 text-sm font-bold no-underline md:min-h-[46px] md:px-[24px] md:text-[15px]" style={accentBg}>
           Reserve a table
         </a>
@@ -123,6 +135,24 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);
+
+    case "products": {
+      const all = site.products ?? [];
+      const limit = Math.max(1, Math.min(Number(c.count) || 8, 24));
+      return wrap(
+        <>
+          <Heading title={text(c, "title", "Order online")} intro={text(c, "intro")} />
+          {all.length === 0 ? (
+            <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+              {all.slice(0, limit).map((p) => <ProductCard key={p.id} site={site} product={p} />)}
+            </div>
+          )}
+        </>,
+        "shop",
+      );
+    }
 
     default:
       return null;
@@ -252,6 +282,7 @@ function Footer({ site }: { site: PublishedSite }) {
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>PAGES</strong>
           {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
+          {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </div>
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>FOLLOW</strong>

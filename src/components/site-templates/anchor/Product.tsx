@@ -3,6 +3,12 @@ import { cn } from "@/lib/utils";
 import { BuyBox } from "./Basket";
 import { money, perUnit, safeUrl, slugHref } from "./helpers";
 
+/** Where "All products" goes: the page that shows the products, else the home page. */
+function shopHref(site: PublishedSite): string {
+  const page = site.pages.find((p) => p.sections.some((s) => s.type === "products"));
+  return `${slugHref(site, page?.slug ?? "")}#shop`;
+}
+
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
 
@@ -51,7 +57,7 @@ export function ProductPage({ site, product }: { site: PublishedSite; product: P
 
   return (
     <section className="pt-4 md:pt-10">
-      <a href={`${slugHref(site, "")}#shop`} className="text-sm font-semibold no-underline" style={muted}>← All products</a>
+      <a href={shopHref(site)} className="text-sm font-semibold no-underline" style={muted}>← All products</a>
       <div className="mt-4 grid gap-5 md:grid-cols-2 md:gap-12">
         <div className="flex flex-col gap-2.5 md:gap-4">
           <ProductImage product={product} className="aspect-square w-full rounded-[20px] md:rounded-[32px]" />
