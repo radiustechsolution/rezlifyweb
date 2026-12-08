@@ -61,9 +61,9 @@ export const money = (kobo: number): string => `₦${Math.round(kobo / 100).toLo
 /** "per kg", or nothing for things sold by the piece. */
 export const perUnit = (unit: string): string => (unit === "piece" || !unit ? "" : ` / ${unit}`);
 
-/** The picture YouTube makes for a video, from any normal YouTube link (watch, youtu.be, shorts, embed, live). Null for anything else. */
-export function youtubeThumb(url: unknown): string | null {
+/** The picture YouTube makes for a video, from any normal YouTube link (watch, youtu.be, shorts, embed, live). Null for anything else. "mq" and "max" are true widescreen; "hq" has black bars above and below. */
+export function youtubeThumb(url: unknown, size: "mq" | "max" | "hq" = "mq"): string | null {
   if (typeof url !== "string") return null;
   const m = url.trim().match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-  return m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : null;
+  return m ? `https://i.ytimg.com/vi/${m[1]}/${size === "max" ? "maxresdefault" : size === "hq" ? "hqdefault" : "mqdefault"}.jpg` : null;
 }

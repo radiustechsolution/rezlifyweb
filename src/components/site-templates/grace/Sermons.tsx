@@ -5,6 +5,15 @@ import { safeUrl, youtubeThumb } from "../anchor/helpers";
 
 type Sermon = { title?: string; speaker?: string; length?: string; date?: string; videoUrl?: string; audioUrl?: string };
 
+/** YouTube's big picture; when a video has none, its smaller one, enlarged so its black bars fall outside the frame. */
+function BigThumb({ url }: { url: string }) {
+  const [small, setSmall] = useState(false);
+  const src = youtubeThumb(url, small ? "hq" : "max");
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img key={src} src={src} alt="" onError={() => setSmall(true)} className="absolute inset-0 size-full object-cover" style={small ? { transform: "scale(1.36)" } : undefined} />;
+}
+
 /** The latest sermons: tap one to put it in the big player. */
 export function Sermons({ list, allHref, photo, hasPhoto }: { list: Sermon[]; allHref: string; photo: React.ReactNode; hasPhoto: boolean }) {
   const [open, setOpen] = useState(0);
@@ -12,7 +21,7 @@ export function Sermons({ list, allHref, photo, hasPhoto }: { list: Sermon[]; al
   if (!sel) return null;
   const video = safeUrl(sel.videoUrl);
   const audio = safeUrl(sel.audioUrl);
-  const selThumb = youtubeThumb(sel.videoUrl);
+  const selThumb = youtubeThumb(sel.videoUrl, "max");
   const pill = "flex min-h-11 items-center rounded-full border border-white/50 px-5 text-sm font-semibold text-white no-underline";
 
   return (
@@ -21,8 +30,7 @@ export function Sermons({ list, allHref, photo, hasPhoto }: { list: Sermon[]; al
         <div className="absolute inset-0 -z-20">
           {photo}
           {/* With no photo of their own, the player shows the picture YouTube made for the video. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {!hasPhoto && selThumb && <img key={selThumb} src={selThumb} alt="" className="absolute inset-0 size-full object-cover" />}
+          {!hasPhoto && selThumb && <BigThumb key={sel.videoUrl} url={sel.videoUrl ?? ""} />}
         </div>
         <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: "linear-gradient(0deg, rgba(5,10,25,.88), transparent 60%)" }} />
         <span aria-hidden="true" className="absolute left-1/2 top-[44%] flex size-[72px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-2xl md:size-[84px] md:text-[28px]" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>▶</span>
