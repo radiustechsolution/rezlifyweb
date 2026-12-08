@@ -24,7 +24,7 @@ export function DesignSwitcher({ site, busy, onSwitch, onUndo }: { site: MySite;
 
   async function choose(design: TemplateInfo) {
     const ok = window.confirm(
-      `Switch to ${design.name}?\n\nYour pages and words are replaced by ${design.name}'s starter words. Your business name, contact details, social links, products and orders stay.\n\nYour current design is saved, so you can go back any time. Your live website doesn't change until you publish.`,
+      `Switch to ${design.name}?\n\nThe words, photos and settings you wrote come with you. Any starter words you never changed become ${design.name}'s own, and parts ${design.name} has no place for are left out. Your business name, contact details, logo, social links, products and orders stay.\n\nYour current design is saved, so you can go back any time. Your live website doesn't change until you publish.`,
     );
     if (!ok) return;
     setOpen(false);

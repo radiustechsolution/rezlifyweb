@@ -70,6 +70,7 @@ export function WebsiteBuilder() {
   const [aiOpen, setAiOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(startTheme);
   const succeeded = useRef(false);
+  const latest = useRef<MySite | null>(null);
   const aiFill = useFeature("siteFill");
 
   useEffect(() => {
@@ -107,6 +108,7 @@ export function WebsiteBuilder() {
         const message = done ?? ("message" in result ? result.message : undefined);
         if (message) flash(message);
         succeeded.current = true;
+        latest.current = next;
       } catch (e) {
         flash(e instanceof Error ? e.message : "Something went wrong.");
         succeeded.current = false;
@@ -306,12 +308,12 @@ export function WebsiteBuilder() {
               onLogo={(url) => run(() => saveSite({ logo_path: url }), url ? "Logo saved." : "Logo removed.")}
               onSaveSocial={(links) => run(() => saveSocial(links), "Saved.")}
               onSwitch={async (key) => {
-                // The new design starts with starter words, so offer AI to write them.
+                // Their words come with them; if starter [brackets] remain in the new design, offer AI to write those.
                 await run(() => switchDesign(key));
-                if (succeeded.current) {
+                if (succeeded.current && latest.current) {
                   setPageId(null);
                   setSelectedId(null);
-                  if (aiFill) setAiOpen(true);
+                  if (aiFill && siteProgress(latest.current).placeholders > 0) setAiOpen(true);
                 }
               }}
               onUndo={() => run(() => undoDesign()).then(() => { setPageId(null); setSelectedId(null); })}
