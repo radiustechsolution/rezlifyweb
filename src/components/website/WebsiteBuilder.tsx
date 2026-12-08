@@ -48,6 +48,8 @@ export function WebsiteBuilder() {
   const [busy, setBusy] = useState(false);
   const [pageId, setPageId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("look");
+  const [preview, setPreview] = useState<"off" | "desktop" | "phone">("off");
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (status === "guest") window.location.replace(`/login?next=${encodeURIComponent("/account/website")}`);
@@ -70,6 +72,7 @@ export function WebsiteBuilder() {
         const result = await change();
         const next = "data" in result ? result.data : result;
         setSite(next);
+        setVersion((v) => v + 1);
         const message = done ?? ("message" in result ? result.message : undefined);
         if (message) flash(message);
       } catch (e) {
@@ -108,6 +111,10 @@ export function WebsiteBuilder() {
             {site.publishedAt ? (site.hasUnpublishedChanges ? "Live, with changes not yet published" : "Live and up to date") : "Not published yet"}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setPreview(preview === "off" ? "desktop" : "off")} aria-pressed={preview !== "off"} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
+          {preview === "off" ? "Show preview" : "Hide preview"}
+        </button>
         <button
           type="button"
           disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)}
@@ -116,7 +123,29 @@ export function WebsiteBuilder() {
         >
           {site.publishedAt ? "Publish changes" : "Publish website"}
         </button>
+        </div>
       </div>
+
+      {preview !== "off" && (
+        <div className="mt-4 rounded-[16px] border border-line bg-sand p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-[13px] text-muted">How your website looks right now, including changes not yet published.</span>
+            <span className="inline-flex rounded-[10px] border border-line-strong p-0.5">
+              {(["desktop", "phone"] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={preview === m} onClick={() => setPreview(m)} className={cn("h-8 rounded-[8px] px-3 text-[13px] font-semibold capitalize", preview === m ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+                  {m}
+                </button>
+              ))}
+            </span>
+          </div>
+          <iframe
+            key={`${version}-${page.slug}`}
+            title="Website preview"
+            src={`/site-preview/${page.slug}`}
+            className={cn("mx-auto block h-[70vh] rounded-[12px] border border-line-strong bg-white", preview === "phone" ? "w-[390px] max-w-full" : "w-full")}
+          />
+        </div>
+      )}
 
       {notice && (
         <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">

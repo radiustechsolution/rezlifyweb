@@ -17,8 +17,11 @@ export const isOn = (section: PublishedSection | undefined, key: string): boolea
 /** An address to a page of this website: the home page is "/". */
 export const pageHref = (site: PublishedSite, key: string, fallback = "/"): string => {
   const page = site.pages.find((p) => p.key === key);
-  return page ? `/${page.slug}` : fallback;
+  return page ? slugHref(site, page.slug) : fallback;
 };
+
+/** The address of a page by its slug, inside the preview when there is one. */
+export const slugHref = (site: PublishedSite, slug: string): string => `${site.basePath ?? ""}/${slug}`;
 
 /** Colours: the design's own for light or dark, with the owner's choices over them. */
 const THEMES = {

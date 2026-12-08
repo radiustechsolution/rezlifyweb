@@ -5,7 +5,7 @@ import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/serve
 import { cn } from "@/lib/utils";
 import "./anchor.css";
 import { Groups } from "./Groups";
-import { isOn, items, pageHref, safeUrl, text, themeVars } from "./helpers";
+import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars } from "./helpers";
 
 // Archivo with a width axis, so headlines can be tall and narrow. Kept in the project (no Google Fonts at build).
 // Licence: SIL Open Font License (src/app/fonts/Archivo-OFL.txt).
@@ -57,10 +57,10 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   const visit = pageHref(site, "visit", "#visit");
   return (
     <header className="flex items-center justify-between gap-3 py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:py-5">
-      <Link href="/" className="no-underline"><Logo site={site} size={16} /></Link>
+      <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} size={16} /></Link>
       <nav aria-label="Pages" className="hidden gap-0.5 text-[15px] font-medium md:flex">
         {menu.map((p) => (
-          <a key={p.key} href={`/${p.slug}`} className="flex min-h-11 items-center px-4 no-underline" style={p.key === page.key ? undefined : muted} aria-current={p.key === page.key ? "page" : undefined}>
+          <a key={p.key} href={slugHref(site, p.slug)} className="flex min-h-11 items-center px-4 no-underline" style={p.key === page.key ? undefined : muted} aria-current={p.key === page.key ? "page" : undefined}>
             {p.title}
           </a>
         ))}
@@ -482,7 +482,7 @@ function Footer({ site }: { site: PublishedSite }) {
         </div>
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>PAGES</strong>
-          {menu.map((p) => <a key={p.key} href={`/${p.slug}`} className="no-underline">{p.title}</a>)}
+          {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
         </div>
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>FOLLOW</strong>

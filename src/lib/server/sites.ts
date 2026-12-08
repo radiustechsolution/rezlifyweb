@@ -31,6 +31,8 @@ export type PublishedSite = {
   contact: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string };
   social: { platform: string; url: string }[];
   pages: PublishedPage[];
+  /** Where this site's pages live. Empty for a live site; the editor's preview sets it so links stay inside the preview. */
+  basePath?: string;
 };
 
 export type SiteLookup = { kind: "site"; site: PublishedSite } | { kind: "missing" } | { kind: "down" };
