@@ -46,6 +46,7 @@ export type MySite = {
   hasUnpublishedChanges: boolean;
   /** The design the website had before the last change; null when there is nothing to go back to. */
   previousTemplateKey: string | null;
+  newEnquiries: number;
   social: SiteSocial[];
   pages: SitePage[];
 };

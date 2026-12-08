@@ -132,6 +132,11 @@ export function WebsiteBuilder() {
         </Link>
         <Link href="/account/website/enquiries" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
           Enquiries
+          {site.newEnquiries > 0 && (
+            <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[12px] font-bold leading-5 text-white" aria-label={`${site.newEnquiries} new`}>
+              {site.newEnquiries}
+            </span>
+          )}
         </Link>
         <Link href="/account/website/earnings" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
           Earnings
