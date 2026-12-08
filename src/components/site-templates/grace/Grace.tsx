@@ -163,7 +163,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
       return wrap(
         <>
           <Heading title={text(c, "title", "Latest sermons")} intro={text(c, "intro", "Watch online or listen on the go.")} />
-          <Sermons list={list} allHref={pageHref(site, "messages", "#watch")} photo={<Photo src={c.photo} label="sermon video" quiet className="h-full w-full" />} />
+          <Sermons list={list} allHref={pageHref(site, "messages", "#watch")} hasPhoto={Boolean(safeUrl(c.photo))} photo={<Photo src={c.photo} label="sermon video" quiet className="h-full w-full" />} />
         </>,
         "watch",
       );

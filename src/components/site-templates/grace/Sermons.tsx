@@ -1,23 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { safeUrl } from "../anchor/helpers";
+import { safeUrl, youtubeThumb } from "../anchor/helpers";
 
 type Sermon = { title?: string; speaker?: string; length?: string; date?: string; videoUrl?: string; audioUrl?: string };
 
 /** The latest sermons: tap one to put it in the big player. */
-export function Sermons({ list, allHref, photo }: { list: Sermon[]; allHref: string; photo: React.ReactNode }) {
+export function Sermons({ list, allHref, photo, hasPhoto }: { list: Sermon[]; allHref: string; photo: React.ReactNode; hasPhoto: boolean }) {
   const [open, setOpen] = useState(0);
   const sel = list[Math.min(open, list.length - 1)];
   if (!sel) return null;
   const video = safeUrl(sel.videoUrl);
   const audio = safeUrl(sel.audioUrl);
+  const selThumb = youtubeThumb(sel.videoUrl);
   const pill = "flex min-h-11 items-center rounded-full border border-white/50 px-5 text-sm font-semibold text-white no-underline";
 
   return (
     <div className="grid gap-4 md:grid-cols-[7fr_4fr] md:gap-5">
       <div className="relative isolate flex min-h-[340px] items-end overflow-hidden rounded-[24px] md:min-h-[500px] md:rounded-[32px]">
-        <div className="absolute inset-0 -z-20">{photo}</div>
+        <div className="absolute inset-0 -z-20">
+          {photo}
+          {/* With no photo of their own, the player shows the picture YouTube made for the video. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {!hasPhoto && selThumb && <img key={selThumb} src={selThumb} alt="" className="absolute inset-0 size-full object-cover" />}
+        </div>
         <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: "linear-gradient(0deg, rgba(5,10,25,.88), transparent 60%)" }} />
         <span aria-hidden="true" className="absolute left-1/2 top-[44%] flex size-[72px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-2xl md:size-[84px] md:text-[28px]" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>▶</span>
         <div className="flex w-full flex-col gap-3 p-5 text-white md:p-7">
@@ -45,7 +51,11 @@ export function Sermons({ list, allHref, photo }: { list: Sermon[]; allHref: str
             className="gr-row flex w-full cursor-pointer items-center gap-3.5 rounded-[20px] border-[1.5px] p-3 text-left"
             style={{ borderColor: i === open ? "var(--an-act)" : "var(--an-line)", background: i === open ? "var(--an-card)" : "transparent", color: "inherit", font: "inherit" }}
           >
-            <span className="flex h-[76px] w-[104px] flex-none items-center justify-center rounded-xl text-lg md:w-[120px]" style={{ background: "var(--an-card2)", color: "var(--an-act)" }} aria-hidden="true">▶</span>
+            <span className="relative flex h-[76px] w-[104px] flex-none items-center justify-center overflow-hidden rounded-xl text-lg md:w-[120px]" style={{ background: "var(--an-card2)", color: "var(--an-act)" }} aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {youtubeThumb(s.videoUrl) && <img src={youtubeThumb(s.videoUrl)!} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
+              <span className={youtubeThumb(s.videoUrl) ? "relative flex size-8 items-center justify-center rounded-full text-sm" : undefined} style={youtubeThumb(s.videoUrl) ? { background: "var(--an-btn)", color: "var(--an-btnt)" } : undefined}>▶</span>
+            </span>
             <span className="min-w-0">
               <strong className="block text-base md:text-[17px]">{s.title}</strong>
               <span className="mt-0.5 block text-[13px]" style={{ color: "var(--an-mu)" }}>{[s.speaker, s.date, s.length].filter(Boolean).join(" · ")}</span>
