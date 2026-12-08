@@ -192,6 +192,16 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "quote", label: "Photo and quote" },
     ],
   },
+  market: {
+    hero: [
+      { key: "split", label: "Headline beside a photo" },
+      { key: "banner", label: "Words over one big photo" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+  },
 };
 
 export const variantsFor = (type: string, template?: string) =>
@@ -203,6 +213,9 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   gallery: { title: "Gallery", intro: "" },
   faq: { title: "Questions", items: [{ q: "Your question", a: "Your answer" }] },
   text: { text: "Write something here." },
+  reviews: { title: "Happy customers", items: [{ name: "Customer name", text: "What they said about you.", role: "City" }] },
+  stats: { items: [{ value: "Short heading", label: "A few words more" }] },
+  cta: { title: "Ready to order?", text: "", buttonLabel: "Shop now" },
 };
 
 /** Where a section shows the owner's photos. "many" is a list; otherwise one picture. */
@@ -215,7 +228,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : [];
+      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : [];
     case "ministries":
       return [{ key: "photo", label: "Group photo", many: false }];
     case "gallery":
@@ -255,6 +268,10 @@ export function listFor(type: string): ListKind | null {
       };
     case "steps":
       return { noun: "step", fields: [{ key: "title", label: "Title" }, { key: "text", label: "What it means", long: true }] };
+    case "stats":
+      return { noun: "point", fields: [{ key: "value", label: "Short heading" }, { key: "label", label: "A few words more" }] };
+    case "reviews":
+      return { noun: "review", fields: [{ key: "name", label: "Customer name" }, { key: "text", label: "What they said", long: true }, { key: "role", label: "Where they are from" }] };
     case "faq":
       return { noun: "question", fields: [{ key: "q", label: "Question" }, { key: "a", label: "Answer", long: true }] };
     default:
