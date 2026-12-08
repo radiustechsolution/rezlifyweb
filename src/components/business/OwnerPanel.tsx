@@ -47,6 +47,12 @@ const icons = {
       <path d="M3 10h18M8 3v4m8-4v4m-7 8 2 2 4-4" />
     </>
   ),
+  website: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M3 9h18M7 6.500h.01M10 6.500h.01" />
+    </>
+  ),
   services: <path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.5 2.5-3-3 2.5-2.5Z" />,
   wallet: (
     <>
@@ -161,10 +167,11 @@ export function OwnerPanel() {
       </div>
 
       {/* Shortcuts */}
-      <div className={cn("grid grid-cols-2 gap-2.5 p-4 sm:gap-3 sm:p-5", services === "active" ? "lg:grid-cols-4" : "sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1")}>
+      <div className={cn("grid grid-cols-2 gap-2.5 p-4 sm:gap-3 sm:p-5", services === "active" ? "sm:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1" : "sm:grid-cols-4")}>
         {services === "active" ? <Tile href="/account/bookings" icon={icons.bookings} label="Booking requests" hint="Jobs from customers" /> : null}
         <Tile href="/account/ads" icon={icons.ads} label="Your ads" hint="Edit, pause or remove" />
         <Tile href="/account/portfolio" icon={icons.portfolio} label="Portfolio" hint="Show your past work" />
+        <Tile href="/account/website" icon={icons.website} label="Website" hint="Build and publish yours" />
         {services === "active" ? (
           <Tile href="/account/packages" icon={icons.packages} label="Packages" hint="Fixed-price offers" />
         ) : services === "pending" ? (
