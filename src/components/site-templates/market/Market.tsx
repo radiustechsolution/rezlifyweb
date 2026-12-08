@@ -160,10 +160,10 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
 
 function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
   return (
-    <div className="relative flex min-h-[460px] items-end overflow-hidden rounded-[24px] md:min-h-[600px] md:rounded-[36px]">
+    <div className="an-bleed relative flex min-h-[460px] items-end overflow-hidden rounded-[24px] md:min-h-[600px] md:rounded-[36px]">
       <Photo src={c.photo} label="your best products" className="absolute inset-0 h-full w-full" quiet />
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.72) 100%)" }} />
-      <div className="relative flex w-full flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
+      <div className="relative mx-auto flex w-full max-w-[1232px] flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
         {text(c, "eyebrow") && <span className="text-[13px] font-semibold opacity-85 md:text-[15px]">{text(c, "eyebrow")}</span>}
         <h1 className="an-big m-0 max-w-[900px] text-[clamp(38px,7vw,88px)] leading-[1]">{text(c, "headline", "Everything you need, delivered.")}</h1>
         <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90 md:text-xl">{text(c, "intro")}</p>
@@ -243,7 +243,7 @@ function Footer({ site }: { site: PublishedSite }) {
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
 
   return (
-    <footer className="mt-14 border-t pt-8 md:mt-24 md:pt-12" style={lineBorder}>
+    <footer className="mt-14 border-t pt-8 md:mt-24 md:pt-12" style={{ ...lineBorder, background: "var(--an-card)" }}>
       <div style={{ "--cols": site.social.length > 0 ? 3 : 2 } as React.CSSProperties} className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:gap-8 md:[grid-template-columns:1.6fr_repeat(var(--cols),1fr)]">
         <div className="col-span-2 flex max-w-[320px] flex-col gap-3 md:col-span-1">
           <span className="an-big flex items-center gap-2 text-xl"><SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark></span>

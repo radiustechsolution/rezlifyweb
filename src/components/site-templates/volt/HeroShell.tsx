@@ -12,7 +12,7 @@ export function HeroShell({ children, still }: { children: ReactNode; still?: bo
         const r = e.currentTarget.getBoundingClientRect();
         setAt({ x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) });
       }}
-      className="relative isolate mt-4 overflow-hidden rounded-[28px] border p-5 md:rounded-[36px] md:p-12"
+      className="an-bleed relative isolate mt-4 overflow-hidden rounded-[28px] border p-5 md:rounded-[36px] md:p-12"
       style={{
         background: "var(--an-card)",
         borderColor: "var(--an-line)",
@@ -20,7 +20,7 @@ export function HeroShell({ children, still }: { children: ReactNode; still?: bo
         backgroundSize: "100% 100%, 16px 16px",
       }}
     >
-      {children}
+      <div className="mx-auto max-w-[1232px]">{children}</div>
     </section>
   );
 }

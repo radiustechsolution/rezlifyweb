@@ -376,10 +376,10 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
         <Countdown day={text(c, "serviceDay", "Sunday")} time={text(c, "serviceTime", "10:30 AM")} remindHref={visit} label="NEXT SERVICE STARTS IN" button={text(c, "remindLabel", "Remind me")} />
       </div>
 
-      <div className="relative isolate mt-8 flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[28px] text-white md:mt-11 md:min-h-[600px] md:rounded-[40px]">
+      <div className="an-bleed relative isolate mt-8 flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[28px] text-white md:mt-11 md:min-h-[600px] md:rounded-[40px]">
         <Photo src={c.photo} label="live stream" quiet className="absolute inset-0 -z-20 h-full w-full" />
         <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: "linear-gradient(180deg, rgba(26,18,38,.35), rgba(26,18,38,.15) 40%, rgba(26,18,38,.85))" }} />
-        <div className="flex items-center justify-between p-4 md:p-6">
+        <div className="mx-auto flex w-full max-w-[1232px] items-center justify-between p-4 md:p-6">
           {streamBadge ? (
             <span className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-extrabold tracking-[.08em]" style={{ background: "#FF3B30" }}>
               <span className="size-[7px] rounded-full bg-white" aria-hidden="true" />
@@ -388,7 +388,7 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
           ) : <span />}
         </div>
         <a href={watch} aria-label="Watch the service" className="absolute left-1/2 top-[38%] flex size-20 -translate-x-1/2 -translate-y-1/2 md:top-1/2 items-center justify-center rounded-full text-[28px] no-underline md:size-24 md:text-[32px]" style={{ background: "#FF9F7A", color: "#1A1226" }}>▶</a>
-        <div className="flex flex-col justify-between gap-4 p-5 md:flex-row md:items-end md:gap-6 md:p-8">
+        <div className="mx-auto flex w-full max-w-[1232px] flex-col justify-between gap-4 p-5 md:flex-row md:items-end md:gap-6 md:p-8">
           <div>
             <div className="text-xs font-bold tracking-[.1em] opacity-80">{text(c, "streamKicker", "SUNDAY CELEBRATION")}</div>
             <div className="an-big mt-1 text-[28px] leading-[1.05] md:text-[44px]">{text(c, "streamTitle")}</div>
@@ -480,7 +480,7 @@ function Footer({ site }: { site: PublishedSite }) {
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
 
   return (
-    <footer className="mt-[72px] overflow-hidden border-t pt-10 md:mt-[130px] md:pt-14" style={lineBorder}>
+    <footer className="mt-[72px] overflow-hidden border-t pt-10 md:mt-[130px] md:pt-14" style={{ ...lineBorder, background: "var(--an-card)" }}>
       <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8">
         <div className="col-span-2 flex max-w-[320px] flex-col gap-3.5 md:col-span-1">
           <Logo site={site} />

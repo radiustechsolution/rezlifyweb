@@ -327,7 +327,7 @@ function HeroPill({ section, site }: { section: PublishedSection; site: Publishe
         </div>
       </div>
 
-      <div className="an-mq-clip mt-6 h-[290px] overflow-hidden md:mt-11 md:h-[470px]" aria-hidden="true">
+      <div className="an-mq-clip an-bleed mt-6 h-[290px] overflow-hidden md:mt-11 md:h-[470px]" aria-hidden="true">
         <div className="an-mq flex h-full w-max gap-2.5 md:gap-4">
           {cards.map(({ i, photo, size }) => (
             <Photo
@@ -349,10 +349,10 @@ function HeroOverlay({ section, site }: { section: PublishedSection; site: Publi
   const c = section.content;
   return (
     <section className="pt-4 md:pt-10">
-      <div className="relative flex min-h-[520px] items-end overflow-hidden rounded-[24px] md:min-h-[640px] md:rounded-[40px]">
+      <div className="an-bleed relative flex min-h-[520px] items-end overflow-hidden rounded-[24px] md:min-h-[640px] md:rounded-[40px]">
         <Photo src={c.photo} label="your church" className="absolute inset-0 h-full w-full" />
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.72) 100%)" }} />
-        <div className="relative flex w-full flex-col gap-4 p-6 text-white md:gap-6 md:p-14">
+        <div className="relative mx-auto flex w-full max-w-[1232px] flex-col gap-4 p-6 text-white md:gap-6 md:p-14">
           {text(c, "eyebrow") && <span className="text-[13px] font-semibold opacity-85 md:text-[15px]">{text(c, "eyebrow")}</span>}
           <h1 className="an-big m-0 text-[clamp(64px,15vw,200px)] leading-[.88]">
             {text(c, "headlineStart", "Welcome")} <span style={{ color: "var(--an-act)" }}>{text(c, "headlineEnd", "home.")}</span>
@@ -498,7 +498,7 @@ function Footer({ site }: { site: PublishedSite }) {
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
 
   return (
-    <footer className="mt-[68px] overflow-hidden border-t pt-8 md:mt-[130px] md:pt-14" style={lineBorder}>
+    <footer className="mt-[68px] overflow-hidden border-t pt-8 md:mt-[130px] md:pt-14" style={{ ...lineBorder, background: "var(--an-card)" }}>
       <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-[26px] md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8">
         <div className="col-span-2 flex max-w-[320px] flex-col gap-3.5 md:col-span-1">
           <Logo site={site} />

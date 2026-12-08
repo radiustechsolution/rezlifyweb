@@ -351,7 +351,7 @@ function Hero({ section, site, times }: { section: PublishedSection; site: Publi
 
   return (
     <section id="top" className="pt-2 md:pt-4">
-      <div className="relative isolate flex min-h-[620px] flex-col justify-between overflow-hidden rounded-[28px] text-center text-white md:min-h-[820px] md:rounded-[40px]">
+      <div className="an-bleed relative isolate flex min-h-[620px] flex-col justify-between overflow-hidden rounded-[28px] text-center text-white md:min-h-[820px] md:rounded-[40px]">
         <Photo src={c.photo} label="your church worshipping" quiet className="absolute inset-0 -z-20 h-full w-full" />
         <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: "linear-gradient(180deg, rgba(11,23,48,.55) 0%, rgba(11,23,48,.45) 40%, rgba(11,23,48,.9) 100%)" }} />
 
@@ -368,7 +368,7 @@ function Hero({ section, site, times }: { section: PublishedSection; site: Publi
         </div>
 
         {rows.length > 0 && (
-          <div className="grid gap-3 px-3.5 pb-3.5 pt-10 text-left md:grid-cols-3 md:gap-3.5 md:px-6 md:pb-6">
+          <div className="mx-auto grid w-full max-w-[1232px] gap-3 px-3.5 pb-3.5 pt-10 text-left md:grid-cols-3 md:gap-3.5 md:px-6 md:pb-6">
             {rows.map((r, i) => (
               <div key={i} className="gr-glass flex items-center justify-between gap-3 rounded-[20px] px-5 py-4 md:px-6 md:py-5">
                 <div>
@@ -481,7 +481,7 @@ function Footer({ site }: { site: PublishedSite }) {
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
 
   return (
-    <footer className="mt-[72px] overflow-hidden border-t pt-10 md:mt-[130px] md:pt-14" style={lineBorder}>
+    <footer className="mt-[72px] overflow-hidden border-t pt-10 md:mt-[130px] md:pt-14" style={{ ...lineBorder, background: "var(--an-card)" }}>
       <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8">
         <div className="col-span-2 flex max-w-[320px] flex-col gap-3.5 md:col-span-1">
           <Logo site={site} />

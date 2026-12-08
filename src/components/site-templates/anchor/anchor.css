@@ -69,3 +69,6 @@
 .an-faq summary::-webkit-details-marker { display: none; }
 .an-faq[open] .an-plus { transform: rotate(45deg); }
 .an-plus { transition: transform .25s; }
+
+/* Heroes run edge to edge: out of the centred column to the full width of the screen, with square corners. */
+.an-bleed { width: 100vw; margin-inline: calc(50% - 50vw); border-radius: 0 !important; border-inline-width: 0 !important; }
