@@ -14,6 +14,7 @@ const PAYMENT: Record<string, string> = {
   pending: "Waiting for your payment. If you have just paid, it can take a minute to show.",
   expired: "This order was not paid in time, so it was cancelled.",
   refund_due: "Your payment is being refunded.",
+  refunded: "Your payment has been refunded. Your bank can take a few days to show it.",
   unpaid: "Not paid yet. You pay the business directly.",
 };
 

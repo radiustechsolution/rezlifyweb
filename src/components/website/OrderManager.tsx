@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const small = "inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
 const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
-const PAYMENT_LABELS: Record<string, string> = { paid: "Paid online", refund_due: "Refund due", unpaid: "Not paid yet" };
+const PAYMENT_LABELS: Record<string, string> = { paid: "Paid online", refund_due: "Refund due", refunded: "Refunded", unpaid: "Not paid yet" };
 const PAYOUT_LABELS: Record<string, string> = { not_due: "paid to you once you mark it done", waiting: "on its way to your bank", processing: "being sent", failed: "will retry", successful: "sent to your bank" };
 const TABS: (OrderStatus | "all")[] = ["new", "confirmed", "completed", "cancelled", "all"];
 const ACTIONS: Record<OrderStatus, string> = { new: "", confirmed: "Confirm order", completed: "Mark as done", cancelled: "Cancel order" };
