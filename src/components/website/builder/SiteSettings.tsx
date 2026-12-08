@@ -34,7 +34,7 @@ export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUnd
 }
 
 function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo: (url: string | null) => Promise<void> }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"make" | "upload" | null>(null);
   const logo = site.logoPath;
   return (
     <div>
@@ -46,10 +46,20 @@ function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo
       ) : (
         <p className="m-0 text-[13px] text-muted">No logo yet, so your website shows its name. Make one in a minute: pick an icon, colours and letters.</p>
       )}
-      <button type="button" disabled={busy} onClick={() => setOpen(true)} className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
-        {logo ? "Change my logo" : "Make my logo"}
-      </button>
-      {open && <LogoBuilder title={site.title} hasLogo={!!logo} onSave={(url) => onLogo(url)} onRemove={() => onLogo(null)} onClose={() => setOpen(false)} />}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" disabled={busy} onClick={() => setOpen("make")} className="inline-flex h-10 items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+          {logo ? "Remake" : "Make my logo"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setOpen("upload")} className="inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong text-sm font-semibold hover:border-ink/40 disabled:opacity-50">
+          Upload my own
+        </button>
+      </div>
+      {logo && (
+        <button type="button" disabled={busy} onClick={() => window.confirm("Remove your logo? Your website goes back to showing its name.") && void onLogo(null)} className="mt-2.5 text-[13px] font-semibold text-red-600 hover:underline disabled:opacity-50">
+          Remove my logo
+        </button>
+      )}
+      {open && <LogoBuilder title={site.title} hasLogo={!!logo} start={open} onSave={(url) => onLogo(url)} onRemove={() => onLogo(null)} onClose={() => setOpen(null)} />}
     </div>
   );
 }
