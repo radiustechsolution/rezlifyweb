@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useFeature } from "@/lib/features-client";
 import { aiFillSite, fetchTemplates, startSite, SiteError, type MySite, type TemplateCatalogue } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
+import { DesignThumb } from "./DesignThumb";
 
 const field = "h-11 w-full rounded-[12px] border border-line-strong bg-card px-3.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const segment = "h-8 rounded-[8px] px-3 text-[13px] font-semibold capitalize";
@@ -121,8 +122,12 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
               }}
               className="rounded-[16px] border-2 border-line bg-card p-5 text-left hover:border-ink/40"
             >
+              {(() => {
+                const first = catalogue.templates.find((t) => t.category === c);
+                return first ? <span className="mb-3 block"><DesignThumb designKey={first.key} mode={first.mode} name={first.name} /></span> : null;
+              })()}
               <span className="block text-lg font-bold">{c}</span>
-              <span className="mt-0.5 block text-[13px] text-muted">{catalogue.templates.filter((t) => t.category === c).length} design(s)</span>
+              <span className="mt-0.5 block text-[13px] text-muted">{(() => { const n = catalogue.templates.filter((t) => t.category === c).length; return n === 1 ? "1 design" : `${n} designs`; })()}</span>
             </button>
           ))}
           <p className="text-[13px] text-subtle sm:col-span-2 lg:col-span-3">More kinds of website are on the way.</p>
@@ -140,10 +145,11 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
                 aria-pressed={t.key === templateKey}
                 className={cn("block w-full rounded-[16px] border-2 bg-card p-4 text-left transition", t.key === templateKey ? "border-ink" : "border-line hover:border-line-strong")}
               >
-                <span className="flex h-16 items-end rounded-[12px] p-3" style={{ background: t.mode === "dark" ? "#10141F" : "#F6F2EC" }}>
-                  <span className="h-3 w-16 rounded-full" style={{ background: t.accent }} />
+                <DesignThumb designKey={t.key} mode={t.mode} name={t.name} />
+                <span className="mt-3 flex items-center gap-2 text-base font-bold">
+                  <span className="size-3 rounded-full" style={{ background: t.accent }} aria-hidden="true" />
+                  {t.name}
                 </span>
-                <span className="mt-3 block text-base font-bold">{t.name}</span>
                 <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t.blurb}</span>
               </button>
             ))}

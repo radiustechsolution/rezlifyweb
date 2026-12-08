@@ -5,7 +5,8 @@ import { useSyncExternalStore } from "react";
 /** Which optional parts are on, for components in the browser (asked once per visit). */
 type Features = { photoSearch?: boolean; photoFill?: boolean; aiWriting?: boolean; verification?: boolean; feed?: boolean; siteFill?: boolean };
 
-let features: Features = {};
+const NONE: Features = {};
+let features: Features = NONE;
 let started = false;
 const listeners = new Set<() => void>();
 
@@ -29,7 +30,7 @@ export function useFeature(name: keyof Features): boolean {
       return () => listeners.delete(l);
     },
     () => features,
-    () => ({}) as Features,
+    () => NONE,
   );
   return f[name] === true;
 }
