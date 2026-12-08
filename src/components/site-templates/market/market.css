@@ -7,7 +7,6 @@
   text-transform: none;
   letter-spacing: -0.03em;
 }
-.mk-root .an-ph { border-radius: inherit; }
 .mk-root .mk-card { transition: transform .25s, box-shadow .25s; }
 .mk-root .mk-card:hover { transform: translateY(-4px); box-shadow: var(--an-shadow); }
 @media (prefers-reduced-motion: reduce) { .mk-root .mk-card { transition: none; } }

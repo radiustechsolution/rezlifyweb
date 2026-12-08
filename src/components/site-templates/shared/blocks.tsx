@@ -44,7 +44,7 @@ export function Steps({ c, variant, badge, fallback }: { c: Content; variant: st
   if (variant === "list") {
     return (
       <div className="md:grid md:grid-cols-[5fr_7fr] md:gap-12">
-        <Heading title={title} />
+        <div><Heading title={title} /></div>
         <ol className="m-0 list-none p-0">
           {steps.map((s, i) => (
             <li key={i} className="an-rv relative flex gap-4 pb-7 last:pb-0">
@@ -165,7 +165,7 @@ export function Faq({ c, variant, fallback }: { c: Content; variant: string; fal
 
   return (
     <div className="md:grid md:grid-cols-[5fr_7fr] md:gap-12">
-      <Heading title={text(c, "title", fallback)} />
+      <div><Heading title={text(c, "title", fallback)} /></div>
       {rows}
     </div>
   );
@@ -274,7 +274,7 @@ export function Pricing({ c, variant, bookHref, card }: { c: Content; variant: s
     return (
       <>
         {head}
-        <div className="grid gap-3 md:grid-cols-3 md:gap-5">
+        <div className="grid gap-3 md:gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))" }}>
           {rows.map((r, i) => (
             <div key={i} className={cn("an-rv flex flex-col gap-3 rounded-[20px] border p-5 md:p-6", card)} style={cardStyle}>
               <h3 className="an-big m-0 text-[22px] leading-tight">{r.name}</h3>

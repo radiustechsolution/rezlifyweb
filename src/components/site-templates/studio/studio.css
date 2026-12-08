@@ -6,7 +6,6 @@
   text-transform: none;
   letter-spacing: -0.03em;
 }
-.st-root .an-ph { border-radius: inherit; }
 .st-root .st-card { transition: transform .25s, box-shadow .25s; }
 .st-root .st-card:hover { transform: translateY(-3px); box-shadow: var(--an-shadow); }
 .st-root .st-input {
