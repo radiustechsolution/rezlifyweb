@@ -27,7 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { AiFillPanel } from "./AiFillPanel";
 import { PagesPanel } from "./builder/PagesPanel";
-import { PreviewPane, type Device } from "./builder/PreviewPane";
+import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
 import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
 import { SiteSettings } from "./builder/SiteSettings";
@@ -35,6 +35,19 @@ import { SetupChecklist } from "./SetupChecklist";
 import { StartWebsite } from "./StartWebsite";
 
 type View = "pages" | "preview" | "settings";
+type Theme = "light" | "dark";
+const THEME_KEY = "rz_builder_theme";
+
+/** The builder's own light or dark mode: what the owner chose last time, else the device's setting. */
+function startTheme(): Theme {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
 const MANAGE = [
   ["Orders", "/account/website/orders"],
   ["Enquiries", "/account/website/enquiries"],
@@ -55,6 +68,7 @@ export function WebsiteBuilder() {
   const [view, setView] = useState<View>("preview");
   const [version, setVersion] = useState(0);
   const [aiOpen, setAiOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>(startTheme);
   const succeeded = useRef(false);
   const aiFill = useFeature("siteFill");
 
@@ -65,6 +79,16 @@ export function WebsiteBuilder() {
       .then(setSite)
       .catch((e) => setError(e instanceof Error ? e.message : "We couldn't load your website."));
   }, [status]);
+
+  function toggleTheme() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // The choice just won't be remembered.
+    }
+  }
 
   const flash = useCallback((message: string) => {
     setNotice(message);
@@ -113,6 +137,7 @@ export function WebsiteBuilder() {
   const page = site.pages.find((p) => p.id === pageId) ?? site.pages[0];
   const selected = page.sections.find((s) => s.id === selectedId) ?? null;
   const progress = siteProgress(site);
+  const live = !!site.publishedAt && !site.hasUnpublishedChanges;
   const readyShop = site.productCount > 0 ? site.pages.find((p) => !p.isVisible && p.sections.some((s) => s.type === "products")) : undefined;
 
   function choosePage(id: number) {
@@ -145,32 +170,46 @@ export function WebsiteBuilder() {
   }
 
   return (
-    <div className="flex h-dvh flex-col gap-2 overflow-hidden bg-sand p-2 sm:gap-3 sm:p-3">
+    <div className={cn("flex h-dvh flex-col gap-2 overflow-hidden bg-sand p-2 text-ink sm:gap-3 sm:p-3", theme === "dark" && "builder-dark")}>
       {/* Top bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0 rounded-[18px] bg-ink px-4 py-3 text-white shadow-card">
+      <div className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 shadow-card lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/account/business" aria-label="Back to your business" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-white hover:bg-white/20">
-            <span aria-hidden="true">←</span>
+          <Link href="/account/business" aria-label="Back to your business" title="Back to your business" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
+            <Ico name="back" />
           </Link>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="m-0 truncate text-lg font-extrabold tracking-[-0.02em] sm:text-xl">{site.title}</h1>
-              <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", site.publishedAt && !site.hasUnpublishedChanges ? "bg-brand-400/25 text-brand-100" : "bg-amber-400/20 text-amber-400")}>
-                <span className={cn("size-1.5 rounded-full", site.publishedAt && !site.hasUnpublishedChanges ? "bg-brand-300" : "bg-amber-400")} />
+              <h1 className="m-0 truncate text-[16px] font-extrabold tracking-[-0.01em]">{site.title}</h1>
+              <span className={cn("hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold sm:inline-flex", live ? "bg-brand-50 text-brand-500" : "bg-amber-400/20 text-amber-600")}>
+                <span className={cn("size-1.5 rounded-full", live ? "bg-brand-500" : "bg-amber-500")} />
                 {site.publishedAt ? (site.hasUnpublishedChanges ? "Unpublished changes" : "Live") : "Draft"}
               </span>
             </div>
-            <p className="m-0 mt-0.5 truncate text-[13px] text-white/60">{site.name ? `${site.name}.rezlify.com` : "No address yet. Add one under Business details to publish."}</p>
+            <p className="m-0 truncate text-[12px] text-muted">{site.name ? `${site.name}.rezlify.com` : "No address yet. Add one under Business details to publish."}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <details className="group relative">
-            <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-[10px] bg-white/10 px-4 text-sm font-semibold hover:bg-white/20 [&::-webkit-details-marker]:hidden">
-              <Ico name="manage" className="size-4" />
-              Manage
-              {site.newEnquiries > 0 && <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[12px] font-bold leading-5 text-white" aria-label={`${site.newEnquiries} new enquiries`}>{site.newEnquiries}</span>}
+
+        <div className="hidden items-center gap-3 lg:flex">
+          <div className="inline-flex rounded-[12px] bg-sand p-1" role="group" aria-label="Screen size">
+            {(Object.keys(DEVICE_WIDTHS) as Device[]).map((d) => (
+              <button key={d} type="button" aria-pressed={device === d} aria-label={d} title={d.charAt(0).toUpperCase() + d.slice(1)} onClick={() => setDevice(d)} className={cn("flex h-9 w-11 items-center justify-center rounded-[9px]", device === d ? "bg-card text-brand-500 shadow-sm" : "text-muted hover:text-ink")}>
+                <Ico name={d} />
+              </button>
+            ))}
+          </div>
+          <span className="text-[13px] tabular-nums text-muted">{DEVICE_WIDTHS[device]} <span className="text-subtle">px</span></span>
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
+          <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch the builder to light mode" : "Switch the builder to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"} className="flex size-10 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
+            <Ico name={theme === "dark" ? "sun" : "moon"} />
+          </button>
+          <details className="relative">
+            <summary aria-label="Manage" title="Manage" className="relative flex size-10 cursor-pointer list-none items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand [&::-webkit-details-marker]:hidden">
+              <Ico name="manage" />
+              {site.newEnquiries > 0 && <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[11px] font-bold leading-5 text-white" aria-label={`${site.newEnquiries} new enquiries`}>{site.newEnquiries}</span>}
             </summary>
-            <ul className="absolute right-0 z-30 m-0 mt-1.5 w-52 list-none rounded-[14px] border border-line bg-card p-1.5 text-ink shadow-lift">
+            <ul className="absolute right-0 z-30 m-0 mt-1.5 w-52 list-none rounded-[14px] border border-line bg-card p-1.5 shadow-lift">
               {MANAGE.map(([label, href]) => (
                 <li key={href}>
                   <Link href={href} className="flex items-center justify-between rounded-[8px] px-3 py-2 text-sm font-semibold hover:bg-sand">
@@ -182,13 +221,13 @@ export function WebsiteBuilder() {
             </ul>
           </details>
           {aiFill && (
-            <button type="button" onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-gradient-to-r from-brand-400 to-brand-300 px-4 text-sm font-semibold text-white hover:opacity-90">
-              <Ico name="sparkle" className="size-4" />
-              Fill in with AI
+            <button type="button" onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} aria-label="Fill in with AI" title="Fill in with AI" className={cn("flex h-10 items-center gap-2 rounded-[12px] px-3 text-sm font-semibold", aiOpen ? "bg-brand-500 text-white" : "bg-brand-50 text-brand-500 hover:bg-brand-100")}>
+              <Ico name="sparkle" />
+              <span className="hidden xl:inline">Fill with AI</span>
             </button>
           )}
-          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={publish} className="inline-flex h-10 items-center rounded-[10px] bg-amber-400 px-5 text-sm font-bold text-ink hover:bg-amber-500 disabled:opacity-50">
-            {site.publishedAt ? "Publish changes" : "Publish website"}
+          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={publish} className="inline-flex h-10 items-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-5 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">
+            {site.publishedAt ? "Publish changes" : "Publish"}
           </button>
         </div>
       </div>
@@ -206,7 +245,7 @@ export function WebsiteBuilder() {
       )}
 
       {/* One column at a time on small screens */}
-      <div className="flex shrink-0 gap-1 rounded-[12px] bg-white p-1 lg:hidden" role="tablist" aria-label="Builder view">
+      <div className="flex shrink-0 gap-1 rounded-[12px] bg-card p-1 lg:hidden" role="tablist" aria-label="Builder view">
         {([["pages", "Pages"], ["preview", "Preview"], ["settings", "Settings"]] as const).map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={cn("h-9 flex-1 rounded-[9px] text-sm font-semibold", view === key ? "bg-card shadow-sm" : "text-muted")}>
             {label}

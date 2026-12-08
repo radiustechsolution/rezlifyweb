@@ -35,7 +35,7 @@ function LookGroup({ site, busy, onSave, onSwitch, onUndo }: { site: MySite; bus
       <DesignSwitcher site={site} busy={busy} onSwitch={onSwitch} onUndo={onUndo} />
 
       <div>
-        <p className="m-0 text-sm font-semibold">Light or dark</p>
+        <p className="m-0 text-sm font-semibold">Your website: light or dark</p>
         <div className="mt-1.5 inline-flex rounded-[12px] border border-line-strong p-1">
           {(["light", "dark"] as const).map((m) => (
             <button key={m} type="button" disabled={busy} aria-pressed={site.mode === m} onClick={() => void onSave({ mode: m })} className={cn("h-9 rounded-[9px] px-4 text-sm font-semibold capitalize", site.mode === m ? "bg-ink text-white" : "text-muted hover:text-ink")}>

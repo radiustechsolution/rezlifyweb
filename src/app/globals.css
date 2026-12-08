@@ -335,3 +335,30 @@
     opacity: 0;
   }
 }
+
+/* The website builder's own dark mode: remaps the colour tokens for everything inside it. */
+.builder-dark {
+  color-scheme: dark;
+  --color-paper: #0e1110;
+  --color-sand: #131715;
+  --color-card: #1a1f1d;
+  --color-line: #29302d;
+  --color-line-strong: #39413e;
+  --color-ink: #f1f3f2;
+  --color-ink-2: #dfe3e1;
+  --color-ink-3: #cbd1ce;
+  --color-muted: #a3aba7;
+  --color-subtle: #7c847f;
+  --color-brand-50: #12261c;
+  --color-brand-100: #1b3a2a;
+  --color-brand-300: #6fae8a;
+  --color-brand-400: #4cbb86;
+  --color-brand-500: #2f9e6a;
+  --color-brand-600: #278a5b;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -4px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 32px -12px rgb(0 0 0 / 0.6);
+}
+/* Buttons that are "ink" (light in dark mode) need dark words. */
+.builder-dark .bg-ink.text-white {
+  color: #0b0f0e;
+}
