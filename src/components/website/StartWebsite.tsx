@@ -9,6 +9,30 @@ import { DesignThumb } from "./DesignThumb";
 const field = "h-11 w-full rounded-[12px] border border-line-strong bg-card px-3.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const segment = "h-8 rounded-[8px] px-3 text-[13px] font-semibold capitalize";
 
+/** The wording of the questions follows the kind of website chosen, so a church is never asked about its "business". */
+const WORDS: Record<string, { noun: string; what: string; whatHint: string; special: string; specialHint: string; hours: string; hoursHint: string; address: string }> = {
+  Church: {
+    noun: "church",
+    what: "What is your church about?",
+    whatHint: "For example: A family church in Akure with Sunday celebration, midweek Bible study, youth and children's ministry.",
+    special: "What do people love about your church?",
+    specialHint: "Warm welcome, practical teaching, a strong youth group…",
+    hours: "Service times",
+    hoursHint: "Sunday 8am and 10:30am, Wednesday 5:30pm",
+    address: "Where do you meet?",
+  },
+};
+const DEFAULT_WORDS = {
+  noun: "business",
+  what: "What do you do or sell?",
+  whatHint: "For example: Home-cooked Nigerian meals, jollof, soups and grills, with free delivery in town.",
+  special: "What makes you special?",
+  specialHint: "Fresh every morning, family recipes, open late…",
+  hours: "Opening hours",
+  hoursHint: "Mon–Sat, 8am–6pm",
+  address: "Where are you?",
+};
+
 type Step = "kind" | "design" | "details" | "about";
 
 /**
@@ -130,6 +154,8 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
     }
   }
 
+  const w = WORDS[category] ?? DEFAULT_WORDS;
+
   if (loadError) return <p role="alert" className="mx-auto max-w-4xl text-sm text-red-600">{loadError}</p>;
   if (!catalogue || !step) return <p className="mx-auto max-w-4xl text-sm text-muted">Loading designs…</p>;
 
@@ -140,7 +166,7 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
         {step === "kind" && "What is your website for?"}
         {step === "design" && "Pick a design"}
         {step === "details" && "Name your website"}
-        {step === "about" && "A little about your business"}
+        {step === "about" && `A little about your ${w.noun}`}
       </h1>
       <p className="mt-1 max-w-xl text-sm text-muted">
         {step === "kind" && "We will show you designs made for it."}
@@ -225,7 +251,7 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
       {step === "details" && (
         <div className="mt-6 grid gap-4 rounded-[16px] border border-line bg-card p-4 sm:grid-cols-2 sm:p-5">
           <label className="block">
-            <span className="text-sm font-semibold">Name of your business</span>
+            <span className="text-sm font-semibold">Name of your {w.noun}</span>
             <input className={cn(field, "mt-1.5")} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
             {errors.title && <span className="mt-1 block text-[13px] text-red-600">{errors.title[0]}</span>}
           </label>
@@ -247,17 +273,17 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
           {aiFill && (
             <>
               <label className="block sm:col-span-2">
-                <span className="text-sm font-semibold">What do you do or sell?</span>
-                <textarea className="mt-1.5 min-h-[88px] w-full rounded-[12px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none" value={what} maxLength={500} placeholder="For example: Home-cooked Nigerian meals, jollof, soups and grills, with free delivery in town." onChange={(e) => setWhat(e.target.value)} />
+                <span className="text-sm font-semibold">{w.what}</span>
+                <textarea className="mt-1.5 min-h-[88px] w-full rounded-[12px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none" value={what} maxLength={500} placeholder={w.whatHint} onChange={(e) => setWhat(e.target.value)} />
               </label>
               <label className="block sm:col-span-2">
-                <span className="text-sm font-semibold">What makes you special? <span className="font-normal text-muted">(one line)</span></span>
-                <input className={cn(field, "mt-1.5")} value={special} maxLength={200} placeholder="Fresh every morning, family recipes, open late…" onChange={(e) => setSpecial(e.target.value)} />
+                <span className="text-sm font-semibold">{w.special} <span className="font-normal text-muted">(one line)</span></span>
+                <input className={cn(field, "mt-1.5")} value={special} maxLength={200} placeholder={w.specialHint} onChange={(e) => setSpecial(e.target.value)} />
               </label>
             </>
           )}
           <label className="block sm:col-span-2">
-            <span className="text-sm font-semibold">Where are you?</span>
+            <span className="text-sm font-semibold">{w.address}</span>
             <input className={cn(field, "mt-1.5")} value={area} maxLength={160} placeholder="12 Oba Adesida Road, Akure" onChange={(e) => setArea(e.target.value)} />
           </label>
           <label className="block">
@@ -273,8 +299,8 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
             </label>
           </div>
           <label className="block sm:col-span-2">
-            <span className="text-sm font-semibold">Opening hours</span>
-            <input className={cn(field, "mt-1.5")} value={hours} maxLength={120} placeholder="Mon–Sat, 8am–6pm" onChange={(e) => setHours(e.target.value)} />
+            <span className="text-sm font-semibold">{w.hours}</span>
+            <input className={cn(field, "mt-1.5")} value={hours} maxLength={120} placeholder={w.hoursHint} onChange={(e) => setHours(e.target.value)} />
           </label>
         </div>
       )}
