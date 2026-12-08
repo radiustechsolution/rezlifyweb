@@ -9,6 +9,7 @@ import { isOn, items, pageHref, safeUrl, slugHref, text } from "../anchor/helper
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductCard, ProductPage } from "../anchor/Product";
+import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
 import { PrayerForm } from "./PrayerForm";
 import { Sermons } from "./Sermons";
@@ -467,9 +468,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
         </div>
         {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}
       </div>
-      <div className="an-ph flex-col gap-3 rounded-[28px] md:rounded-[36px]" style={{ height: "clamp(260px, 40vw, 480px)" }}>
-        <span>{address ?? "Your address will show here"}</span>
-      </div>
+      <MapBox address={address} className="rounded-[28px] md:rounded-[36px]" height="clamp(260px, 40vw, 480px)" />
     </div>
   );
 }

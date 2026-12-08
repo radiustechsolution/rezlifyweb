@@ -1,3 +1,4 @@
+import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
 import localFont from "next/font/local";
 import Link from "next/link";
@@ -484,14 +485,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
           </div>
         )}
       </div>
-      <div className="an-ph flex-col gap-3 rounded-3xl md:rounded-[36px]" style={{ height: "clamp(260px, 48vw, 620px)" }}>
-        <span>{address ?? "Your address will show here"}</span>
-        {address && (
-          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} className="rounded-full px-5 py-2.5 text-sm font-bold no-underline" style={accentBg} target="_blank" rel="noopener noreferrer">
-            Open in Maps ↗
-          </a>
-        )}
-      </div>
+      <MapBox address={address} className="rounded-3xl md:rounded-[36px]" height="clamp(260px, 48vw, 620px)" />
     </div>
   );
 }

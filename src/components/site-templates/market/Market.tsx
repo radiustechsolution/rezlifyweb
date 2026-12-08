@@ -1,3 +1,4 @@
+import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -229,14 +230,7 @@ function Find({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) 
           </div>
         )}
       </div>
-      <div className="an-ph flex-col gap-3 rounded-[24px] md:rounded-[32px]" style={{ height: "clamp(240px, 42vw, 520px)" }}>
-        <span>{address ?? "Your address will show here"}</span>
-        {address && (
-          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} className="rounded-full px-5 py-2.5 text-sm font-bold no-underline" style={accentBg} target="_blank" rel="noopener noreferrer">
-            Open in Maps ↗
-          </a>
-        )}
-      </div>
+      <MapBox address={address} className="rounded-[24px] md:rounded-[32px]" height="clamp(240px, 42vw, 520px)" />
     </div>
   );
 }

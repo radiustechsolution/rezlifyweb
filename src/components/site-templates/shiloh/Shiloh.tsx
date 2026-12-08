@@ -10,6 +10,7 @@ import { isOn, items, pageHref, safeUrl, slugHref, text } from "../anchor/helper
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductCard, ProductPage } from "../anchor/Product";
+import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
 import { PrayerForm } from "../grace/PrayerForm";
 import { Countdown } from "./Countdown";
@@ -454,9 +455,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 
   return (
     <div className="grid items-center gap-7 md:grid-cols-2 md:gap-12">
-      <div className="an-ph order-2 rounded-[28px] md:order-1 md:rounded-[36px]" style={{ height: "clamp(260px, 40vw, 480px)" }}>
-        <span>{address ?? "Your address will show here"}</span>
-      </div>
+      <MapBox address={address} className="order-2 rounded-[28px] md:order-1 md:rounded-[36px]" height="clamp(260px, 40vw, 480px)" />
       <div className="order-1 flex flex-col gap-[18px] md:order-2">
         <h2 className="an-big an-rv m-0 text-[clamp(44px,7vw,80px)] leading-none"><Italic title={text(c, "title", "Come and see.")} /></h2>
         <div>

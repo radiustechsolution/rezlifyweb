@@ -10,6 +10,7 @@ import { isOn, items, pageHref, safeUrl, slugHref, text } from "../anchor/helper
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductCard, ProductPage } from "../anchor/Product";
+import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
 import { PrayerForm } from "../grace/PrayerForm";
 import { HeroShell } from "./HeroShell";
@@ -451,9 +452,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
   const directions = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null;
   return (
     <div className="grid items-center gap-7 md:grid-cols-2 md:gap-12">
-      <div className="an-ph rounded-[24px] md:rounded-[32px]" style={{ height: "clamp(260px, 40vw, 480px)" }}>
-        <span>{address ?? "Your address will show here"}</span>
-      </div>
+      <MapBox address={address} className="rounded-[24px] md:rounded-[32px]" height="clamp(260px, 40vw, 480px)" />
       <div className="flex flex-col gap-[18px]">
         <h2 className="an-big an-rv m-0 text-[clamp(44px,6.8vw,84px)] leading-[.92]"><Hl title={text(c, "title", "Find us.")} site={site} /></h2>
         <div>
