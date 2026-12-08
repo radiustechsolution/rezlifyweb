@@ -104,6 +104,8 @@ export function WebsiteBuilder() {
   }} />;
 
   const page = site.pages.find((p) => p.id === pageId) ?? site.pages[0];
+  // Products exist but the page that shows them is still hidden: say so, with a button to fix it.
+  const readyShop = site.productCount > 0 ? site.pages.find((p) => !p.isVisible && p.sections.some((s) => s.type === "products")) : undefined;
 
   function movePage(index: number, by: -1 | 1) {
     const ids = site!.pages.map((p) => p.id);
@@ -202,6 +204,15 @@ export function WebsiteBuilder() {
         {/* Pages */}
         <aside aria-label="Pages">
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Pages</h2>
+          {readyShop && (
+            <div className="mt-2 rounded-[12px] border border-line-strong bg-card p-3 text-sm">
+              <p className="m-0 font-semibold">Your shop is ready</p>
+              <p className="m-0 mt-0.5 text-muted">You have products, but the “{readyShop.title}” page is still hidden.</p>
+              <button type="button" className={cn(small, "mt-2")} disabled={busy} onClick={() => void run(() => savePage(readyShop.id, { is_visible: true }), "Page shown.")}>
+                Show “{readyShop.title}”
+              </button>
+            </div>
+          )}
           <ul className="mt-2 space-y-1.5">
             {site.pages.map((p, i) => (
               <li key={p.id} className={cn("rounded-[12px] border bg-card", p.id === page.id ? "border-ink" : "border-line")}>

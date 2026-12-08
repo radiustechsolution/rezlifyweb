@@ -47,6 +47,8 @@ export type MySite = {
   /** The design the website had before the last change; null when there is nothing to go back to. */
   previousTemplateKey: string | null;
   newEnquiries: number;
+  /** How many products the shop has, so the editor can say when a hidden shop page is ready to show. */
+  productCount: number;
   social: SiteSocial[];
   pages: SitePage[];
 };
