@@ -220,6 +220,43 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
 
 export const MAX_SECTION_PHOTOS = 8;
 
+/** The rows inside a section (events, messages, questions…) and the boxes each row has. */
+export type ListField = { key: string; label: string; long?: boolean; photo?: boolean };
+export type ListKind = { noun: string; fields: ListField[] };
+
+export function listFor(type: string): ListKind | null {
+  switch (type) {
+    case "services":
+      return { noun: "time", fields: [{ key: "label", label: "Day" }, { key: "value", label: "Time" }] };
+    case "ministries":
+      return { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }] };
+    case "sermons":
+      return {
+        noun: "message",
+        fields: [
+          { key: "title", label: "Title" }, { key: "speaker", label: "Speaker" }, { key: "date", label: "Date" }, { key: "length", label: "Length" },
+          { key: "videoUrl", label: "Video link" }, { key: "audioUrl", label: "Audio download link" },
+        ],
+      };
+    case "events":
+      return {
+        noun: "event",
+        fields: [
+          { key: "name", label: "Event name" }, { key: "day", label: "Day, like 12" }, { key: "month", label: "Month, like DEC" },
+          { key: "time", label: "Time" }, { key: "place", label: "Place" }, { key: "photo", label: "Photo", photo: true },
+        ],
+      };
+    case "steps":
+      return { noun: "step", fields: [{ key: "title", label: "Title" }, { key: "text", label: "What it means", long: true }] };
+    case "faq":
+      return { noun: "question", fields: [{ key: "q", label: "Question" }, { key: "a", label: "Answer", long: true }] };
+    default:
+      return null;
+  }
+}
+
+export const MAX_LIST_ITEMS = 30;
+
 /** Moving parts the owner can switch off. Each applies to the sections that have it. */
 export const MOVING_PARTS: { key: string; label: string; hint: string }[] = [
   { key: "marquee", label: "Moving strips", hint: "Logos and photos that slide by themselves." },

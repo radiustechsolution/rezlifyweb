@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { MAX_LIST_ITEMS, uploadSitePhoto, type ListKind } from "@/lib/site-builder";
+import { cn } from "@/lib/utils";
+
+const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
+const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
+
+type Row = Record<string, unknown>;
+
+/** One box in a row. Saves when the owner leaves it, and only if it changed. */
+function Box({ label, long, value, busy, onCommit }: { label: string; long?: boolean; value: string; busy: boolean; onCommit: (value: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const commit = () => draft !== value && onCommit(draft);
+  return (
+    <label className="block">
+      <span className="text-[12px] text-muted">{label}</span>
+      {long ? (
+        <textarea className={cn(field, "mt-0.5 h-20 py-2")} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
+      ) : (
+        <input className={cn(field, "mt-0.5")} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
+      )}
+    </label>
+  );
+}
+
+/** Add, change, reorder and remove the rows inside a section. */
+export function ListEditor({ kind, content, busy, onSave }: { kind: ListKind; content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+  const rows: Row[] = Array.isArray(content.items) ? (content.items as unknown[]).filter((r): r is Row => !!r && typeof r === "object") : [];
+  const [sending, setSending] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const locked = busy || sending !== null;
+
+  const save = (items: Row[]) => onSave({ ...content, items });
+  const change = (i: number, key: string, value: string) => save(rows.map((r, n) => (n === i ? { ...r, [key]: value } : r)));
+  const move = (i: number, by: -1 | 1) => {
+    const next = [...rows];
+    const [row] = next.splice(i, 1);
+    next.splice(i + by, 0, row);
+    return save(next);
+  };
+
+  async function photo(i: number, key: string, files: FileList | null) {
+    if (!files?.[0]) return;
+    setError("");
+    setSending(i);
+    try {
+      const url = await uploadSitePhoto(files[0]);
+      await change(i, key, url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The photo could not be saved.");
+    } finally {
+      setSending(null);
+    }
+  }
+
+  return (
+    <div className="space-y-2.5">
+      <p className="text-[13px] font-semibold capitalize">{kind.noun}s</p>
+      {rows.length === 0 && <p className="text-[13px] text-muted">Nothing here yet.</p>}
+      <ol className="space-y-2.5">
+        {rows.map((row, i) => (
+          <li key={i} className="space-y-2 rounded-[12px] border border-line bg-paper p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-bold uppercase tracking-wide text-muted">{kind.noun} {i + 1}</span>
+              <span className="flex gap-1.5">
+                <button type="button" className={small} disabled={locked || i === 0} onClick={() => void move(i, -1)} aria-label={`Move ${kind.noun} up`}>↑</button>
+                <button type="button" className={small} disabled={locked || i === rows.length - 1} onClick={() => void move(i, 1)} aria-label={`Move ${kind.noun} down`}>↓</button>
+                <button type="button" className={cn(small, "text-red-600")} disabled={locked} onClick={() => void save(rows.filter((_, n) => n !== i))}>Remove</button>
+              </span>
+            </div>
+            {kind.fields.map((f) =>
+              f.photo ? (
+                <div key={f.key} className="flex items-center gap-2.5">
+                  {typeof row[f.key] === "string" && row[f.key] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={row[f.key] as string} alt="" className="size-14 rounded-[10px] border border-line-strong object-cover" />
+                  ) : null}
+                  <label className={cn(small, "cursor-pointer", locked && "pointer-events-none opacity-50")}>
+                    {sending === i ? "Saving…" : row[f.key] ? "Change photo" : "Add photo"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={locked} onChange={(e) => { void photo(i, f.key, e.target.files); e.target.value = ""; }} />
+                  </label>
+                  {typeof row[f.key] === "string" && row[f.key] ? (
+                    <button type="button" className={small} disabled={locked} onClick={() => void change(i, f.key, "")}>Remove photo</button>
+                  ) : null}
+                </div>
+              ) : (
+                <Box key={`${f.key}-${String(row[f.key] ?? "")}`} label={f.label} long={f.long} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onCommit={(v) => void change(i, f.key, v)} />
+              ),
+            )}
+          </li>
+        ))}
+      </ol>
+      {error && <p role="alert" className="text-[13px] text-red-600">{error}</p>}
+      <button type="button" className={small} disabled={locked || rows.length >= MAX_LIST_ITEMS} onClick={() => void save([...rows, Object.fromEntries(kind.fields.map((f) => [f.key, ""]))])}>
+        + Add {kind.noun}
+      </button>
+    </div>
+  );
+}

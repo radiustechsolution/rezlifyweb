@@ -10,6 +10,7 @@ import {
   deletePage,
   deleteSection,
   fetchMySite,
+  listFor,
   MAX_SECTION_PHOTOS,
   MOVING_PARTS,
   orderPages,
@@ -30,6 +31,7 @@ import {
   type SiteSection,
 } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
+import { ListEditor } from "./ListEditor";
 import { StartWebsite } from "./StartWebsite";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
@@ -327,6 +329,8 @@ function SectionCard({
           </fieldset>
 
           <PhotoSlots slots={photoSlotsFor(section.type, section.variant)} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+
+          {listFor(section.type) && <ListEditor kind={listFor(section.type)!} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />}
 
           <TextFields content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
 
