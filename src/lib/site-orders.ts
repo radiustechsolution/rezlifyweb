@@ -22,6 +22,7 @@ export type SiteOrder = {
   address: string | null;
   note: string | null;
   next: OrderStatus[];
+  earnings: { youReceive: number; rezlifyFee: number; paymentFee: number; payoutStatus: string; releaseAt: string | null } | null;
 };
 
 export type OrderPage = {
