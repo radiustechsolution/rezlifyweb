@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import "./anchor.css";
 import { BasketButton, BasketProvider } from "./Basket";
 import { Groups } from "./Groups";
+import { OrderLookup } from "./OrderLookup";
 import { ProductCard, ProductPage } from "./Product";
 import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars } from "./helpers";
 
@@ -20,7 +21,7 @@ const archivo = localFont({
 });
 
 /** Anchor: a bold, modern church website. Draws one page of a published site. */
-export function Anchor({ site, page, product }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct }) {
+export function Anchor({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
   // Moving parts are switched off for the whole page if the owner turned them off on any section that has them.
   const hero = page.sections.find((s) => s.type === "hero");
   const still = page.sections.some((s) => !isOn(s, "animations"));
@@ -31,7 +32,9 @@ export function Anchor({ site, page, product }: { site: PublishedSite; page: Pub
       <BasketProvider site={site.name} enabled={!site.basePath}>
       <div className="an-wrap">
         <Header site={site} page={page} />
-        {product ? (
+        {lookup ? (
+          <OrderLookup site={site.name} enabled={!site.basePath} />
+        ) : product ? (
           <ProductPage site={site} product={product} />
         ) : (
           page.sections.map((section) => <Section key={section.id} section={section} site={site} first={section === page.sections[0] && !hero} />)
@@ -508,6 +511,7 @@ function Footer({ site }: { site: PublishedSite }) {
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>PAGES</strong>
           {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
+          {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </div>
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>FOLLOW</strong>

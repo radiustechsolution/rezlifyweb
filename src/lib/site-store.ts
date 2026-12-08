@@ -96,3 +96,9 @@ export async function placeOrder(site: string, input: CheckoutInput): Promise<{ 
   saveToken(site, null);
   return { order: r.data ?? null, message: r.message };
 }
+
+/** What a customer sees when they look up an order with its code and their phone number. */
+export type LookedUpOrder = { code: string; status: "new" | "confirmed" | "completed" | "cancelled"; paymentStatus: string; deliveryMethod: "pickup" | "delivery"; subtotal: number; createdAt: string; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
+
+export const lookUpOrder = (site: string, code: string, phone: string) =>
+  call<{ data: LookedUpOrder }>(site, `orders/${encodeURIComponent(code.trim().toUpperCase())}?phone=${encodeURIComponent(phone.trim())}`).then((r) => r.data);

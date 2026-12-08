@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { renderProduct, renderTemplate } from "@/components/site-templates";
+import { renderOrderLookup, renderProduct, renderTemplate } from "@/components/site-templates";
 import { findPage, getPublishedProducts, getPublishedSite } from "@/lib/server/sites";
 
 /**
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (found.kind !== "site") return { title: { absolute: "Rezlify" }, robots: { index: false } };
 
   const parts = slug ?? [];
+  if (parts.length === 2 && parts[0] === "shop" && parts[1] === "order") return { title: { absolute: `Your order · ${found.site.title}` }, robots: { index: false } };
   if (parts.length === 2 && parts[0] === "shop") {
     const product = (await getPublishedProducts(name)).find((p) => p.slug === parts[1]);
     if (!product) return { title: { absolute: found.site.title }, robots: { index: false } };
@@ -60,6 +61,7 @@ export default async function BusinessSite({ params }: Props) {
   }
 
   const parts = slug ?? [];
+  if (parts.length === 2 && parts[0] === "shop" && parts[1] === "order") return renderOrderLookup(found.site);
   if (parts.length === 2 && parts[0] === "shop") {
     const product = (await getPublishedProducts(name)).find((p) => p.slug === parts[1]);
     if (!product) notFound();

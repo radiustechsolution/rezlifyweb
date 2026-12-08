@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { renderProduct, renderTemplate } from "@/components/site-templates";
+import { renderOrderLookup, renderProduct, renderTemplate } from "@/components/site-templates";
 import { getDraftSite } from "@/lib/server/draft-site";
 import { findPage } from "@/lib/server/sites";
 
@@ -27,6 +27,7 @@ export default async function Preview({ params }: { params: Promise<{ slug?: str
   if (found.kind === "down") return <Message title="Preview is taking a break" text="Make a small change or reload in a moment." />;
 
   const parts = slug ?? [];
+  if (parts.length === 2 && parts[0] === "shop" && parts[1] === "order") return renderOrderLookup(found.site);
   if (parts.length === 2 && parts[0] === "shop") {
     const product = found.site.products?.find((p) => p.slug === parts[1]);
     if (!product) return <Message title="Product not found" text="It may be hidden or removed." />;

@@ -248,6 +248,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
                 Checkout
               </button>
               <button type="button" onClick={onClose} className="text-center text-sm font-semibold underline" style={muted}>Keep shopping</button>
+              <a href="/shop/order" className="text-center text-sm font-semibold no-underline" style={muted}>Already ordered? Check your order</a>
             </div>
           </div>
         )}
@@ -283,6 +284,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
                 <div className="flex justify-between text-lg"><span style={muted}>Total</span><strong>{money(placed.order.subtotal)}</strong></div>
               </>
             )}
+            <a href="/shop/order" className="text-center text-sm font-semibold underline" style={muted}>Check on this order later</a>
             <button type="button" onClick={onClose} className="an-btn mt-auto flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold" style={accentBg}>Done</button>
           </div>
         )}
