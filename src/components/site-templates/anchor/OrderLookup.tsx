@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { lookUpOrder, type LookedUpOrder } from "@/lib/site-store";
+import { useEffect, useState } from "react";
+import { lookUpOrder, readLastOrder, type LookedUpOrder } from "@/lib/site-store";
 import { money } from "./helpers";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
 const box = "min-h-12 w-full rounded-[14px] border-[1.5px] bg-transparent px-4 text-base focus:outline-none";
+
+const PAYMENT: Record<string, string> = {
+  paid: "Paid. Thank you.",
+  pending: "Waiting for your payment. If you have just paid, it can take a minute to show.",
+  expired: "This order was not paid in time, so it was cancelled.",
+  refund_due: "Your payment is being refunded.",
+  unpaid: "Not paid yet. You pay the business directly.",
+};
 
 const STEPS: { key: LookedUpOrder["status"]; label: string; hint: string }[] = [
   { key: "new", label: "Received", hint: "We have your order and will contact you." },
@@ -23,20 +31,43 @@ export function OrderLookup({ site, enabled }: { site: string; enabled: boolean 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!code.trim() || !phone.trim()) return setError("Enter your order code and the phone number you used.");
+  async function find(forCode: string, forPhone: string) {
+    if (!forCode.trim() || !forPhone.trim()) return setError("Enter your order code and the phone number you used.");
     setError("");
-    setOrder(null);
     setBusy(true);
     try {
-      setOrder(await lookUpOrder(site, code, phone));
+      setOrder(await lookUpOrder(site, forCode, forPhone));
     } catch (err) {
+      setOrder(null);
       setError(err instanceof Error ? err.message : "We couldn't find that order.");
     } finally {
       setBusy(false);
     }
   }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    void find(code, phone);
+  }
+
+  // Coming back from paying: the order just placed on this device is shown straight away.
+  useEffect(() => {
+    if (!enabled) return;
+    // Reading the browser's storage waits until after the first paint, so the page matches what the server drew.
+    const timer = window.setTimeout(() => {
+      const last = readLastOrder(site);
+      const fromLink = new URLSearchParams(window.location.search).get("code")?.toUpperCase();
+      if (last && (!fromLink || fromLink === last.code)) {
+        setCode(last.code);
+        setPhone(last.phone);
+        void find(last.code, last.phone);
+      } else if (fromLink) {
+        setCode(fromLink);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [site, enabled]);
 
   const index = order ? STEPS.findIndex((s) => s.key === order.status) : -1;
 
@@ -73,7 +104,10 @@ export function OrderLookup({ site, enabled }: { site: string; enabled: boolean 
                 ))}
               </ol>
             )}
-            <p className="mb-0 mt-4 text-[13px]" style={muted}>{order.paymentStatus === "paid" ? "Paid." : "Not paid yet. You pay the business directly."} {order.deliveryMethod === "delivery" ? "For delivery." : "For pickup."}</p>
+            <p className="mb-0 mt-4 text-[13px]" style={muted}>{PAYMENT[order.paymentStatus] ?? PAYMENT.unpaid} {order.deliveryMethod === "delivery" ? "For delivery." : "For pickup."}</p>
+            {order.paymentStatus === "pending" && (
+              <button type="button" disabled={busy} onClick={() => void find(code, phone)} className="mt-3 cursor-pointer text-sm font-bold underline">Check again</button>
+            )}
           </div>
 
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[15px]">

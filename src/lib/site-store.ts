@@ -17,7 +17,7 @@ export type BasketLine = {
   quantityStep: number;
 };
 
-export type Basket = { lines: BasketLine[]; count: number; subtotal: number };
+export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean };
 export const EMPTY_BASKET: Basket = { lines: [], count: 0, subtotal: 0 };
 
 export type PlacedOrder = { code: string; status: string; subtotal: number; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
@@ -91,10 +91,32 @@ export const setLineQuantity = (site: string, lineId: number, quantity: number) 
 
 export const removeLine = (site: string, lineId: number) => call<{ data: Basket }>(site, `basket/items/${lineId}`, { method: "DELETE" }).then((r) => r.data);
 
-export async function placeOrder(site: string, input: CheckoutInput): Promise<{ order: PlacedOrder | null; message: string }> {
-  const r = await call<{ data?: PlacedOrder; message: string }>(site, "checkout", { method: "POST", body: input });
+export type PlacedResult = { order: PlacedOrder | null; message: string; paymentUrl: string | null };
+
+/** The last order this visitor placed here, so they can be shown it when they come back from paying. */
+const lastKey = (site: string) => `rz_last_order_${site}`;
+export const readLastOrder = (site: string): { code: string; phone: string } | null => {
+  try {
+    const raw = window.localStorage.getItem(lastKey(site));
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed.code === "string" && typeof parsed.phone === "string" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+const saveLastOrder = (site: string, code: string, phone: string) => {
+  try {
+    window.localStorage.setItem(lastKey(site), JSON.stringify({ code, phone }));
+  } catch {
+    // They can still look the order up with the code.
+  }
+};
+
+export async function placeOrder(site: string, input: CheckoutInput): Promise<PlacedResult> {
+  const r = await call<{ data?: PlacedOrder; payment?: { url: string }; message: string }>(site, "checkout", { method: "POST", body: input });
   saveToken(site, null);
-  return { order: r.data ?? null, message: r.message };
+  if (r.data?.code) saveLastOrder(site, r.data.code, input.phone);
+  return { order: r.data ?? null, message: r.message, paymentUrl: r.payment?.url ?? null };
 }
 
 /** What a customer sees when they look up an order with its code and their phone number. */

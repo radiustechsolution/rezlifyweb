@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const small = "inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
 const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
+const PAYMENT_LABELS: Record<string, string> = { paid: "Paid online", refund_due: "Refund due", unpaid: "Not paid yet" };
 const TABS: (OrderStatus | "all")[] = ["new", "confirmed", "completed", "cancelled", "all"];
 const ACTIONS: Record<OrderStatus, string> = { new: "", confirmed: "Confirm order", completed: "Mark as done", cancelled: "Cancel order" };
 
@@ -118,7 +119,7 @@ export function OrderManager() {
               </div>
               <div className="text-right">
                 <p className="text-[17px] font-extrabold">{naira(o.subtotal)}</p>
-                <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">{STATUS_LABELS[o.status]} · {o.paymentStatus === "paid" ? "Paid" : "Not paid yet"}</p>
+                <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">{STATUS_LABELS[o.status]} · {PAYMENT_LABELS[o.paymentStatus] ?? "Not paid yet"}</p>
               </div>
             </div>
 

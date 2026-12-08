@@ -256,9 +256,15 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
         {view === "checkout" && (
           <CheckoutForm
             total={basket.subtotal}
+            online={!!basket.onlinePayment}
             onBack={() => setView("basket")}
             onPlace={async (data) => {
               const result = await placeOrder(site, data);
+              // Paying online: off to Paystack. They come back to their order page.
+              if (result.paymentUrl) {
+                window.location.href = result.paymentUrl;
+                return;
+              }
               setPlaced(result);
               setBasket(EMPTY_BASKET);
               setView("done");
@@ -293,7 +299,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
   );
 }
 
-function CheckoutForm({ total, onBack, onPlace }: { total: number; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
+function CheckoutForm({ total, online, onBack, onPlace }: { total: number; online: boolean; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
   const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", note: "", website: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -303,6 +309,7 @@ function CheckoutForm({ total, onBack, onPlace }: { total: number; onBack: () =>
     e.preventDefault();
     if (!form.customer_name.trim()) return setError("Tell us your name.");
     if (!form.phone.trim()) return setError("Give a phone number we can reach you on.");
+    if (online && !form.email.trim()) return setError("Enter your email. Your payment receipt is sent there.");
     if (form.delivery_method === "delivery" && !form.address.trim()) return setError("Tell us where to deliver it.");
     setError("");
     setBusy(true);
@@ -328,7 +335,7 @@ function CheckoutForm({ total, onBack, onPlace }: { total: number; onBack: () =>
     <form onSubmit={submit} className="flex flex-1 flex-col gap-3.5 p-4 md:p-5">
       <label className="block"><span className="mb-1 block text-[13px] font-semibold">Your name</span><input className={input} style={border} autoComplete="name" value={form.customer_name} maxLength={80} onChange={set("customer_name")} /></label>
       <label className="block"><span className="mb-1 block text-[13px] font-semibold">Phone number</span><input className={input} style={border} type="tel" autoComplete="tel" inputMode="tel" placeholder="0803 123 4567" value={form.phone} maxLength={20} onChange={set("phone")} /></label>
-      <label className="block"><span className="mb-1 block text-[13px] font-semibold">Email (optional)</span><input className={input} style={border} type="email" autoComplete="email" value={form.email} maxLength={160} onChange={set("email")} /></label>
+      <label className="block"><span className="mb-1 block text-[13px] font-semibold">{online ? "Email (for your receipt)" : "Email (optional)"}</span><input className={input} style={border} type="email" autoComplete="email" value={form.email} maxLength={160} onChange={set("email")} /></label>
 
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-1.5 text-[13px] font-semibold">How would you like to get it?</legend>
@@ -351,12 +358,12 @@ function CheckoutForm({ total, onBack, onPlace }: { total: number; onBack: () =>
         <label>Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} /></label>
       </div>
 
-      <p className="m-0 text-[13px]" style={muted}>You pay the business when they confirm your order. Nothing is charged here.</p>
+      <p className="m-0 text-[13px]" style={muted}>{online ? "You will pay securely with Paystack on the next page. Cards, bank transfer and USSD work." : "You pay the business when they confirm your order. Nothing is charged here."}</p>
       {error && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{error}</p>}
 
       <div className="mt-auto flex flex-col gap-3 pt-2">
         <div className="flex items-center justify-between text-lg"><span style={muted}>Total</span><strong>{money(total)}</strong></div>
-        <button type="submit" disabled={busy} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-60" style={accentBg}>{busy ? "Placing order…" : "Place order"}</button>
+        <button type="submit" disabled={busy} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-60" style={accentBg}>{busy ? (online ? "Taking you to pay…" : "Placing order…") : online ? `Pay ${money(total)}` : "Place order"}</button>
         <button type="button" onClick={onBack} className="text-center text-sm font-semibold underline" style={muted}>Back to basket</button>
       </div>
     </form>
