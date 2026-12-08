@@ -130,6 +130,9 @@ export function WebsiteBuilder() {
         <Link href="/account/website/orders" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
           Orders
         </Link>
+        <Link href="/account/website/enquiries" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
+          Enquiries
+        </Link>
         <Link href="/account/website/earnings" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
           Earnings
         </Link>
