@@ -44,6 +44,8 @@ export type MySite = {
   name: string | null;
   publishedAt: string | null;
   hasUnpublishedChanges: boolean;
+  /** The design the website had before the last change; null when there is nothing to go back to. */
+  previousTemplateKey: string | null;
   social: SiteSocial[];
   pages: SitePage[];
 };
@@ -93,6 +95,12 @@ export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record
   call<{ data: MySite }>("/api/me/site", json("PATCH", input)).then(site);
 
 export const saveSocial = (links: Record<string, string>) => call<{ data: MySite }>("/api/me/site/social", json("PUT", { links })).then(site);
+
+/** Moves the website to another design. Pages and words become the new design's; the business details and products stay. */
+export const switchDesign = (templateKey: string) => call<{ data: MySite; message: string }>("/api/me/site/template", json("POST", { template_key: templateKey }));
+
+/** Back to the design before the last change, with the owner's words as they were. */
+export const undoDesign = () => call<{ data: MySite; message: string }>("/api/me/site/template/undo", json("POST"));
 
 /** AI writes the website's empty [bracketed] parts from what the owner says about the business. Nothing is published. */
 export type AiFillResult = { data: MySite; filled: number; remaining: number; message: string };

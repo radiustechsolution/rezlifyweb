@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFeature } from "@/lib/features-client";
 import { useSessionStatus } from "@/lib/session";
 import {
@@ -25,6 +25,8 @@ import {
   saveSocial,
   SECTION_TYPES,
   savePage,
+  switchDesign,
+  undoDesign,
   SOCIAL_PLATFORMS,
   uploadSitePhoto,
   variantsFor,
@@ -35,6 +37,7 @@ import {
 } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { AiFillPanel } from "./AiFillPanel";
+import { DesignSwitcher } from "./DesignSwitcher";
 import { ListEditor } from "./ListEditor";
 import { StartWebsite } from "./StartWebsite";
 
@@ -55,6 +58,7 @@ export function WebsiteBuilder() {
   const [preview, setPreview] = useState<"off" | "desktop" | "phone">("off");
   const [version, setVersion] = useState(0);
   const [aiOpen, setAiOpen] = useState(false);
+  const succeeded = useRef(false);
   const aiFill = useFeature("siteFill");
 
   useEffect(() => {
@@ -81,8 +85,10 @@ export function WebsiteBuilder() {
         setVersion((v) => v + 1);
         const message = done ?? ("message" in result ? result.message : undefined);
         if (message) flash(message);
+        succeeded.current = true;
       } catch (e) {
         flash(e instanceof Error ? e.message : "Something went wrong.");
+        succeeded.current = false;
       } finally {
         setBusy(false);
       }
@@ -263,7 +269,22 @@ export function WebsiteBuilder() {
             ))}
           </div>
           <div className="mt-3 rounded-[16px] border border-line bg-card p-4">
-            {tab === "look" && <LookTab site={site} busy={busy} onSave={(input) => run(() => saveSite(input))} />}
+            {tab === "look" && (
+              <LookTab
+                site={site}
+                busy={busy}
+                onSave={(input) => run(() => saveSite(input))}
+                onSwitch={async (key) => {
+                  // The new design starts with starter words, so offer AI to write them.
+                  await run(() => switchDesign(key));
+                  if (succeeded.current) {
+                    setPageId(null);
+                    if (aiFill) setAiOpen(true);
+                  }
+                }}
+                onUndo={() => run(() => undoDesign()).then(() => setPageId(null))}
+              />
+            )}
             {tab === "details" && <DetailsTab site={site} busy={busy} onSave={(input) => run(() => saveSite(input), "Saved.")} />}
             {tab === "social" && <SocialTab site={site} busy={busy} onSave={(links) => run(() => saveSocial(links), "Saved.")} />}
           </div>
@@ -501,9 +522,11 @@ function TextFields({ content, busy, onSave }: { content: Record<string, unknown
   );
 }
 
-function LookTab({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Parameters<typeof saveSite>[0]) => Promise<void> }) {
+function LookTab({ site, busy, onSave, onSwitch, onUndo }: { site: MySite; busy: boolean; onSave: (input: Parameters<typeof saveSite>[0]) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
   return (
     <div className="space-y-4">
+      <DesignSwitcher site={site} busy={busy} onSwitch={onSwitch} onUndo={onUndo} />
+
       <div>
         <p className="text-sm font-semibold">Light or dark</p>
         <div className="mt-1.5 inline-flex rounded-[12px] border border-line-strong p-1">
