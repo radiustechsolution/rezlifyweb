@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ShieldCheck } from "@/components/ui/Badge";
 import type { MyBusiness, MyShop } from "@/lib/business";
 import { useSession } from "@/lib/session";
@@ -12,8 +12,73 @@ import { SubscriptionPanel } from "./SubscriptionPanel";
 const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" });
 const naira = new Intl.NumberFormat("en-NG");
 
-const btn = "inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3.5 text-xs font-semibold hover:bg-sand";
-const dark = "inline-flex h-9 items-center rounded-[10px] bg-ink px-3.5 text-xs font-semibold text-white hover:bg-ink-3";
+const base = "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold transition-colors";
+const btn = `${base} border border-line-strong bg-card hover:bg-sand`;
+const dark = `${base} bg-ink text-white hover:bg-ink-3`;
+
+function Icon({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("h-5 w-5 shrink-0", className)} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {children}
+    </svg>
+  );
+}
+
+const icons = {
+  edit: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  portfolio: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="m5 18 5-5 3 3 3-3 4 4" />
+    </>
+  ),
+  packages: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9" />,
+  ads: (
+    <>
+      <path d="M3 11.5V5a2 2 0 0 1 2-2h6.5L21 12.5 12.5 21 3 11.5Z" />
+      <circle cx="8" cy="8" r="1.2" />
+    </>
+  ),
+  bookings: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4m8-4v4m-7 8 2 2 4-4" />
+    </>
+  ),
+  services: <path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.5 2.5-3-3 2.5-2.5Z" />,
+  wallet: (
+    <>
+      <path d="M4 7a2 2 0 0 1 2-2h11v4" />
+      <rect x="4" y="7" width="17" height="13" rx="3" />
+      <path d="M16 13.500h2" />
+    </>
+  ),
+};
+
+/** One shortcut: icon, name and a line on what's inside. No href: shown, but not clickable yet. */
+function Tile({ href, icon, label, hint }: { href?: string; icon: ReactNode; label: string; hint: string }) {
+  const box = "flex h-full flex-col gap-3 rounded-2xl border border-line p-3.5 md:flex-row md:items-center";
+  const body = (
+    <>
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", href ? "bg-primary-soft text-primary" : "bg-sand text-subtle")}>
+        <Icon>{icon}</Icon>
+      </span>
+      <span className="min-w-0">
+        <span className={cn("block text-sm font-bold leading-tight", !href && "text-muted")}>{label}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-muted">{hint}</span>
+      </span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cn(box, "bg-card transition-colors hover:border-brand-300 hover:bg-paper")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cn(box, "bg-paper")}>{body}</div>
+  );
+}
 
 /**
  * The owner's control centre, shown on their own business page (nobody else sees it):
@@ -75,45 +140,44 @@ export function OwnerPanel() {
 
   return (
     <section aria-label="Manage your business" className="mt-4 overflow-hidden rounded-[20px] border border-line bg-card shadow-[var(--shadow-card)]">
-      {/* Who sees what, and the main actions */}
-      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <p className="text-sm">
-          <span className="font-bold">This is your business page.</span>{" "}
-          <span className="text-ink-3">
-            {sub?.adsHidden ? "Customers can't see it or your ads right now. Renew below to show them again." : "This panel is only for you; customers see the rest."}
-          </span>
-        </p>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Link href="/account/business/edit" className={dark}>
+      {/* Who sees what, and the two main actions */}
+      <div className="flex flex-col gap-4 px-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:pt-5">
+        <div className="min-w-0">
+          <h2 className="text-base font-extrabold tracking-[-0.01em] sm:text-lg">Manage your business</h2>
+          <p className="mt-0.5 text-sm text-muted">
+            {sub?.adsHidden ? "Customers can't see your page or ads right now. Renew below to show them again." : "Only you can see this panel."}
+          </p>
+        </div>
+        <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+          <Link href="/account/business/edit" className={btn}>
+            <Icon className="h-4 w-4">{icons.edit}</Icon>
             Edit page
           </Link>
-          <Link href="/account/portfolio" className={btn}>
-            Portfolio
-          </Link>
-          {services === "active" ? (
-            <Link href="/account/packages" className={btn}>
-              Packages
-            </Link>
-          ) : null}
-          <Link href="/account/ads" className={btn}>
-            Manage your ads
-          </Link>
-          <Link href="/sell" className={btn}>
+          <Link href="/sell" className={dark}>
+            <Icon className="h-4 w-4">{icons.plus}</Icon>
             Post an ad
           </Link>
-          {services === "active" ? (
-            <Link href="/account/bookings" className={btn}>
-              Booking requests
-            </Link>
-          ) : services === "pending" ? (
-            <span className={cn(btn, "cursor-default text-muted hover:bg-card")}>Services being checked</span>
-          ) : (
-            // Selling items and offering services can go together: a shoe shop that also mends shoes.
-            <Link href="/account/business/services" className={btn}>
-              {services === "rejected" ? "Send services again" : "Offer services"}
-            </Link>
-          )}
         </div>
+      </div>
+
+      {/* Shortcuts */}
+      <div className={cn("grid grid-cols-2 gap-2.5 p-4 sm:gap-3 sm:p-5", services === "active" ? "lg:grid-cols-4" : "sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1")}>
+        {services === "active" ? <Tile href="/account/bookings" icon={icons.bookings} label="Booking requests" hint="Jobs from customers" /> : null}
+        <Tile href="/account/ads" icon={icons.ads} label="Your ads" hint="Edit, pause or remove" />
+        <Tile href="/account/portfolio" icon={icons.portfolio} label="Portfolio" hint="Show your past work" />
+        {services === "active" ? (
+          <Tile href="/account/packages" icon={icons.packages} label="Packages" hint="Fixed-price offers" />
+        ) : services === "pending" ? (
+          <Tile icon={icons.services} label="Services being checked" hint="Our team is reviewing them" />
+        ) : (
+          // Selling items and offering services can go together: a shoe shop that also mends shoes.
+          <Tile
+            href="/account/business/services"
+            icon={icons.services}
+            label={services === "rejected" ? "Send services again" : "Offer services"}
+            hint="Get booked for jobs too"
+          />
+        )}
       </div>
 
       {shop.pendingChanges ? (
@@ -159,45 +223,7 @@ export function OwnerPanel() {
           </div>
         ) : null}
 
-        <div className="px-4 py-4 sm:px-5">
-          <p className="text-xs font-bold uppercase tracking-[0.1em] text-subtle">Get paid</p>
-          {user?.isVerified || pay?.isVerified ? (
-            <>
-              <p className="mt-1 flex items-center gap-1.5 font-bold text-brand-700">
-                <ShieldCheck className="h-4 w-4" />
-                Verified
-              </p>
-              <p className="mt-0.5 text-sm text-muted">Payments for jobs and Buy now orders go to your bank account.</p>
-              <Link href="/verify" className={cn("mt-3", btn)}>
-                Bank account
-              </Link>
-            </>
-          ) : pay?.identity?.status === "pending" ? (
-            <>
-              <p className="mt-1 font-bold">{pay.payoutAccount ? "Our team is checking" : "Add your bank account"}</p>
-              <p className="mt-0.5 text-sm text-muted">
-                {pay.payoutAccount
-                  ? "Your BVN and selfie passed our checks. We'll email you once a person on our team confirms, usually within a working day."
-                  : "Your BVN and selfie passed our checks. Add the bank account we should pay into while our team confirms."}
-              </p>
-              <Link href="/verify" className={cn("mt-3", pay.payoutAccount ? btn : dark)}>
-                {pay.payoutAccount ? "See details" : "Add bank account"}
-              </Link>
-            </>
-          ) : (
-            <>
-              <p className="mt-1 font-bold">{pay?.identity?.status === "rejected" ? "Please try again" : "Not set up yet"}</p>
-              <p className="mt-0.5 text-sm text-muted">
-                {pay?.identity?.status === "rejected" && pay.identity.reason
-                  ? pay.identity.reason
-                  : "Verify with your BVN and a quick selfie, and add your bank account, to take payments for jobs and Buy now orders. Your selfie becomes this page's profile picture."}
-              </p>
-              <Link href="/verify" className={cn("mt-3", dark)}>
-                {pay?.identity?.status === "rejected" ? "Try again" : "Set up payments"}
-              </Link>
-            </>
-          )}
-        </div>
+        <GetPaid verified={!!(user?.isVerified || pay?.isVerified)} pay={pay} wide={!sub} />
       </div>
 
       {sub && renewOpen ? (
@@ -206,5 +232,44 @@ export function OwnerPanel() {
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Where they are with getting paid, and the one thing to do next. */
+function GetPaid({ verified, pay, wide }: { verified: boolean; pay: VerificationStatus | null; wide: boolean }) {
+  const pending = !verified && pay?.identity?.status === "pending";
+  const rejected = !verified && !pending && pay?.identity?.status === "rejected";
+
+  const view = verified
+    ? { title: "Verified", text: "Payments for jobs and Buy now orders go to your bank account.", action: "Bank account", style: btn }
+    : pending && pay?.payoutAccount
+      ? { title: "Our team is checking", text: "Your BVN and selfie passed our checks. We'll email you once a person on our team confirms, usually within a working day.", action: "See details", style: btn }
+      : pending
+        ? { title: "Add your bank account", text: "Your BVN and selfie passed our checks. Add the bank account we should pay into while our team confirms.", action: "Add bank account", style: dark }
+        : {
+            title: rejected ? "Please try again" : "Set up payments to get paid",
+            text:
+              pay?.identity?.status === "rejected" && pay.identity.reason
+                ? pay.identity.reason
+                : "Verify with your BVN and a quick selfie, and add your bank account, to take payments for jobs and Buy now orders. Your selfie becomes this page's profile picture.",
+            action: rejected ? "Try again" : "Set up payments",
+            style: dark,
+          };
+
+  return (
+    <div className={cn("flex flex-col gap-3 px-4 py-4 sm:px-5", wide && "bg-paper sm:flex-row sm:items-center sm:gap-4")}>
+      <div className="flex min-w-0 flex-1 gap-3">
+        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", verified ? "bg-primary-soft text-primary" : "bg-amber-500/15 text-amber-600")}>
+          {verified ? <ShieldCheck className="h-5 w-5" /> : <Icon>{icons.wallet}</Icon>}
+        </span>
+        <div className="min-w-0">
+          <p className={cn("text-sm font-bold", verified && "text-brand-700")}>{view.title}</p>
+          <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-muted sm:text-[13px]">{view.text}</p>
+        </div>
+      </div>
+      <Link href="/verify" className={cn(view.style, "shrink-0", !wide && "self-start")}>
+        {view.action}
+      </Link>
+    </div>
   );
 }
