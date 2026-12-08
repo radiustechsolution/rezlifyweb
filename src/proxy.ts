@@ -11,8 +11,10 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  *
  * 2. rezlify.com/meet… moves to meet.rezlify.com, so old links keep working.
  *
- * 3. Any other subdomain (name.rezlify.com) or other domain pointed here goes to rezlify.com.
- *    It's a temporary redirect (307), so those addresses can be used again later.
+ * 3. name.rezlify.com (any other subdomain) shows that business's website (/site-render/{name}):
+ *    its home and its pages (/about, /give…). Any deeper path goes back home.
+ *    Another domain pointed here goes to rezlify.com. It's a temporary redirect (307), so
+ *    those addresses can be used again later.
  *
  * 4. Older sign-ins only worked on rezlify.com itself. The first visit swaps that cookie for
  *    one that also works on meet.rezlify.com, so nobody has to sign in again.
@@ -85,6 +87,25 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
   return response;
 }
 
+/** The pages a business website has: its home, and one level of pages like /about or /give. */
+const SITE_PAGE = /^\/[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** name.rezlify.com: a business website. Anything that isn't one of its pages goes back to its home. */
+function businessSite(request: NextRequest, name: string, path: string): NextResponse {
+  if (isAsset(path)) return NextResponse.next();
+  const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  if (clean !== "/" && !SITE_PAGE.test(clean)) return NextResponse.redirect(new URL("/", request.url), 307);
+  return NextResponse.rewrite(new URL(`/site-render/${name}${clean === "/" ? "" : clean}${request.nextUrl.search}`, request.url));
+}
+
+/** The subdomain if this is a business website address (not www or meet), else null. */
+function siteName(host: string): string | null {
+  if (!host.endsWith(`.${MAIN_HOST}`)) return null;
+  const name = host.slice(0, -`.${MAIN_HOST}`.length);
+  if (!/^[a-z0-9-]{3,30}$/.test(name) || name === "www" || `${name}.${MAIN_HOST}` === MEET_HOST) return null;
+  return name;
+}
+
 /**
  * Another rezlify.com subdomain, or someone else's domain pointed here.
  * Not rezlify.com, www, local development or Vercel's preview addresses.
@@ -102,11 +123,20 @@ export function proxy(request: NextRequest) {
 
   if (host === MEET_HOST) return meetAddress(request, path);
 
+  const name = siteName(host);
+  if (name) return businessSite(request, name, path);
+
   if (isOtherAddress(host)) {
     return isAsset(path) ? NextResponse.next() : NextResponse.redirect(`${MAIN_ORIGIN}/`, 307);
   }
 
   if (host !== MAIN_HOST && host !== `www.${MAIN_HOST}`) return NextResponse.next();
+
+  // The route behind name.rezlify.com isn't an address on the marketplace itself.
+  if (path.startsWith("/site-render/")) {
+    const owner = path.split("/")[2] ?? "";
+    return NextResponse.redirect(`https://${owner}.${MAIN_HOST}/`, 307);
+  }
 
   // Meetings moved to their own address.
   if (path === "/meet" || path.startsWith("/meet/")) {

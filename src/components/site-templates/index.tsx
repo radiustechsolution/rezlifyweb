@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import type { PublishedPage, PublishedSite } from "@/lib/server/sites";
+import { Anchor } from "./anchor/Anchor";
+
+/**
+ * Draws one page of a published website in its design. A design is added here when it is built in code.
+ * A website whose design isn't built yet shows a plain page, so a published site never breaks.
+ */
+export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactNode {
+  switch (site.templateKey) {
+    case "anchor":
+      return <Anchor site={site} page={page} />;
+    default:
+      return <Plain site={site} page={page} />;
+  }
+}
+
+function Plain({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+  return (
+    <main className="mx-auto max-w-2xl px-6 py-16">
+      <h1 className="text-3xl font-extrabold">{site.title}</h1>
+      {site.tagline && <p className="mt-2 text-muted">{site.tagline}</p>}
+      <h2 className="mt-8 text-xl font-bold">{page.title}</h2>
+      {site.contact.phone && <p className="mt-4 text-sm">Call {site.contact.phone}</p>}
+    </main>
+  );
+}

@@ -1,0 +1,71 @@
+/* Anchor: a bold, modern church website. Colours come from variables set on .an-root. */
+.an-root {
+  background: var(--an-bg);
+  color: var(--an-tx);
+  min-height: 100dvh;
+  overflow-x: clip;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+}
+.an-root a { color: inherit; }
+.an-big {
+  font-family: var(--font-archivo), "Arial Narrow", sans-serif;
+  font-stretch: 68%;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.an-head { font-family: var(--font-archivo), sans-serif; }
+.an-wrap { max-width: 1232px; margin: 0 auto; padding: 0 12px; }
+@media (min-width: 768px) { .an-wrap { padding: 0 24px; } }
+
+/* Photo placeholder, until the owner adds a photo. */
+.an-ph {
+  background-color: var(--an-ph-bg);
+  background-image: radial-gradient(var(--an-ph-dot) 1.2px, transparent 1.2px);
+  background-size: 14px 14px;
+  color: var(--an-mu);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+}
+.an-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.an-btn { transition: transform .2s, filter .2s; }
+.an-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.an-lift { transition: transform .3s, box-shadow .3s; }
+.an-lift:hover { transform: translateY(-6px); box-shadow: var(--an-shadow); }
+.an-row { transition: background .3s; }
+.an-row:hover { background: var(--an-card); }
+.an-bar { display: inline-block; width: 4px; border-radius: 2px; background: var(--an-act); }
+
+/* Moving parts. The owner can switch each off: the root then carries .an-still / .an-nomarquee. */
+@keyframes an-slide { to { transform: translateX(-50%); } }
+.an-mq { animation: an-slide 60s linear infinite; }
+.an-mq:hover { animation-play-state: paused; }
+.an-nomarquee .an-mq { animation: none; }
+.an-nomarquee .an-mq-clip { overflow-x: auto; scrollbar-width: none; }
+
+@supports (animation-timeline: view()) {
+  @keyframes an-rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+  .an-root:not(.an-still) .an-rv { animation: an-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .an-mq { animation: none; }
+  .an-rv { animation: none !important; }
+  .an-btn, .an-lift { transition: none; }
+}
+
+.an-rail { display: grid; gap: 10px; }
+@media (max-width: 767px) {
+  .an-rail-on { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; }
+  .an-rail-on > * { flex: none; width: 260px; scroll-snap-align: start; }
+}
+@media (min-width: 768px) { .an-rail { gap: 18px; } }
+
+.an-faq summary { list-style: none; cursor: pointer; }
+.an-faq summary::-webkit-details-marker { display: none; }
+.an-faq[open] .an-plus { transform: rotate(45deg); }
+.an-plus { transition: transform .25s; }

@@ -1,5 +1,7 @@
 "use client";
 
+import { camelKeys } from "./camel";
+
 /**
  * The website builder: what the API sends and what we send back.
  * Money anywhere in the builder API is in kobo; the editor forms use naira.
@@ -56,15 +58,6 @@ export class SiteError extends Error {
   }
 }
 
-/** The API speaks snake_case; the editor speaks camelCase. */
-function camel(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(camel);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()), k === "content" || k === "settings" || k === "colors" ? v : camel(v)]));
-  }
-  return value;
-}
-
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -77,7 +70,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
     const errors: Record<string, string[]> = body?.errors ?? {};
     throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "Something went wrong. Please try again.", res.status, errors);
   }
-  return camel(body) as T;
+  return camelKeys<T>(body);
 }
 
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -170,7 +163,22 @@ export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> 
   ],
 };
 
-export const variantsFor = (type: string) => SECTION_VARIANTS[type] ?? [{ key: "default", label: "Standard" }];
+/** Looks that belong to one design. They replace the general list for that kind of section. */
+export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; label: string }[]>> = {
+  anchor: {
+    hero: [
+      { key: "photo-pill", label: "Big headline with sliding photos" },
+      { key: "photo-overlay", label: "Words over one big photo" },
+    ],
+    about: [
+      { key: "statement", label: "Big statement" },
+      { key: "quote", label: "Photo and quote" },
+    ],
+  },
+};
+
+export const variantsFor = (type: string, template?: string) =>
+  (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
 
 /** Moving parts the owner can switch off. Each applies to the sections that have it. */
 export const MOVING_PARTS: { key: string; label: string; hint: string }[] = [

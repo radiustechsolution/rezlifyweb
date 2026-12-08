@@ -1,0 +1,53 @@
+import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
+
+/** Reading an owner's section content safely: anything missing or the wrong kind becomes a default. */
+export const text = (content: Record<string, unknown>, key: string, fallback = ""): string => {
+  const value = content[key];
+  return typeof value === "string" ? value : fallback;
+};
+
+export const items = <T extends Record<string, unknown>>(content: Record<string, unknown>, key = "items"): T[] => {
+  const value = content[key];
+  return Array.isArray(value) ? (value.filter((v) => v && typeof v === "object") as T[]) : [];
+};
+
+/** A moving part is on unless the owner switched it off. */
+export const isOn = (section: PublishedSection | undefined, key: string): boolean => section?.settings?.[key] !== false;
+
+/** An address to a page of this website: the home page is "/". */
+export const pageHref = (site: PublishedSite, key: string, fallback = "/"): string => {
+  const page = site.pages.find((p) => p.key === key);
+  return page ? `/${page.slug}` : fallback;
+};
+
+/** Colours: the design's own for light or dark, with the owner's choices over them. */
+const THEMES = {
+  dark: { bg: "#0F150E", tx: "#F1EFE4", mu: "#A8B3A0", card: "#182116", card2: "#25331F", line: "rgba(255,255,255,.14)", phBg: "#1E2A1B", phDot: "rgba(255,255,255,.08)", shadow: "0 26px 70px rgba(0,0,0,.55)", act: "#D6B36A", btn: "#D6B36A", btnt: "#0F150E" },
+  light: { bg: "#F2F0E6", tx: "#1B2418", mu: "#5A6554", card: "#FFFFFF", card2: "#E3E5D6", line: "rgba(27,36,24,.15)", phBg: "#DDE0CF", phDot: "rgba(27,36,24,.12)", shadow: "0 24px 60px rgba(27,36,24,.14)", act: "#3F5B34", btn: "#2F4A27", btnt: "#FFFFFF" },
+} as const;
+
+export function themeVars(site: PublishedSite): Record<string, string> {
+  const t = THEMES[site.mode] ?? THEMES.dark;
+  const c = site.colors ?? {};
+  const pick = (key: string, fallback: string) => (/^#[0-9A-Fa-f]{6}$/.test(c[key] ?? "") ? c[key] : fallback);
+  return {
+    "--an-bg": pick("background", t.bg),
+    "--an-tx": pick("text", t.tx),
+    "--an-mu": t.mu,
+    "--an-card": t.card,
+    "--an-card2": t.card2,
+    "--an-line": t.line,
+    "--an-ph-bg": t.phBg,
+    "--an-ph-dot": t.phDot,
+    "--an-shadow": t.shadow,
+    "--an-act": pick("accent", t.act),
+    "--an-btn": pick("button", pick("accent", t.btn)),
+    "--an-btnt": pick("button_text", t.btnt),
+  };
+}
+
+/** Sections of a page that are of one type, in order. */
+export const ofType = (page: PublishedPage, type: string) => page.sections.filter((s) => s.type === type);
+
+/** A web address that is safe to put in a link or picture. */
+export const safeUrl = (value: unknown): string | null => (typeof value === "string" && /^https?:\/\//i.test(value) ? value : null);

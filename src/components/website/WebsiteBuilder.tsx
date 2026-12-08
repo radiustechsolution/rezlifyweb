@@ -167,6 +167,7 @@ export function WebsiteBuilder() {
               <SectionCard
                 key={s.id}
                 section={s}
+                template={site.templateKey}
                 first={i === 0}
                 last={i === page.sections.length - 1}
                 busy={busy}
@@ -183,7 +184,7 @@ export function WebsiteBuilder() {
             {page.sections.length === 0 && <li className="rounded-[12px] border border-dashed border-line-strong p-6 text-center text-sm text-muted">This page has no sections yet. Add one below.</li>}
           </ul>
 
-          <AddSection busy={busy} onAdd={(type, variant) => run(() => addSection(page.id, { type, variant }))} />
+          <AddSection template={site.templateKey} busy={busy} onAdd={(type, variant) => run(() => addSection(page.id, { type, variant }))} />
         </section>
 
         {/* Look, details, social */}
@@ -239,7 +240,7 @@ function PageName({ page, busy, onSave }: { page: SitePage; busy: boolean; onSav
   );
 }
 
-function AddSection({ busy, onAdd }: { busy: boolean; onAdd: (type: string, variant: string) => Promise<void> }) {
+function AddSection({ template, busy, onAdd }: { template: string; busy: boolean; onAdd: (type: string, variant: string) => Promise<void> }) {
   const [type, setType] = useState(SECTION_TYPES[0].type);
   return (
     <div className="mt-4 flex gap-2">
@@ -248,7 +249,7 @@ function AddSection({ busy, onAdd }: { busy: boolean; onAdd: (type: string, vari
           <option key={t.type} value={t.type}>{t.label}</option>
         ))}
       </select>
-      <button type="button" disabled={busy} onClick={() => void onAdd(type, variantsFor(type)[0].key)} className="inline-flex h-10 shrink-0 items-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => void onAdd(type, variantsFor(type, template)[0].key)} className="inline-flex h-10 shrink-0 items-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
         Add section
       </button>
     </div>
@@ -257,6 +258,7 @@ function AddSection({ busy, onAdd }: { busy: boolean; onAdd: (type: string, vari
 
 function SectionCard({
   section,
+  template,
   first,
   last,
   busy,
@@ -265,6 +267,7 @@ function SectionCard({
   onRemove,
 }: {
   section: SiteSection;
+  template: string;
   first: boolean;
   last: boolean;
   busy: boolean;
@@ -274,7 +277,7 @@ function SectionCard({
 }) {
   const [open, setOpen] = useState(false);
   const label = SECTION_TYPES.find((t) => t.type === section.type)?.label ?? section.type;
-  const variants = variantsFor(section.type);
+  const variants = variantsFor(section.type, template);
 
   return (
     <li className={cn("rounded-[14px] border bg-card", section.isVisible ? "border-line" : "border-dashed border-line-strong opacity-70")}>
