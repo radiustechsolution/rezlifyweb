@@ -232,7 +232,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "reviews": {
-      const stories = items<{ name?: string; text?: string; role?: string }>(c);
+      const stories = items<{ name?: string; text?: string; role?: string; photo?: string }>(c);
       const [big, ...rest] = stories;
       return wrap(
         <>
@@ -242,7 +242,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
               <figure className="an-rv m-0 flex flex-col justify-between gap-6 rounded-[24px] p-6 md:rounded-[32px] md:p-11" style={{ background: "var(--an-card2)" }}>
                 <blockquote className="an-big m-0 text-[26px] leading-[1.18] md:text-[clamp(26px,3.4vw,44px)]">“{big.text}”</blockquote>
                 <figcaption className="flex items-center gap-3 text-[15px]" style={muted}>
-                  <span className="size-12 rounded-full" style={{ background: "var(--an-card)" }} aria-hidden="true" />
+                  <Photo src={big.photo} label={big.name ?? "member"} quiet className="size-12 flex-none rounded-full" />
                   <span>{big.name}{big.role ? ` · ${big.role}` : ""}</span>
                 </figcaption>
               </figure>
@@ -251,7 +251,10 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
               {rest.slice(0, 3).map((s, i) => (
                 <figure key={i} className="an-rv m-0 flex flex-col gap-3 rounded-[22px] border p-5 md:rounded-3xl md:p-[26px]" style={cardStyle}>
                   <blockquote className="m-0 text-[17px] leading-[1.6]">“{s.text}”</blockquote>
-                  <figcaption className="text-sm" style={muted}>{s.name}{s.role ? ` · ${s.role}` : ""}</figcaption>
+                  <figcaption className="flex items-center gap-3 text-sm" style={muted}>
+                    {safeUrl(s.photo) && <Photo src={s.photo} label={s.name ?? "member"} quiet className="size-10 flex-none rounded-full" />}
+                    <span>{s.name}{s.role ? ` · ${s.role}` : ""}</span>
+                  </figcaption>
                 </figure>
               ))}
             </div>

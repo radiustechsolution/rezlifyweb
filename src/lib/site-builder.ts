@@ -477,6 +477,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
     ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
     give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
+    reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
   },
   volt: {
     text: { noun: "word", fields: [{ key: "word", label: "Word or short phrase" }] },
@@ -484,6 +485,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
   },
   shiloh: {
     services: { noun: "program", fields: [{ key: "day", label: "Day, like Sunday" }, { key: "name", label: "Meeting name" }, { key: "time", label: "Time" }, { key: "text", label: "What happens", long: true }, { key: "photo", label: "Photo", photo: true }] },
+    reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
     sermons: { noun: "series", fields: [{ key: "title", label: "Series title" }, { key: "count", label: "How many, like 6 messages" }, { key: "link", label: "Link to watch" }, { key: "photo", label: "Cover picture", photo: true }] },
   },
 };

@@ -256,7 +256,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
       );
 
     case "reviews": {
-      const stories = items<{ name?: string; text?: string; role?: string }>(c);
+      const stories = items<{ name?: string; text?: string; role?: string; photo?: string }>(c);
       return wrap(
         <>
           <Heading title={text(c, "title", "Their stories")} />
@@ -266,7 +266,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
                 <span className="font-serif text-[54px] leading-[.6]" style={{ color: "var(--an-act)" }} aria-hidden="true">“</span>
                 <blockquote className="m-0 text-[17px] font-medium leading-[1.6] md:text-[19px]">{s.text}</blockquote>
                 <figcaption className="flex items-center gap-3 text-sm" style={muted}>
-                  <span className="size-10 rounded-full" style={{ background: "var(--an-card2)" }} aria-hidden="true" />
+                  <Photo src={s.photo} label={s.name ?? "member"} quiet className="size-12 flex-none rounded-full" />
                   <span><strong style={{ color: "var(--an-tx)" }}>{s.name}</strong>{s.role ? ` · ${s.role}` : ""}</span>
                 </figcaption>
               </figure>
