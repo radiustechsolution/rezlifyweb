@@ -11,9 +11,27 @@ const LABELS: Record<Device, string> = { desktop: "Desktop", tablet: "Tablet", p
  * The website as visitors will see it, always on. The page is drawn at the chosen device's real width
  * and shrunk to fit, so a desktop page looks like a desktop page even in a narrow column.
  */
-export function PreviewPane({ src, device, onDevice, address }: { src: string; device: Device; onDevice: (d: Device) => void; address?: string }) {
+export function PreviewPane({ src, version, device, onDevice, address }: { src: string; version: number; device: Device; onDevice: (d: Device) => void; address?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // What is on screen now, and what is loading behind it. A new version loads out of sight and only
+  // replaces the old one once it is ready, so the preview never goes blank. Same scroll spot, too.
+  const [shown, setShown] = useState("");
+  const target = `${src}${src.includes("?") ? "&" : "?"}v=${version}`;
+  const pending = target !== shown ? target : null;
+  const keys = [shown, pending].filter((k): k is string => !!k);
+
+  function ready(key: string, loaded: HTMLIFrameElement) {
+    if (key !== target) return;
+    try {
+      const old = box.current?.querySelector<HTMLIFrameElement>("iframe:not([data-pending])");
+      const y = old?.contentWindow?.scrollY ?? 0;
+      if (y > 0) loaded.contentWindow?.scrollTo(0, y);
+    } catch {
+      // Keep the top of the page if the old one can't be read.
+    }
+    setShown(key);
+  }
 
   useEffect(() => {
     const el = box.current;
@@ -47,14 +65,22 @@ export function PreviewPane({ src, device, onDevice, address }: { src: string; d
 
       <div ref={box} className="relative min-h-0 flex-1 overflow-hidden bg-[radial-gradient(var(--color-line-strong)_1px,transparent_1px)] [background-size:18px_18px]">
         {scale > 0 && (
-          <div className="mx-auto mt-3 overflow-hidden rounded-[14px] border border-line-strong bg-white shadow-lift" style={{ width: frameWidth, height: Math.max(size.h - 24, 0) }}>
-            <iframe
-              title="Website preview"
-              src={src}
-              tabIndex={-1}
-              className="block border-0 bg-white"
-              style={{ width: deviceWidth, height: Math.max(size.h - 24, 0) / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}
-            />
+          <div className="relative mx-auto mt-3 overflow-hidden rounded-[14px] border border-line-strong bg-white shadow-lift" style={{ width: frameWidth, height: Math.max(size.h - 24, 0) }}>
+            {keys.map((key) => (
+              <iframe
+                key={key}
+                data-pending={key === pending ? "" : undefined}
+                title="Website preview"
+                src={key}
+                tabIndex={-1}
+                onLoad={(e) => ready(key, e.currentTarget)}
+                className={cn("absolute left-0 top-0 block border-0 bg-white", key === pending && shown !== "" && "invisible")}
+                style={{ width: deviceWidth, height: Math.max(size.h - 24, 0) / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}
+              />
+            ))}
+            {pending && shown !== "" && (
+              <span role="status" className="absolute bottom-2 right-2 rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-white shadow-lift">Updating…</span>
+            )}
           </div>
         )}
       </div>

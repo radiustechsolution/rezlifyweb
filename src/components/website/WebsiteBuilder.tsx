@@ -284,7 +284,7 @@ export function WebsiteBuilder() {
         </div>
 
         <div className={cn("min-h-0 lg:block", view !== "preview" && "hidden")}>
-          <PreviewPane key={`${version}-${page.slug}`} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
+          <PreviewPane version={version} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
         </div>
 
         <div className={cn("min-h-0 overflow-y-auto lg:block", view !== "settings" && "hidden")}>
