@@ -410,7 +410,7 @@ function Welcome({ c }: { c: Record<string, unknown> }) {
         )}
         {name && (
           <div className="flex items-center gap-3.5 pt-2">
-            <span className="size-[54px] rounded-full" style={{ background: "var(--an-card2)" }} aria-hidden="true" />
+            <Photo src={c.photo} label="pastor" quiet className="size-[54px] flex-none rounded-full" />
             <div>
               <strong>{name}</strong>
               <div className="text-sm" style={muted}>{text(c, "role")}</div>
