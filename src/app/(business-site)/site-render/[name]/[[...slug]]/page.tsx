@@ -71,7 +71,8 @@ export default async function BusinessSite({ params }: Props) {
   const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
   if (!page) notFound();
 
-  // Only pages that show products need them.
-  const site = page.sections.some((s) => s.type === "products") ? { ...found.site, products: await getPublishedProducts(name) } : found.site;
+  // A shop's footer links to "Check an order" on every page, so any site that sells products loads them.
+  const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products"));
+  const site = sells ? { ...found.site, products: await getPublishedProducts(name) } : found.site;
   return renderTemplate(site, page);
 }
