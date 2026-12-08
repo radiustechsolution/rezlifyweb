@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { fetchTemplates, startSite, SiteError, type MySite, type TemplateCatalogue } from "@/lib/site-builder";
+import { useFeature } from "@/lib/features-client";
+import { aiFillSite, fetchTemplates, startSite, SiteError, type MySite, type TemplateCatalogue } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 
 const field = "h-11 w-full rounded-[12px] border border-line-strong bg-card px-3.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
@@ -13,7 +14,7 @@ type Step = "kind" | "design" | "details";
  * Starting a website, one question at a time: what it is for, which design (look around it first), then its
  * name and address. A step with only one answer is skipped. Only finished designs are offered.
  */
-export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string; onStarted: (site: MySite) => void }) {
+export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string; onStarted: (site: MySite, note?: string) => void }) {
   const [catalogue, setCatalogue] = useState<TemplateCatalogue | null>(null);
   const [loadError, setLoadError] = useState("");
   const [step, setStep] = useState<Step | null>(null);
@@ -23,6 +24,8 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [title, setTitle] = useState(defaultTitle);
   const [address, setAddress] = useState("");
+  const [about, setAbout] = useState("");
+  const aiFill = useFeature("siteFill");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -68,8 +71,19 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
     setError("");
     setErrors({});
     try {
-      const site = await startSite({ template_key: templateKey, mode, title: title.trim(), ...(address.trim() ? { name: address.trim().toLowerCase() } : {}) });
-      onStarted(site);
+      let site = await startSite({ template_key: templateKey, mode, title: title.trim(), ...(address.trim() ? { name: address.trim().toLowerCase() } : {}) });
+      let note: string | undefined;
+      // The website exists now; if the AI can't help, the owner simply keeps the starter words.
+      if (aiFill && about.trim().length >= 15) {
+        try {
+          const filled = await aiFillSite(about.trim());
+          site = filled.data;
+          note = filled.message;
+        } catch (e) {
+          note = `Your website is ready. ${e instanceof Error ? e.message : "We couldn't fill in the words."} You can try again from the editor.`;
+        }
+      }
+      onStarted(site, note);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
       if (e instanceof SiteError) setErrors(e.errors);
@@ -179,6 +193,19 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
             </span>
             {errors.name ? <span className="mt-1 block text-[13px] text-red-600">{errors.name[0]}</span> : <span className="mt-1 block text-[13px] text-subtle">Letters, numbers and dashes. You can choose later, but you need one to publish.</span>}
           </label>
+          {aiFill && (
+            <label className="block sm:col-span-2">
+              <span className="text-sm font-semibold">Tell us about your business <span className="font-normal text-muted">(optional)</span></span>
+              <textarea
+                className="mt-1.5 min-h-[104px] w-full rounded-[12px] border border-line-strong bg-card px-3.5 py-2.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none"
+                value={about}
+                maxLength={800}
+                placeholder="What you sell or do, where you are, who your customers are. For example: We sell fresh vegetables and groceries in Akure, with free delivery over ₦20,000."
+                onChange={(e) => setAbout(e.target.value)}
+              />
+              <span className="mt-1 block text-[13px] text-subtle">We will write the words of your website from this. You check everything before it goes live, and can change any of it.</span>
+            </label>
+          )}
           {errors.template_key && <p className="text-[13px] text-red-600 sm:col-span-2">{errors.template_key[0]}</p>}
         </div>
       )}
@@ -194,7 +221,7 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
         )}
         {step === "details" && (
           <button type="button" disabled={busy || title.trim().length < 2} onClick={start} className="inline-flex h-12 items-center rounded-[12px] bg-ink px-7 text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
-            {busy ? "Starting…" : "Start my website"}
+            {busy ? (about.trim().length >= 15 && aiFill ? "Writing your website…" : "Starting…") : "Start my website"}
           </button>
         )}
       </div>

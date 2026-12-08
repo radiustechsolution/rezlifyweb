@@ -94,6 +94,11 @@ export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record
 
 export const saveSocial = (links: Record<string, string>) => call<{ data: MySite }>("/api/me/site/social", json("PUT", { links })).then(site);
 
+/** AI writes the website's empty [bracketed] parts from what the owner says about the business. Nothing is published. */
+export type AiFillResult = { data: MySite; filled: number; remaining: number; message: string };
+export const aiFillSite = (description: string, sectionId?: number) =>
+  call<AiFillResult>("/api/me/site/ai-fill", json("POST", { description, ...(sectionId ? { section_id: sectionId } : {}) }));
+
 export const publishSite = () => call<{ data: MySite; message: string }>("/api/me/site/publish", json("POST"));
 
 export const addPage = (title: string) => call<{ data: MySite; created: number }>("/api/me/site/pages", json("POST", { title }));

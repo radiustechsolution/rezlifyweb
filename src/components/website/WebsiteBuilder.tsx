@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useFeature } from "@/lib/features-client";
 import { useSessionStatus } from "@/lib/session";
 import {
   addPage,
   addSection,
+  aiFillSite,
   COLOUR_FIELDS,
   deletePage,
   deleteSection,
@@ -32,6 +34,7 @@ import {
   type SiteSection,
 } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
+import { AiFillPanel } from "./AiFillPanel";
 import { ListEditor } from "./ListEditor";
 import { StartWebsite } from "./StartWebsite";
 
@@ -51,6 +54,8 @@ export function WebsiteBuilder() {
   const [tab, setTab] = useState<Tab>("look");
   const [preview, setPreview] = useState<"off" | "desktop" | "phone">("off");
   const [version, setVersion] = useState(0);
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiFill = useFeature("siteFill");
 
   useEffect(() => {
     if (status === "guest") window.location.replace(`/login?next=${encodeURIComponent("/account/website")}`);
@@ -87,7 +92,10 @@ export function WebsiteBuilder() {
 
   if (error) return <p className="text-center text-sm text-muted">{error}</p>;
   if (site === undefined) return <p className="text-sm text-muted">Loading…</p>;
-  if (site === null) return <StartWebsite defaultTitle="" onStarted={(s) => setSite(s)} />;
+  if (site === null) return <StartWebsite defaultTitle="" onStarted={(s, note) => {
+    setSite(s);
+    if (note) flash(note);
+  }} />;
 
   const page = site.pages.find((p) => p.id === pageId) ?? site.pages[0];
 
@@ -122,6 +130,11 @@ export function WebsiteBuilder() {
         <Link href="/account/website/products" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
           Products
         </Link>
+        {aiFill && (
+          <button type="button" onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
+            Fill in with AI
+          </button>
+        )}
         <button type="button" onClick={() => setPreview(preview === "off" ? "desktop" : "off")} aria-pressed={preview !== "off"} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
           {preview === "off" ? "Show preview" : "Hide preview"}
         </button>
@@ -135,6 +148,14 @@ export function WebsiteBuilder() {
         </button>
         </div>
       </div>
+
+      {aiOpen && aiFill && (
+        <AiFillPanel
+          busy={busy}
+          onClose={() => setAiOpen(false)}
+          onFill={(description) => run(() => aiFillSite(description))}
+        />
+      )}
 
       {preview !== "off" && (
         <div className="mt-4 rounded-[16px] border border-line bg-sand p-3">
