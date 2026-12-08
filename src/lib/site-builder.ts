@@ -135,21 +135,20 @@ export const orderSections = (pageId: number, ids: number[]) => call<{ data: MyS
 
 /* ------------------------------ what the builder offers ------------------------------ */
 
-export type TemplateInfo = { key: string; name: string; category: string; blurb: string; accent: string; mode: "light" | "dark" };
+export type TemplateInfo = {
+  key: string;
+  name: string;
+  category: string;
+  blurb: string;
+  accent: string;
+  mode: "light" | "dark";
+  pages: { key: string; title: string }[];
+};
 
-/** The designs that exist so far. A template is added here when its design is built in code. */
-export const TEMPLATES: TemplateInfo[] = [
-  { key: "grace", name: "Grace", category: "Church", blurb: "Photo hero, sermons, ministries, events and giving.", accent: "#F2C14E", mode: "dark" },
-  { key: "shiloh", name: "Shiloh", category: "Church", blurb: "Live countdown, weekly programme, beliefs and giving amounts.", accent: "#FF9F7A", mode: "dark" },
-  { key: "anchor", name: "Anchor", category: "Church", blurb: "Big welcome, find-your-people groups and a latest message player.", accent: "#D6B36A", mode: "dark" },
-  { key: "haven", name: "Haven", category: "Real estate", blurb: "Photo hero with Buy / Rent / Land search and agent pages.", accent: "#E8C9A0", mode: "dark" },
-  { key: "plot", name: "Plot.", category: "Real estate", blurb: "Map-first search with price pins and a list-your-property form.", accent: "#D4FF3F", mode: "dark" },
-  { key: "northbeam", name: "Northbeam", category: "Company", blurb: "Services, work, process, team and a contact form.", accent: "#FFB020", mode: "dark" },
-  { key: "kora", name: "Kora", category: "Company", blurb: "Case studies, pricing and a big quote in warm tones.", accent: "#E4572E", mode: "light" },
-  { key: "plate", name: "Plate.", category: "Food", blurb: "Build-your-meal, meal plans and catering.", accent: "#3DDC84", mode: "dark" },
-];
+/** The designs that are finished, and the kinds of website they cover. The API decides what is listed. */
+export type TemplateCatalogue = { categories: string[]; templates: TemplateInfo[] };
 
-export const TEMPLATE_CATEGORIES = ["Church", "Real estate", "Company", "Food"];
+export const fetchTemplates = () => call<{ data: TemplateCatalogue }>("/api/site-templates").then((r) => r.data);
 
 export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "hero", label: "Hero" },
