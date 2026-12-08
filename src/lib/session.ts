@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { disconnectLive } from "@/lib/echo";
-import { isMeetReturn, isRezlifySiteReturn } from "./meet-host";
+import { isMeetReturn } from "./meet-host";
 
 /**
  * The signed-in user on the website.
@@ -198,5 +198,5 @@ export function onSessionChange(fn: (user: SessionUser | null, status: SessionSt
 export function safeNext(next: string | null | undefined, fallback = "/account/ads") {
   if (!next) return fallback;
   if (next.startsWith("/") && !next.startsWith("//")) return next;
-  return isMeetReturn(next) || isRezlifySiteReturn(next) ? next : fallback;
+  return isMeetReturn(next) ? next : fallback;
 }

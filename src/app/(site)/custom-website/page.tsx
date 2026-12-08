@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ExpertsForm } from "@/components/sites/ExpertsForm";
+import { ExpertsForm } from "@/components/custom-website/ExpertsForm";
 
 export const metadata: Metadata = {
   title: "Custom website: talk to our experts",
-  description: "Need more than a Rezlify webpage? Our team designs, builds and hosts custom websites for Nigerian businesses: online stores, bookings, company sites and apps.",
+  description: "Need a website for your business? Our team designs, builds and hosts custom websites for Nigerian businesses: online stores, bookings, company sites and apps.",
   alternates: { canonical: "/custom-website" },
 };
 
@@ -16,7 +16,7 @@ export default function CustomWebsitePage() {
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Talk to our experts</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">A custom website, built and hosted for you</h1>
           <p className="mt-3 text-[15px] text-muted">
-            When a Rezlify webpage isn&apos;t enough: online payments, bookings, member logins, your own design, or a mobile app. Tell us what you need and our team will
+            Need online payments, bookings, member logins, your own design, or a mobile app. Tell us what you need and our team will
             plan it with you, build it and keep it running.
           </p>
           <ul className="mt-6 space-y-3">
