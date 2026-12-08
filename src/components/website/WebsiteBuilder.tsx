@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFeature } from "@/lib/features-client";
+import { siteProgress } from "@/lib/site-checklist";
+import { SetupChecklist } from "./SetupChecklist";
 import { useSessionStatus } from "@/lib/session";
 import {
   addPage,
@@ -105,6 +107,7 @@ export function WebsiteBuilder() {
 
   const page = site.pages.find((p) => p.id === pageId) ?? site.pages[0];
   // Products exist but the page that shows them is still hidden: say so, with a button to fix it.
+  const progress = siteProgress(site);
   const readyShop = site.productCount > 0 ? site.pages.find((p) => !p.isVisible && p.sections.some((s) => s.type === "products")) : undefined;
 
   function movePage(index: number, by: -1 | 1) {
@@ -157,7 +160,10 @@ export function WebsiteBuilder() {
         <button
           type="button"
           disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)}
-          onClick={() => void run(publishSite)}
+          onClick={() => {
+            if (progress.placeholders > 0 && !window.confirm(`${progress.placeholders} ${progress.placeholders === 1 ? "piece of text still has" : "pieces of text still have"} [brackets] in it, and visitors would see them. Publish anyway?`)) return;
+            void run(publishSite);
+          }}
           className="inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50"
         >
           {site.publishedAt ? "Publish changes" : "Publish website"}
@@ -199,6 +205,8 @@ export function WebsiteBuilder() {
           {notice}
         </p>
       )}
+
+      <SetupChecklist progress={progress} />
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)_300px]">
         {/* Pages */}

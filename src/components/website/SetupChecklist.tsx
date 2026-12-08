@@ -1,0 +1,47 @@
+import { cn } from "@/lib/utils";
+import type { SiteProgress } from "@/lib/site-checklist";
+
+/**
+ * Three things a new website still needs: photos, real words in place of the [brackets], and publishing.
+ * It goes away once all three are done.
+ */
+export function SetupChecklist({ progress }: { progress: SiteProgress }) {
+  const steps = [
+    {
+      done: progress.emptyPhotos === 0,
+      title: "Add your photos",
+      hint: progress.emptyPhotos === 0 ? "Every photo spot is filled." : `${progress.emptyPhotos} photo ${progress.emptyPhotos === 1 ? "spot is" : "spots are"} still empty. Open a section and press its photo button.`,
+    },
+    {
+      done: progress.placeholders === 0,
+      title: "Replace the [bracketed] words",
+      hint: progress.placeholders === 0 ? "No starter words left." : `${progress.placeholders} ${progress.placeholders === 1 ? "piece of text still has" : "pieces of text still have"} [brackets]. Write your own in their place.`,
+    },
+    {
+      done: progress.published,
+      title: "Publish your website",
+      hint: progress.published ? "Your website is live." : "Press “Publish website” when you are happy. You can change things any time after.",
+    },
+  ];
+
+  if (steps.every((s) => s.done)) return null;
+
+  return (
+    <section aria-label="Getting your website ready" className="mt-5 rounded-[14px] border border-line-strong bg-card p-4">
+      <h2 className="m-0 text-sm font-bold uppercase tracking-wide text-muted">Getting your website ready</h2>
+      <ol className="m-0 mt-3 grid list-none gap-3 p-0 md:grid-cols-3">
+        {steps.map((s, i) => (
+          <li key={s.title} className="flex gap-3">
+            <span aria-hidden="true" className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold", s.done ? "bg-ink text-white" : "border border-line-strong text-muted")}>
+              {s.done ? "✓" : i + 1}
+            </span>
+            <div className="min-w-0">
+              <p className={cn("m-0 text-sm font-semibold", s.done && "text-muted line-through")}>{s.title}</p>
+              <p className="m-0 mt-0.5 text-[13px] leading-[1.5] text-muted">{s.hint}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
