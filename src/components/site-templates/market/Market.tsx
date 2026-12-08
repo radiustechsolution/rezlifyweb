@@ -250,7 +250,7 @@ function Footer({ site }: { site: PublishedSite }) {
 
   return (
     <footer className="mt-14 border-t pt-8 md:mt-24 md:pt-12" style={lineBorder}>
-      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8">
+      <div style={{ "--cols": site.social.length > 0 ? 3 : 2 } as React.CSSProperties} className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:gap-8 md:[grid-template-columns:1.6fr_repeat(var(--cols),1fr)]">
         <div className="col-span-2 flex max-w-[320px] flex-col gap-3 md:col-span-1">
           <span className="an-big flex items-center gap-2 text-xl"><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} />{site.title}</span>
           {site.tagline && <p className="m-0 text-[15px] leading-[1.6]" style={muted}>{site.tagline}</p>}
@@ -260,11 +260,12 @@ function Footer({ site }: { site: PublishedSite }) {
           {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
           {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </div>
-        <div className="flex flex-col gap-3 text-[15px]">
-          <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>FOLLOW</strong>
-          {site.social.length === 0 && <span style={muted}>—</span>}
-          {site.social.map((s) => <a key={s.platform} href={s.url} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
-        </div>
+        {site.social.length > 0 && (
+          <div className="flex flex-col gap-3 text-[15px]">
+            <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>FOLLOW</strong>
+            {site.social.map((s) => <a key={s.platform} href={s.url} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
+          </div>
+        )}
         <div className="col-span-2 flex flex-col gap-3 text-[15px] md:col-span-1">
           <strong className="text-xs tracking-[.1em]" style={{ color: "var(--an-act)" }}>CONTACT</strong>
           {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="no-underline">{phone}</a>}

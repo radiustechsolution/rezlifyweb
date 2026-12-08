@@ -341,7 +341,7 @@ function CheckoutForm({ total, online, onBack, onPlace }: { total: number; onlin
         <legend className="mb-1.5 text-[13px] font-semibold">How would you like to get it?</legend>
         <div className="flex gap-2">
           {(["pickup", "delivery"] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={form.delivery_method === m} onClick={() => setForm({ ...form, delivery_method: m })} className={cn("min-h-12 flex-1 cursor-pointer rounded-full border-[1.5px] text-[15px] font-semibold capitalize")} style={form.delivery_method === m ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "var(--an-btn)" } : { borderColor: "var(--an-line)" }}>
+            <button key={m} type="button" aria-pressed={form.delivery_method === m} onClick={() => setForm({ ...form, delivery_method: m })} className={cn("min-h-12 flex-1 cursor-pointer rounded-full border-[1.5px] text-[15px] font-semibold")} style={form.delivery_method === m ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "var(--an-btn)" } : { borderColor: "var(--an-line)" }}>
               {m === "pickup" ? "I will pick up" : "Deliver to me"}
             </button>
           ))}
