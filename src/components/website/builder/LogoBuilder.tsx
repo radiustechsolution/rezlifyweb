@@ -104,10 +104,10 @@ export function LogoBuilder({ title, hasLogo, start = "make", onSave, onRemove, 
 
           {mode === "upload" && (
             <div className="space-y-4 p-5">
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px] border-2 border-dashed border-line-strong px-4 py-10 text-center hover:border-ink/40">
+              <label className="relative flex cursor-pointer flex-col overflow-hidden items-center justify-center gap-1 rounded-[16px] border-2 border-dashed border-line-strong px-4 py-10 text-center hover:border-ink/40">
                 <span className="text-[15px] font-bold">{file ? "Choose a different picture" : "Choose a picture"}</span>
                 <span className="text-[13px] text-muted">PNG, JPG or WebP, up to 8 MB</span>
-                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
               <p className="m-0 text-[13px] leading-[1.5] text-muted">A PNG with a see-through background looks best on every design. A wide logo with your name in it works well at the top of the page.</p>
             </div>

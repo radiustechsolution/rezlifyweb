@@ -80,9 +80,9 @@ export function ListEditor({ kind, content, busy, onSave }: { kind: ListKind; co
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={row[f.key] as string} alt="" className="size-14 rounded-[10px] border border-line-strong object-cover" />
                   ) : null}
-                  <label className={cn(small, "cursor-pointer", locked && "pointer-events-none opacity-50")}>
+                  <label className={cn(small, "relative cursor-pointer overflow-hidden", locked && "pointer-events-none opacity-50")}>
                     {sending === i ? "Saving…" : row[f.key] ? "Change photo" : "Add photo"}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={locked} onChange={(e) => { void photo(i, f.key, e.target.files); e.target.value = ""; }} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default" disabled={locked} onChange={(e) => { void photo(i, f.key, e.target.files); e.target.value = ""; }} />
                   </label>
                   {typeof row[f.key] === "string" && row[f.key] ? (
                     <button type="button" className={small} disabled={locked} onClick={() => void change(i, f.key, "")}>Remove photo</button>

@@ -142,9 +142,9 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
               ))}
               {!full && (
                 <li>
-                  <label className={cn("flex size-16 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-line-strong text-center text-[12px] font-semibold text-muted hover:text-ink", (busy || sending !== null) && "pointer-events-none opacity-50")}>
+                  <label className={cn("relative flex size-16 cursor-pointer overflow-hidden items-center justify-center rounded-[10px] border border-dashed border-line-strong text-center text-[12px] font-semibold text-muted hover:text-ink", (busy || sending !== null) && "pointer-events-none opacity-50")}>
                     {sending === slot.key ? "Saving…" : slot.many || photos.length === 0 ? "+ Add" : "Change"}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple={slot.many} className="sr-only" disabled={busy || sending !== null} onChange={(e) => { void add(slot, e.target.files); e.target.value = ""; }} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple={slot.many} className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default" disabled={busy || sending !== null} onChange={(e) => { void add(slot, e.target.files); e.target.value = ""; }} />
                   </label>
                 </li>
               )}
