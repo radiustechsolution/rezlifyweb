@@ -4,18 +4,22 @@ import { useState } from "react";
 import { COLOUR_FIELDS, SOCIAL_PLATFORMS, type MySite, type saveSite } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { DesignSwitcher } from "../DesignSwitcher";
+import { LogoBuilder } from "./LogoBuilder";
 import { fieldClass, Group, Panel } from "./Group";
 
 type Save = Parameters<typeof saveSite>[0];
 
 /** What applies to the whole website: its look, the business details and the social links. Shown when no section is chosen. */
-export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo }: { site: MySite; busy: boolean; onSave: (input: Save, done?: string) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
+export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo, onLogo }: { site: MySite; busy: boolean; onSave: (input: Save, done?: string) => Promise<void>; onLogo: (url: string | null) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
   return (
     <Panel>
       <div className="border-b border-line bg-brand-50 px-4 py-3.5">
         <h2 className="m-0 text-[17px] font-extrabold">Your website</h2>
         <p className="m-0 mt-0.5 text-[13px] text-muted">Choose a section on the left to change its words and photos.</p>
       </div>
+      <Group title="Logo" icon="sparkle" hint={site.logoPath ? "Your logo is set" : "Make a logo for your website"} defaultOpen>
+        <LogoGroup site={site} busy={busy} onLogo={onLogo} />
+      </Group>
       <Group title="Look" icon="palette" hint="Design, light or dark, colours" defaultOpen>
         <LookGroup site={site} busy={busy} onSave={(input) => onSave(input)} onSwitch={onSwitch} onUndo={onUndo} />
       </Group>
@@ -26,6 +30,27 @@ export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUnd
         <SocialForm site={site} busy={busy} onSave={onSaveSocial} />
       </Group>
     </Panel>
+  );
+}
+
+function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo: (url: string | null) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const logo = site.logoPath;
+  return (
+    <div>
+      {logo ? (
+        <div className="flex items-center justify-center rounded-[12px] border border-line bg-white p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo} alt="Your logo" className="max-h-16 w-auto max-w-full" />
+        </div>
+      ) : (
+        <p className="m-0 text-[13px] text-muted">No logo yet, so your website shows its name. Make one in a minute: pick an icon, colours and letters.</p>
+      )}
+      <button type="button" disabled={busy} onClick={() => setOpen(true)} className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+        {logo ? "Change my logo" : "Make my logo"}
+      </button>
+      {open && <LogoBuilder title={site.title} hasLogo={!!logo} onSave={(url) => onLogo(url)} onRemove={() => onLogo(null)} onClose={() => setOpen(false)} />}
+    </div>
   );
 }
 

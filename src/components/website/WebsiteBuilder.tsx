@@ -303,6 +303,7 @@ export function WebsiteBuilder() {
               site={site}
               busy={busy}
               onSave={(input, done) => run(() => saveSite(input), done)}
+              onLogo={(url) => run(() => saveSite({ logo_path: url }), url ? "Logo saved." : "Logo removed.")}
               onSaveSocial={(links) => run(() => saveSocial(links), "Saved.")}
               onSwitch={async (key) => {
                 // The new design starts with starter words, so offer AI to write them.

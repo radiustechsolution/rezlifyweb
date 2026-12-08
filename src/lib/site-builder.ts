@@ -94,7 +94,7 @@ export async function fetchMySite(): Promise<MySite | null> {
 export const startSite = (input: { template_key: string; mode: "light" | "dark"; title: string; name?: string }) =>
   call<{ data: MySite }>("/api/me/site", json("POST", input)).then(site);
 
-export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; name: string | null }>) =>
+export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; name: string | null; logo_path: string | null }>) =>
   call<{ data: MySite }>("/api/me/site", json("PATCH", input)).then(site);
 
 export const saveSocial = (links: Record<string, string>) => call<{ data: MySite }>("/api/me/site/social", json("PUT", { links })).then(site);

@@ -1,3 +1,4 @@
+import { SiteMark } from "../shared/SiteMark";
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -55,8 +56,9 @@ const lineBorder = { borderColor: "var(--an-line)" } as const;
 function Logo({ site, size = 20 }: { site: PublishedSite; size?: number }) {
   return (
     <span className="an-big flex items-center gap-2 leading-none" style={{ fontSize: size * 1.25 }}>
-      <span className="block rotate-45 rounded-[4px]" style={{ width: size * 0.7, height: size * 0.7, background: "var(--an-act)" }} />
-      {site.title}
+      <SiteMark site={site}>
+        <span className="block rotate-45 rounded-[4px]" style={{ width: size * 0.7, height: size * 0.7, background: "var(--an-act)" }} />
+      </SiteMark>
     </span>
   );
 }

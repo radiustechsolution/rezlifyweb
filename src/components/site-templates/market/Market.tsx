@@ -1,3 +1,4 @@
+import { SiteMark } from "../shared/SiteMark";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -45,8 +46,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   return (
     <header className="flex items-center justify-between gap-3 py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:py-5">
       <Link href={slugHref(site, "")} className="an-big flex items-center gap-2 text-xl no-underline md:text-2xl">
-        <span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} />
-        {site.title}
+        <SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark>
       </Link>
       <nav aria-label="Pages" className="hidden gap-0.5 text-[15px] font-medium md:flex">
         {menu.map((p) => (
@@ -252,7 +252,7 @@ function Footer({ site }: { site: PublishedSite }) {
     <footer className="mt-14 border-t pt-8 md:mt-24 md:pt-12" style={lineBorder}>
       <div style={{ "--cols": site.social.length > 0 ? 3 : 2 } as React.CSSProperties} className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:gap-8 md:[grid-template-columns:1.6fr_repeat(var(--cols),1fr)]">
         <div className="col-span-2 flex max-w-[320px] flex-col gap-3 md:col-span-1">
-          <span className="an-big flex items-center gap-2 text-xl"><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} />{site.title}</span>
+          <span className="an-big flex items-center gap-2 text-xl"><SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark></span>
           {site.tagline && <p className="m-0 text-[15px] leading-[1.6]" style={muted}>{site.tagline}</p>}
         </div>
         <div className="flex flex-col gap-3 text-[15px]">
