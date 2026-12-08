@@ -368,7 +368,13 @@ function grouped(dishes: Dish[]): { group: string; dishes: Dish[] }[] {
   return out;
 }
 
-export function Menu({ c, variant, card }: { c: Content; variant: string; card: string }) {
+export function Menu({ c, variant, card, orderHref }: { c: Content; variant: string; card: string; orderHref?: (dish: string) => string }) {
+  // The owner can blank the button's words to take it off.
+  const orderLabel = orderHref ? text(c, "orderLabel").trim() : "";
+  const order = (d: Dish) =>
+    orderLabel && orderHref && d.name ? (
+      <a href={orderHref(d.name)} className="an-btn mt-3 inline-flex min-h-10 items-center rounded-full px-5 text-[13px] font-bold no-underline" style={accentBg}>{orderLabel}</a>
+    ) : null;
   const sets = grouped(items<Dish>(c));
   const head = <Heading title={text(c, "title", "The menu")} intro={text(c, "intro")} />;
 
@@ -391,6 +397,7 @@ export function Menu({ c, variant, card }: { c: Content; variant: string; card: 
                         {d.price && <strong className="shrink-0 text-[16px]" style={{ color: "var(--an-act)" }}>{d.price}</strong>}
                       </div>
                       {d.text && <p className="mb-0 mt-1.5 text-[14px] leading-[1.55]" style={muted}>{d.text}</p>}
+                      {order(d)}
                     </div>
                   </div>
                 ))}
@@ -405,6 +412,7 @@ export function Menu({ c, variant, card }: { c: Content; variant: string; card: 
                       {d.price && <strong className="shrink-0 text-[17px]" style={{ color: "var(--an-act)" }}>{d.price}</strong>}
                     </div>
                     {d.text && <p className="mb-0 mt-1 text-[14px] leading-[1.55]" style={muted}>{d.text}</p>}
+                    {order(d)}
                   </li>
                 ))}
               </ul>

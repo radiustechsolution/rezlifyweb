@@ -335,7 +335,7 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   text: { text: "Write something here." },
   reviews: { title: "Happy customers", items: [{ name: "Customer name", text: "What they said about you.", role: "City" }] },
   stats: { items: [{ value: "Short heading", label: "A few words more" }] },
-  menu: { title: "The menu", intro: "", items: [{ group: "Mains", name: "Dish name", text: "What is in it.", price: "₦3,000", photo: "" }] },
+  menu: { title: "The menu", intro: "", orderLabel: "Order", items: [{ group: "Mains", name: "Dish name", text: "What is in it.", price: "₦3,000", photo: "" }] },
   pricing: { title: "What we do", intro: "", items: [{ name: "Service name", text: "What is included.", price: "₦5,000" }] },
   team: { title: "Meet the team", intro: "", items: [{ name: "Name", role: "What they do", text: "One friendly line about them.", photo: "" }] },
   booking: { title: "Book or ask us anything", intro: "Fill this in and we will call you soon.", buttonLabel: "Send", thanks: "Thank you! We will call you soon.", services: "Service one\nService two" },

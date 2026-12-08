@@ -77,7 +77,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Stats c={c} variant={section.variant} />);
 
     case "menu":
-      return wrap(<Menu c={c} variant={section.variant} card="fs-card" />, "menu");
+      return wrap(<Menu c={c} variant={section.variant} card="fs-card" orderHref={(dish) => bookHref(site, dish)} />, "menu");
 
     case "about":
       return section.variant === "statement" ? wrap(<Statement c={c} />) : wrap(<AboutSplit c={c} />);
