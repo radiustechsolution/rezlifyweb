@@ -255,6 +255,11 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "list", label: "Heading beside the questions" },
     ],
   },
+  volt: {
+    hero: [{ key: "glow", label: "Big headline, photo and floating notes" }],
+    text: [{ key: "ticker", label: "Sliding words" }],
+    gallery: [{ key: "work", label: "Work photos with captions" }],
+  },
   market: {
     hero: [
       { key: "split", label: "Headline beside a photo" },
@@ -451,7 +456,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
     case "ministries":
       return [{ key: "photo", label: "Group photo", many: false }];
     case "gallery":
-      return [{ key: "photos", label: "Photos", many: true }];
+      return variant === "work" ? [] : [{ key: "photos", label: "Photos", many: true }];
     default:
       return [];
   }
@@ -466,12 +471,16 @@ export type ListKind = { noun: string; fields: ListField[] };
 /** Designs whose steps and numbers can carry an icon. */
 const ICON_DESIGNS = ["market", "studio", "feast", "muse"];
 
-/** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series. */
+/** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
   grace: {
     about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
     ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
     give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
+  },
+  volt: {
+    text: { noun: "word", fields: [{ key: "word", label: "Word or short phrase" }] },
+    gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
   },
   shiloh: {
     services: { noun: "program", fields: [{ key: "day", label: "Day, like Sunday" }, { key: "name", label: "Meeting name" }, { key: "time", label: "Time" }, { key: "text", label: "What happens", long: true }, { key: "photo", label: "Photo", photo: true }] },

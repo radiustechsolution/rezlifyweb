@@ -1,0 +1,53 @@
+/* Volt: a bold, modern website for trades and services. Uses Anchor's colour variables (--an-*). */
+.vt-root .an-big {
+  font-family: var(--font-archivo), var(--font-jakarta), sans-serif;
+  font-stretch: 100%;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.04em;
+}
+.vt-root .vt-lift { transition: transform .45s cubic-bezier(.2,.7,.2,1), border-color .3s; }
+.vt-root .vt-lift:hover { transform: translateY(-10px); border-color: var(--an-btn); }
+.vt-root .vt-zoom { overflow: hidden; }
+.vt-root .vt-zoom .an-ph { transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+.vt-root .vt-zoom:hover .an-ph { transform: scale(1.06); }
+.vt-root summary { list-style: none; }
+.vt-root summary::-webkit-details-marker { display: none; }
+.vt-root details[open] .vt-plus { transform: rotate(45deg); }
+.vt-root .vt-plus { transition: transform .3s; }
+.vt-root .vt-input {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 14px;
+  border: 1px solid var(--an-line);
+  background: var(--an-bg);
+  color: var(--an-tx);
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+}
+.vt-root textarea.vt-input { min-height: 130px; padding: 14px 16px; resize: vertical; }
+.vt-root .vt-input:focus { outline: 2px solid var(--an-btn); outline-offset: 1px; }
+.vt-root .gr-input {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 14px;
+  border: 1px solid var(--an-line);
+  background: var(--an-bg);
+  color: var(--an-tx);
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+}
+.vt-root textarea.gr-input { min-height: 130px; padding: 14px 16px; resize: vertical; }
+.vt-root .gr-input:focus { outline: 2px solid var(--an-btn); outline-offset: 1px; }
+@keyframes vt-slide { to { transform: translateX(-50%); } }
+.vt-root .vt-mq { animation: vt-slide 28s linear infinite; }
+.vt-nomarquee .vt-mq { animation: none; flex-wrap: wrap; width: auto; }
+.vt-still .vt-lift, .vt-still .vt-zoom .an-ph { transition: none; }
+.vt-root .vt-navrow { scrollbar-width: none; }
+.vt-root .vt-navrow::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .vt-root .vt-mq { animation: none; }
+  .vt-root .vt-lift, .vt-root .vt-zoom .an-ph, .vt-root .vt-plus { transition: none; }
+}
