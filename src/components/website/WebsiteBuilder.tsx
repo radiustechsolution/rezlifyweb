@@ -112,6 +112,9 @@ export function WebsiteBuilder() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+        <Link href="/account/website/products" className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
+          Products
+        </Link>
         <button type="button" onClick={() => setPreview(preview === "off" ? "desktop" : "off")} aria-pressed={preview !== "off"} className="inline-flex h-11 items-center rounded-[10px] border border-line-strong bg-card px-5 text-sm font-semibold hover:border-ink/40">
           {preview === "off" ? "Show preview" : "Hide preview"}
         </button>

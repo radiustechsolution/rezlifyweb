@@ -1,0 +1,68 @@
+"use client";
+
+import { camelKeys } from "./camel";
+import { call, json, SiteError } from "./site-builder";
+
+/** The owner's products, as the API sends them. Money here is kobo, except the *Naira fields the forms use. */
+export type SiteProductPhoto = { path: string; url: string };
+
+export type SiteProduct = {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  price: number;
+  priceNaira: number;
+  compareAtPrice: number | null;
+  unit: string;
+  minQuantity: number;
+  quantityStep: number;
+  photos: SiteProductPhoto[];
+  inStock: boolean;
+  trackStock: boolean;
+  stock: number | null;
+  isVisible: boolean;
+  position: number;
+  options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
+};
+
+export type SiteUnit = { key: string; label: string; minQuantity: number; quantityStep: number };
+export type ProductList = { data: SiteProduct[]; units: SiteUnit[]; max: number };
+
+export type ProductInput = Partial<{
+  name: string;
+  description: string | null;
+  price_naira: number;
+  compare_at_price_naira: number | null;
+  unit: string;
+  track_stock: boolean;
+  stock: number | null;
+  is_visible: boolean;
+}>;
+
+export const MAX_PRODUCT_PHOTOS = 8;
+
+export const fetchProducts = () => call<ProductList>("/api/me/site/products");
+export const addProduct = (input: ProductInput) => call<{ data: SiteProduct }>("/api/me/site/products", json("POST", input)).then((r) => r.data);
+export const saveProduct = (id: number, input: ProductInput) => call<{ data: SiteProduct }>(`/api/me/site/products/${id}`, json("PATCH", input)).then((r) => r.data);
+export const deleteProduct = (id: number) => call<unknown>(`/api/me/site/products/${id}`, json("DELETE"));
+export const orderProducts = (ids: number[]) => call<unknown>("/api/me/site/products/order", json("POST", { ids }));
+export const keepProductPhotos = (id: number, keep: string[]) => call<{ data: SiteProduct }>(`/api/me/site/products/${id}/photos`, json("PATCH", { keep })).then((r) => r.data);
+
+/** Sends pictures for one product (the API takes several at once). */
+export async function addProductPhotos(id: number, files: File[]): Promise<SiteProduct> {
+  const form = new FormData();
+  files.forEach((f) => form.append("photos[]", f));
+  let res: Response;
+  try {
+    res = await fetch(`/api/me/site/products/${id}/photos`, { method: "POST", body: form, headers: { Accept: "application/json" }, cache: "no-store" });
+  } catch {
+    throw new SiteError("No internet connection. Please try again.");
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors: Record<string, string[]> = body?.errors ?? {};
+    throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "The photos could not be saved.", res.status, errors);
+  }
+  return camelKeys<{ data: SiteProduct }>(body).data;
+}

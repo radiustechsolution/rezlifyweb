@@ -58,7 +58,7 @@ export class SiteError extends Error {
   }
 }
 
-async function call<T>(url: string, init?: RequestInit): Promise<T> {
+export async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, { ...init, headers: { Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers }, cache: "no-store" });
@@ -73,7 +73,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return camelKeys<T>(body);
 }
 
-const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+export const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 const site = (r: { data: MySite }) => r.data;
 
 /** null when they haven't started a website yet. */
