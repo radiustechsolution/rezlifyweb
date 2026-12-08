@@ -181,6 +181,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "map", label: "Map" },
   { type: "cta", label: "Call to action" },
   { type: "text", label: "Text" },
+  { type: "booking", label: "Booking form" },
 ];
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
@@ -215,6 +216,16 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "statement", label: "Big statement" },
     ],
   },
+  studio: {
+    hero: [
+      { key: "split", label: "Headline beside a photo" },
+      { key: "banner", label: "Words over one big photo" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+  },
 };
 
 export const variantsFor = (type: string, template?: string) =>
@@ -228,6 +239,9 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   text: { text: "Write something here." },
   reviews: { title: "Happy customers", items: [{ name: "Customer name", text: "What they said about you.", role: "City" }] },
   stats: { items: [{ value: "Short heading", label: "A few words more" }] },
+  pricing: { title: "What we do", intro: "", items: [{ name: "Service name", text: "What is included.", price: "₦5,000" }] },
+  team: { title: "Meet the team", intro: "", items: [{ name: "Name", role: "What they do", text: "One friendly line about them.", photo: "" }] },
+  booking: { title: "Book or ask us anything", intro: "Fill this in and we will call you soon.", buttonLabel: "Send", thanks: "Thank you! We will call you soon.", services: "Service one\nService two" },
   cta: { title: "Ready to order?", text: "", buttonLabel: "Shop now" },
 };
 
@@ -281,6 +295,10 @@ export function listFor(type: string): ListKind | null {
       };
     case "steps":
       return { noun: "step", fields: [{ key: "title", label: "Title" }, { key: "text", label: "What it means", long: true }] };
+    case "pricing":
+      return { noun: "service", fields: [{ key: "name", label: "Service" }, { key: "text", label: "What is included", long: true }, { key: "price", label: "Price, like ₦5,000" }] };
+    case "team":
+      return { noun: "person", fields: [{ key: "name", label: "Name" }, { key: "role", label: "What they do" }, { key: "text", label: "A line about them", long: true }, { key: "photo", label: "Photo", photo: true }] };
     case "stats":
       return { noun: "point", fields: [{ key: "value", label: "Short heading" }, { key: "label", label: "A few words more" }] };
     case "reviews":

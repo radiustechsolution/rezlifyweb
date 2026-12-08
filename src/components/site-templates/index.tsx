@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { Anchor } from "./anchor/Anchor";
 import { Market } from "./market/Market";
+import { Studio } from "./studio/Studio";
 
 /**
  * Draws one page of a published website in its design. A design is added here when it is built in code.
@@ -13,6 +14,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Anchor site={site} page={page} />;
     case "market":
       return <Market site={site} page={page} />;
+    case "studio":
+      return <Studio site={site} page={page} />;
     default:
       return <Plain site={site} page={page} />;
   }

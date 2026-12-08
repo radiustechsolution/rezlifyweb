@@ -124,3 +124,8 @@ export type LookedUpOrder = { code: string; status: "new" | "confirmed" | "compl
 
 export const lookUpOrder = (site: string, code: string, phone: string) =>
   call<{ data: LookedUpOrder }>(site, `orders/${encodeURIComponent(code.trim().toUpperCase())}?phone=${encodeURIComponent(phone.trim())}`).then((r) => r.data);
+
+export type EnquiryInput = { name: string; phone: string; email?: string; service?: string; wanted_on?: string; details?: string; website?: string };
+
+/** A visitor writes to the business from its website. The business is emailed. */
+export const sendEnquiry = (site: string, input: EnquiryInput) => call<{ message: string }>(site, "enquiries", { method: "POST", body: input }).then((r) => r.message);

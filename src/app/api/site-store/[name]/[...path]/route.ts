@@ -13,6 +13,7 @@ const ALLOWED: { method: string; path: RegExp }[] = [
   { method: "PATCH", path: /^basket\/items\/\d{1,12}$/ },
   { method: "DELETE", path: /^basket\/items\/\d{1,12}$/ },
   { method: "POST", path: /^checkout$/ },
+  { method: "POST", path: /^enquiries$/ },
   { method: "GET", path: /^orders\/[A-Za-z0-9]{6,8}$/ },
 ];
 

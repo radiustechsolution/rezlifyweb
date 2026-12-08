@@ -502,7 +502,7 @@ function TextFields({ content, busy, onSave }: { content: Record<string, unknown
       <p className="text-[13px] font-semibold">Words</p>
       {keys.map((key) => {
         const value = draft[key] ?? (content[key] as string);
-        const long = value.length > 70;
+        const long = value.length > 70 || value.includes("\n");
         const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
         const commit = () => {
           if (draft[key] !== undefined && draft[key] !== content[key]) void onSave({ ...content, [key]: draft[key] });
