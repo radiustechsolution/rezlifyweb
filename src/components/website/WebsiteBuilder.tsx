@@ -10,9 +10,11 @@ import {
   deletePage,
   deleteSection,
   fetchMySite,
+  MAX_SECTION_PHOTOS,
   MOVING_PARTS,
   orderPages,
   orderSections,
+  photoSlotsFor,
   publishSite,
   saveSection,
   saveSite,
@@ -20,8 +22,10 @@ import {
   SECTION_TYPES,
   savePage,
   SOCIAL_PLATFORMS,
+  uploadSitePhoto,
   variantsFor,
   type MySite,
+  type PhotoSlot,
   type SitePage,
   type SiteSection,
 } from "@/lib/site-builder";
@@ -322,6 +326,8 @@ function SectionCard({
             </div>
           </fieldset>
 
+          <PhotoSlots slots={photoSlotsFor(section.type, section.variant)} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+
           <TextFields content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
 
           <button type="button" onClick={onRemove} disabled={busy} className="text-[13px] font-semibold text-red-600 hover:underline">
@@ -333,9 +339,76 @@ function SectionCard({
   );
 }
 
+/** The pictures a section shows: add, replace or remove them. */
+function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+  const [sending, setSending] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  if (slots.length === 0) return null;
+
+  async function add(slot: PhotoSlot, files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const current = slot.many && Array.isArray(content[slot.key]) ? (content[slot.key] as string[]) : [];
+    const room = slot.many ? MAX_SECTION_PHOTOS - current.length : 1;
+    const chosen = Array.from(files).slice(0, Math.max(room, 0));
+    setError("");
+    setSending(slot.key);
+    try {
+      const urls: string[] = [];
+      for (const file of chosen) urls.push(await uploadSitePhoto(file));
+      await onSave({ ...content, [slot.key]: slot.many ? [...current, ...urls] : urls[0] });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The photo could not be saved.");
+    } finally {
+      setSending(null);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[13px] font-semibold">Photos</p>
+      {slots.map((slot) => {
+        const raw = content[slot.key];
+        const photos = slot.many ? (Array.isArray(raw) ? (raw as string[]) : []) : typeof raw === "string" && raw ? [raw] : [];
+        const full = slot.many && photos.length >= MAX_SECTION_PHOTOS;
+        return (
+          <div key={slot.key}>
+            <span className="text-[12px] text-muted">{slot.label}</span>
+            <ul className="mt-1 flex flex-wrap gap-2">
+              {photos.map((url, i) => (
+                <li key={`${url}-${i}`} className="relative size-16 overflow-hidden rounded-[10px] border border-line-strong">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="size-full object-cover" />
+                  <button
+                    type="button"
+                    disabled={busy || sending !== null}
+                    aria-label="Remove this photo"
+                    onClick={() => void onSave({ ...content, [slot.key]: slot.many ? photos.filter((_, n) => n !== i) : "" })}
+                    className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-black/70 text-[12px] leading-none text-white"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+              {!full && (
+                <li>
+                  <label className={cn("flex size-16 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-line-strong text-center text-[12px] font-semibold text-muted hover:text-ink", (busy || sending !== null) && "pointer-events-none opacity-50")}>
+                    {sending === slot.key ? "Saving…" : slot.many || photos.length === 0 ? "+ Add" : "Change"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple={slot.many} className="sr-only" disabled={busy || sending !== null} onChange={(e) => { void add(slot, e.target.files); e.target.value = ""; }} />
+                  </label>
+                </li>
+              )}
+            </ul>
+          </div>
+        );
+      })}
+      {error && <p role="alert" className="text-[13px] text-red-600">{error}</p>}
+    </div>
+  );
+}
+
 /** Every plain piece of text in a section (headline, intro, button label…) as a box to type in. */
 function TextFields({ content, busy, onSave }: { content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
-  const keys = Object.keys(content).filter((k) => typeof content[k] === "string");
+  const keys = Object.keys(content).filter((k) => typeof content[k] === "string" && k !== "photo");
   const [draft, setDraft] = useState<Record<string, string>>({});
   if (keys.length === 0) return null;
 

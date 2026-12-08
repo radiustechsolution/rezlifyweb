@@ -111,6 +111,24 @@ export const addSection = (pageId: number, input: { type: string; variant: strin
 export const saveSection = (id: number, input: Partial<{ variant: string; is_visible: boolean; content: Record<string, unknown>; settings: Record<string, boolean | number | string> }>) =>
   call<{ data: MySite }>(`/api/me/site/sections/${id}`, json("PATCH", input)).then(site);
 
+/** Sends one picture. The address it answers with is what a section keeps. */
+export async function uploadSitePhoto(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("photo", file);
+  let res: Response;
+  try {
+    res = await fetch("/api/me/site/photos", { method: "POST", body: form, headers: { Accept: "application/json" }, cache: "no-store" });
+  } catch {
+    throw new SiteError("No internet connection. Please try again.");
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors: Record<string, string[]> = body?.errors ?? {};
+    throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "The photo could not be saved. Please try again.", res.status, errors);
+  }
+  return body.data.url as string;
+}
+
 export const deleteSection = (id: number) => call<{ data: MySite }>(`/api/me/site/sections/${id}`, json("DELETE")).then(site);
 
 export const orderSections = (pageId: number, ids: number[]) => call<{ data: MySite }>(`/api/me/site/pages/${pageId}/sections/order`, json("POST", { ids })).then(site);
@@ -179,6 +197,28 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
 
 export const variantsFor = (type: string, template?: string) =>
   (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
+
+/** Where a section shows the owner's photos. "many" is a list; otherwise one picture. */
+export type PhotoSlot = { key: string; label: string; many: boolean };
+
+export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
+  switch (type) {
+    case "hero":
+      return variant === "photo-pill"
+        ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
+        : [{ key: "photo", label: "Big photo", many: false }];
+    case "about":
+      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : [];
+    case "ministries":
+      return [{ key: "photo", label: "Group photo", many: false }];
+    case "gallery":
+      return [{ key: "photos", label: "Photos", many: true }];
+    default:
+      return [];
+  }
+}
+
+export const MAX_SECTION_PHOTOS = 8;
 
 /** Moving parts the owner can switch off. Each applies to the sections that have it. */
 export const MOVING_PARTS: { key: string; label: string; hint: string }[] = [
