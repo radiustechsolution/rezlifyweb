@@ -1,0 +1,200 @@
+"use client";
+
+/**
+ * The website builder: what the API sends and what we send back.
+ * Money anywhere in the builder API is in kobo; the editor forms use naira.
+ */
+
+export type SiteSocial = { platform: string; url: string };
+
+export type SiteSection = {
+  id: number;
+  type: string;
+  variant: string;
+  position: number;
+  isVisible: boolean;
+  content: Record<string, unknown>;
+  settings: Record<string, boolean | number | string>;
+};
+
+export type SitePage = {
+  id: number;
+  key: string;
+  slug: string;
+  title: string;
+  position: number;
+  isVisible: boolean;
+  showInMenu: boolean;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  sections: SiteSection[];
+};
+
+export type MySite = {
+  id: string;
+  templateKey: string;
+  mode: "light" | "dark";
+  colors: Record<string, string>;
+  title: string;
+  tagline: string | null;
+  logoPath: string | null;
+  contact: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string };
+  name: string | null;
+  publishedAt: string | null;
+  hasUnpublishedChanges: boolean;
+  social: SiteSocial[];
+  pages: SitePage[];
+};
+
+export class SiteError extends Error {
+  constructor(
+    message: string,
+    public status = 0,
+    public errors: Record<string, string[]> = {},
+  ) {
+    super(message);
+  }
+}
+
+/** The API speaks snake_case; the editor speaks camelCase. */
+function camel(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(camel);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()), k === "content" || k === "settings" || k === "colors" ? v : camel(v)]));
+  }
+  return value;
+}
+
+async function call<T>(url: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers: { Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers }, cache: "no-store" });
+  } catch {
+    throw new SiteError("No internet connection. Please try again.");
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors: Record<string, string[]> = body?.errors ?? {};
+    throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "Something went wrong. Please try again.", res.status, errors);
+  }
+  return camel(body) as T;
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+const site = (r: { data: MySite }) => r.data;
+
+/** null when they haven't started a website yet. */
+export async function fetchMySite(): Promise<MySite | null> {
+  try {
+    return site(await call<{ data: MySite }>("/api/me/site"));
+  } catch (e) {
+    if (e instanceof SiteError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+export const startSite = (input: { template_key: string; mode: "light" | "dark"; title: string; name?: string }) =>
+  call<{ data: MySite }>("/api/me/site", json("POST", input)).then(site);
+
+export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; name: string | null }>) =>
+  call<{ data: MySite }>("/api/me/site", json("PATCH", input)).then(site);
+
+export const saveSocial = (links: Record<string, string>) => call<{ data: MySite }>("/api/me/site/social", json("PUT", { links })).then(site);
+
+export const publishSite = () => call<{ data: MySite; message: string }>("/api/me/site/publish", json("POST"));
+
+export const addPage = (title: string) => call<{ data: MySite; created: number }>("/api/me/site/pages", json("POST", { title }));
+
+export const savePage = (id: number, input: Partial<{ title: string; slug: string; is_visible: boolean; show_in_menu: boolean; seo_title: string | null; seo_description: string | null }>) =>
+  call<{ data: MySite }>(`/api/me/site/pages/${id}`, json("PATCH", input)).then(site);
+
+export const deletePage = (id: number) => call<{ data: MySite }>(`/api/me/site/pages/${id}`, json("DELETE")).then(site);
+
+export const orderPages = (ids: number[]) => call<{ data: MySite }>("/api/me/site/pages/order", json("POST", { ids })).then(site);
+
+export const addSection = (pageId: number, input: { type: string; variant: string; content?: Record<string, unknown>; settings?: Record<string, boolean | number | string> }) =>
+  call<{ data: MySite }>(`/api/me/site/pages/${pageId}/sections`, json("POST", input)).then(site);
+
+export const saveSection = (id: number, input: Partial<{ variant: string; is_visible: boolean; content: Record<string, unknown>; settings: Record<string, boolean | number | string> }>) =>
+  call<{ data: MySite }>(`/api/me/site/sections/${id}`, json("PATCH", input)).then(site);
+
+export const deleteSection = (id: number) => call<{ data: MySite }>(`/api/me/site/sections/${id}`, json("DELETE")).then(site);
+
+export const orderSections = (pageId: number, ids: number[]) => call<{ data: MySite }>(`/api/me/site/pages/${pageId}/sections/order`, json("POST", { ids })).then(site);
+
+/* ------------------------------ what the builder offers ------------------------------ */
+
+export type TemplateInfo = { key: string; name: string; category: string; blurb: string; accent: string; mode: "light" | "dark" };
+
+/** The designs that exist so far. A template is added here when its design is built in code. */
+export const TEMPLATES: TemplateInfo[] = [
+  { key: "grace", name: "Grace", category: "Church", blurb: "Photo hero, sermons, ministries, events and giving.", accent: "#F2C14E", mode: "dark" },
+  { key: "shiloh", name: "Shiloh", category: "Church", blurb: "Live countdown, weekly programme, beliefs and giving amounts.", accent: "#FF9F7A", mode: "dark" },
+  { key: "anchor", name: "Anchor", category: "Church", blurb: "Big welcome, find-your-people groups and a latest message player.", accent: "#D6B36A", mode: "dark" },
+  { key: "haven", name: "Haven", category: "Real estate", blurb: "Photo hero with Buy / Rent / Land search and agent pages.", accent: "#E8C9A0", mode: "dark" },
+  { key: "plot", name: "Plot.", category: "Real estate", blurb: "Map-first search with price pins and a list-your-property form.", accent: "#D4FF3F", mode: "dark" },
+  { key: "northbeam", name: "Northbeam", category: "Company", blurb: "Services, work, process, team and a contact form.", accent: "#FFB020", mode: "dark" },
+  { key: "kora", name: "Kora", category: "Company", blurb: "Case studies, pricing and a big quote in warm tones.", accent: "#E4572E", mode: "light" },
+  { key: "plate", name: "Plate.", category: "Food", blurb: "Build-your-meal, meal plans and catering.", accent: "#3DDC84", mode: "dark" },
+];
+
+export const TEMPLATE_CATEGORIES = ["Church", "Real estate", "Company", "Food"];
+
+export const SECTION_TYPES: { type: string; label: string }[] = [
+  { type: "hero", label: "Hero" },
+  { type: "about", label: "About" },
+  { type: "services", label: "Services" },
+  { type: "products", label: "Products" },
+  { type: "gallery", label: "Gallery" },
+  { type: "reviews", label: "Reviews" },
+  { type: "team", label: "Team" },
+  { type: "pricing", label: "Pricing" },
+  { type: "stats", label: "Numbers" },
+  { type: "steps", label: "Steps" },
+  { type: "events", label: "Events" },
+  { type: "give", label: "Giving" },
+  { type: "faq", label: "Questions" },
+  { type: "contact", label: "Contact" },
+  { type: "map", label: "Map" },
+  { type: "cta", label: "Call to action" },
+  { type: "text", label: "Text" },
+];
+
+/** The looks a section can switch between. The first one is what a new section starts with. */
+export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  hero: [
+    { key: "photo-overlay", label: "Photo with text on it" },
+    { key: "centered", label: "Centered headline" },
+    { key: "split", label: "Text and photo side by side" },
+    { key: "photo-strip", label: "Sliding photo strip" },
+  ],
+};
+
+export const variantsFor = (type: string) => SECTION_VARIANTS[type] ?? [{ key: "default", label: "Standard" }];
+
+/** Moving parts the owner can switch off. Each applies to the sections that have it. */
+export const MOVING_PARTS: { key: string; label: string; hint: string }[] = [
+  { key: "marquee", label: "Moving strips", hint: "Logos and photos that slide by themselves." },
+  { key: "animations", label: "Animations", hint: "Things rising and fading in as you scroll." },
+  { key: "rail", label: "Sideways scrolling", hint: "Rows you swipe left and right. Off shows them stacked." },
+];
+
+export const COLOUR_FIELDS: { key: string; label: string }[] = [
+  { key: "accent", label: "Main colour" },
+  { key: "button", label: "Buttons" },
+  { key: "button_text", label: "Button text" },
+  { key: "background", label: "Background" },
+  { key: "text", label: "Text" },
+];
+
+export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = [
+  { key: "whatsapp", label: "WhatsApp", hint: "Your number, like 0803 123 4567" },
+  { key: "instagram", label: "Instagram", hint: "@yourname" },
+  { key: "facebook", label: "Facebook", hint: "Page name or link" },
+  { key: "tiktok", label: "TikTok", hint: "@yourname" },
+  { key: "youtube", label: "YouTube", hint: "@yourchannel" },
+  { key: "x", label: "X", hint: "@yourname" },
+  { key: "linkedin", label: "LinkedIn", hint: "Company name or link" },
+  { key: "telegram", label: "Telegram", hint: "Username" },
+  { key: "website", label: "Other website", hint: "https://…" },
+];
