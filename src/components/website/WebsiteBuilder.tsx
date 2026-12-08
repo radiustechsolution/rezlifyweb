@@ -419,7 +419,7 @@ function SectionCard({
 
           <PhotoSlots slots={photoSlotsFor(section.type, section.variant)} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
 
-          {listFor(section.type) && <ListEditor kind={listFor(section.type)!} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />}
+          {listFor(section.type, template) && <ListEditor kind={listFor(section.type, template)!} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />}
 
           <TextFields content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
 

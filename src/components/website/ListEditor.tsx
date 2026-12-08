@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MAX_LIST_ITEMS, uploadSitePhoto, type ListKind } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
+import { ICONS, ICON_KEYS, Icon, isIconKey } from "../site-templates/shared/icons";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -71,7 +72,9 @@ export function ListEditor({ kind, content, busy, onSave }: { kind: ListKind; co
               </span>
             </div>
             {kind.fields.map((f) =>
-              f.photo ? (
+              f.icon ? (
+                <IconPicker key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onPick={(v) => void change(i, f.key, v)} />
+              ) : f.photo ? (
                 <div key={f.key} className="flex items-center gap-2.5">
                   {typeof row[f.key] === "string" && row[f.key] ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -97,5 +100,27 @@ export function ListEditor({ kind, content, busy, onSave }: { kind: ListKind; co
         + Add {kind.noun}
       </button>
     </div>
+  );
+}
+
+/** Pick one of our icons for a row, or none. Folded away until the owner wants to change it. */
+function IconPicker({ label, value, busy, onPick }: { label: string; value: string; busy: boolean; onPick: (key: string) => void }) {
+  return (
+    <details className="rounded-[10px] border border-line bg-card">
+      <summary className="flex min-h-10 cursor-pointer items-center gap-2.5 px-3 text-[13px] font-semibold">
+        <span className="flex size-7 items-center justify-center rounded-[8px] bg-ink/5">{isIconKey(value) ? <Icon name={value} size={18} /> : <span className="text-muted">–</span>}</span>
+        {label}: {isIconKey(value) ? ICONS[value].label : "None"}
+      </summary>
+      <div className="flex flex-wrap gap-1.5 border-t border-line p-2.5">
+        <button type="button" disabled={busy} onClick={() => onPick("")} aria-pressed={value === ""} className={cn("h-9 rounded-[8px] border px-3 text-[12px] font-semibold", value === "" ? "border-ink bg-ink/5" : "border-line-strong")}>
+          None
+        </button>
+        {ICON_KEYS.map((key) => (
+          <button key={key} type="button" disabled={busy} onClick={() => onPick(key)} aria-label={ICONS[key].label} title={ICONS[key].label} aria-pressed={value === key} className={cn("flex size-9 items-center justify-center rounded-[8px] border", value === key ? "border-ink bg-ink/5" : "border-line-strong hover:border-ink/40")}>
+            <Icon name={key} size={18} />
+          </button>
+        ))}
+      </div>
+    </details>
   );
 }

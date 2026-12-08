@@ -216,6 +216,30 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "split", label: "Photo and story" },
       { key: "statement", label: "Big statement" },
     ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
   },
   studio: {
     hero: [
@@ -225,6 +249,38 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     about: [
       { key: "split", label: "Photo and story" },
       { key: "statement", label: "Big statement" },
+    ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
+    pricing: [
+      { key: "list", label: "Rows" },
+      { key: "cards", label: "Cards with big prices" },
+    ],
+    team: [
+      { key: "cards", label: "Big photo cards" },
+      { key: "list", label: "Compact list" },
     ],
   },
 };
@@ -269,10 +325,19 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
 export const MAX_SECTION_PHOTOS = 8;
 
 /** The rows inside a section (events, messages, questions…) and the boxes each row has. */
-export type ListField = { key: string; label: string; long?: boolean; photo?: boolean };
+export type ListField = { key: string; label: string; long?: boolean; photo?: boolean; icon?: boolean };
 export type ListKind = { noun: string; fields: ListField[] };
 
-export function listFor(type: string): ListKind | null {
+/** Designs whose steps and numbers can carry an icon. */
+const ICON_DESIGNS = ["market", "studio"];
+
+export function listFor(type: string, template?: string): ListKind | null {
+  const kind = baseListFor(type);
+  if (kind && !(template && ICON_DESIGNS.includes(template))) return { ...kind, fields: kind.fields.filter((f) => !f.icon) };
+  return kind;
+}
+
+function baseListFor(type: string): ListKind | null {
   switch (type) {
     case "services":
       return { noun: "time", fields: [{ key: "label", label: "Day" }, { key: "value", label: "Time" }] };
@@ -295,13 +360,13 @@ export function listFor(type: string): ListKind | null {
         ],
       };
     case "steps":
-      return { noun: "step", fields: [{ key: "title", label: "Title" }, { key: "text", label: "What it means", long: true }] };
+      return { noun: "step", fields: [{ key: "icon", label: "Icon", icon: true }, { key: "title", label: "Title" }, { key: "text", label: "What it means", long: true }] };
     case "pricing":
       return { noun: "service", fields: [{ key: "name", label: "Service" }, { key: "text", label: "What is included", long: true }, { key: "price", label: "Price, like ₦5,000" }] };
     case "team":
       return { noun: "person", fields: [{ key: "name", label: "Name" }, { key: "role", label: "What they do" }, { key: "text", label: "A line about them", long: true }, { key: "photo", label: "Photo", photo: true }] };
     case "stats":
-      return { noun: "point", fields: [{ key: "value", label: "Short heading" }, { key: "label", label: "A few words more" }] };
+      return { noun: "point", fields: [{ key: "icon", label: "Icon", icon: true }, { key: "value", label: "Short heading" }, { key: "label", label: "A few words more" }] };
     case "reviews":
       return { noun: "review", fields: [{ key: "name", label: "Customer name" }, { key: "text", label: "What they said", long: true }, { key: "role", label: "Where they are from" }] };
     case "faq":
