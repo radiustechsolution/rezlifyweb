@@ -30,7 +30,7 @@ export function PreviewPane({ src, device, onDevice, address }: { src: string; d
   const frameWidth = deviceWidth * scale;
 
   return (
-    <div className="flex h-full min-h-[420px] flex-col overflow-hidden rounded-[18px] border border-ink-3 bg-ink shadow-card">
+    <div className="flex h-full flex-col overflow-hidden rounded-[18px] border border-ink-3 bg-ink shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-ink-2 px-3 py-2">
         <div className="inline-flex rounded-[10px] bg-white/10 p-0.5" role="group" aria-label="Screen size">
           {(Object.keys(WIDTHS) as Device[]).map((d) => (

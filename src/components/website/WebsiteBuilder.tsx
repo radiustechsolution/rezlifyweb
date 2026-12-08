@@ -93,12 +93,22 @@ export function WebsiteBuilder() {
     [flash],
   );
 
-  if (error) return <p className="text-center text-sm text-muted">{error}</p>;
-  if (site === undefined) return <p className="text-sm text-muted">Loading…</p>;
-  if (site === null) return <StartWebsite defaultTitle="" onStarted={(s, note) => {
-    setSite(s);
-    if (note) flash(note);
-  }} />;
+  if (error) return <p className="p-6 text-center text-sm text-muted">{error}</p>;
+  if (site === undefined) return <p className="p-6 text-sm text-muted">Loading…</p>;
+  if (site === null)
+    return (
+      <div className="h-dvh overflow-y-auto bg-paper">
+        <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
+          <Link href="/account/business" className="text-sm font-semibold text-muted hover:text-ink">← Your business</Link>
+          <div className="mt-4">
+            <StartWebsite defaultTitle="" onStarted={(s, note) => {
+              setSite(s);
+              if (note) flash(note);
+            }} />
+          </div>
+        </div>
+      </div>
+    );
 
   const page = site.pages.find((p) => p.id === pageId) ?? site.pages[0];
   const selected = page.sections.find((s) => s.id === selectedId) ?? null;
@@ -135,9 +145,9 @@ export function WebsiteBuilder() {
   }
 
   return (
-    <div className="mx-auto max-w-[1700px] rounded-[26px] border border-line bg-sand/70 p-2.5 sm:p-3.5">
+    <div className="flex h-dvh flex-col gap-2 overflow-hidden bg-sand p-2 sm:gap-3 sm:p-3">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3 text-white shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0 rounded-[18px] bg-ink px-4 py-3 text-white shadow-card">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/account/business" aria-label="Back to your business" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-white hover:bg-white/20">
             <span aria-hidden="true">←</span>
@@ -183,16 +193,20 @@ export function WebsiteBuilder() {
         </div>
       </div>
 
-      {aiOpen && aiFill && <AiFillPanel busy={busy} onClose={() => setAiOpen(false)} onFill={(description) => run(() => aiFillSite(description))} />}
+      {aiOpen && aiFill && (
+        <div className="max-h-[45dvh] shrink-0 overflow-y-auto">
+          <AiFillPanel busy={busy} onClose={() => setAiOpen(false)} onFill={(description) => run(() => aiFillSite(description))} />
+        </div>
+      )}
 
       {notice && (
-        <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">
+        <p role="status" className="fixed bottom-5 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-lift">
           {notice}
         </p>
       )}
 
       {/* One column at a time on small screens */}
-      <div className="mt-3 flex gap-1 rounded-[12px] bg-white p-1 lg:hidden" role="tablist" aria-label="Builder view">
+      <div className="flex shrink-0 gap-1 rounded-[12px] bg-white p-1 lg:hidden" role="tablist" aria-label="Builder view">
         {([["pages", "Pages"], ["preview", "Preview"], ["settings", "Settings"]] as const).map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={cn("h-9 flex-1 rounded-[9px] text-sm font-semibold", view === key ? "bg-card shadow-sm" : "text-muted")}>
             {label}
@@ -200,8 +214,8 @@ export function WebsiteBuilder() {
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_340px]">
-        <div className={cn("space-y-3 lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto", view !== "pages" && "hidden")}>
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[300px_minmax(0,1fr)_360px]">
+        <div className={cn("min-h-0 space-y-3 overflow-y-auto lg:block", view !== "pages" && "hidden")}>
           <SetupChecklist
             compact
             progress={progress}
@@ -230,11 +244,11 @@ export function WebsiteBuilder() {
           />
         </div>
 
-        <div className={cn("lg:block lg:sticky lg:top-20 lg:h-[calc(100dvh-6rem)]", view !== "preview" && "hidden")}>
+        <div className={cn("min-h-0 lg:block", view !== "preview" && "hidden")}>
           <PreviewPane key={`${version}-${page.slug}`} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
         </div>
 
-        <div className={cn("lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto", view !== "settings" && "hidden")}>
+        <div className={cn("min-h-0 overflow-y-auto lg:block", view !== "settings" && "hidden")}>
           {selected ? (
             <SectionEditor
               key={selected.id}
