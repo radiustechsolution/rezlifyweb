@@ -1,10 +1,11 @@
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
+import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import "./anchor.css";
 import { Groups } from "./Groups";
+import { ProductCard, ProductPage } from "./Product";
 import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars } from "./helpers";
 
 // Archivo with a width axis, so headlines can be tall and narrow. Kept in the project (no Google Fonts at build).
@@ -18,7 +19,7 @@ const archivo = localFont({
 });
 
 /** Anchor: a bold, modern church website. Draws one page of a published site. */
-export function Anchor({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+export function Anchor({ site, page, product }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct }) {
   // Moving parts are switched off for the whole page if the owner turned them off on any section that has them.
   const hero = page.sections.find((s) => s.type === "hero");
   const still = page.sections.some((s) => !isOn(s, "animations"));
@@ -28,9 +29,11 @@ export function Anchor({ site, page }: { site: PublishedSite; page: PublishedPag
     <div className={cn("an-root", archivo.variable, still && "an-still", noMarquee && "an-nomarquee")} style={themeVars(site) as React.CSSProperties}>
       <div className="an-wrap">
         <Header site={site} page={page} />
-        {page.sections.map((section) => (
-          <Section key={section.id} section={section} site={site} first={section === page.sections[0] && !hero} />
-        ))}
+        {product ? (
+          <ProductPage site={site} product={product} />
+        ) : (
+          page.sections.map((section) => <Section key={section.id} section={section} site={site} first={section === page.sections[0] && !hero} />)
+        )}
       </div>
       <Footer site={site} />
     </div>
@@ -208,6 +211,24 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
         </div>,
         "give",
       );
+
+    case "products": {
+      const all = site.products ?? [];
+      const limit = Math.max(1, Math.min(Number(c.count) || 12, 24));
+      return wrap(
+        <>
+          <Heading title={text(c, "title", "Shop")} intro={text(c, "intro")} />
+          {all.length === 0 ? (
+            <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-5">
+              {all.slice(0, limit).map((p) => <ProductCard key={p.id} site={site} product={p} />)}
+            </div>
+          )}
+        </>,
+        "shop",
+      );
+    }
 
     case "gallery": {
       const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];

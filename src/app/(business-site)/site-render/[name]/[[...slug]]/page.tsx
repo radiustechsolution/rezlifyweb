@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { renderTemplate } from "@/components/site-templates";
-import { findPage, getPublishedSite } from "@/lib/server/sites";
+import { renderProduct, renderTemplate } from "@/components/site-templates";
+import { findPage, getPublishedProducts, getPublishedSite } from "@/lib/server/sites";
 
 /**
  * A business website. Visitors reach it at name.rezlify.com: src/proxy.ts maps that onto this route.
@@ -15,7 +15,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await getPublishedSite(name);
   if (found.kind !== "site") return { title: { absolute: "Rezlify" }, robots: { index: false } };
 
-  const page = findPage(found.site, (slug ?? []).join("/"));
+  const parts = slug ?? [];
+  if (parts.length === 2 && parts[0] === "shop") {
+    const product = (await getPublishedProducts(name)).find((p) => p.slug === parts[1]);
+    if (!product) return { title: { absolute: found.site.title }, robots: { index: false } };
+    const description = product.description?.slice(0, 160) || `${product.name} from ${found.site.title}`;
+    return {
+      title: { absolute: `${product.name} · ${found.site.title}` },
+      description,
+      alternates: { canonical: `https://${found.site.name}.rezlify.com/shop/${product.slug}` },
+      openGraph: { type: "website", siteName: found.site.title, title: product.name, description, images: product.photos[0] ? [product.photos[0].url] : undefined },
+    };
+  }
+
+  const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
   if (!page) return { title: { absolute: found.site.title }, robots: { index: false } };
 
   const { site } = found;
@@ -46,8 +59,17 @@ export default async function BusinessSite({ params }: Props) {
     );
   }
 
-  const page = findPage(found.site, (slug ?? []).join("/"));
+  const parts = slug ?? [];
+  if (parts.length === 2 && parts[0] === "shop") {
+    const product = (await getPublishedProducts(name)).find((p) => p.slug === parts[1]);
+    if (!product) notFound();
+    return renderProduct(found.site, product);
+  }
+
+  const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
   if (!page) notFound();
 
-  return renderTemplate(found.site, page);
+  // Only pages that show products need them.
+  const site = page.sections.some((s) => s.type === "products") ? { ...found.site, products: await getPublishedProducts(name) } : found.site;
+  return renderTemplate(site, page);
 }

@@ -198,6 +198,14 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
 export const variantsFor = (type: string, template?: string) =>
   (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
 
+/** What a new section starts with, so its words can be edited straight away. */
+export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
+  products: { title: "Shop", intro: "Take a look at what we have." },
+  gallery: { title: "Gallery", intro: "" },
+  faq: { title: "Questions", items: [{ q: "Your question", a: "Your answer" }] },
+  text: { text: "Write something here." },
+};
+
 /** Where a section shows the owner's photos. "many" is a list; otherwise one picture. */
 export type PhotoSlot = { key: string; label: string; many: boolean };
 

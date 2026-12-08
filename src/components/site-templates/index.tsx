@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { PublishedPage, PublishedSite } from "@/lib/server/sites";
+import type { PublishedPage, PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { Anchor } from "./anchor/Anchor";
 
 /**
@@ -22,6 +22,17 @@ function Plain({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       {site.tagline && <p className="mt-2 text-muted">{site.tagline}</p>}
       <h2 className="mt-8 text-xl font-bold">{page.title}</h2>
       {site.contact.phone && <p className="mt-4 text-sm">Call {site.contact.phone}</p>}
+    </main>
+  );
+}
+
+/** One product's own page, inside the website's design. */
+export function renderProduct(site: PublishedSite, product: PublishedProduct): ReactNode {
+  const shop: PublishedPage = { key: "shop", slug: "shop", title: product.name, showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
+  if (site.templateKey === "anchor") return <Anchor site={site} page={shop} product={product} />;
+  return (
+    <main className="mx-auto max-w-2xl px-6 py-16">
+      <h1 className="text-3xl font-extrabold">{product.name}</h1>
     </main>
   );
 }

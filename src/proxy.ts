@@ -88,7 +88,7 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
 }
 
 /** The pages a business website has: its home, and one level of pages like /about or /give. */
-const SITE_PAGE = /^\/[a-z0-9]+(-[a-z0-9]+)*$/;
+const SITE_PAGE = /^\/(shop\/)?[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** name.rezlify.com: a business website. Anything that isn't one of its pages goes back to its home. */
 function businessSite(request: NextRequest, name: string, path: string): NextResponse {

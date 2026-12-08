@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { renderTemplate } from "@/components/site-templates";
+import { renderProduct, renderTemplate } from "@/components/site-templates";
 import { getDraftSite } from "@/lib/server/draft-site";
 import { findPage } from "@/lib/server/sites";
 
@@ -26,7 +26,14 @@ export default async function Preview({ params }: { params: Promise<{ slug?: str
   if (found.kind === "none") return <Message title="No website yet" text="Start your website to see a preview." />;
   if (found.kind === "down") return <Message title="Preview is taking a break" text="Make a small change or reload in a moment." />;
 
-  const page = findPage(found.site, (slug ?? []).join("/"));
+  const parts = slug ?? [];
+  if (parts.length === 2 && parts[0] === "shop") {
+    const product = found.site.products?.find((p) => p.slug === parts[1]);
+    if (!product) return <Message title="Product not found" text="It may be hidden or removed." />;
+    return renderProduct(found.site, product);
+  }
+
+  const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
   if (!page) return <Message title="This page is hidden" text="Show the page to see it here. Visitors can't see hidden pages." />;
 
   return renderTemplate(found.site, page);

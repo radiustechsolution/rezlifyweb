@@ -54,3 +54,9 @@ export const ofType = (page: PublishedPage, type: string) => page.sections.filte
 
 /** A web address that is safe to put in a link or picture. */
 export const safeUrl = (value: unknown): string | null => (typeof value === "string" && /^https?:\/\//i.test(value) ? value : null);
+
+/** Kobo as naira: 450000 → "₦4,500". */
+export const money = (kobo: number): string => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
+
+/** "per kg", or nothing for things sold by the piece. */
+export const perUnit = (unit: string): string => (unit === "piece" || !unit ? "" : ` / ${unit}`);

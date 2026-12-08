@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { camelKeys } from "@/lib/camel";
 import { API_URL, TOKEN_COOKIE } from "./laravel";
-import type { PublishedSite } from "./sites";
+import type { PublishedProduct, PublishedSite } from "./sites";
 
 export const PREVIEW_PATH = "/site-preview";
 
@@ -33,12 +33,25 @@ export async function getDraftSite(): Promise<DraftLookup> {
   if (!body?.data) return { kind: "down" };
 
   const draft = camelKeys<Draft>(body.data);
+
+  // The owner's products as they are now; hidden ones stay out, as they will for visitors.
+  let products: PublishedProduct[] = [];
+  try {
+    const list = await fetch(`${API_URL}/me/site/products`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store" });
+    const listBody = list.ok ? await list.json().catch(() => null) : null;
+    if (Array.isArray(listBody?.data)) {
+      products = camelKeys<(PublishedProduct & { isVisible: boolean })[]>(listBody.data).filter((p) => p.isVisible);
+    }
+  } catch {
+    // The page still previews without products.
+  }
   return {
     kind: "site",
     site: {
       ...draft,
       name: draft.name ?? "preview",
       basePath: PREVIEW_PATH,
+      products,
       pages: draft.pages.filter((p) => p.isVisible).map((p) => ({ ...p, sections: p.sections.filter((s) => s.isVisible) })),
     },
   };

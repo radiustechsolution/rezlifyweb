@@ -20,6 +20,23 @@ export type PublishedPage = {
   sections: PublishedSection[];
 };
 
+/** A product as visitors see it. Money is in kobo. */
+export type PublishedProduct = {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  price: number;
+  compareAtPrice: number | null;
+  unit: string;
+  minQuantity: number;
+  quantityStep: number;
+  photos: { url: string }[];
+  inStock: boolean;
+  options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
+  variants: { id: number; valueIds: number[]; label: string; price: number; inStock?: boolean }[];
+};
+
 export type PublishedSite = {
   name: string;
   templateKey: string;
@@ -33,6 +50,8 @@ export type PublishedSite = {
   pages: PublishedPage[];
   /** Where this site's pages live. Empty for a live site; the editor's preview sets it so links stay inside the preview. */
   basePath?: string;
+  /** The products, when this page needs them. */
+  products?: PublishedProduct[];
 };
 
 export type SiteLookup = { kind: "site"; site: PublishedSite } | { kind: "missing" } | { kind: "down" };
@@ -58,4 +77,16 @@ export async function getPublishedSite(name: string): Promise<SiteLookup> {
 /** The page for the address path: "" is home, "about" is /about. */
 export function findPage(site: PublishedSite, slug: string): PublishedPage | null {
   return site.pages.find((p) => p.slug === slug) ?? null;
+}
+
+/** The products visitors can see, newest arrangement first as the owner ordered them. A failure just means no products. */
+export async function getPublishedProducts(name: string): Promise<PublishedProduct[]> {
+  try {
+    const res = await fetch(`${API_URL}/sites/${name}/products`, { headers: { Accept: "application/json" }, next: { revalidate: 30, tags: [`site:${name}`] } });
+    if (!res.ok) return [];
+    const body = await res.json().catch(() => null);
+    return Array.isArray(body?.data) ? camelKeys<PublishedProduct[]>(body.data) : [];
+  } catch {
+    return [];
+  }
 }

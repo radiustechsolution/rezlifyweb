@@ -13,6 +13,7 @@ import {
   listFor,
   MAX_SECTION_PHOTOS,
   MOVING_PARTS,
+  NEW_SECTION_CONTENT,
   orderPages,
   orderSections,
   photoSlotsFor,
@@ -222,7 +223,7 @@ export function WebsiteBuilder() {
             {page.sections.length === 0 && <li className="rounded-[12px] border border-dashed border-line-strong p-6 text-center text-sm text-muted">This page has no sections yet. Add one below.</li>}
           </ul>
 
-          <AddSection template={site.templateKey} busy={busy} onAdd={(type, variant) => run(() => addSection(page.id, { type, variant }))} />
+          <AddSection template={site.templateKey} busy={busy} onAdd={(type, variant) => run(() => addSection(page.id, { type, variant, content: NEW_SECTION_CONTENT[type] }))} />
         </section>
 
         {/* Look, details, social */}
