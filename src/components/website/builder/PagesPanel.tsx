@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SECTION_TYPES, variantsFor, type SitePage, type SiteSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { fieldClass, Group, Panel, smallButton } from "./Group";
+import { Ico } from "./icons";
 import { sectionLabel, sectionSummary } from "./SectionEditor";
 
 type Props = {
@@ -29,7 +30,7 @@ export function PagesPanel(p: Props) {
   return (
     <Panel>
       {p.readyShop && (
-        <div className="border-b border-line bg-sand px-4 py-3 text-sm">
+        <div className="border-b border-line bg-amber-400/15 px-4 py-3 text-sm">
           <p className="m-0 font-semibold">Your shop is ready</p>
           <p className="m-0 mt-0.5 text-muted">You have products, but the “{p.readyShop.title}” page is still hidden.</p>
           <button type="button" className={cn(smallButton, "mt-2")} disabled={p.busy} onClick={() => p.onPageChange(p.readyShop!.id, { is_visible: true }, "Page shown.")}>
@@ -38,7 +39,7 @@ export function PagesPanel(p: Props) {
         </div>
       )}
 
-      <Group title="Pages" hint={`${p.page.title} · ${p.pages.length} pages`}>
+      <Group title="Pages" icon="pages" hint={`${p.page.title} · ${p.pages.length} pages`}>
         <ul className="m-0 list-none space-y-1.5 p-0">
           {p.pages.map((pg, i) => (
             <li key={pg.id} className={cn("rounded-[10px] border", pg.id === p.page.id ? "border-ink" : "border-line")}>
@@ -68,20 +69,25 @@ export function PagesPanel(p: Props) {
         <AddPage busy={p.busy} onAdd={p.onAddPage} />
       </Group>
 
-      <Group title={`On the ${p.page.title} page`} hint={`${p.page.sections.length} sections`} defaultOpen>
+      <Group title={`On the ${p.page.title} page`} icon="menu" hint={`${p.page.sections.length} sections`} defaultOpen>
         <ul className="m-0 list-none space-y-1.5 p-0">
           {p.page.sections.map((s, i) => {
             const summary = sectionSummary(s);
             const on = s.id === p.selectedId;
             return (
-              <li key={s.id} className={cn("flex items-center gap-1 rounded-[10px] border pr-1.5", on ? "border-ink bg-sand" : "border-line", !s.isVisible && "border-dashed opacity-70")}>
-                <button type="button" onClick={() => p.onSelect(s.id)} aria-pressed={on} className="min-w-0 flex-1 px-3 py-2 text-left">
-                  <span className="block text-[14px] font-semibold">{sectionLabel(s.type)}</span>
-                  <span className="block truncate text-[12px] text-muted">{s.isVisible ? summary || "Showing" : "Hidden from your website"}</span>
+              <li key={s.id} className={cn("group flex items-center gap-2.5 rounded-[12px] border p-1.5 transition-colors", on ? "border-brand-500 bg-brand-50" : "border-line hover:border-line-strong hover:bg-sand/60", !s.isVisible && "border-dashed opacity-70")}>
+                <button type="button" onClick={() => p.onSelect(s.id)} aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[10px]", on ? "bg-brand-500 text-white" : "bg-sand text-ink-3")}><Ico name={s.type} /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold leading-tight">{sectionLabel(s.type)}</span>
+                    <span className="block truncate text-[12px] text-muted">{s.isVisible ? summary || "Showing" : "Hidden from your website"}</span>
+                  </span>
                 </button>
-                <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === 0} onClick={() => p.onMoveSection(i, -1)} aria-label="Move section up">↑</button>
-                <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === p.page.sections.length - 1} onClick={() => p.onMoveSection(i, 1)} aria-label="Move section down">↓</button>
-                <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy} onClick={() => p.onToggleSection(s)}>{s.isVisible ? "Hide" : "Show"}</button>
+                <span className={cn("shrink-0 items-center gap-1", on ? "flex" : "flex lg:hidden lg:group-focus-within:flex lg:group-hover:flex")}>
+                  <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === 0} onClick={() => p.onMoveSection(i, -1)} aria-label="Move section up">↑</button>
+                  <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === p.page.sections.length - 1} onClick={() => p.onMoveSection(i, 1)} aria-label="Move section down">↓</button>
+                  <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy} onClick={() => p.onToggleSection(s)}>{s.isVisible ? "Hide" : "Show"}</button>
+                </span>
               </li>
             );
           })}
@@ -135,8 +141,8 @@ function AddSection({ template, busy, onAdd }: { template: string; busy: boolean
           <option key={t.type} value={t.type}>{t.label}</option>
         ))}
       </select>
-      <button type="button" disabled={busy} onClick={() => void onAdd(type, variantsFor(type, template)[0].key)} className="inline-flex h-10 shrink-0 items-center rounded-[10px] bg-ink px-3 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
-        Add
+      <button type="button" disabled={busy} onClick={() => void onAdd(type, variantsFor(type, template)[0].key)} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[10px] bg-brand-500 px-3 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50">
+        <Ico name="plus" className="size-4" />Add
       </button>
     </div>
   );

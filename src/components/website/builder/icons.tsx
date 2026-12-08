@@ -1,0 +1,39 @@
+import type { ReactNode } from "react";
+
+const PATHS: Record<string, ReactNode> = {
+  hero: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M21 16l-5-5-8 8" /></>,
+  about: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
+  services: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18" /></>,
+  products: <><path d="M6 8h12l1 12H5L6 8z" /><path d="M9 8a3 3 0 016 0" /></>,
+  gallery: <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /><rect x="13" y="13" width="8" height="8" rx="1.5" /></>,
+  reviews: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z" />,
+  team: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 5a3 3 0 010 6M18 14c1.8.6 3 2.4 3 4.5" /></>,
+  pricing: <><path d="M3 12V4h8l10 10-8 8L3 12z" /><circle cx="7.5" cy="8.5" r="1" /></>,
+  stats: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
+  steps: <><path d="M9 6h12M9 12h12M9 18h12" /><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></>,
+  events: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  give: <path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0112 7a4.5 4.5 0 018 2.5C20 15.3 12 20 12 20z" />,
+  faq: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01" /></>,
+  contact: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>,
+  map: <><path d="M12 21s7-5.6 7-11a7 7 0 10-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
+  cta: <><path d="M4 12h14M13 6l6 6-6 6" /></>,
+  text: <><path d="M5 6h14M12 6v13M9 19h6" /></>,
+  booking: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  menu: <><path d="M7 3v8a2 2 0 002 2v8M11 3v6a2 2 0 01-2 2M7 3v6M17 21V3c-2 1.5-3 4-3 7 0 2 1 3 3 3" /></>,
+  pages: <><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /></>,
+  palette: <><path d="M12 3a9 9 0 000 18c1.4 0 2-1 1.6-2-.5-1.3.2-2.5 1.6-2.5H17a4 4 0 004-4c0-5-4-9.5-9-9.5z" /><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01" /></>,
+  store: <><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a3 3 0 006 0 3 3 0 006 0 3 3 0 004 0" /></>,
+  share: <><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" /></>,
+  sparkle: <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" /><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  manage: <><path d="M4 6h16M4 12h16M4 18h10" /></>,
+};
+
+/** A small line icon for the builder. Unknown names get a plain square. */
+export function Ico({ name, className = "size-[18px]" }: { name: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {PATHS[name] ?? <rect x="4" y="4" width="16" height="16" rx="3" />}
+    </svg>
+  );
+}

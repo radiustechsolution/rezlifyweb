@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { AiFillPanel } from "./AiFillPanel";
 import { PagesPanel } from "./builder/PagesPanel";
 import { PreviewPane, type Device } from "./builder/PreviewPane";
+import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
 import { SiteSettings } from "./builder/SiteSettings";
 import { SetupChecklist } from "./SetupChecklist";
@@ -133,27 +134,33 @@ export function WebsiteBuilder() {
     void run(publishSite);
   }
 
-  const state = site.publishedAt ? (site.hasUnpublishedChanges ? "Live, with changes not yet published" : "Live and up to date") : "Not published yet";
-
   return (
-    <div className="mx-auto max-w-[1700px]">
+    <div className="mx-auto max-w-[1700px] rounded-[26px] border border-line bg-sand/70 p-2.5 sm:p-3.5">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <div className="min-w-0">
-          <Link href="/account/business" className="text-[13px] font-semibold text-muted hover:text-ink">← Your business</Link>
-          <h1 className="m-0 truncate text-xl font-extrabold tracking-[-0.02em] sm:text-2xl">{site.title}</h1>
-          <p className="m-0 mt-0.5 text-[13px] text-muted">
-            {site.name ? `${site.name}.rezlify.com` : "No address yet. Add one under Business details to publish."} · {state}
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3 text-white shadow-card">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/account/business" aria-label="Back to your business" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-white hover:bg-white/20">
+            <span aria-hidden="true">←</span>
+          </Link>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="m-0 truncate text-lg font-extrabold tracking-[-0.02em] sm:text-xl">{site.title}</h1>
+              <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", site.publishedAt && !site.hasUnpublishedChanges ? "bg-brand-400/25 text-brand-100" : "bg-amber-400/20 text-amber-400")}>
+                <span className={cn("size-1.5 rounded-full", site.publishedAt && !site.hasUnpublishedChanges ? "bg-brand-300" : "bg-amber-400")} />
+                {site.publishedAt ? (site.hasUnpublishedChanges ? "Unpublished changes" : "Live") : "Draft"}
+              </span>
+            </div>
+            <p className="m-0 mt-0.5 truncate text-[13px] text-white/60">{site.name ? `${site.name}.rezlify.com` : "No address yet. Add one under Business details to publish."}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <details className="group relative">
-            <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/40 [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-[10px] bg-white/10 px-4 text-sm font-semibold hover:bg-white/20 [&::-webkit-details-marker]:hidden">
+              <Ico name="manage" className="size-4" />
               Manage
               {site.newEnquiries > 0 && <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[12px] font-bold leading-5 text-white" aria-label={`${site.newEnquiries} new enquiries`}>{site.newEnquiries}</span>}
-              <span aria-hidden="true">▾</span>
             </summary>
-            <ul className="absolute right-0 z-30 m-0 mt-1 w-48 list-none rounded-[12px] border border-line bg-card p-1.5 shadow-lg">
+            <ul className="absolute right-0 z-30 m-0 mt-1.5 w-52 list-none rounded-[14px] border border-line bg-card p-1.5 text-ink shadow-lift">
               {MANAGE.map(([label, href]) => (
                 <li key={href}>
                   <Link href={href} className="flex items-center justify-between rounded-[8px] px-3 py-2 text-sm font-semibold hover:bg-sand">
@@ -165,11 +172,12 @@ export function WebsiteBuilder() {
             </ul>
           </details>
           {aiFill && (
-            <button type="button" onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} className="inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/40">
+            <button type="button" onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-gradient-to-r from-brand-400 to-brand-300 px-4 text-sm font-semibold text-white hover:opacity-90">
+              <Ico name="sparkle" className="size-4" />
               Fill in with AI
             </button>
           )}
-          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={publish} className="inline-flex h-10 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={publish} className="inline-flex h-10 items-center rounded-[10px] bg-amber-400 px-5 text-sm font-bold text-ink hover:bg-amber-500 disabled:opacity-50">
             {site.publishedAt ? "Publish changes" : "Publish website"}
           </button>
         </div>
@@ -184,7 +192,7 @@ export function WebsiteBuilder() {
       )}
 
       {/* One column at a time on small screens */}
-      <div className="mt-3 flex gap-1 rounded-[12px] bg-line/60 p-1 lg:hidden" role="tablist" aria-label="Builder view">
+      <div className="mt-3 flex gap-1 rounded-[12px] bg-white p-1 lg:hidden" role="tablist" aria-label="Builder view">
         {([["pages", "Pages"], ["preview", "Preview"], ["settings", "Settings"]] as const).map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={cn("h-9 flex-1 rounded-[9px] text-sm font-semibold", view === key ? "bg-card shadow-sm" : "text-muted")}>
             {label}
@@ -223,7 +231,7 @@ export function WebsiteBuilder() {
         </div>
 
         <div className={cn("lg:block lg:sticky lg:top-20 lg:h-[calc(100dvh-6rem)]", view !== "preview" && "hidden")}>
-          <PreviewPane key={`${version}-${page.slug}`} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} />
+          <PreviewPane key={`${version}-${page.slug}`} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
         </div>
 
         <div className={cn("lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto", view !== "settings" && "hidden")}>

@@ -12,17 +12,17 @@ type Save = Parameters<typeof saveSite>[0];
 export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo }: { site: MySite; busy: boolean; onSave: (input: Save, done?: string) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
   return (
     <Panel>
-      <div className="border-b border-line px-4 py-3.5">
+      <div className="border-b border-line bg-brand-50 px-4 py-3.5">
         <h2 className="m-0 text-[17px] font-extrabold">Your website</h2>
         <p className="m-0 mt-0.5 text-[13px] text-muted">Choose a section on the left to change its words and photos.</p>
       </div>
-      <Group title="Look" hint="Design, light or dark, colours" defaultOpen>
+      <Group title="Look" icon="palette" hint="Design, light or dark, colours" defaultOpen>
         <LookGroup site={site} busy={busy} onSave={(input) => onSave(input)} onSwitch={onSwitch} onUndo={onUndo} />
       </Group>
-      <Group title="Business details" hint="Name, address, phone, hours">
+      <Group title="Business details" icon="store" hint="Name, address, phone, hours">
         <DetailsForm site={site} busy={busy} onSave={(input) => onSave(input, "Saved.")} />
       </Group>
-      <Group title="Social links" hint="Only the ones you fill in show">
+      <Group title="Social links" icon="share" hint="Only the ones you fill in show">
         <SocialForm site={site} busy={busy} onSave={onSaveSocial} />
       </Group>
     </Panel>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
+import { Ico } from "./icons";
 import { fieldClass, Group, Panel } from "./Group";
 
 type Change = Parameters<typeof saveSection>[1];
@@ -29,8 +30,9 @@ export function SectionEditor({ section, template, busy, onChange, onRemove, onC
 
   return (
     <Panel>
-      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3.5">
-        <div className="min-w-0">
+      <div className="flex items-center gap-3 border-b border-line bg-brand-50 px-4 py-3.5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-500 text-white"><Ico name={section.type} className="size-5" /></span>
+        <div className="min-w-0 flex-1">
           <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Editing</p>
           <h2 className="m-0 truncate text-[17px] font-extrabold">{sectionLabel(section.type)}</h2>
         </div>
@@ -39,20 +41,20 @@ export function SectionEditor({ section, template, busy, onChange, onRemove, onC
         </button>
       </div>
 
-      <Group title="Words" defaultOpen>
+      <Group title="Words" icon="text" defaultOpen>
         <TextFields content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
       </Group>
       {slots.length > 0 && (
-        <Group title="Photos" defaultOpen>
+        <Group title="Photos" icon="hero" defaultOpen>
           <PhotoSlots slots={slots} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}
       {list && (
-        <Group title={noun} defaultOpen>
+        <Group title={noun} icon="steps" defaultOpen>
           <ListEditor kind={list} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}
-      <Group title="Style and movement">
+      <Group title="Style and movement" icon="sparkle">
         {variants.length > 1 && (
           <label className="block">
             <span className="text-[13px] font-semibold">Style</span>
