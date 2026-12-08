@@ -5,6 +5,7 @@ import { Market } from "./market/Market";
 import { Feast } from "./feast/Feast";
 import { Muse } from "./muse/Muse";
 import { Studio } from "./studio/Studio";
+import { Grace } from "./grace/Grace";
 
 /**
  * Draws one page of a published website in its design. A design is added here when it is built in code.
@@ -14,6 +15,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
   switch (site.templateKey) {
     case "anchor":
       return <Anchor site={site} page={page} />;
+    case "grace":
+      return <Grace site={site} page={page} />;
     case "market":
       return <Market site={site} page={page} />;
     case "studio":
@@ -42,6 +45,7 @@ function Plain({ site, page }: { site: PublishedSite; page: PublishedPage }) {
 export function renderProduct(site: PublishedSite, product: PublishedProduct): ReactNode {
   const shop: PublishedPage = { key: "shop", slug: "shop", title: product.name, showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
   if (site.templateKey === "anchor") return <Anchor site={site} page={shop} product={product} />;
+  if (site.templateKey === "grace") return <Grace site={site} page={shop} product={product} />;
   if (site.templateKey === "market") return <Market site={site} page={shop} product={product} />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} product={product} />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} product={product} />;
@@ -56,6 +60,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
 export function renderOrderLookup(site: PublishedSite): ReactNode {
   const shop: PublishedPage = { key: "shop", slug: "shop", title: "Your order", showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
   if (site.templateKey === "anchor") return <Anchor site={site} page={shop} lookup />;
+  if (site.templateKey === "grace") return <Grace site={site} page={shop} lookup />;
   if (site.templateKey === "market") return <Market site={site} page={shop} lookup />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} lookup />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} lookup />;

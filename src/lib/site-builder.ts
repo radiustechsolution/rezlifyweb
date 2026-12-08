@@ -244,6 +244,10 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "quote", label: "Photo and quote" },
     ],
   },
+  grace: {
+    hero: [{ key: "welcome", label: "Words over one big photo" }],
+    about: [{ key: "welcome", label: "Pastor's photo and welcome" }],
+  },
   market: {
     hero: [
       { key: "split", label: "Headline beside a photo" },
@@ -434,7 +438,9 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : [];
+      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : [];
+    case "sermons":
+      return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : [];
     case "ministries":
       return [{ key: "photo", label: "Group photo", many: false }];
     case "gallery":
@@ -453,7 +459,15 @@ export type ListKind = { noun: string; fields: ListField[] };
 /** Designs whose steps and numbers can carry an icon. */
 const ICON_DESIGNS = ["market", "studio", "feast", "muse"];
 
+/** Rows only Grace has: its three values, group photos and giving cards. */
+const GRACE_LISTS: Record<string, ListKind> = {
+  about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
+  ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
+  give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
+};
+
 export function listFor(type: string, template?: string): ListKind | null {
+  if (template === "grace" && GRACE_LISTS[type]) return GRACE_LISTS[type];
   const kind = baseListFor(type);
   if (kind && !(template && ICON_DESIGNS.includes(template))) return { ...kind, fields: kind.fields.filter((f) => !f.icon) };
   return kind;

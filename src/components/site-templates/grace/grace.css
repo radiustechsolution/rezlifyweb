@@ -1,0 +1,44 @@
+/* Grace: a warm, rounded church website. Uses Anchor's colour variables (--an-*). */
+.gr-root .an-big {
+  font-family: var(--font-archivo), var(--font-jakarta), sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.035em;
+}
+.gr-root em { font-style: italic; color: var(--an-act); }
+.gr-root .gr-card { transition: transform .45s cubic-bezier(.2,.7,.2,1), border-color .3s; }
+.gr-root .gr-card:hover { transform: translateY(-6px); }
+.gr-root .gr-card:hover .an-ph { transform: scale(1.05); }
+.gr-root .gr-card .an-ph { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.gr-root .gr-row { transition: background .3s; }
+.gr-root .gr-row:hover { background: var(--an-card); }
+.gr-root .gr-glass { background: rgba(11,23,48,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.2); }
+.gr-root summary { list-style: none; }
+.gr-root summary::-webkit-details-marker { display: none; }
+.gr-root details[open] .gr-plus { transform: rotate(45deg); background: var(--an-btn); color: var(--an-btnt); }
+.gr-root .gr-plus { background: var(--an-card2); transition: transform .3s; }
+.gr-root .gr-input {
+  width: 100%;
+  min-height: 56px;
+  border-radius: 14px;
+  border: 1px solid var(--an-line);
+  background: var(--an-bg);
+  color: var(--an-tx);
+  padding: 0 18px;
+  font: inherit;
+  font-size: 16px;
+}
+.gr-root textarea.gr-input { min-height: 140px; padding: 14px 18px; resize: vertical; }
+.gr-root .gr-input:focus { outline: 2px solid var(--an-act); outline-offset: 1px; }
+.gr-root .st-input { width: 100%; min-height: 52px; border-radius: 14px; border: 1px solid var(--an-line); background: var(--an-bg); color: var(--an-tx); padding: 0 16px; font: inherit; font-size: 16px; }
+
+@keyframes gr-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,59,48,.6); } 100% { box-shadow: 0 0 0 12px rgba(255,59,48,0); } }
+.gr-root .gr-live { animation: gr-pulse 1.6s infinite; }
+@keyframes gr-swap { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.gr-root .gr-swap { animation: gr-swap .5s cubic-bezier(.2,.7,.2,1) both; }
+.gr-still .gr-live, .gr-still .gr-swap { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gr-root .gr-live, .gr-root .gr-swap { animation: none; }
+  .gr-root .gr-card, .gr-root .gr-card .an-ph, .gr-root .gr-plus { transition: none; }
+}
