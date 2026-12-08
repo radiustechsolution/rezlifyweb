@@ -10,12 +10,18 @@ export function BookingForm({
   services,
   buttonLabel,
   thanks,
+  serviceLabel = "What do you need?",
+  placeholder = "Choose a service",
+  detailsLabel = "Anything we should know?",
 }: {
   site: string;
   enabled: boolean;
   services: string[];
   buttonLabel: string;
   thanks: string;
+  serviceLabel?: string;
+  placeholder?: string;
+  detailsLabel?: string;
 }) {
   const [service, setService] = useState("");
   const [name, setName] = useState("");
@@ -77,9 +83,9 @@ export function BookingForm({
 
       {services.length > 0 && (
         <label className="block">
-          <span className="mb-1.5 block text-[14px] font-semibold">What do you need?</span>
+          <span className="mb-1.5 block text-[14px] font-semibold">{serviceLabel}</span>
           <select className="st-input" value={service} onChange={(e) => setService(e.target.value)}>
-            <option value="">Choose a service</option>
+            <option value="">{placeholder}</option>
             {services.map((s) => <option key={s} value={s}>{s}</option>)}
             {service && !services.includes(service) && <option value={service}>{service}</option>}
           </select>
@@ -109,7 +115,7 @@ export function BookingForm({
       </div>
 
       <label className="block">
-        <span className="mb-1.5 block text-[14px] font-semibold">Anything we should know? <span className="font-normal opacity-70">(optional)</span></span>
+        <span className="mb-1.5 block text-[14px] font-semibold">{detailsLabel} <span className="font-normal opacity-70">(optional)</span></span>
         <textarea className="st-input" value={details} onChange={(e) => setDetails(e.target.value)} maxLength={1000} />
       </label>
 

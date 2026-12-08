@@ -351,3 +351,67 @@ export function Team({ c, variant, card }: { c: Content; variant: string; card: 
     </>
   );
 }
+
+/* ---------------------------------- menu ---------------------------------- */
+
+type Dish = { group?: string; name?: string; text?: string; price?: string; photo?: string };
+
+/** Dishes in the order the owner wrote them, gathered under their group headings (Starters, Mains…). */
+function grouped(dishes: Dish[]): { group: string; dishes: Dish[] }[] {
+  const out: { group: string; dishes: Dish[] }[] = [];
+  for (const d of dishes) {
+    const group = typeof d.group === "string" ? d.group.trim() : "";
+    const last = out[out.length - 1];
+    if (last && last.group === group) last.dishes.push(d);
+    else out.push({ group, dishes: [d] });
+  }
+  return out;
+}
+
+export function Menu({ c, variant, card }: { c: Content; variant: string; card: string }) {
+  const sets = grouped(items<Dish>(c));
+  const head = <Heading title={text(c, "title", "The menu")} intro={text(c, "intro")} />;
+
+  return (
+    <>
+      {head}
+      <div className="flex flex-col gap-10 md:gap-14">
+        {sets.map((set, n) => (
+          <div key={n} className="an-rv">
+            {set.group && <h3 className="an-big mb-4 mt-0 text-[26px] leading-none md:mb-6 md:text-[34px]" style={{ color: "var(--an-act)" }}>{set.group}</h3>}
+
+            {variant === "cards" ? (
+              <div className="grid gap-3 md:gap-5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 250px), 1fr))" }}>
+                {set.dishes.map((d, i) => (
+                  <div key={i} className={cn("overflow-hidden rounded-[20px] border", card)} style={cardStyle}>
+                    <Photo src={d.photo} label={d.name ?? "dish"} className="aspect-[4/3] w-full" />
+                    <div className="p-4 md:p-5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <h4 className="an-big m-0 text-[20px] leading-tight">{d.name}</h4>
+                        {d.price && <strong className="shrink-0 text-[16px]" style={{ color: "var(--an-act)" }}>{d.price}</strong>}
+                      </div>
+                      {d.text && <p className="mb-0 mt-1.5 text-[14px] leading-[1.55]" style={muted}>{d.text}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ul className="m-0 grid list-none gap-x-12 gap-y-5 p-0 md:grid-cols-2">
+                {set.dishes.map((d, i) => (
+                  <li key={i}>
+                    <div className="flex items-baseline gap-3">
+                      <h4 className="an-big m-0 text-[19px] leading-tight md:text-[21px]">{d.name}</h4>
+                      <span aria-hidden="true" className="min-w-4 flex-1 border-b border-dotted" style={{ borderColor: "var(--an-line)" }} />
+                      {d.price && <strong className="shrink-0 text-[17px]" style={{ color: "var(--an-act)" }}>{d.price}</strong>}
+                    </div>
+                    {d.text && <p className="mb-0 mt-1 text-[14px] leading-[1.55]" style={muted}>{d.text}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

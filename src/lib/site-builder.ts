@@ -183,6 +183,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "cta", label: "Call to action" },
   { type: "text", label: "Text" },
   { type: "booking", label: "Booking form" },
+  { type: "menu", label: "Menu" },
 ];
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
@@ -283,6 +284,44 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "list", label: "Compact list" },
     ],
   },
+  feast: {
+    hero: [
+      { key: "split", label: "Headline beside a photo" },
+      { key: "banner", label: "Words over one big photo" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
+    menu: [
+      { key: "list", label: "Menu list with prices" },
+      { key: "cards", label: "Cards with photos" },
+    ],
+  },
 };
 
 export const variantsFor = (type: string, template?: string) =>
@@ -296,6 +335,7 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   text: { text: "Write something here." },
   reviews: { title: "Happy customers", items: [{ name: "Customer name", text: "What they said about you.", role: "City" }] },
   stats: { items: [{ value: "Short heading", label: "A few words more" }] },
+  menu: { title: "The menu", intro: "", items: [{ group: "Mains", name: "Dish name", text: "What is in it.", price: "₦3,000", photo: "" }] },
   pricing: { title: "What we do", intro: "", items: [{ name: "Service name", text: "What is included.", price: "₦5,000" }] },
   team: { title: "Meet the team", intro: "", items: [{ name: "Name", role: "What they do", text: "One friendly line about them.", photo: "" }] },
   booking: { title: "Book or ask us anything", intro: "Fill this in and we will call you soon.", buttonLabel: "Send", thanks: "Thank you! We will call you soon.", services: "Service one\nService two" },
@@ -329,7 +369,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["market", "studio"];
+const ICON_DESIGNS = ["market", "studio", "feast"];
 
 export function listFor(type: string, template?: string): ListKind | null {
   const kind = baseListFor(type);
@@ -361,6 +401,8 @@ function baseListFor(type: string): ListKind | null {
       };
     case "steps":
       return { noun: "step", fields: [{ key: "icon", label: "Icon", icon: true }, { key: "title", label: "Title" }, { key: "text", label: "What it means", long: true }] };
+    case "menu":
+      return { noun: "dish", fields: [{ key: "group", label: "Group, like Starters or Mains" }, { key: "name", label: "Dish" }, { key: "text", label: "What is in it", long: true }, { key: "price", label: "Price, like ₦3,000" }, { key: "photo", label: "Photo", photo: true }] };
     case "pricing":
       return { noun: "service", fields: [{ key: "name", label: "Service" }, { key: "text", label: "What is included", long: true }, { key: "price", label: "Price, like ₦5,000" }] };
     case "team":
