@@ -1,0 +1,98 @@
+"use client";
+
+import { camelKeys } from "./camel";
+
+/** A visitor's basket and checkout on a business website. Money is in kobo. */
+export type BasketLine = {
+  id: number;
+  productId: number;
+  name: string;
+  variant: string | null;
+  quantity: number;
+  quantityLabel: string;
+  unitPrice: number;
+  lineTotal: number;
+  inStock: boolean;
+  minQuantity: number;
+  quantityStep: number;
+};
+
+export type Basket = { lines: BasketLine[]; count: number; subtotal: number };
+export const EMPTY_BASKET: Basket = { lines: [], count: 0, subtotal: 0 };
+
+export type PlacedOrder = { code: string; status: string; subtotal: number; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
+
+export type CheckoutInput = { customer_name: string; phone: string; email?: string; delivery_method: "pickup" | "delivery"; address?: string; note?: string; website?: string };
+
+export class StoreError extends Error {
+  constructor(message: string, public status = 0) {
+    super(message);
+  }
+}
+
+const key = (site: string) => `rz_basket_${site}`;
+
+/** Light per-visitor convenience: if storage is blocked the basket simply won't be remembered. */
+export const readToken = (site: string): string | null => {
+  try {
+    return window.localStorage.getItem(key(site));
+  } catch {
+    return null;
+  }
+};
+export const saveToken = (site: string, token: string | null) => {
+  try {
+    if (token) window.localStorage.setItem(key(site), token);
+    else window.localStorage.removeItem(key(site));
+  } catch {
+    // Not remembered; the basket still works for this visit.
+  }
+};
+
+async function call<T>(site: string, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const token = readToken(site);
+  let res: Response;
+  try {
+    res = await fetch(`/api/site-store/${site}/${path}`, {
+      method: init.method ?? "GET",
+      headers: { Accept: "application/json", ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(token ? { "X-Basket-Token": token } : {}) },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new StoreError("No internet connection. Please try again.");
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors: Record<string, string[]> = body?.errors ?? {};
+    throw new StoreError(Object.values(errors)[0]?.[0] ?? body?.message ?? "Something went wrong. Please try again.", res.status);
+  }
+  return camelKeys<T>(body);
+}
+
+export async function fetchBasket(site: string): Promise<Basket> {
+  if (!readToken(site)) return EMPTY_BASKET;
+  try {
+    return (await call<{ data: Basket }>(site, "basket")).data;
+  } catch (e) {
+    if (e instanceof StoreError && e.status === 404) return EMPTY_BASKET;
+    throw e;
+  }
+}
+
+export async function addToBasket(site: string, input: { product_id: number; variant_id?: number | null; quantity: number }): Promise<Basket> {
+  const r = await call<{ data: Basket; token: string }>(site, "basket/items", { method: "POST", body: input });
+  if (r.token) saveToken(site, r.token);
+  return r.data;
+}
+
+export const setLineQuantity = (site: string, lineId: number, quantity: number) =>
+  call<{ data: Basket }>(site, `basket/items/${lineId}`, { method: "PATCH", body: { quantity } }).then((r) => r.data);
+
+export const removeLine = (site: string, lineId: number) => call<{ data: Basket }>(site, `basket/items/${lineId}`, { method: "DELETE" }).then((r) => r.data);
+
+export async function placeOrder(site: string, input: CheckoutInput): Promise<{ order: PlacedOrder | null; message: string }> {
+  const r = await call<{ data?: PlacedOrder; message: string }>(site, "checkout", { method: "POST", body: input });
+  saveToken(site, null);
+  return { order: r.data ?? null, message: r.message };
+}

@@ -1,0 +1,362 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  addToBasket,
+  EMPTY_BASKET,
+  fetchBasket,
+  placeOrder,
+  removeLine,
+  setLineQuantity,
+  type Basket,
+  type PlacedOrder,
+} from "@/lib/site-store";
+import type { PublishedProduct } from "@/lib/server/sites";
+import { cn } from "@/lib/utils";
+import { money, perUnit } from "./helpers";
+
+type View = "basket" | "checkout" | "done";
+
+type Ctx = {
+  enabled: boolean;
+  basket: Basket;
+  add: (productId: number, variantId: number | null, quantity: number) => Promise<boolean>;
+  open: () => void;
+};
+
+const BasketContext = createContext<Ctx | null>(null);
+const useBasket = () => useContext(BasketContext);
+
+const muted = { color: "var(--an-mu)" } as const;
+const lineBorder = { borderColor: "var(--an-line)" } as const;
+const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
+const input = "min-h-12 w-full rounded-[14px] border-[1.5px] bg-transparent px-4 text-base focus:outline-none";
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** Holds the visitor's basket for the whole page, and the sliding panel to look at it and check out. */
+export function BasketProvider({ site, enabled, children }: { site: string; enabled: boolean; children: ReactNode }) {
+  const [basket, setBasket] = useState<Basket>(EMPTY_BASKET);
+  const [panel, setPanel] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    fetchBasket(site).then((b) => alive && setBasket(b)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [site, enabled]);
+
+  const add = useCallback(
+    async (productId: number, variantId: number | null, quantity: number) => {
+      const next = await addToBasket(site, { product_id: productId, variant_id: variantId, quantity });
+      setBasket(next);
+      setPanel(true);
+      return true;
+    },
+    [site],
+  );
+
+  const value = useMemo<Ctx>(() => ({ enabled, basket, add, open: () => setPanel(true) }), [enabled, basket, add]);
+
+  return (
+    <BasketContext.Provider value={value}>
+      {children}
+      {enabled && panel && <Panel site={site} basket={basket} setBasket={setBasket} onClose={() => setPanel(false)} />}
+    </BasketContext.Provider>
+  );
+}
+
+/** The basket button in the header, with how many things are in it. */
+export function BasketButton() {
+  const ctx = useBasket();
+  if (!ctx?.enabled) return null;
+  return (
+    <button type="button" onClick={ctx.open} aria-label={`Basket, ${ctx.basket.count} ${ctx.basket.count === 1 ? "item" : "items"}`} className="an-btn relative flex min-h-[42px] items-center gap-2 rounded-full border-[1.5px] px-4 text-sm font-bold md:min-h-[46px]" style={lineBorder}>
+      Basket
+      {ctx.basket.count > 0 && (
+        <span className="flex size-6 items-center justify-center rounded-full text-xs font-extrabold" style={accentBg}>{ctx.basket.count}</span>
+      )}
+    </button>
+  );
+}
+
+/** Choose a size or colour, how much, and add it to the basket. */
+export function BuyBox({ product, askHref }: { product: PublishedProduct; askHref: string | null }) {
+  const ctx = useBasket();
+  const [chosen, setChosen] = useState<Record<number, number>>({});
+  const [quantity, setQuantity] = useState(product.minQuantity);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const picked = product.options.every((o) => chosen[o.id] !== undefined);
+  const variant = useMemo(() => {
+    if (product.options.length === 0 || !picked) return null;
+    const ids = product.options.map((o) => chosen[o.id]);
+    return product.variants.find((v) => v.valueIds.length === ids.length && ids.every((id) => v.valueIds.includes(id))) ?? null;
+  }, [product, chosen, picked]);
+
+  const unitPrice = variant?.price ?? product.price;
+  const soldOut = !product.inStock || (variant ? variant.inStock === false : false);
+  const step = product.quantityStep || 1;
+
+  async function add() {
+    if (!ctx) return;
+    if (product.options.length > 0 && !variant) return setProblem(picked ? "That choice is not available." : "Choose " + product.options.filter((o) => chosen[o.id] === undefined).map((o) => o.name.toLowerCase()).join(" and ") + " first.");
+    setProblem("");
+    setBusy(true);
+    try {
+      await ctx.add(product.id, variant?.id ?? null, quantity);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Could not add it. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 md:gap-5">
+      {product.options.map((option) => (
+        <div key={option.id}>
+          <div className="mb-2 text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>{option.name.toUpperCase()}</div>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={option.name}>
+            {option.values.map((value) => {
+              const on = chosen[option.id] === value.id;
+              return (
+                <button
+                  key={value.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setChosen({ ...chosen, [option.id]: value.id })}
+                  className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-[15px] font-semibold"
+                  style={on ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "var(--an-btn)" } : lineBorder}
+                >
+                  {option.kind === "colour" && value.swatch ? <span className="size-4 rounded-full border" style={{ background: value.swatch, ...lineBorder }} /> : null}
+                  {value.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {!soldOut && (
+        <div>
+          <div className="mb-2 text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>HOW MUCH</div>
+          <div className="flex items-center gap-3">
+            <button type="button" aria-label="Less" disabled={quantity - step < product.minQuantity - 1e-9} onClick={() => setQuantity(round(Math.max(product.minQuantity, quantity - step)))} className="flex size-11 items-center justify-center rounded-full border-[1.5px] text-xl disabled:opacity-40" style={lineBorder}>−</button>
+            <span className="min-w-20 text-center text-lg font-bold">{quantity}{perUnit(product.unit).replace(" / ", " ")}</span>
+            <button type="button" aria-label="More" onClick={() => setQuantity(round(quantity + step))} className="flex size-11 items-center justify-center rounded-full border-[1.5px] text-xl" style={lineBorder}>+</button>
+            <span className="ml-auto text-lg font-extrabold">{money(Math.round(unitPrice * quantity))}</span>
+          </div>
+        </div>
+      )}
+
+      {problem && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{problem}</p>}
+
+      <div className="flex flex-col gap-2">
+        {soldOut ? (
+          <span className="flex min-h-14 items-center justify-center rounded-full border-[1.5px] text-base font-bold" style={lineBorder}>Sold out for now</span>
+        ) : ctx?.enabled ? (
+          <button type="button" disabled={busy} onClick={() => void add()} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-60" style={accentBg}>
+            {busy ? "Adding…" : "Add to basket"}
+          </button>
+        ) : (
+          <span className="flex min-h-14 items-center justify-center rounded-full border-[1.5px] px-4 text-center text-sm font-semibold" style={lineBorder}>The basket works on your live website</span>
+        )}
+        {askHref && (
+          <a href={askHref} target="_blank" rel="noopener noreferrer" className="text-center text-sm font-semibold no-underline" style={muted}>
+            Or ask us on WhatsApp ↗
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------- panel ---------------------------------- */
+
+function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Basket; setBasket: (b: Basket) => void; onClose: () => void }) {
+  const [view, setView] = useState<View>("basket");
+  const [placed, setPlaced] = useState<{ order: PlacedOrder | null; message: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [onClose]);
+
+  async function change(work: () => Promise<Basket>) {
+    setBusy(true);
+    setError("");
+    try {
+      setBasket(await work());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Your basket">
+      <button type="button" aria-label="Close basket" className="absolute inset-0 cursor-default bg-black/60" onClick={onClose} />
+      <div className="relative flex h-full w-full max-w-[460px] flex-col overflow-y-auto border-l" style={{ background: "var(--an-bg)", color: "var(--an-tx)", ...lineBorder }}>
+        <div className="flex items-center justify-between gap-3 border-b p-4 md:p-5" style={lineBorder}>
+          <h2 className="an-big m-0 text-[34px] leading-none">{view === "checkout" ? "Checkout" : view === "done" ? "Thank you" : "Basket"}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 items-center justify-center rounded-full border-[1.5px] text-xl" style={lineBorder}>×</button>
+        </div>
+
+        {view === "basket" && (
+          <div className="flex flex-1 flex-col p-4 md:p-5">
+            {basket.lines.length === 0 ? (
+              <p className="m-0 text-[15px]" style={muted}>Your basket is empty.</p>
+            ) : (
+              <ul className="m-0 flex list-none flex-col p-0">
+                {basket.lines.map((line) => (
+                  <li key={line.id} className="flex flex-col gap-2 border-b py-4" style={lineBorder}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-base font-bold">{line.name}</div>
+                        {line.variant && <div className="text-[13px]" style={muted}>{line.variant}</div>}
+                        {!line.inStock && <div className="text-[13px] font-bold" style={{ color: "var(--an-act)" }}>Not enough in stock. Lower the amount.</div>}
+                      </div>
+                      <strong>{money(line.lineTotal)}</strong>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <button type="button" aria-label="Less" disabled={busy} className="flex size-10 items-center justify-center rounded-full border-[1.5px] text-lg" style={lineBorder} onClick={() => void change(() => (line.quantity - line.quantityStep < line.minQuantity - 1e-9 ? removeLine(site, line.id) : setLineQuantity(site, line.id, round(line.quantity - line.quantityStep))))}>−</button>
+                      <span className="min-w-16 text-center text-[15px] font-semibold">{line.quantityLabel}</span>
+                      <button type="button" aria-label="More" disabled={busy} className="flex size-10 items-center justify-center rounded-full border-[1.5px] text-lg" style={lineBorder} onClick={() => void change(() => setLineQuantity(site, line.id, round(line.quantity + line.quantityStep)))}>+</button>
+                      <button type="button" disabled={busy} className="ml-auto text-[13px] font-semibold underline" style={muted} onClick={() => void change(() => removeLine(site, line.id))}>Remove</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {error && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{error}</p>}
+            <div className="mt-auto flex flex-col gap-3 pt-5">
+              <div className="flex items-center justify-between text-lg"><span style={muted}>Total</span><strong>{money(basket.subtotal)}</strong></div>
+              <button type="button" disabled={busy || basket.lines.length === 0 || basket.lines.some((l) => !l.inStock)} onClick={() => setView("checkout")} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-50" style={accentBg}>
+                Checkout
+              </button>
+              <button type="button" onClick={onClose} className="text-center text-sm font-semibold underline" style={muted}>Keep shopping</button>
+            </div>
+          </div>
+        )}
+
+        {view === "checkout" && (
+          <CheckoutForm
+            total={basket.subtotal}
+            onBack={() => setView("basket")}
+            onPlace={async (data) => {
+              const result = await placeOrder(site, data);
+              setPlaced(result);
+              setBasket(EMPTY_BASKET);
+              setView("done");
+            }}
+          />
+        )}
+
+        {view === "done" && (
+          <div className="flex flex-1 flex-col gap-4 p-4 md:p-5">
+            <p className="m-0 text-base leading-[1.6]">{placed?.message ?? "Order received."}</p>
+            {placed?.order && (
+              <>
+                <div className="rounded-[18px] border p-4" style={{ background: "var(--an-card)", ...lineBorder }}>
+                  <div className="text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>YOUR ORDER CODE</div>
+                  <div className="an-big mt-1 text-[44px] leading-none">{placed.order.code}</div>
+                  <p className="mb-0 mt-2 text-[13px]" style={muted}>Keep this code. Quote it if you contact us about your order.</p>
+                </div>
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[15px]">
+                  {placed.order.items.map((item, i) => (
+                    <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""} × {item.quantityLabel}</span><span>{money(item.lineTotal)}</span></li>
+                  ))}
+                </ul>
+                <div className="flex justify-between text-lg"><span style={muted}>Total</span><strong>{money(placed.order.subtotal)}</strong></div>
+              </>
+            )}
+            <button type="button" onClick={onClose} className="an-btn mt-auto flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold" style={accentBg}>Done</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CheckoutForm({ total, onBack, onPlace }: { total: number; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
+  const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", note: "", website: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.customer_name.trim()) return setError("Tell us your name.");
+    if (!form.phone.trim()) return setError("Give a phone number we can reach you on.");
+    if (form.delivery_method === "delivery" && !form.address.trim()) return setError("Tell us where to deliver it.");
+    setError("");
+    setBusy(true);
+    try {
+      await onPlace({
+        customer_name: form.customer_name.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim() || undefined,
+        delivery_method: form.delivery_method,
+        address: form.delivery_method === "delivery" ? form.address.trim() : undefined,
+        note: form.note.trim() || undefined,
+        website: form.website,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not place the order. Please try again.");
+      setBusy(false);
+    }
+  }
+
+  const border = { borderColor: "var(--an-line)", color: "var(--an-tx)" } as const;
+
+  return (
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-3.5 p-4 md:p-5">
+      <label className="block"><span className="mb-1 block text-[13px] font-semibold">Your name</span><input className={input} style={border} autoComplete="name" value={form.customer_name} maxLength={80} onChange={set("customer_name")} /></label>
+      <label className="block"><span className="mb-1 block text-[13px] font-semibold">Phone number</span><input className={input} style={border} type="tel" autoComplete="tel" inputMode="tel" placeholder="0803 123 4567" value={form.phone} maxLength={20} onChange={set("phone")} /></label>
+      <label className="block"><span className="mb-1 block text-[13px] font-semibold">Email (optional)</span><input className={input} style={border} type="email" autoComplete="email" value={form.email} maxLength={160} onChange={set("email")} /></label>
+
+      <fieldset className="m-0 border-0 p-0">
+        <legend className="mb-1.5 text-[13px] font-semibold">How would you like to get it?</legend>
+        <div className="flex gap-2">
+          {(["pickup", "delivery"] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={form.delivery_method === m} onClick={() => setForm({ ...form, delivery_method: m })} className={cn("min-h-12 flex-1 cursor-pointer rounded-full border-[1.5px] text-[15px] font-semibold capitalize")} style={form.delivery_method === m ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "var(--an-btn)" } : { borderColor: "var(--an-line)" }}>
+              {m === "pickup" ? "I will pick up" : "Deliver to me"}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {form.delivery_method === "delivery" && (
+        <label className="block"><span className="mb-1 block text-[13px] font-semibold">Delivery address</span><textarea className={cn(input, "min-h-20 py-3")} style={border} value={form.address} maxLength={300} onChange={set("address")} /></label>
+      )}
+      <label className="block"><span className="mb-1 block text-[13px] font-semibold">Anything we should know? (optional)</span><textarea className={cn(input, "min-h-16 py-3")} style={border} value={form.note} maxLength={500} onChange={set("note")} /></label>
+
+      {/* Hidden from people; robots fill it in and are quietly ignored. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+        <label>Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} /></label>
+      </div>
+
+      <p className="m-0 text-[13px]" style={muted}>You pay the business when they confirm your order. Nothing is charged here.</p>
+      {error && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{error}</p>}
+
+      <div className="mt-auto flex flex-col gap-3 pt-2">
+        <div className="flex items-center justify-between text-lg"><span style={muted}>Total</span><strong>{money(total)}</strong></div>
+        <button type="submit" disabled={busy} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-60" style={accentBg}>{busy ? "Placing order…" : "Place order"}</button>
+        <button type="button" onClick={onBack} className="text-center text-sm font-semibold underline" style={muted}>Back to basket</button>
+      </div>
+    </form>
+  );
+}

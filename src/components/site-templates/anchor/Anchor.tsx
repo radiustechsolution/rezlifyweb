@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import "./anchor.css";
+import { BasketButton, BasketProvider } from "./Basket";
 import { Groups } from "./Groups";
 import { ProductCard, ProductPage } from "./Product";
 import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars } from "./helpers";
@@ -27,6 +28,7 @@ export function Anchor({ site, page, product }: { site: PublishedSite; page: Pub
 
   return (
     <div className={cn("an-root", archivo.variable, still && "an-still", noMarquee && "an-nomarquee")} style={themeVars(site) as React.CSSProperties}>
+      <BasketProvider site={site.name} enabled={!site.basePath}>
       <div className="an-wrap">
         <Header site={site} page={page} />
         {product ? (
@@ -36,6 +38,7 @@ export function Anchor({ site, page, product }: { site: PublishedSite; page: Pub
         )}
       </div>
       <Footer site={site} />
+      </BasketProvider>
     </div>
   );
 }
@@ -68,7 +71,8 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
           </a>
         ))}
       </nav>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        <BasketButton />
         <a href={visit} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-[22px] md:text-[15px]" style={accentBg}>
           Visit
         </a>
