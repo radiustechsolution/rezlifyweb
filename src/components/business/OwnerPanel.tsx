@@ -171,7 +171,7 @@ export function OwnerPanel() {
         {services === "active" ? <Tile href="/account/bookings" icon={icons.bookings} label="Booking requests" hint="Jobs from customers" /> : null}
         <Tile href="/account/ads" icon={icons.ads} label="Your ads" hint="Edit, pause or remove" />
         <Tile href="/account/portfolio" icon={icons.portfolio} label="Portfolio" hint="Show your past work" />
-        <Tile href="/account/website" icon={icons.website} label="Website" hint="Build and publish yours" />
+        <Tile href="/account/websites" icon={icons.website} label="Websites" hint="Build and publish yours" />
         {services === "active" ? (
           <Tile href="/account/packages" icon={icons.packages} label="Packages" hint="Fixed-price offers" />
         ) : services === "pending" ? (

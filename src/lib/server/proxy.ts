@@ -31,6 +31,10 @@ export async function forwardToLaravel(
   const socketId = request.headers.get("x-socket-id");
   if (socketId && /^\d+\.\d+$/.test(socketId)) headers["X-Socket-ID"] = socketId;
 
+  // Which of the owner's websites this is about.
+  const siteId = request.headers.get("x-site");
+  if (siteId && /^[0-9A-Za-z]{26}$/.test(siteId)) headers["X-Site"] = siteId;
+
   const ip = clientIp(request.headers);
   if (ip && process.env.API_PROXY_KEY) {
     headers["X-Client-IP"] = ip;

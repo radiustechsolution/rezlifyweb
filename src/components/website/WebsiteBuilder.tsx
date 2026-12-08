@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFeature } from "@/lib/features-client";
 import { siteProgress } from "@/lib/site-checklist";
+import { setCurrentSite } from "@/lib/site-current";
 import { useSessionStatus } from "@/lib/session";
 import {
   addPage,
@@ -76,7 +77,12 @@ export function WebsiteBuilder() {
   useEffect(() => {
     if (status === "guest") window.location.replace(`/login?next=${encodeURIComponent("/account/website")}`);
     if (status !== "authenticated") return;
-    fetchMySite()
+    // "?site=ID" opens that website; "?new=1" starts another. Either way the address is tidied afterwards.
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get("site");
+    if (wanted) setCurrentSite(wanted);
+    if (wanted) window.history.replaceState(null, "", "/account/website");
+    (params.has("new") ? Promise.resolve(null) : fetchMySite())
       .then(setSite)
       .catch((e) => setError(e instanceof Error ? e.message : "We couldn't load your website."));
   }, [status]);
@@ -125,9 +131,10 @@ export function WebsiteBuilder() {
     return (
       <div className="h-dvh overflow-y-auto bg-paper">
         <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
-          <Link href="/account/business" className="text-sm font-semibold text-muted hover:text-ink">← Your business</Link>
+          <Link href="/account/websites" className="text-sm font-semibold text-muted hover:text-ink">← Your websites</Link>
           <div className="mt-4">
             <StartWebsite defaultTitle="" onStarted={(s, note) => {
+              window.history.replaceState(null, "", "/account/website");
               setSite(s);
               if (note) flash(note);
             }} />
@@ -176,7 +183,7 @@ export function WebsiteBuilder() {
       {/* Top bar */}
       <div className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 shadow-card lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/account/business" aria-label="Back to your business" title="Back to your business" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
+          <Link href="/account/websites" aria-label="Back to your websites" title="Back to your websites" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
             <Ico name="back" />
           </Link>
           <div className="min-w-0">

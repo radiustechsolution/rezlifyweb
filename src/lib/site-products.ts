@@ -1,6 +1,7 @@
 "use client";
 
 import { camelKeys } from "./camel";
+import { siteHeaders } from "./site-current";
 import { call, json, SiteError } from "./site-builder";
 
 /** The owner's products, as the API sends them. Money here is kobo, except the *Naira fields the forms use. */
@@ -55,7 +56,7 @@ export async function addProductPhotos(id: number, files: File[]): Promise<SiteP
   files.forEach((f) => form.append("photos[]", f));
   let res: Response;
   try {
-    res = await fetch(`/api/me/site/products/${id}/photos`, { method: "POST", body: form, headers: { Accept: "application/json" }, cache: "no-store" });
+    res = await fetch(`/api/me/site/products/${id}/photos`, { method: "POST", body: form, headers: { Accept: "application/json", ...siteHeaders() }, cache: "no-store" });
   } catch {
     throw new SiteError("No internet connection. Please try again.");
   }

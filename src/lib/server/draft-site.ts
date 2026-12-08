@@ -16,12 +16,17 @@ export type DraftLookup = { kind: "site"; site: PublishedSite } | { kind: "signi
 
 /** The signed-in owner's website as they are editing it now (not what visitors see), shaped like a published one. */
 export async function getDraftSite(): Promise<DraftLookup> {
-  const token = (await cookies()).get(TOKEN_COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(TOKEN_COOKIE)?.value;
   if (!token) return { kind: "signin" };
+
+  // The website being worked on (a business can have several); none means the oldest.
+  const chosen = jar.get("rz_site")?.value ?? "";
+  const authHeaders: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${token}`, ...(/^[0-9A-Za-z]{26}$/.test(chosen) ? { "X-Site": chosen } : {}) };
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/me/site`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store" });
+    res = await fetch(`${API_URL}/me/site`, { headers: authHeaders, cache: "no-store" });
   } catch {
     return { kind: "down" };
   }
@@ -37,7 +42,7 @@ export async function getDraftSite(): Promise<DraftLookup> {
   // The owner's products as they are now; hidden ones stay out, as they will for visitors.
   let products: PublishedProduct[] = [];
   try {
-    const list = await fetch(`${API_URL}/me/site/products`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store" });
+    const list = await fetch(`${API_URL}/me/site/products`, { headers: authHeaders, cache: "no-store" });
     const listBody = list.ok ? await list.json().catch(() => null) : null;
     if (Array.isArray(listBody?.data)) {
       products = camelKeys<(PublishedProduct & { isVisible: boolean })[]>(listBody.data).filter((p) => p.isVisible);

@@ -1,6 +1,7 @@
 "use client";
 
 import { camelKeys } from "./camel";
+import { getCurrentSite, setCurrentSite, siteHeaders } from "./site-current";
 
 /**
  * The website builder: what the API sends and what we send back.
@@ -66,7 +67,9 @@ export class SiteError extends Error {
 export async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, { ...init, headers: { Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers }, cache: "no-store" });
+    // Calls about "the website" say which one; the list of websites does not need to.
+    const about = url.startsWith("/api/me/site") && !url.startsWith("/api/me/sites") ? siteHeaders() : {};
+    res = await fetch(url, { ...init, headers: { Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}), ...about, ...init?.headers }, cache: "no-store" });
   } catch {
     throw new SiteError("No internet connection. Please try again.");
   }
@@ -86,13 +89,44 @@ export async function fetchMySite(): Promise<MySite | null> {
   try {
     return site(await call<{ data: MySite }>("/api/me/site"));
   } catch (e) {
-    if (e instanceof SiteError && e.status === 404) return null;
+    if (e instanceof SiteError && e.status === 404) {
+      // The remembered website may have been deleted: forget it and use the oldest instead.
+      if (getCurrentSite()) {
+        setCurrentSite(null);
+        return fetchMySite();
+      }
+      return null;
+    }
     throw e;
   }
 }
 
+/** One line about each website, for the "Your websites" page. */
+export type MySiteSummary = {
+  id: string;
+  title: string;
+  name: string | null;
+  templateKey: string;
+  logoPath: string | null;
+  publishedAt: string | null;
+  hasUnpublishedChanges: boolean;
+  newEnquiries: number;
+  orderCount: number;
+  productCount: number;
+};
+export type MySiteList = { sites: MySiteSummary[]; limit: number; canCreate: boolean };
+
+export const fetchMySites = () => call<{ data: MySiteList }>("/api/me/sites").then((r) => r.data);
+
+/** Deletes a website. The API refuses while it has orders. */
+export const deleteMySite = (id: string) => call<{ message: string }>(`/api/me/sites/${id}`, json("DELETE"));
+
+/** Starts a website, and makes it the one being worked on. */
 export const startSite = (input: { template_key: string; mode: "light" | "dark"; title: string; name?: string }) =>
-  call<{ data: MySite }>("/api/me/site", json("POST", input)).then(site);
+  call<{ data: MySite }>("/api/me/site", json("POST", input)).then((r) => {
+    setCurrentSite(r.data.id);
+    return site(r);
+  });
 
 export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; name: string | null; logo_path: string | null }>) =>
   call<{ data: MySite }>("/api/me/site", json("PATCH", input)).then(site);
@@ -133,7 +167,7 @@ export async function uploadSitePhoto(file: File): Promise<string> {
   form.append("photo", file);
   let res: Response;
   try {
-    res = await fetch("/api/me/site/photos", { method: "POST", body: form, headers: { Accept: "application/json" }, cache: "no-store" });
+    res = await fetch("/api/me/site/photos", { method: "POST", body: form, headers: { Accept: "application/json", ...siteHeaders() }, cache: "no-store" });
   } catch {
     throw new SiteError("No internet connection. Please try again.");
   }
