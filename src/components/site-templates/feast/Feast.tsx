@@ -161,7 +161,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
 function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
   return (
     <div className="relative flex min-h-[460px] items-end overflow-hidden rounded-[22px] md:min-h-[600px] md:rounded-[32px]">
-      <Photo src={c.photo} label="your food" className="absolute inset-0 h-full w-full" />
+      <Photo src={c.photo} label="your food" className="absolute inset-0 h-full w-full" quiet />
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.72) 100%)" }} />
       <div className="relative flex w-full flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
         {text(c, "eyebrow") && <span className="text-[13px] font-semibold opacity-85 md:text-[15px]">{text(c, "eyebrow")}</span>}

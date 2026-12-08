@@ -3,8 +3,9 @@ import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/serve
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./studio.css";
-import { items, isOn, pageHref, safeUrl, slugHref, text } from "../anchor/helpers";
+import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
 import { BookingForm } from "./BookingForm";
+import { Cta, Faq, Gallery, Photo, Pricing, Reviews, Stats, Steps, Team } from "../shared/blocks";
 import { studioVars } from "./theme";
 
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
@@ -58,25 +59,6 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   );
 }
 
-function Photo({ src, label, className }: { src?: unknown; label: string; className?: string }) {
-  const url = safeUrl(src);
-  return (
-    <div className={cn("an-ph", className)} role={url ? undefined : "img"} aria-label={url ? undefined : `Photo placeholder: ${label}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt="" loading="lazy" /> : <span>Photo</span>}
-    </div>
-  );
-}
-
-function Heading({ title, intro }: { title: string; intro?: string }) {
-  return (
-    <div className="an-rv mb-5 flex flex-col gap-2 md:mb-9 md:flex-row md:items-end md:justify-between md:gap-8">
-      <h2 className="an-big m-0 text-[clamp(30px,5vw,54px)] leading-[1.04]">{title}</h2>
-      {intro && <p className="m-0 max-w-[380px] text-[15px] leading-[1.6] md:text-[17px]" style={muted}>{intro}</p>}
-    </div>
-  );
-}
-
 const pad = "pt-14 md:pt-24";
 
 function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
@@ -91,143 +73,29 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     case "hero":
       return section.variant === "banner" ? wrap(<HeroBanner c={c} site={site} />) : wrap(<HeroSplit c={c} site={site} />);
 
-    case "stats": {
-      const points = items<{ value?: string; label?: string }>(c);
-      return wrap(
-        <div className="an-rv grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          {points.map((p, i) => (
-            <div key={i} className="rounded-[16px] border p-4 md:p-5" style={cardStyle}>
-              <strong className="block text-base md:text-lg">{p.value}</strong>
-              <span className="mt-1 block text-[13px] leading-snug md:text-[14px]" style={muted}>{p.label}</span>
-            </div>
-          ))}
-        </div>,
-      );
-    }
+    case "stats":
+      return wrap(<Stats c={c} variant={section.variant} />);
 
-    case "pricing": {
-      const rows = items<{ name?: string; text?: string; price?: string }>(c);
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "What we do")} intro={text(c, "intro")} />
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {rows.map((r, i) => (
-              <li key={i} className="an-rv st-card flex flex-col gap-3 rounded-[18px] border p-5 md:flex-row md:items-center md:justify-between md:gap-6 md:p-6" style={cardStyle}>
-                <div className="min-w-0 flex-1">
-                  <h3 className="an-big m-0 text-[22px] leading-tight">{r.name}</h3>
-                  {r.text && <p className="mb-0 mt-1.5 text-[15px] leading-[1.55]" style={muted}>{r.text}</p>}
-                </div>
-                <div className="flex items-center justify-between gap-4 md:justify-end">
-                  {r.price && <strong className="text-[18px]" style={{ color: "var(--an-act)" }}>{r.price}</strong>}
-                  <a href={bookHref(site, r.name)} className="an-btn flex min-h-11 items-center rounded-full px-5 text-sm font-bold no-underline" style={accentBg}>Book</a>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>,
-        "services",
-      );
-    }
+    case "pricing":
+      return wrap(<Pricing c={c} variant={section.variant} bookHref={(service) => bookHref(site, service)} card="st-card" />, "services");
 
     case "about":
       return section.variant === "statement" ? wrap(<Statement c={c} />) : wrap(<AboutSplit c={c} />);
 
-    case "team": {
-      const people = items<{ name?: string; role?: string; text?: string; photo?: string }>(c);
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "Meet the team")} intro={text(c, "intro")} />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
-            {people.map((p, i) => (
-              <div key={i} className="an-rv st-card overflow-hidden rounded-[20px] border" style={cardStyle}>
-                <Photo src={p.photo} label={p.name ?? "team member"} className="aspect-[4/3] w-full" />
-                <div className="p-5">
-                  <h3 className="an-big m-0 text-[22px] leading-tight">{p.name}</h3>
-                  {p.role && <span className="mt-1 block text-[14px] font-semibold" style={{ color: "var(--an-act)" }}>{p.role}</span>}
-                  {p.text && <p className="mb-0 mt-2 text-[15px] leading-[1.55]" style={muted}>{p.text}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </>,
-      );
-    }
+    case "team":
+      return wrap(<Team c={c} variant={section.variant} card="st-card" />);
 
-    case "steps": {
-      const steps = items<{ title?: string; text?: string }>(c);
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "How it works")} />
-          <div className="grid gap-3 md:grid-cols-4 md:gap-5">
-            {steps.map((s, i) => (
-              <div key={i} className="an-rv rounded-[18px] border p-5 md:p-6" style={cardStyle}>
-                <span className="flex size-10 items-center justify-center rounded-[12px] text-base font-extrabold" style={accentBg}>{i + 1}</span>
-                <h3 className="an-big mb-0 mt-4 text-[22px] leading-tight">{s.title}</h3>
-                <p className="mb-0 mt-2 text-[15px] leading-[1.6]" style={muted}>{s.text}</p>
-              </div>
-            ))}
-          </div>
-        </>,
-        "how",
-      );
-    }
+    case "steps":
+      return wrap(<Steps c={c} variant={section.variant} badge="rounded-[12px]" fallback="How it works" />, "how");
 
-    case "reviews": {
-      const list = items<{ name?: string; text?: string; role?: string }>(c);
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "What clients say")} intro={text(c, "intro")} />
-          <div className="grid gap-3 md:grid-cols-3 md:gap-5">
-            {list.map((r, i) => (
-              <figure key={i} className="an-rv m-0 flex flex-col gap-4 rounded-[18px] border p-5 md:p-6" style={cardStyle}>
-                <span aria-hidden="true" className="text-lg tracking-widest" style={{ color: "var(--an-act)" }}>★★★★★</span>
-                <blockquote className="m-0 text-[16px] leading-[1.6]">{r.text}</blockquote>
-                <figcaption className="mt-auto text-[14px]">
-                  <strong>{r.name}</strong>
-                  {r.role && <span style={muted}> · {r.role}</span>}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </>,
-        "reviews",
-      );
-    }
+    case "reviews":
+      return wrap(<Reviews c={c} variant={section.variant} fallback="What clients say" />, "reviews");
 
-    case "gallery": {
-      const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];
-      const shown = photos.length ? photos.slice(0, 8) : [null, null, null, null];
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "Our work")} intro={text(c, "intro")} />
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
-            {shown.map((p, i) => (
-              <Photo key={i} src={p} label="our work" className="st-card h-[160px] rounded-[16px] md:h-[300px] md:rounded-[22px]" />
-            ))}
-          </div>
-        </>,
-      );
-    }
+    case "gallery":
+      return wrap(<Gallery c={c} variant={section.variant} card="st-card" label="our work" fallback="Our work" />);
 
-    case "faq": {
-      const faqs = items<{ q?: string; a?: string }>(c);
-      return wrap(
-        <div className="md:grid md:grid-cols-[5fr_7fr] md:gap-12">
-          <Heading title={text(c, "title", "Good to know")} />
-          <div className="flex flex-col gap-3">
-            {faqs.map((f, i) => (
-              <details key={i} className="an-faq rounded-[14px] border px-5" style={cardStyle}>
-                <summary className="flex min-h-[62px] items-center justify-between gap-4 text-base font-bold md:text-[18px]">
-                  {f.q}
-                  <span className="an-plus text-[26px] leading-none" style={{ color: "var(--an-act)" }} aria-hidden="true">+</span>
-                </summary>
-                <p className="m-0 pb-5 text-[15px] leading-[1.6]" style={muted}>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>,
-      );
-    }
+    case "faq":
+      return wrap(<Faq c={c} variant={section.variant} fallback="Good to know" />);
 
     case "booking": {
       const services = text(c, "services").split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 30);
@@ -254,17 +122,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Find c={c} site={site} />, "contact");
 
     case "cta":
-      return wrap(
-        <div className="an-rv flex flex-col items-start gap-4 rounded-[26px] p-6 md:flex-row md:items-center md:justify-between md:gap-8 md:p-12" style={accentBg}>
-          <div>
-            <h2 className="an-big m-0 text-[clamp(28px,5vw,52px)] leading-[1.04]">{text(c, "title", "Ready when you are")}</h2>
-            {text(c, "text") && <p className="mb-0 mt-3 max-w-[460px] text-[16px] leading-[1.55] opacity-90">{text(c, "text")}</p>}
-          </div>
-          <a href={bookHref(site)} className="an-btn flex min-h-[54px] items-center rounded-full px-8 text-[16px] font-extrabold no-underline" style={{ background: "var(--an-btnt)", color: "var(--an-btn)" }}>
-            {text(c, "buttonLabel", "Book now")} ↗
-          </a>
-        </div>,
-      );
+      return wrap(<Cta c={c} variant={section.variant} href={bookHref(site)} fallbackTitle="Ready when you are" fallbackLabel="Book now" />);
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);
@@ -306,7 +164,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
 function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
   return (
     <div className="relative flex min-h-[460px] items-end overflow-hidden rounded-[22px] md:min-h-[600px] md:rounded-[32px]">
-      <Photo src={c.photo} label="your work" className="absolute inset-0 h-full w-full" />
+      <Photo src={c.photo} label="your work" className="absolute inset-0 h-full w-full" quiet />
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.72) 100%)" }} />
       <div className="relative flex w-full flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
         {text(c, "eyebrow") && <span className="text-[13px] font-semibold opacity-85 md:text-[15px]">{text(c, "eyebrow")}</span>}

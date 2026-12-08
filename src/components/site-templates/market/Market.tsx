@@ -5,15 +5,15 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./market.css";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
-import { items, isOn, pageHref, safeUrl, slugHref, text } from "../anchor/helpers";
+import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductCard, ProductPage } from "../anchor/Product";
+import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
 import { marketVars } from "./theme";
 
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
-const cardStyle = { background: "var(--an-card)", ...lineBorder } as const;
 
 /** Market: a clean, friendly store website. Draws one page of a published site. */
 export function Market({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
@@ -65,25 +65,6 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   );
 }
 
-function Photo({ src, label, className }: { src?: unknown; label: string; className?: string }) {
-  const url = safeUrl(src);
-  return (
-    <div className={cn("an-ph", className)} role={url ? undefined : "img"} aria-label={url ? undefined : `Photo placeholder: ${label}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt="" loading="lazy" /> : <span>Photo</span>}
-    </div>
-  );
-}
-
-function Heading({ title, intro }: { title: string; intro?: string }) {
-  return (
-    <div className="an-rv mb-5 flex flex-col gap-2 md:mb-9 md:flex-row md:items-end md:justify-between md:gap-8">
-      <h2 className="an-big m-0 text-[clamp(32px,5.5vw,60px)] leading-[1.02]">{title}</h2>
-      {intro && <p className="m-0 max-w-[380px] text-[15px] leading-[1.6] md:text-[17px]" style={muted}>{intro}</p>}
-    </div>
-  );
-}
-
 const pad = "pt-14 md:pt-24";
 
 function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
@@ -98,19 +79,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     case "hero":
       return section.variant === "banner" ? wrap(<HeroBanner c={c} site={site} />) : wrap(<HeroSplit c={c} site={site} />);
 
-    case "stats": {
-      const points = items<{ value?: string; label?: string }>(c);
-      return wrap(
-        <div className="an-rv grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          {points.map((p, i) => (
-            <div key={i} className="rounded-[18px] border p-4 md:p-5" style={cardStyle}>
-              <strong className="block text-base md:text-lg">{p.value}</strong>
-              <span className="mt-1 block text-[13px] leading-snug md:text-[14px]" style={muted}>{p.label}</span>
-            </div>
-          ))}
-        </div>,
-      );
-    }
+    case "stats":
+      return wrap(<Stats c={c} variant={section.variant} />);
 
     case "products": {
       const all = site.products ?? [];
@@ -138,96 +108,23 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     case "about":
       return section.variant === "statement" ? wrap(<Statement c={c} />) : wrap(<AboutSplit c={c} />);
 
-    case "steps": {
-      const steps = items<{ title?: string; text?: string }>(c);
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "How ordering works")} />
-          <div className="grid gap-3 md:grid-cols-4 md:gap-5">
-            {steps.map((s, i) => (
-              <div key={i} className="an-rv rounded-[20px] border p-5 md:p-6" style={cardStyle}>
-                <span className="flex size-10 items-center justify-center rounded-full text-base font-extrabold" style={accentBg}>{i + 1}</span>
-                <h3 className="an-big mb-0 mt-4 text-[22px] leading-tight">{s.title}</h3>
-                <p className="mb-0 mt-2 text-[15px] leading-[1.6]" style={muted}>{s.text}</p>
-              </div>
-            ))}
-          </div>
-        </>,
-      );
-    }
+    case "steps":
+      return wrap(<Steps c={c} variant={section.variant} badge="rounded-full" fallback="How ordering works" />);
 
-    case "reviews": {
-      const list = items<{ name?: string; text?: string; role?: string }>(c);
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "Happy customers")} intro={text(c, "intro")} />
-          <div className="grid gap-3 md:grid-cols-3 md:gap-5">
-            {list.map((r, i) => (
-              <figure key={i} className="an-rv m-0 flex flex-col gap-4 rounded-[20px] border p-5 md:p-6" style={cardStyle}>
-                <span aria-hidden="true" className="text-lg tracking-widest" style={{ color: "var(--an-act)" }}>★★★★★</span>
-                <blockquote className="m-0 text-[16px] leading-[1.6]">{r.text}</blockquote>
-                <figcaption className="mt-auto text-[14px]">
-                  <strong>{r.name}</strong>
-                  {r.role && <span style={muted}> · {r.role}</span>}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </>,
-        "reviews",
-      );
-    }
+    case "reviews":
+      return wrap(<Reviews c={c} variant={section.variant} fallback="Happy customers" />, "reviews");
 
-    case "gallery": {
-      const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];
-      const shown = photos.length ? photos.slice(0, 8) : [null, null, null, null];
-      return wrap(
-        <>
-          <Heading title={text(c, "title", "Gallery")} intro={text(c, "intro")} />
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
-            {shown.map((p, i) => (
-              <Photo key={i} src={p} label="our shop" className="mk-card h-[160px] rounded-[18px] md:h-[300px] md:rounded-[24px]" />
-            ))}
-          </div>
-        </>,
-      );
-    }
+    case "gallery":
+      return wrap(<Gallery c={c} variant={section.variant} card="mk-card" label="our shop" fallback="Gallery" />);
 
-    case "faq": {
-      const faqs = items<{ q?: string; a?: string }>(c);
-      return wrap(
-        <div className="md:grid md:grid-cols-[5fr_7fr] md:gap-12">
-          <Heading title={text(c, "title", "Questions")} />
-          <div className="flex flex-col gap-3">
-            {faqs.map((f, i) => (
-              <details key={i} className="an-faq rounded-[16px] border px-5" style={cardStyle}>
-                <summary className="flex min-h-[62px] items-center justify-between gap-4 text-base font-bold md:text-[18px]">
-                  {f.q}
-                  <span className="an-plus text-[26px] leading-none" style={{ color: "var(--an-act)" }} aria-hidden="true">+</span>
-                </summary>
-                <p className="m-0 pb-5 text-[15px] leading-[1.6]" style={muted}>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>,
-      );
-    }
+    case "faq":
+      return wrap(<Faq c={c} variant={section.variant} fallback="Questions" />);
 
     case "contact":
       return wrap(<Find c={c} site={site} />, "contact");
 
     case "cta":
-      return wrap(
-        <div className="an-rv flex flex-col items-start gap-4 rounded-[28px] p-6 md:flex-row md:items-center md:justify-between md:gap-8 md:rounded-[36px] md:p-12" style={accentBg}>
-          <div>
-            <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.02]">{text(c, "title", "Ready to order?")}</h2>
-            {text(c, "text") && <p className="mb-0 mt-3 max-w-[460px] text-[16px] leading-[1.55] opacity-90">{text(c, "text")}</p>}
-          </div>
-          <a href={pageHref(site, "shop", "#shop")} className="an-btn flex min-h-[54px] items-center rounded-full px-8 text-[16px] font-extrabold no-underline" style={{ background: "var(--an-btnt)", color: "var(--an-btn)" }}>
-            {text(c, "buttonLabel", "Shop now")} ↗
-          </a>
-        </div>,
-      );
+      return wrap(<Cta c={c} variant={section.variant} href={pageHref(site, "shop", "#shop")} fallbackTitle="Ready to order?" fallbackLabel="Shop now" />);
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);
@@ -263,7 +160,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
 function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
   return (
     <div className="relative flex min-h-[460px] items-end overflow-hidden rounded-[24px] md:min-h-[600px] md:rounded-[36px]">
-      <Photo src={c.photo} label="your best products" className="absolute inset-0 h-full w-full" />
+      <Photo src={c.photo} label="your best products" className="absolute inset-0 h-full w-full" quiet />
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.72) 100%)" }} />
       <div className="relative flex w-full flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
         {text(c, "eyebrow") && <span className="text-[13px] font-semibold opacity-85 md:text-[15px]">{text(c, "eyebrow")}</span>}

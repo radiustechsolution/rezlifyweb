@@ -236,6 +236,7 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     gallery: [
       { key: "grid", label: "Even grid" },
       { key: "mosaic", label: "First photo big" },
+      { key: "lookbook", label: "Magazine lookbook" },
     ],
     cta: [
       { key: "band", label: "Coloured band" },
@@ -270,6 +271,50 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     gallery: [
       { key: "grid", label: "Even grid" },
       { key: "mosaic", label: "First photo big" },
+      { key: "lookbook", label: "Magazine lookbook" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
+    pricing: [
+      { key: "list", label: "Rows" },
+      { key: "cards", label: "Cards with big prices" },
+    ],
+    team: [
+      { key: "cards", label: "Big photo cards" },
+      { key: "list", label: "Compact list" },
+    ],
+  },
+  muse: {
+    hero: [
+      { key: "split", label: "Headline beside a photo" },
+      { key: "banner", label: "Words over one big photo" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+      { key: "lookbook", label: "Magazine lookbook" },
     ],
     cta: [
       { key: "band", label: "Coloured band" },
@@ -312,6 +357,7 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     gallery: [
       { key: "grid", label: "Even grid" },
       { key: "mosaic", label: "First photo big" },
+      { key: "lookbook", label: "Magazine lookbook" },
     ],
     cta: [
       { key: "band", label: "Coloured band" },
@@ -369,7 +415,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["market", "studio", "feast"];
+const ICON_DESIGNS = ["market", "studio", "feast", "muse"];
 
 export function listFor(type: string, template?: string): ListKind | null {
   const kind = baseListFor(type);

@@ -3,6 +3,7 @@ import type { PublishedPage, PublishedProduct, PublishedSite } from "@/lib/serve
 import { Anchor } from "./anchor/Anchor";
 import { Market } from "./market/Market";
 import { Feast } from "./feast/Feast";
+import { Muse } from "./muse/Muse";
 import { Studio } from "./studio/Studio";
 
 /**
@@ -19,6 +20,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Studio site={site} page={page} />;
     case "feast":
       return <Feast site={site} page={page} />;
+    case "muse":
+      return <Muse site={site} page={page} />;
     default:
       return <Plain site={site} page={page} />;
   }

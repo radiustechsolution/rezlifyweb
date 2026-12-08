@@ -15,12 +15,12 @@ const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
 const cardStyle = { background: "var(--an-card)", ...lineBorder } as const;
 
-export function Photo({ src, label, className }: { src?: unknown; label: string; className?: string }) {
+export function Photo({ src, label, className, quiet }: { src?: unknown; label: string; className?: string; quiet?: boolean }) {
   const url = safeUrl(src);
   return (
     <div className={cn("an-ph", className)} role={url ? undefined : "img"} aria-label={url ? undefined : `Photo placeholder: ${label}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt="" loading="lazy" /> : <span>Photo</span>}
+      {url ? <img src={url} alt="" loading="lazy" /> : quiet ? null : <span>Photo</span>}
     </div>
   );
 }
@@ -217,6 +217,22 @@ export function Gallery({ c, variant, card, label, fallback }: { c: Content; var
         <div className="grid auto-rows-[130px] grid-cols-2 gap-2.5 md:auto-rows-[210px] md:grid-cols-4 md:gap-4">
           {shown.map((p, i) => (
             <Photo key={i} src={p} label={label} className={cn(card, "h-full rounded-[16px] md:rounded-[22px]", i === 0 && "col-span-2 row-span-2")} />
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  if (variant === "lookbook") {
+    // Tall and short pictures side by side, like a magazine spread.
+    const looks = photos.length ? photos.slice(0, 8) : [null, null, null, null, null, null];
+    const shape = ["aspect-[3/4]", "aspect-square", "aspect-[4/5]", "aspect-[3/4]", "aspect-[4/5]", "aspect-square", "aspect-[3/4]", "aspect-[4/5]"];
+    return (
+      <>
+        {head}
+        <div className="columns-2 gap-2.5 md:columns-3 md:gap-4">
+          {looks.map((p, i) => (
+            <Photo key={i} src={p} label={label} className={cn(card, "mb-2.5 w-full break-inside-avoid rounded-[16px] md:mb-4 md:rounded-[22px]", shape[i % shape.length])} />
           ))}
         </div>
       </>
