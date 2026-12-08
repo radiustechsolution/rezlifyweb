@@ -1,25 +1,31 @@
 import { cn } from "@/lib/utils";
-import type { SiteProgress } from "@/lib/site-checklist";
+import type { JumpTarget, SiteProgress } from "@/lib/site-checklist";
 
 /**
  * Three things a new website still needs: photos, real words in place of the [brackets], and publishing.
  * It goes away once all three are done.
  */
-export function SetupChecklist({ progress, onJump }: { progress: SiteProgress; onJump: (target: NonNullable<SiteProgress["firstPlaceholder"]>) => void }) {
+export function SetupChecklist({ progress, onJump }: { progress: SiteProgress; onJump: (target: JumpTarget) => void }) {
   const steps = [
     {
       done: progress.emptyPhotos === 0,
       title: "Add your photos",
+      next: progress.firstEmptyPhoto,
+      nextLabel: "Take me to the next photo spot",
       hint: progress.emptyPhotos === 0 ? "Every photo spot is filled." : `${progress.emptyPhotos} photo ${progress.emptyPhotos === 1 ? "spot is" : "spots are"} still empty. Open a section and press its photo button.`,
     },
     {
       done: progress.placeholders === 0,
       title: "Replace the [bracketed] words",
+      next: progress.firstPlaceholder,
+      nextLabel: "Take me to the next one",
       hint: progress.placeholders === 0 ? "No starter words left." : `${progress.placeholders} ${progress.placeholders === 1 ? "piece of text still has" : "pieces of text still have"} [brackets]. Write your own in their place.`,
     },
     {
       done: progress.published,
       title: "Publish your website",
+      next: null as JumpTarget | null,
+      nextLabel: "",
       hint: progress.published ? "Your website is live." : "Press “Publish website” when you are happy. You can change things any time after.",
     },
   ];
@@ -38,9 +44,9 @@ export function SetupChecklist({ progress, onJump }: { progress: SiteProgress; o
             <div className="min-w-0">
               <p className={cn("m-0 text-sm font-semibold", s.done && "text-muted line-through")}>{s.title}</p>
               <p className="m-0 mt-0.5 text-[13px] leading-[1.5] text-muted">{s.hint}</p>
-              {i === 1 && !s.done && progress.firstPlaceholder && (
-                <button type="button" onClick={() => onJump(progress.firstPlaceholder!)} className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2">
-                  Take me to the next one
+              {!s.done && s.next && (
+                <button type="button" onClick={() => onJump(s.next!)} className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2">
+                  {s.nextLabel}
                 </button>
               )}
             </div>
