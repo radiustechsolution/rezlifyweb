@@ -37,6 +37,7 @@ const PATHS: Record<string, ReactNode> = {
   download: <><path d="M12 4v11M7 11l5 5 5-5" /><path d="M5 20h14" /></>,
   upload: <><path d="M12 16V5M7 9l5-5 5 5" /><path d="M5 20h14" /></>,
   trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></>,
+  heart: <path d="M12 20.5s-8-4.9-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 6.1-8 11-8 11z" />,
   link: <><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" /></>,
 };
 

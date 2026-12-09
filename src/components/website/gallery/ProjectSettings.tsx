@@ -78,6 +78,14 @@ export function ProjectSettings({ gallery: g, busy, onUpdate, onCopy, onDelete }
         </div>
       </Group>
 
+      <Group title="Favourites" icon="heart" hint={g.allowFavourites ? (g.favouriteCount > 0 ? `${g.favouriteCount} picked` : "On") : "Off"}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] font-semibold">Clients can heart pictures</span>
+          <Switch on={g.allowFavourites} disabled={busy} label="Clients can heart pictures" onChange={(on) => onUpdate({ allow_favourites: on }, on ? "Hearts are on." : "Hearts are off. Existing picks are kept.")} />
+        </div>
+        <p className="m-0 mt-2 text-[12px] text-muted">Your client taps the heart on the pictures they love, and you see their picks here. Anyone with the link shares the same picks.</p>
+      </Group>
+
       <Group title="Downloads" icon="download" hint={downloadLabel(g.download)} defaultOpen>
         <div role="radiogroup" aria-label="Download setting" className="space-y-2">
           {DOWNLOADS.map((d) => (

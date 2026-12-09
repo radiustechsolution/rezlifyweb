@@ -78,6 +78,11 @@ export function PhotoTile({ photo, index, busy, onRemove, onSettled }: { photo: 
         className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", loaded ? "opacity-100" : "opacity-0")}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+      {photo.favourite && (
+        <span title="Your client's favourite" className="gl-pop absolute bottom-1.5 left-1.5 flex size-7 items-center justify-center rounded-full bg-white text-red-500 shadow-md">
+          <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-label="Favourite"><path d="M12 20.5s-8-4.9-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 6.1-8 11-8 11z" /></svg>
+        </span>
+      )}
       <button
         type="button"
         disabled={busy}

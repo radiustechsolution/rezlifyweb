@@ -16,6 +16,12 @@ import { useGalleryUploads, type Batch } from "./gallery/useGalleryUploads";
 type View = "projects" | "pictures" | "settings";
 type Theme = "light" | "dark";
 
+/** What the server now says about a project, keeping the device copies of pictures that are still settling in. */
+function withPreviews(old: Gallery, next: Gallery): Gallery {
+  const previews = new Map(old.photos.filter((p) => p.preview).map((p) => [p.id, p.preview as string]));
+  return { ...next, photos: next.photos.map((p) => (previews.has(p.id) ? { ...p, preview: previews.get(p.id) } : p)) };
+}
+
 /** The same key the builder uses, so light or dark carries over between its sections. */
 const THEME_KEY = "rz_builder_theme";
 
@@ -65,13 +71,14 @@ export function GalleriesWorkspace() {
   const [date, setDate] = useState("");
   const [dragging, setDragging] = useState(false);
   const [recap, setRecap] = useState<Batch | null>(null);
+  const [onlyFavourites, setOnlyFavourites] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const recapTimer = useRef<number | undefined>(undefined);
 
   const uploads = useGalleryUploads({
     onUploaded: (galleryId, photo: UploadedPhoto, preview) => {
       setGalleries((list) =>
-        list && list.map((g) => (g.id === galleryId ? { ...g, photos: [...g.photos, { id: photo.id, url: photo.url, width: photo.width, height: photo.height, preview }], photoCount: photo.photoCount, cover: g.cover ?? photo.url } : g)),
+        list && list.map((g) => (g.id === galleryId ? { ...g, photos: [...g.photos, { id: photo.id, url: photo.url, width: photo.width, height: photo.height, favourite: false, name: photo.name, preview }], photoCount: photo.photoCount, cover: g.cover ?? photo.url } : g)),
       );
     },
     onFinished: (summary) => {
@@ -101,6 +108,20 @@ export function GalleriesWorkspace() {
     };
   }, [session]);
 
+  // The client hearts pictures while this page sits open, so look again whenever the photographer comes back to it.
+  const sending = uploads.busy;
+  useEffect(() => {
+    if (session !== "authenticated" || sending) return;
+    function refresh() {
+      if (document.visibilityState !== "visible") return;
+      fetchGalleries()
+        .then((fresh) => setGalleries((cur) => cur && cur.map((g) => { const n = fresh.find((x) => x.id === g.id); return n ? withPreviews(g, n) : g; })))
+        .catch(() => undefined);
+    }
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [session, sending]);
+
   function toggleTheme() {
     const next: Theme = theme === "dark" ? "light" : "dark";
     setTheme(next);
@@ -121,11 +142,7 @@ export function GalleriesWorkspace() {
   function replace(next: Gallery) {
     setGalleries((list) =>
       list &&
-      list.map((g) => {
-        if (g.id !== next.id) return g;
-        const previews = new Map(g.photos.filter((p) => p.preview).map((p) => [p.id, p.preview as string]));
-        return { ...next, photos: next.photos.map((p) => (previews.has(p.id) ? { ...p, preview: previews.get(p.id) } : p)) };
-      }),
+      list.map((g) => (g.id === next.id ? withPreviews(g, next) : g)),
     );
   }
 
@@ -194,17 +211,18 @@ export function GalleriesWorkspace() {
     }
   }
 
-  async function copy(url: string) {
+  async function copy(text: string, done = "Link copied. Send it to your client.") {
     try {
-      await navigator.clipboard.writeText(url);
-      say("Link copied. Send it to your client.");
+      await navigator.clipboard.writeText(text);
+      say(done);
     } catch {
-      window.prompt("Copy this link:", url);
+      window.prompt("Copy this:", text);
     }
   }
 
   function choose(id: number) {
     setSelectedId(id);
+    setOnlyFavourites(false);
     setView("pictures");
   }
 
@@ -232,6 +250,8 @@ export function GalleriesWorkspace() {
   const mine = selected ? uploads.items.filter((i) => i.galleryId === selected.id) : [];
   const inFlight = mine.filter((i) => i.state !== "failed").length;
   const room = selected ? Math.max(0, selected.photoLimit - selected.photoCount - inFlight) : 0;
+  const picked = selected ? selected.photos.filter((p) => p.favourite) : [];
+  const filtering = onlyFavourites && picked.length > 0;
   const total = galleries.reduce((sum, g) => sum + g.photoCount, 0);
   const strip = uploads.batch.total > 0 && (uploads.busy || recap !== null);
   const percent = Math.round(uploads.overall * 100);
@@ -384,6 +404,12 @@ export function GalleriesWorkspace() {
                       {selected.photoCount} of {selected.photoLimit} pictures{room === 0 ? " · full" : ""}
                     </p>
                   </div>
+                  {picked.length > 0 && (
+                    <button type="button" aria-pressed={filtering} onClick={() => setOnlyFavourites((on) => !on)} className={cn("inline-flex h-10 items-center gap-2 rounded-[10px] border px-3.5 text-sm font-semibold", filtering ? "border-red-500 bg-red-500 text-white" : "border-line-strong bg-card hover:border-ink/40")}>
+                      <Ico name="heart" className="size-4" />
+                      {picked.length} {picked.length === 1 ? "favourite" : "favourites"}
+                    </button>
+                  )}
                   <input ref={picker} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; addFiles(selected, files); }} className="sr-only" tabIndex={-1} aria-hidden="true" />
                   <button type="button" disabled={room === 0} onClick={() => picker.current?.click()} className={gradientButton}>
                     <Ico name="upload" />
@@ -407,6 +433,12 @@ export function GalleriesWorkspace() {
                 )}
 
                 <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                  {filtering && (
+                    <div className="gl-slide mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line bg-sand px-3 py-2 text-[13px]">
+                      <span className="font-semibold">Your client picked these {picked.length}.</span>
+                      <button type="button" onClick={() => void copy(picked.map((p) => p.name || `Picture ${selected.photos.indexOf(p) + 1}`).join("\n"), "File names copied.")} className="font-bold text-brand-600 hover:underline">Copy file names</button>
+                    </div>
+                  )}
                   {selected.photos.length === 0 && mine.length === 0 ? (
                     <button
                       type="button"
@@ -420,13 +452,13 @@ export function GalleriesWorkspace() {
                     </button>
                   ) : (
                     <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-3 xl:grid-cols-4">
-                      {selected.photos.map((p, i) => (
-                        <PhotoTile key={p.id} photo={p} index={i} busy={busy || uploads.busy} onRemove={() => void removePhoto(selected, p.id)} onSettled={(preview) => settled(selected.id, p.id, preview)} />
+                      {(filtering ? picked : selected.photos).map((p) => (
+                        <PhotoTile key={p.id} photo={p} index={selected.photos.indexOf(p)} busy={busy || uploads.busy} onRemove={() => void removePhoto(selected, p.id)} onSettled={(preview) => settled(selected.id, p.id, preview)} />
                       ))}
-                      {mine.map((item) => (
+                      {!filtering && mine.map((item) => (
                         <UploadTile key={item.key} item={item} onRetry={() => uploads.retry(item.key)} onDismiss={() => uploads.dismiss(item.key)} />
                       ))}
-                      {room > 0 && (
+                      {room > 0 && !filtering && (
                         <li>
                           <button type="button" onClick={() => picker.current?.click()} className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-dashed border-line-strong text-muted transition-colors hover:border-brand-500 hover:text-brand-500">
                             <Ico name="plus" className="size-6" />

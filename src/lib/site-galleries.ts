@@ -12,6 +12,10 @@ export type GalleryPhoto = {
   url: string;
   width: number | null;
   height: number | null;
+  /** A client hearted it. */
+  favourite: boolean;
+  /** The file name it was uploaded with, to find it among the originals. */
+  name: string | null;
   /** Only in the browser: a copy made on the device, shown while a just-sent picture's saved copy loads. */
   preview?: string;
 };
@@ -29,6 +33,9 @@ export type Gallery = {
   /** The last day the link works (YYYY-MM-DD), or null for no end. */
   expiresAt: string | null;
   isExpired: boolean;
+  /** Whether clients may heart pictures, and how many they have picked. */
+  allowFavourites: boolean;
+  favouriteCount: number;
   /** How many pictures the project may hold (20 on the free plan). */
   photoLimit: number;
   photoCount: number;
@@ -41,6 +48,7 @@ export type GalleryInput = Partial<{
   download: GalleryDownload;
   event_date: string | null;
   is_active: boolean;
+  allow_favourites: boolean;
   pin: string | null;
   expires_at: string | null;
 }>;

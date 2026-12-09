@@ -4,7 +4,7 @@ import { camelKeys } from "@/lib/camel";
 import { API_URL, clientIp } from "./laravel";
 
 /** A client gallery as the people with the link see it. The API never sends where originals are kept. */
-export type PublicGalleryPhoto = { id: number; url: string; width: number | null; height: number | null };
+export type PublicGalleryPhoto = { id: number; url: string; width: number | null; height: number | null; favourite: boolean };
 
 export type PublicGallery = {
   title: string;
@@ -12,6 +12,8 @@ export type PublicGallery = {
   /** What the photographer allows: nothing, the web size, or the original file. */
   download: "off" | "web" | "original";
   token: string;
+  /** Whether clients may heart pictures. */
+  allowFavourites: boolean;
   photos: PublicGalleryPhoto[];
   site: { name: string | null; title: string };
 };
