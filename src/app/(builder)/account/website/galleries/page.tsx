@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GalleriesPanel } from "@/components/website/GalleriesPanel";
+import { GalleriesWorkspace } from "@/components/website/GalleriesWorkspace";
 
 export const metadata: Metadata = {
   title: "Client galleries",
@@ -7,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function WebsiteGalleriesPage() {
-  return (
-    <div className="container-x py-6 sm:py-10">
-      <GalleriesPanel />
-    </div>
-  );
+  return <GalleriesWorkspace />;
 }

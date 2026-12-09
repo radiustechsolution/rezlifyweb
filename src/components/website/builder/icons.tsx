@@ -33,6 +33,11 @@ const PATHS: Record<string, ReactNode> = {
   back: <path d="M15 5l-7 7 7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
   manage: <><path d="M4 6h16M4 12h16M4 18h10" /></>,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></>,
+  download: <><path d="M12 4v11M7 11l5 5 5-5" /><path d="M5 20h14" /></>,
+  upload: <><path d="M12 16V5M7 9l5-5 5 5" /><path d="M5 20h14" /></>,
+  trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></>,
+  link: <><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" /></>,
 };
 
 /** A small line icon for the builder. Unknown names get a plain square. */

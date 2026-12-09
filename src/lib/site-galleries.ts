@@ -7,7 +7,14 @@ import { call, json, SiteError } from "./site-builder";
 /** The photographer's client galleries (projects), as the API sends them. */
 export type GalleryDownload = "off" | "web" | "original";
 
-export type GalleryPhoto = { id: number; url: string; width: number | null; height: number | null };
+export type GalleryPhoto = {
+  id: number;
+  url: string;
+  width: number | null;
+  height: number | null;
+  /** Only in the browser: a copy made on the device, shown while a just-sent picture's saved copy loads. */
+  preview?: string;
+};
 
 export type Gallery = {
   id: number;
