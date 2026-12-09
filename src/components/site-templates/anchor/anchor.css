@@ -15,8 +15,8 @@
   letter-spacing: -0.01em;
 }
 .an-head { font-family: var(--font-archivo), sans-serif; }
-.an-wrap { max-width: 1232px; margin: 0 auto; padding: 0 12px; }
-@media (min-width: 768px) { .an-wrap { padding: 0 24px; } }
+.an-wrap { max-width: 1232px; margin: 0 auto; padding-inline: 12px; }
+@media (min-width: 768px) { .an-wrap { padding-inline: 24px; } }
 
 /* Photo placeholder, until the owner adds a photo. */
 .an-ph {

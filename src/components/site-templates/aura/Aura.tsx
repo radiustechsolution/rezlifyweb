@@ -430,14 +430,16 @@ function Footer({ site }: { site: PublishedSite }) {
 
   return (
     <footer className="mt-[72px] border-t md:mt-[130px]" style={{ ...lineBorder, background: "color-mix(in srgb, var(--an-card) 80%, transparent)" }}>
-      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-8 pb-6 pt-12 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8 md:pt-14">
+      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-8 pb-6 pt-12 md:grid-cols-[1.3fr_1.5fr_1fr_1fr] md:gap-8 md:pt-14">
         <div className="col-span-2 flex max-w-[340px] flex-col gap-3.5 md:col-span-1">
           <Logo site={site} />
           {site.tagline && <p className="m-0 text-base leading-[1.6]" style={muted}>{site.tagline}</p>}
         </div>
-        <div className="flex flex-col gap-3 text-base">
+        <div className="col-span-2 flex flex-col gap-3 text-base md:col-span-1">
           <strong className="text-[13px] uppercase tracking-[.08em]" style={muted}>Pages</strong>
-          {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
+          <div className={menu.length > 5 ? "grid grid-cols-2 gap-x-6 gap-y-3" : "flex flex-col gap-3"}>
+            {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
+          </div>
           {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </div>
         <div className="flex flex-col gap-3 text-base">
