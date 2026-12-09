@@ -130,10 +130,10 @@ export function WebsiteBuilder() {
   if (site === undefined) return <p className="p-6 text-sm text-muted">Loading…</p>;
   if (site === null)
     return (
-      <div className="h-dvh overflow-y-auto bg-paper">
-        <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
-          <Link href="/account/websites" className="text-sm font-semibold text-muted hover:text-ink">← Your websites</Link>
-          <div className="mt-4">
+      <div className="h-dvh overflow-hidden bg-paper">
+        <div className="mx-auto flex h-full max-w-6xl flex-col px-4 py-4 sm:px-6">
+          <Link href="/account/websites" className="shrink-0 text-sm font-semibold text-muted hover:text-ink">← Your websites</Link>
+          <div className="mt-3 min-h-0 flex-1">
             <StartWebsite defaultTitle="" onStarted={(s, note) => {
               window.history.replaceState(null, "", "/account/website");
               setSite(s);

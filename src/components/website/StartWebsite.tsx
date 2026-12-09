@@ -160,7 +160,8 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
   if (!catalogue || !step) return <p className="mx-auto max-w-4xl text-sm text-muted">Loading designs…</p>;
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className={cn("mx-auto flex h-full min-h-0 flex-col", step === "design" ? "max-w-6xl" : "max-w-5xl")}>
+      <div className="shrink-0">
       <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Step {at + 1} of {steps.length}</p>
       <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">
         {step === "kind" && "What is your website for?"}
@@ -168,12 +169,15 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
         {step === "details" && "Name your website"}
         {step === "about" && `A little about your ${w.noun}`}
       </h1>
-      <p className="mt-1 max-w-xl text-sm text-muted">
+      <p className="mt-1 max-w-3xl text-sm text-muted">
         {step === "kind" && "We will show you designs made for it."}
         {step === "design" && "Look around it first. You can change its colours, photos, words and the look of each part afterwards, and hide anything you don't need."}
         {step === "details" && "You can change all of this later."}
         {step === "about" && "Everything here is optional. It saves you typing: we put your details in and write the words of your website. You check it all before it goes live."}
       </p>
+      </div>
+
+      <div className={cn("min-h-0 flex-1", step === "design" ? "mt-4 overflow-y-auto lg:overflow-hidden" : "overflow-y-auto pb-6")}>
 
       {step === "kind" && (
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -200,8 +204,8 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
       )}
 
       {step === "design" && chosen && (
-        <div className="mt-6 grid gap-5 lg:grid-cols-[260px_1fr]">
-          <div className="space-y-3">
+        <div className="grid gap-4 lg:h-full lg:grid-cols-[260px_1fr]">
+          <div className="space-y-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
             {designs.map((t) => (
               <button
                 key={t.key}
@@ -224,8 +228,8 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
             </div>
           </div>
 
-          <div className="rounded-[16px] border border-line bg-sand p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-h-0 flex-col rounded-[16px] border border-line bg-sand p-3">
+            <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
               <span className="inline-flex rounded-[10px] border border-line-strong p-0.5" role="group" aria-label="Light or dark">
                 {(["light", "dark"] as const).map((m) => (
                   <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={cn(segment, mode === m ? "bg-ink text-white" : "text-muted hover:text-ink")}>{m}</button>
@@ -236,13 +240,18 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
                   <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={cn(segment, device === d ? "bg-ink text-white" : "text-muted hover:text-ink")}>{d}</button>
                 ))}
               </span>
+              <span className="flex-1" />
               <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold underline">Open full size</a>
+              {at > 0 && (
+                <button type="button" onClick={() => setStep(steps[at - 1])} className="inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-card px-4 text-[14px] font-semibold hover:border-ink/40">Back</button>
+              )}
+              <button type="button" onClick={() => setStep("details")} className="inline-flex h-10 items-center rounded-[10px] bg-ink px-5 text-[14px] font-semibold text-white hover:bg-ink-3">Use {chosen.name}</button>
             </div>
             <iframe
               key={previewUrl}
               title={`${chosen.name} preview`}
               src={previewUrl}
-              className={cn("mx-auto block h-[65vh] rounded-[12px] border border-line-strong bg-white", device === "phone" ? "w-[390px] max-w-full" : "w-full")}
+              className={cn("mx-auto block h-[70vh] min-h-0 rounded-[12px] border border-line-strong bg-white lg:h-auto lg:flex-1", device === "phone" ? "w-[390px] max-w-full" : "w-full")}
             />
           </div>
         </div>
@@ -314,12 +323,9 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
 
       {error && !Object.keys(errors).length && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className={cn("mt-5 flex flex-wrap items-center gap-3", step === "design" && "hidden")}>
         {at > 0 && (
           <button type="button" disabled={busy} onClick={() => setStep(steps[at - 1])} className="inline-flex h-12 items-center rounded-[12px] border border-line-strong bg-card px-6 text-[15px] font-semibold hover:border-ink/40">Back</button>
-        )}
-        {step === "design" && (
-          <button type="button" onClick={() => setStep("details")} className="inline-flex h-12 items-center rounded-[12px] bg-ink px-7 text-[15px] font-semibold text-white hover:bg-ink-3">Use {chosen?.name}</button>
         )}
         {step === "details" && (
           <button type="button" disabled={title.trim().length < 2} onClick={() => setStep("about")} className="inline-flex h-12 items-center rounded-[12px] bg-ink px-7 text-[15px] font-semibold text-white hover:bg-ink-3 disabled:opacity-50">Next</button>
@@ -332,6 +338,7 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
             <button type="button" disabled={busy} onClick={() => void start(false)} className="text-sm font-semibold text-muted underline underline-offset-2 hover:text-ink disabled:opacity-50">Skip for now</button>
           </>
         )}
+      </div>
       </div>
     </div>
   );
