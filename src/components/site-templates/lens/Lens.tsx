@@ -492,15 +492,13 @@ function Footer({ site }: { site: PublishedSite }) {
       <div className="an-wrap">
         <p className="an-big m-0 pb-2 pt-12 text-[clamp(44px,9vw,140px)] leading-[.92] md:pt-16"><Em title={site.tagline || "Let's make something."} /></p>
       </div>
-      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-8 pb-6 pt-12 md:grid-cols-[1.3fr_1.5fr_1fr_1fr] md:gap-8 md:pt-16">
+      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-8 pb-6 pt-12 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8 md:pt-16">
         <div className="col-span-2 flex max-w-[340px] flex-col gap-3.5 pt-4 md:col-span-1">
           <Logo site={site} />
         </div>
-        <div className="col-span-2 flex flex-col gap-3 text-base md:col-span-1">
+        <div className="flex flex-col gap-3 text-base">
           <strong className={head} style={muted}>Pages</strong>
-          <div className={menu.length > 5 ? "grid grid-cols-2 gap-x-6 gap-y-3" : "flex flex-col gap-3"}>
-            {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
-          </div>
+          {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
           {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </div>
         <div className="flex flex-col gap-3 text-base">
