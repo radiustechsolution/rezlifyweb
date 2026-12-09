@@ -125,9 +125,9 @@ export function LensGallery({ frames, strip, empty }: { frames: Frame[]; strip?:
         empty[i % empty.length]
       )}
       {(f.title || f.category) && (
-        <span className="ln-meta ln-ui block">
-          <span className="ln-cap block opacity-75">{i === 0 ? "Featured" : pad(i)}{f.category ? ` · ${f.category}` : ""}</span>
-          <strong className="mt-1 block text-[15px] md:text-lg">{f.title}</strong>
+        <span className="ln-meta ln-ui flex items-center gap-2 text-[13px] font-semibold">
+          <span className="truncate">{f.title || f.category}</span>
+          {f.title && f.category && <span className="opacity-55">{f.category}</span>}
         </span>
       )}
     </button>
@@ -147,7 +147,7 @@ export function LensGallery({ frames, strip, empty }: { frames: Frame[]; strip?:
                   aria-pressed={c === cat}
                   onClick={() => setCat(c)}
                   className="ln-pill min-h-11 cursor-pointer rounded-full border px-5 text-[15px] font-semibold"
-                  style={c === cat ? { background: "linear-gradient(135deg, var(--ln-g1), var(--ln-g2))", color: "var(--an-btnt)", borderColor: "transparent" } : { background: "var(--ln-glass)", color: "var(--an-tx)", borderColor: "var(--an-line)" }}
+                  style={c === cat ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "transparent" } : { background: "transparent", color: "var(--an-tx)", borderColor: "var(--an-line)" }}
                 >
                   {c || "All"}
                 </button>

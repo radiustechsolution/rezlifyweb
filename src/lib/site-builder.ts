@@ -266,6 +266,10 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "strip", label: "Sliding film strip" },
     ],
     text: [{ key: "ticker", label: "Sliding words" }],
+    pricing: [
+      { key: "list", label: "List with hover photos" },
+      { key: "cards", label: "Package cards" },
+    ],
   },
   aura: {
     hero: [{ key: "aurora", label: "Headline, photo and problem picker" }],
@@ -507,7 +511,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     text: { noun: "word", fields: [{ key: "word", label: "Word, like Weddings" }] },
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 12" }, { key: "label", label: "What it counts, like years behind the lens" }] },
     gallery: { noun: "photo", fields: [{ key: "title", label: "Title" }, { key: "category", label: "Kind of shoot, like Weddings" }, { key: "photo", label: "Photo", photo: true }] },
-    pricing: { noun: "package", fields: [{ key: "name", label: "Package name" }, { key: "price", label: "Price, like From ₦150,000" }, { key: "text", label: "What is included (one thing per line)", long: true }] },
+    pricing: { noun: "package", fields: [{ key: "name", label: "Name, like Weddings or Essential" }, { key: "price", label: "Price, like From ₦150,000" }, { key: "text", label: "One line (list) or what is included, one per line (cards)", long: true }, { key: "photo", label: "Hover photo (list only)", photo: true }] },
     booking: { noun: "date", fields: [{ key: "name", label: "Date, like Sat 12 Apr" }, { key: "text", label: "Open or Booked" }] },
   },
   aura: {
