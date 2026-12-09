@@ -8,6 +8,7 @@ import { Studio } from "./studio/Studio";
 import { Grace } from "./grace/Grace";
 import { Shiloh } from "./shiloh/Shiloh";
 import { Volt } from "./volt/Volt";
+import { Haven } from "./haven/Haven";
 
 /**
  * Draws one page of a published website in its design. A design is added here when it is built in code.
@@ -23,6 +24,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Shiloh site={site} page={page} />;
     case "volt":
       return <Volt site={site} page={page} />;
+    case "haven":
+      return <Haven site={site} page={page} />;
     case "market":
       return <Market site={site} page={page} />;
     case "studio":
@@ -54,6 +57,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
   if (site.templateKey === "grace") return <Grace site={site} page={shop} product={product} />;
   if (site.templateKey === "shiloh") return <Shiloh site={site} page={shop} product={product} />;
   if (site.templateKey === "volt") return <Volt site={site} page={shop} product={product} />;
+  if (site.templateKey === "haven") return <Haven site={site} page={shop} product={product} />;
   if (site.templateKey === "market") return <Market site={site} page={shop} product={product} />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} product={product} />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} product={product} />;
@@ -71,6 +75,7 @@ export function renderOrderLookup(site: PublishedSite): ReactNode {
   if (site.templateKey === "grace") return <Grace site={site} page={shop} lookup />;
   if (site.templateKey === "shiloh") return <Shiloh site={site} page={shop} lookup />;
   if (site.templateKey === "volt") return <Volt site={site} page={shop} lookup />;
+  if (site.templateKey === "haven") return <Haven site={site} page={shop} lookup />;
   if (site.templateKey === "market") return <Market site={site} page={shop} lookup />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} lookup />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} lookup />;

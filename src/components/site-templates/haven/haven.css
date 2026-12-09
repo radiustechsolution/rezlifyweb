@@ -1,0 +1,26 @@
+/* Haven: a warm, traditional church website. Cream paper, serif headings, arched photos. Uses Anchor's colour variables (--an-*) and Grace's pieces. */
+.hv-root .an-big {
+  font-family: var(--font-dmserif), Georgia, serif;
+  font-stretch: 100%;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+.hv-root em { font-style: italic; color: var(--an-act); }
+.hv-root .hv-arch { border-radius: 999px 999px 18px 18px; overflow: hidden; }
+.hv-root .hv-card { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+.hv-root .hv-card:hover { transform: translateY(-6px); }
+.hv-root .hv-card .an-ph { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.hv-root .hv-card:hover .an-ph { transform: scale(1.05); }
+.hv-root .hv-rule { display: flex; align-items: center; gap: 14px; color: var(--an-act); }
+.hv-root .hv-rule::before, .hv-root .hv-rule::after { content: ""; height: 1px; flex: 1; background: var(--an-line); }
+.hv-root .hv-nav { scrollbar-width: none; }
+.hv-root .hv-nav::-webkit-scrollbar { display: none; }
+.hv-root summary { list-style: none; }
+.hv-root summary::-webkit-details-marker { display: none; }
+.hv-root details[open] .hv-plus { transform: rotate(45deg); background: var(--an-btn); color: var(--an-btnt); }
+.hv-root .hv-plus { background: var(--an-card2); transition: transform .3s; }
+.hv-root .gr-input { border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .hv-root .hv-card, .hv-root .hv-card .an-ph, .hv-root .hv-plus { transition: none; }
+}
