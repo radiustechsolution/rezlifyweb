@@ -41,6 +41,24 @@ function day(date: string | null) {
 
 const pictures = (n: number) => `${n} ${n === 1 ? "picture" : "pictures"}`;
 
+/** The optional PIN for one project: 4 to 6 digits, shown back to the photographer so they can tell the client. */
+function PinField({ pin, busy, onSave }: { pin: string | null; busy: boolean; onSave: (pin: string | null) => void }) {
+  const [draft, setDraft] = useState(pin ?? "");
+  const valid = /^\d{4,6}$/.test(draft);
+
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <label htmlFor="gallery-pin" className="text-[14px] font-bold">PIN <span className="font-normal text-muted">(optional)</span></label>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <input id="gallery-pin" value={draft} inputMode="numeric" autoComplete="off" maxLength={6} placeholder="4 to 6 digits" onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))} className={cn(field, "w-40 tracking-[0.2em]")} />
+        <button type="button" disabled={busy || !valid || draft === (pin ?? "")} onClick={() => onSave(draft)} className={cn(small, "h-11")}>{pin ? "Change PIN" : "Set PIN"}</button>
+        {pin && <button type="button" disabled={busy} onClick={() => { setDraft(""); onSave(null); }} className={cn(small, "h-11")}>Remove PIN</button>}
+      </div>
+      <p className="mt-2 text-[13px] text-muted">{pin ? "People must enter this PIN to see the pictures. Tell your client the PIN separately from the link. Changing it signs everyone out." : "Ask for a PIN before anyone can see the pictures."}</p>
+    </div>
+  );
+}
+
 /** Client galleries: make a project, add the pictures, choose what people may download, share the link. */
 export function GalleriesPanel() {
   const session = useSessionStatus();
@@ -275,7 +293,18 @@ export function GalleriesPanel() {
             <input readOnly value={open.shareUrl} aria-label="Private link" onFocus={(e) => e.currentTarget.select()} className={cn(field, "min-w-0 flex-1 basis-64 text-[14px] text-muted", !open.isActive && "line-through opacity-60")} />
             <button type="button" onClick={() => void copy(open.shareUrl)} className={cn(small, "bg-ink text-white hover:bg-ink-3")}>Copy link</button>
           </div>
-          <p className="mt-2 text-[13px] text-muted">Anyone with this link can see the pictures, so send it only to people you trust. Your client can pass it on.</p>
+          <p className="mt-2 text-[13px] text-muted">Anyone with this link can see the pictures{open.pin ? " once they enter the PIN" : ""}. Your client can pass it on.</p>
+
+          <PinField key={`p${open.id}-${open.pin ?? ""}`} pin={open.pin} busy={busy} onSave={(pin) => void update(open, { pin }, pin ? "PIN saved." : "PIN removed.")} />
+
+          <div className="mt-4 border-t border-line pt-4">
+            <label htmlFor="gallery-expiry" className="text-[14px] font-bold">Link stops working after <span className="font-normal text-muted">(optional)</span></label>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <input id="gallery-expiry" key={`x${open.id}-${open.expiresAt ?? ""}`} type="date" min={new Date().toLocaleDateString("en-CA")} defaultValue={open.expiresAt ?? ""} onChange={(e) => e.target.value && void update(open, { expires_at: e.target.value }, "Saved.")} className={cn(field, "w-auto")} />
+              {open.expiresAt && <button type="button" disabled={busy} onClick={() => void update(open, { expires_at: null }, "The link no longer expires.")} className={cn(small, "h-11")}>No end date</button>}
+            </div>
+            {open.isExpired && <p className="mt-2 text-[13px] font-semibold text-amber-600">This link has expired and nobody can open it. Pick a later day to open it again.</p>}
+          </div>
         </section>
 
         {/* Downloads */}
@@ -398,10 +427,10 @@ export function GalleriesPanel() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-bold">{g.title}</span>
                 <span className="block text-[13px] text-muted">
-                  {g.photoCount} of {g.photoLimit} pictures{g.eventDate ? ` · ${day(g.eventDate)}` : ""}
+                  {g.photoCount} of {g.photoLimit} pictures{g.eventDate ? ` · ${day(g.eventDate)}` : ""}{g.pin ? " · PIN" : ""}
                 </span>
               </span>
-              <span className={cn("shrink-0 rounded-full px-3 py-1 text-[12px] font-bold", g.isActive ? "bg-green-100 text-green-900" : "bg-zinc-200 text-zinc-700")}>{g.isActive ? "Link on" : "Link off"}</span>
+              <span className={cn("shrink-0 rounded-full px-3 py-1 text-[12px] font-bold", g.isExpired ? "bg-amber-100 text-amber-900" : g.isActive ? "bg-green-100 text-green-900" : "bg-zinc-200 text-zinc-700")}>{g.isExpired ? "Expired" : g.isActive ? "Link on" : "Link off"}</span>
             </button>
           </li>
         ))}

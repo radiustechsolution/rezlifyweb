@@ -17,6 +17,11 @@ export type Gallery = {
   token: string;
   shareUrl: string;
   isActive: boolean;
+  /** The PIN people must enter to open the link, if the photographer set one. */
+  pin: string | null;
+  /** The last day the link works (YYYY-MM-DD), or null for no end. */
+  expiresAt: string | null;
+  isExpired: boolean;
   /** How many pictures the project may hold (20 on the free plan). */
   photoLimit: number;
   photoCount: number;
@@ -29,6 +34,8 @@ export type GalleryInput = Partial<{
   download: GalleryDownload;
   event_date: string | null;
   is_active: boolean;
+  pin: string | null;
+  expires_at: string | null;
 }>;
 
 /** What the upload answers with: the new picture, and how many the project now holds. */

@@ -1,27 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { GALLERY_TOKEN } from "@/lib/server/galleries";
+import { accessCookie, GALLERY_TOKEN, galleryHeaders } from "@/lib/server/galleries";
 import { API_URL, clientIp } from "@/lib/server/laravel";
 
 type Ctx = { params: Promise<{ token: string; photo: string }> };
 
 /**
  * GET /api/galleries/{token}/photos/{photo}/download : saves one picture, if the photographer allows it.
- * Open to anyone with the link, so there is no sign-in. The file is passed straight through, never held in memory.
+ * Open to anyone with the link (and the PIN, when there is one), so there is no sign-in.
+ * The file is passed straight through, never held in memory.
  */
 export async function GET(request: NextRequest, { params }: Ctx) {
   const { token, photo } = await params;
   if (!GALLERY_TOKEN.test(token) || !/^\d{1,12}$/.test(photo)) return NextResponse.json({ message: "Not found." }, { status: 404 });
 
-  const headers: Record<string, string> = { Accept: "application/json" };
-  const ip = clientIp(request.headers);
-  if (ip && process.env.API_PROXY_KEY) {
-    headers["X-Client-IP"] = ip;
-    headers["X-Proxy-Key"] = process.env.API_PROXY_KEY;
-  }
+  const access = request.cookies.get(accessCookie(token))?.value;
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/galleries/${token}/photos/${photo}/download`, { headers, cache: "no-store" });
+    res = await fetch(`${API_URL}/galleries/${token}/photos/${photo}/download`, { headers: galleryHeaders({ ip: clientIp(request.headers), access }), cache: "no-store" });
   } catch {
     return NextResponse.json({ message: "We can't reach the server right now. Please try again in a moment." }, { status: 503 });
   }
