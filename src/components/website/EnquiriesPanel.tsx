@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { BuilderLoading } from "./builder/BuilderLoading";
 import { useSessionStatus } from "@/lib/session";
 import { fetchEnquiries, updateEnquiry, type Enquiry, type EnquiryList, type EnquiryStatus } from "@/lib/site-enquiries";
 
@@ -94,7 +95,7 @@ export function EnquiriesPanel() {
       </div>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
-      {!error && !list && <p className="mt-4 text-sm text-muted">Loading…</p>}
+      {!error && !list && <BuilderLoading label="Loading your enquiries…" />}
 
       {list && list.data.length === 0 && (
         <div className="mt-6 rounded-[16px] border border-dashed border-line-strong p-8 text-center text-sm text-muted">

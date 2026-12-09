@@ -28,6 +28,7 @@ import {
 } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { AiFillPanel } from "./AiFillPanel";
+import { BuilderLoading } from "./builder/BuilderLoading";
 import { PagesPanel } from "./builder/PagesPanel";
 import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
 import { Ico } from "./builder/icons";
@@ -128,7 +129,7 @@ export function WebsiteBuilder() {
   );
 
   if (error) return <p className="p-6 text-center text-sm text-muted">{error}</p>;
-  if (site === undefined) return <p className="p-6 text-sm text-muted">Loading…</p>;
+  if (site === undefined) return <BuilderLoading label="Opening your website…" />;
   if (site === null)
     return (
       <div className="h-dvh overflow-hidden bg-paper">

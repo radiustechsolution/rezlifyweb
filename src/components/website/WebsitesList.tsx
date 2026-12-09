@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { BuilderLoading } from "./builder/BuilderLoading";
 import { useSessionStatus } from "@/lib/session";
 import { deleteMySite, fetchMySites, type MySiteList, type MySiteSummary } from "@/lib/site-builder";
 import { getCurrentSite, setCurrentSite } from "@/lib/site-current";
@@ -70,7 +71,7 @@ export function WebsitesList() {
   }
 
   if (error) return <p className="text-center text-sm text-muted">{error}</p>;
-  if (!list) return <p className="text-sm text-muted">Loading…</p>;
+  if (!list) return <BuilderLoading label="Loading your websites…" />;
 
   const full = !list.canCreate;
 

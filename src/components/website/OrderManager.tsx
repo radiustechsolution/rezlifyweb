@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSessionStatus } from "@/lib/session";
 import { fetchOrders, moveOrder, STATUS_LABELS, type OrderPage, type OrderStatus, type SiteOrder } from "@/lib/site-orders";
 import { cn } from "@/lib/utils";
+import { BuilderLoading } from "./builder/BuilderLoading";
 
 const small = "inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
 const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
@@ -107,7 +108,7 @@ export function OrderManager() {
       </div>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
-      {!error && orders === null && <p className="mt-4 text-sm text-muted">Loading…</p>}
+      {!error && orders === null && <BuilderLoading label="Loading your orders…" />}
       {orders && orders.length === 0 && <p className="mt-4 rounded-[12px] border border-dashed border-line-strong p-6 text-center text-sm text-muted">No orders here yet.</p>}
 
       <ul className="mt-4 space-y-3">

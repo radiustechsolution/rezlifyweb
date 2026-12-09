@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSessionStatus } from "@/lib/session";
+import { BuilderLoading } from "./builder/BuilderLoading";
 import { fetchEarnings, type Earnings } from "@/lib/site-earnings";
 
 const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
@@ -40,7 +41,7 @@ export function EarningsPanel() {
       <p className="mt-1 text-sm text-muted">Money from orders customers paid online. Rezlify holds it, then pays it into your bank account.</p>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
-      {!error && !data && <p className="mt-4 text-sm text-muted">Loading…</p>}
+      {!error && !data && <BuilderLoading label="Loading your earnings…" />}
 
       {data && (
         <>

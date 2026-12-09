@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { LoaderMark } from "./BuilderLoading";
 
 export type Device = "desktop" | "tablet" | "phone";
 export const DEVICE_WIDTHS: Record<Device, number> = { desktop: 1280, tablet: 820, phone: 390 };
@@ -20,6 +21,9 @@ export function PreviewPane({ src, version, device, onDevice, address }: { src: 
   const target = `${src}${src.includes("?") ? "&" : "?"}v=${version}`;
   const pending = target !== shown ? target : null;
   const keys = [shown, pending].filter((k): k is string => !!k);
+  // Opening another page of the website (not just showing a change to this one): say so over the old page.
+  const pathOf = (key: string) => key.split("?")[0];
+  const switching = pending !== null && shown !== "" && pathOf(pending) !== pathOf(shown);
 
   function ready(key: string, loaded: HTMLIFrameElement) {
     if (key !== target) return;
@@ -78,8 +82,20 @@ export function PreviewPane({ src, version, device, onDevice, address }: { src: 
                 style={{ width: deviceWidth, height: Math.max(size.h - 24, 0) / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}
               />
             ))}
-            {shown === "" && <span role="status" className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-muted">Loading your preview…</span>}
-            {pending && shown !== "" && (
+            {shown === "" && (
+              <div aria-hidden="true" className="absolute inset-0 flex flex-col gap-3 bg-white p-4">
+                <span className="h-9 w-full animate-pulse rounded-full bg-zinc-200 motion-reduce:animate-none" />
+                <span className="min-h-0 flex-1 animate-pulse rounded-[14px] bg-zinc-200 motion-reduce:animate-none" />
+                <span className="h-4 w-2/3 animate-pulse rounded bg-zinc-200 motion-reduce:animate-none" />
+                <span className="h-4 w-1/2 animate-pulse rounded bg-zinc-200 motion-reduce:animate-none" />
+              </div>
+            )}
+            {(shown === "" || switching) && (
+              <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex items-center justify-center bg-card/45 backdrop-blur-md">
+                <LoaderMark size="sm" label={shown === "" ? "Loading your preview…" : "Opening the page…"} />
+              </div>
+            )}
+            {pending && shown !== "" && !switching && (
               <span role="status" className="absolute bottom-2 right-2 rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-white shadow-lift">Updating…</span>
             )}
           </div>

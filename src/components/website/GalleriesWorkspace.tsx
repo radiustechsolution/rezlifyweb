@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
 import { fetchMySite, type MySite } from "@/lib/site-builder";
 import { addGallery, deleteGallery, deleteGalleryPhoto, fetchGalleries, saveGallery, type Gallery, type GalleryInput, type UploadedPhoto } from "@/lib/site-galleries";
+import { BuilderLoading } from "./builder/BuilderLoading";
 import { fieldClass, Panel } from "./builder/Group";
 import { Ico } from "./builder/icons";
 import { CapacityRing, GalleryStyles, PhotoTile, UploadTile } from "./gallery/Tiles";
@@ -214,7 +215,7 @@ export function GalleriesWorkspace() {
 
   if (error) return <p className="p-6 text-center text-sm text-muted">{error}</p>;
   if (session === "guest") return null;
-  if (site === undefined || galleries === null) return <p className="p-6 text-sm text-muted">Loading…</p>;
+  if (site === undefined || galleries === null) return <BuilderLoading label="Opening your galleries…" />;
   if (site === null) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-paper px-6 text-center">

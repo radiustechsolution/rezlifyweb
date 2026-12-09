@@ -17,6 +17,7 @@ import {
   type SiteUnit,
 } from "@/lib/site-products";
 import { cn } from "@/lib/utils";
+import { BuilderLoading } from "./builder/BuilderLoading";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -71,7 +72,7 @@ export function ProductManager() {
   const replace = (next: SiteProduct) => setProducts((all) => (all ?? []).map((p) => (p.id === next.id ? next : p)));
 
   if (error) return <p className="text-center text-sm text-muted">{error}</p>;
-  if (products === null) return <p className="text-sm text-muted">Loading…</p>;
+  if (products === null) return <BuilderLoading label="Loading your products…" />;
 
   const move = (i: number, by: -1 | 1) => {
     const next = [...products];
