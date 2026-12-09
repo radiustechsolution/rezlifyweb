@@ -7,7 +7,8 @@
   letter-spacing: -0.01em;
 }
 .hv-root em { font-style: italic; color: var(--an-act); }
-.hv-root .hv-arch { border-radius: 999px 999px 18px 18px; overflow: hidden; }
+/* A framed photo: a small-cornered rectangle with a thin line set just outside it, like a picture in a mount. */
+.hv-root .hv-arch { border-radius: 4px; overflow: hidden; outline: 1.5px solid var(--an-act); outline-offset: 7px; }
 .hv-root .hv-card { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
 .hv-root .hv-card:hover { transform: translateY(-6px); }
 .hv-root .hv-card .an-ph { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
