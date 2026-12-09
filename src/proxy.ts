@@ -12,7 +12,8 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  * 2. rezlify.com/meet… moves to meet.rezlify.com, so old links keep working.
  *
  * 3. name.rezlify.com (any other subdomain) shows that business's website (/site-render/{name}):
- *    its home and its pages (/about, /give…). Any deeper path goes back home.
+ *    its home and its pages (/about, /give…). Any deeper path goes back home, except a client
+ *    gallery's private link (/gallery/{24-letter code}), which is its own page.
  *    Another domain pointed here goes to rezlify.com. It's a temporary redirect (307), so
  *    those addresses can be used again later.
  *
@@ -90,9 +91,12 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
 /** The pages a business website has: its home, and one level of pages like /about or /give. */
 const SITE_PAGE = /^\/(shop\/)?[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** A client gallery's private link: /gallery/ then the 24-character code the photographer shares. */
+const GALLERY_LINK = /^\/gallery\/[a-z0-9]{24}\/?$/;
+
 /** name.rezlify.com: a business website. Anything that isn't one of its pages goes back to its home. */
 function businessSite(request: NextRequest, name: string, path: string): NextResponse {
-  if (isAsset(path)) return NextResponse.next();
+  if (isAsset(path) || GALLERY_LINK.test(path)) return NextResponse.next();
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
   if (clean !== "/" && !SITE_PAGE.test(clean)) return NextResponse.redirect(new URL("/", request.url), 307);
   return NextResponse.rewrite(new URL(`/site-render/${name}${clean === "/" ? "" : clean}${request.nextUrl.search}`, request.url));
