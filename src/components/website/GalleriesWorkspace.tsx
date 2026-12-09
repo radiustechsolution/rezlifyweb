@@ -234,17 +234,6 @@ export function GalleriesWorkspace() {
   if (error) return <p className="p-6 text-center text-sm text-muted">{error}</p>;
   if (session === "guest") return null;
   if (site === undefined || galleries === null) return <BuilderLoading label="Opening your galleries…" />;
-  if (site === null) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-paper px-6 text-center">
-        <div>
-          <p className="text-lg font-extrabold">Start your website first</p>
-          <p className="mt-1 text-sm text-muted">Client galleries live inside your website.</p>
-          <Link href="/account/website" className={cn(gradientButton, "mt-4")}>Go to the builder</Link>
-        </div>
-      </div>
-    );
-  }
 
   const selected = galleries.find((g) => g.id === selectedId) ?? null;
   const mine = selected ? uploads.items.filter((i) => i.galleryId === selected.id) : [];
@@ -287,7 +276,7 @@ export function GalleriesWorkspace() {
           </Link>
           <div className="min-w-0">
             <h1 className="m-0 truncate text-[16px] font-extrabold tracking-[-0.01em]">Client galleries</h1>
-            <p className="m-0 truncate text-[12px] text-muted">{site.name ? `${site.name}.rezlify.com` : site.title}</p>
+            <p className="m-0 truncate text-[12px] text-muted">{site?.name ? `${site.name}.rezlify.com` : (site?.title ?? "Your projects")}</p>
           </div>
         </div>
 

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE } from "@/lib/meet-host";
+import { pageForStudioPath, STUDIO_HOST, STUDIO_ORIGIN, studioPathForPage } from "@/lib/studio-host";
 
 /**
  * Runs before every page.
@@ -10,6 +11,10 @@ import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE
  *    Anything else there (sign-in, account, ads…) goes to the same page on rezlify.com.
  *
  * 2. rezlify.com/meet… moves to meet.rezlify.com, so old links keep working.
+ *
+ *    studio.rezlify.com shows the Studio (website builder, galleries, orders…): see src/lib/studio-host.ts.
+ *    Anything else there (sign-in, the marketplace…) goes to the same page on rezlify.com, and
+ *    rezlify.com/account/website… moves to studio.rezlify.com, so old links and emails keep working.
  *
  * 3. name.rezlify.com (any other subdomain) shows that business's website (/site-render/{name}):
  *    its home and its pages (/about, /give…). Any deeper path goes back home, except a client
@@ -71,6 +76,24 @@ function meetAddress(request: NextRequest, path: string): NextResponse {
   return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
 }
 
+/** studio.rezlify.com: the Studio's own pages. The marketplace's pages stay on rezlify.com. */
+function studioAddress(request: NextRequest, path: string): NextResponse {
+  const { search } = request.nextUrl;
+
+  if (isAsset(path)) return NextResponse.next();
+
+  const home = path === "/" || path === "";
+  const page = home ? "/account/websites" : pageForStudioPath(path);
+  if (page) return NextResponse.rewrite(new URL(`${page}${search}`, request.url));
+
+  // The long form (/account/website/orders) shows as the short one (/orders).
+  const short = studioPathForPage(path);
+  if (short) return NextResponse.redirect(`${STUDIO_ORIGIN}${short}${search}`, 307);
+
+  // Everything else lives on the marketplace (sign-in included: they come back afterwards).
+  return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
+}
+
 /** Swaps an older rezlify.com-only sign-in cookie for one that also works on meet.rezlify.com. */
 function shareSignIn(request: NextRequest, response: NextResponse): NextResponse {
   const token = request.cookies.get(TOKEN_COOKIE)?.value;
@@ -106,7 +129,7 @@ function businessSite(request: NextRequest, name: string, path: string): NextRes
 function siteName(host: string): string | null {
   if (!host.endsWith(`.${MAIN_HOST}`)) return null;
   const name = host.slice(0, -`.${MAIN_HOST}`.length);
-  if (!/^[a-z0-9-]{3,30}$/.test(name) || name === "www" || `${name}.${MAIN_HOST}` === MEET_HOST) return null;
+  if (!/^[a-z0-9-]{3,30}$/.test(name) || name === "www" || `${name}.${MAIN_HOST}` === MEET_HOST || `${name}.${MAIN_HOST}` === STUDIO_HOST) return null;
   return name;
 }
 
@@ -126,6 +149,7 @@ export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   if (host === MEET_HOST) return meetAddress(request, path);
+  if (host === STUDIO_HOST) return studioAddress(request, path);
 
   const name = siteName(host);
   if (name) return businessSite(request, name, path);
@@ -147,6 +171,10 @@ export function proxy(request: NextRequest) {
     const rest = path.slice("/meet".length) || "/";
     return NextResponse.redirect(`${MEET_ORIGIN}${rest}${request.nextUrl.search}`, 308);
   }
+
+  // The Studio moved to its own address. The sign-in cookie is upgraded on the way, so nobody signs in twice.
+  const studio = studioPathForPage(path);
+  if (studio) return shareSignIn(request, NextResponse.redirect(`${STUDIO_ORIGIN}${studio}${request.nextUrl.search}`, 307));
 
   const response = NextResponse.next();
   return path.startsWith("/api/") ? response : shareSignIn(request, response);

@@ -64,7 +64,8 @@ const icons = {
 };
 
 /** One shortcut: icon, name and a line on what's inside. No href: shown, but not clickable yet. */
-function Tile({ href, icon, label, hint }: { href?: string; icon: ReactNode; label: string; hint: string }) {
+/** `newTab` is for a tool that lives on its own address (the Studio). */
+function Tile({ href, icon, label, hint, newTab }: { href?: string; icon: ReactNode; label: string; hint: string; newTab?: boolean }) {
   const box = "flex h-full flex-col gap-3 rounded-2xl border border-line p-3.5 md:flex-row md:items-center";
   const body = (
     <>
@@ -77,8 +78,13 @@ function Tile({ href, icon, label, hint }: { href?: string; icon: ReactNode; lab
       </span>
     </>
   );
-  return href ? (
-    <Link href={href} className={cn(box, "bg-card transition-colors hover:border-brand-300 hover:bg-paper")}>
+  const linked = cn(box, "bg-card transition-colors hover:border-brand-300 hover:bg-paper");
+  return href && newTab ? (
+    <a href={href} target="_blank" rel="noopener" className={linked}>
+      {body}
+    </a>
+  ) : href ? (
+    <Link href={href} className={linked}>
       {body}
     </Link>
   ) : (
@@ -171,7 +177,7 @@ export function OwnerPanel() {
         {services === "active" ? <Tile href="/account/bookings" icon={icons.bookings} label="Booking requests" hint="Jobs from customers" /> : null}
         <Tile href="/account/ads" icon={icons.ads} label="Your ads" hint="Edit, pause or remove" />
         <Tile href="/account/portfolio" icon={icons.portfolio} label="Portfolio" hint="Show your past work" />
-        <Tile href="/account/websites" icon={icons.website} label="Websites" hint="Build and publish yours" />
+        <Tile href="/account/websites" newTab icon={icons.website} label="Websites" hint="Build and publish yours" />
         {services === "active" ? (
           <Tile href="/account/packages" icon={icons.packages} label="Packages" hint="Fixed-price offers" />
         ) : services === "pending" ? (
