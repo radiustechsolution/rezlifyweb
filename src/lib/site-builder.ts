@@ -255,6 +255,11 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     hero: [{ key: "welcome", label: "Words over one big photo" }],
     about: [{ key: "welcome", label: "Pastor's photo and welcome" }],
   },
+  aura: {
+    hero: [{ key: "aurora", label: "Headline, photo and problem picker" }],
+    about: [{ key: "statement", label: "Big statement and numbers" }],
+    gallery: [{ key: "work", label: "Work photos with captions" }],
+  },
   haven: {
     hero: [{ key: "welcome", label: "Headline beside an arched photo" }],
     about: [{ key: "welcome", label: "Pastor's photo and welcome" }],
@@ -484,6 +489,14 @@ const ICON_DESIGNS = ["market", "studio", "feast", "muse"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
+  aura: {
+    hero: { noun: "problem", fields: [{ key: "name", label: "Short name, like Not working" }, { key: "text", label: "What you tell them", long: true }] },
+    about: { noun: "number", fields: [{ key: "value", label: "Number, like 9" }, { key: "label", label: "What it counts, like years in business" }] },
+    gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
+  },
+  anchor: {
+    ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo of this group", photo: true }] },
+  },
   haven: {
     about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
     ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },

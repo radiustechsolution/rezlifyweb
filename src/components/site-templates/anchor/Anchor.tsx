@@ -145,11 +145,15 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "ministries": {
-      const groups = items<{ name?: string; text?: string }>(c).map((g) => ({ name: String(g.name ?? ""), text: String(g.text ?? "") }));
+      const groups = items<{ name?: string; text?: string; photo?: string }>(c).map((g) => ({
+        name: String(g.name ?? ""),
+        text: String(g.text ?? ""),
+        photo: <Photo src={g.photo || c.photo} label={String(g.name ?? "") || "this group"} className="h-full w-full" />,
+      }));
       return wrap(
         <>
           <Heading title={text(c, "title", "Find your people")} intro={text(c, "intro")} />
-          <Groups groups={groups} joinLabel={text(c, "joinLabel", "Join this group")} joinHref={pageHref(site, "visit", "#visit")} photo={<Photo src={c.photo} label="this group" className="h-full w-full" />} />
+          <Groups groups={groups} joinLabel={text(c, "joinLabel", "Join this group")} joinHref={pageHref(site, "visit", "#visit")} />
         </>,
         "groups",
       );
