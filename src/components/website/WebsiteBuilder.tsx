@@ -133,16 +133,27 @@ export function WebsiteBuilder() {
   if (site === undefined) return <BuilderLoading label="Opening your website…" />;
   if (site === null)
     return (
-      <div className="h-dvh overflow-hidden bg-paper">
-        <div className="mx-auto flex h-full max-w-6xl flex-col px-4 py-4 sm:px-6">
-          <Link href="/account/websites" className="shrink-0 text-sm font-semibold text-muted hover:text-ink">← Your websites</Link>
-          <div className="mt-3 min-h-0 flex-1">
-            <StartWebsite defaultTitle="" onStarted={(s, note) => {
-              window.history.replaceState(null, "", "/account/website");
-              setSite(s);
-              if (note) flash(note);
-            }} />
+      <div className={cn("flex h-dvh flex-col gap-2 overflow-hidden bg-sand p-2 text-ink sm:gap-3 sm:p-3", theme === "dark" && "builder-dark")}>
+        <div className="flex shrink-0 items-center justify-between gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 shadow-card">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/account/websites" aria-label="Back to your websites" title="Back to your websites" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
+              <Ico name="back" />
+            </Link>
+            <div className="min-w-0">
+              <p className="m-0 truncate text-[16px] font-extrabold tracking-[-0.01em]">New website</p>
+              <p className="m-0 truncate text-[12px] text-muted">Rezlify Studio</p>
+            </div>
           </div>
+          <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch the builder to light mode" : "Switch the builder to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"} className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
+            <Ico name={theme === "dark" ? "sun" : "moon"} />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden px-1 sm:px-2">
+          <StartWebsite defaultTitle="" onStarted={(s, note) => {
+            window.history.replaceState(null, "", "/account/website");
+            setSite(s);
+            if (note) flash(note);
+          }} />
         </div>
       </div>
     );
