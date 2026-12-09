@@ -21,10 +21,10 @@ function status(site: MySiteSummary) {
 function Mark({ site }: { site: MySiteSummary }) {
   if (site.logoPath) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={site.logoPath} alt="" className="size-12 shrink-0 rounded-[12px] border border-line bg-card object-contain" />;
+    return <img src={site.logoPath} alt="" className="size-14 shrink-0 rounded-[16px] border border-line bg-card object-contain shadow-card" />;
   }
   return (
-    <span className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-sand text-lg font-extrabold text-muted" aria-hidden="true">
+    <span className="flex size-14 shrink-0 items-center justify-center rounded-[16px] border border-line bg-card text-xl font-extrabold text-brand-500 shadow-card" aria-hidden="true">
       {site.title.trim().charAt(0).toUpperCase() || "W"}
     </span>
   );
@@ -77,12 +77,12 @@ export function WebsitesList() {
   const full = !list.canCreate;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <Link href="/studio" className="text-sm font-semibold text-muted hover:text-ink">← Studio</Link>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="m-0 text-2xl font-extrabold tracking-[-0.02em]">Your websites</h1>
+          <h1 className="m-0 text-[32px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[40px]">Your websites</h1>
           <p className="m-0 mt-1 text-sm text-muted">
             {list.sites.length} of {list.limit} websites. Each has its own address, design and pages.
           </p>
@@ -90,7 +90,7 @@ export function WebsitesList() {
         {full ? (
           <button type="button" disabled className={primary}>New website</button>
         ) : (
-          <Link href="/account/website?new=1" onClick={() => setCurrentSite(null)} className={primary}>New website</Link>
+          <Link href={studioHref("/account/website?new=1")} onClick={() => setCurrentSite(null)} className={primary}>New website</Link>
         )}
       </div>
       {full ? <p className="mt-2 text-[13px] text-muted">You have the most websites you can have. Delete one to make another.</p> : null}
@@ -106,15 +106,17 @@ export function WebsitesList() {
           <Link href="/account/website?new=1" className={cn(primary, "mt-4")}>Make your first website</Link>
         </div>
       ) : (
-        <ul className="m-0 mt-6 grid list-none gap-3 p-0">
+        <ul className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
           {list.sites.map((site) => {
             const st = status(site);
             const asking = askingId === site.id;
             return (
-              <li key={site.id} className="rounded-[18px] border border-line bg-card p-4 shadow-card">
-                <div className="flex items-start gap-3">
+              <li key={site.id} className="overflow-hidden rounded-[24px] border border-line bg-card shadow-card transition-all duration-300 hover:border-brand-400/60 hover:shadow-lift">
+                <div aria-hidden="true" className="h-16 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--color-brand-400)_35%,transparent),transparent),linear-gradient(to_bottom,var(--color-brand-50),transparent)]" />
+                <div className="-mt-7 p-5 pt-0">
+                <div>
                   <Mark site={site} />
-                  <div className="min-w-0 flex-1">
+                  <div className="mt-3 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="m-0 truncate text-[17px] font-extrabold">{site.title}</h2>
                       <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.style)}>{st.label}</span>
@@ -149,13 +151,14 @@ export function WebsitesList() {
                   </div>
                 ) : (
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Link href={`/account/website?site=${site.id}`} className={primary}>Open</Link>
+                    <Link href={`/account/website?site=${site.id}`} onClick={() => setCurrentSite(site.id)} className={primary}>Open</Link>
                     {site.publishedAt && site.name ? (
                       <a href={`https://${site.name}.rezlify.com`} target="_blank" rel="noopener noreferrer" className={small}>View live</a>
                     ) : null}
                     <button type="button" onClick={() => setAskingId(site.id)} className={cn(small, "ml-auto text-red-700")}>Delete</button>
                   </div>
                 )}
+                </div>
               </li>
             );
           })}
