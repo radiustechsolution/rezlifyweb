@@ -18,6 +18,7 @@ import {
   orderSections,
   publishSite,
   saveSection,
+  unlinkSection,
   saveSite,
   saveSocial,
   savePage,
@@ -304,6 +305,7 @@ export function WebsiteBuilder() {
               template={site.templateKey}
               busy={busy}
               onChange={(input) => run(() => saveSection(selected.id, input))}
+              onUnlink={() => void run(() => unlinkSection(selected.id), "This one is now separate from the others.")}
               onRemove={() => window.confirm("Remove this section? Its words and photos go with it. You can hide it instead.") && void run(() => deleteSection(selected.id).then((s) => { setSelectedId(null); return s; }), "Section removed.")}
               onClose={() => setSelectedId(null)}
             />

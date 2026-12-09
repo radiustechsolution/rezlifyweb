@@ -7,6 +7,10 @@ import { ListEditor } from "../ListEditor";
 import { Ico } from "./icons";
 import { fieldClass, Group, Panel } from "./Group";
 
+function joinNames(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 type Change = Parameters<typeof saveSection>[1];
 
 export function sectionLabel(type: string): string {
@@ -22,7 +26,7 @@ export function sectionSummary(section: SiteSection): string {
 }
 
 /** Everything about the chosen section, grouped: its words, photos, rows, and how it looks and moves. */
-export function SectionEditor({ section, template, busy, onChange, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; onChange: (input: Change) => Promise<void>; onRemove: () => void; onClose: () => void }) {
+export function SectionEditor({ section, template, busy, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
   const variants = variantsFor(section.type, template);
   const slots = photoSlotsFor(section.type, section.variant);
   const list = listFor(section.type, template);
@@ -40,6 +44,16 @@ export function SectionEditor({ section, template, busy, onChange, onRemove, onC
           Done
         </button>
       </div>
+
+      {section.sharedWith && section.sharedWith.length > 0 && (
+        <div className="mx-4 mt-3 rounded-[10px] border border-line-strong bg-sand px-3 py-2.5 text-[13px]">
+          <p className="m-0 font-semibold">Shared with {joinNames(section.sharedWith)}</p>
+          <p className="m-0 mt-0.5 text-muted">Change it here and it changes there too, so you only write it once.</p>
+          <button type="button" disabled={busy} onClick={onUnlink} className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2 disabled:opacity-50">
+            Make this one different
+          </button>
+        </div>
+      )}
 
       <Group title="Words" icon="text" defaultOpen>
         <TextFields content={section.content} busy={busy} onSave={(content) => onChange({ content })} />

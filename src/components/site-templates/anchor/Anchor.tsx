@@ -1,5 +1,6 @@
 import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
+import { InlineVideo } from "../shared/PlayVideo";
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -10,7 +11,7 @@ import { BasketButton, BasketProvider } from "./Basket";
 import { Groups } from "./Groups";
 import { OrderLookup } from "./OrderLookup";
 import { ProductCard, ProductPage } from "./Product";
-import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars } from "./helpers";
+import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars, youtubeId } from "./helpers";
 
 // Archivo with a width axis, so headlines can be tall and narrow. Kept in the project (no Google Fonts at build).
 // Licence: SIL Open Font License (src/app/fonts/Archivo-OFL.txt).
@@ -419,15 +420,15 @@ function Messages({ c }: { c: Record<string, unknown> }) {
             <h3 className="an-big mb-0 mt-2 text-[38px] leading-[.95] md:text-[64px]">{latest?.title}</h3>
             <div className="mt-2 text-[15px]" style={muted}>{[latest?.speaker, latest?.date].filter(Boolean).join(" · ")}</div>
           </div>
-          <div className="flex items-center gap-3.5">
+          <InlineVideo url={latest?.videoUrl} title={`Play ${latest?.title ?? "message"}`}>
             <span className="flex size-[52px] flex-none items-center justify-center rounded-full text-xl md:size-16" style={accentBg} aria-hidden="true">▶</span>
-            <div className="flex h-[50px] items-center gap-[3px] overflow-hidden" aria-hidden="true">
+            <span className="flex h-[50px] items-center gap-[3px] overflow-hidden" aria-hidden="true">
               {BARS.map((h, i) => <span key={i} className="an-bar" style={{ height: h }} />)}
-            </div>
-          </div>
+            </span>
+          </InlineVideo>
           {(video || audio) && (
             <div className="flex flex-wrap gap-2.5">
-              {video && <a href={video} className={pill} style={lineBorder}>Watch video</a>}
+              {video && !youtubeId(video) && <a href={video} className={pill} style={lineBorder}>Watch video</a>}
               {audio && <a href={audio} className={pill} style={lineBorder} download>Download</a>}
             </div>
           )}

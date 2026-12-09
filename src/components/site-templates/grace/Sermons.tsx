@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { safeUrl, youtubeThumb } from "../anchor/helpers";
+import { safeUrl, youtubeId, youtubeThumb } from "../anchor/helpers";
+import { PlayVideo } from "../shared/PlayVideo";
 
 type Sermon = { title?: string; speaker?: string; length?: string; date?: string; videoUrl?: string; audioUrl?: string };
 
@@ -33,7 +34,7 @@ export function Sermons({ list, allHref, photo, hasPhoto }: { list: Sermon[]; al
           {!hasPhoto && selThumb && <BigThumb key={sel.videoUrl} url={sel.videoUrl ?? ""} />}
         </div>
         <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: "linear-gradient(0deg, rgba(5,10,25,.88), transparent 60%)" }} />
-        <span aria-hidden="true" className="absolute left-1/2 top-[44%] flex size-[72px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-2xl md:size-[84px] md:text-[28px]" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>▶</span>
+        <PlayVideo key={sel.videoUrl ?? open} url={sel.videoUrl} title={`Play ${sel.title ?? "sermon"}`} className="absolute left-1/2 top-[44%] flex size-[72px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-2xl md:size-[84px] md:text-[28px]" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>▶</PlayVideo>
         <div className="flex w-full flex-col gap-3 p-5 text-white md:p-7">
           <div>
             <div className="text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>NOW PLAYING</div>
@@ -42,7 +43,7 @@ export function Sermons({ list, allHref, photo, hasPhoto }: { list: Sermon[]; al
           </div>
           {(video || audio) && (
             <div className="flex flex-wrap gap-2.5">
-              {video && <a href={video} className={pill} target="_blank" rel="noopener noreferrer">Watch video</a>}
+              {video && !youtubeId(video) && <a href={video} className={pill} target="_blank" rel="noopener noreferrer">Watch video</a>}
               {audio && <a href={audio} className={pill} download>Download</a>}
             </div>
           )}

@@ -18,6 +18,10 @@ export type SiteSection = {
   isVisible: boolean;
   content: Record<string, unknown>;
   settings: Record<string, boolean | number | string>;
+  /** Copies of one part on different pages share a key: fill it in once and every copy shows it. */
+  linkKey?: string | null;
+  /** The other pages that show this same part. */
+  sharedWith?: string[];
 };
 
 export type SitePage = {
@@ -160,6 +164,9 @@ export const addSection = (pageId: number, input: { type: string; variant: strin
 
 export const saveSection = (id: number, input: Partial<{ variant: string; is_visible: boolean; content: Record<string, unknown>; settings: Record<string, boolean | number | string> }>) =>
   call<{ data: MySite }>(`/api/me/site/sections/${id}`, json("PATCH", input)).then(site);
+
+/** This copy stops following the other pages' copies and keeps what it says now. */
+export const unlinkSection = (id: number) => call<{ data: MySite }>(`/api/me/site/sections/${id}/unlink`, json("POST")).then(site);
 
 /** Sends one picture. The address it answers with is what a section keeps. */
 export async function uploadSitePhoto(file: File): Promise<string> {

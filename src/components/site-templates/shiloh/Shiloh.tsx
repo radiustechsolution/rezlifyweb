@@ -12,6 +12,7 @@ import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductCard, ProductPage } from "../anchor/Product";
 import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
+import { PlayVideo } from "../shared/PlayVideo";
 import { PrayerForm } from "../grace/PrayerForm";
 import { Countdown } from "./Countdown";
 import { GiveAmounts } from "./GiveAmounts";
@@ -387,7 +388,7 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
             </span>
           ) : <span />}
         </div>
-        <a href={watch} aria-label="Watch the service" className="absolute left-1/2 top-[38%] flex size-20 -translate-x-1/2 -translate-y-1/2 md:top-1/2 items-center justify-center rounded-full text-[28px] no-underline md:size-24 md:text-[32px]" style={{ background: "#FF9F7A", color: "#1A1226" }}>▶</a>
+        <PlayVideo url={watch} title="Watch the service" className="absolute left-1/2 top-[38%] flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[28px] no-underline md:top-1/2 md:size-24 md:text-[32px]" style={{ background: "#FF9F7A", color: "#1A1226" }}>▶</PlayVideo>
         <div className="mx-auto flex w-full max-w-[1232px] flex-col justify-between gap-4 p-5 md:flex-row md:items-end md:gap-6 md:p-8">
           <div>
             <div className="text-xs font-bold tracking-[.1em] opacity-80">{text(c, "streamKicker", "SUNDAY CELEBRATION")}</div>
