@@ -18,6 +18,7 @@ export function GalleryView({ gallery }: { gallery: PublicGallery }) {
   const count = photos.length;
   const [index, setIndex] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [starting, setStarting] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const touchStart = useRef<number | null>(null);
   const isOpen = index !== null;
@@ -69,6 +70,12 @@ export function GalleryView({ gallery }: { gallery: PublicGallery }) {
     }
   }
 
+  /** The browser takes over the download from here; this just says it has begun, since a big bundle can take a moment to start. */
+  function startBundle() {
+    setStarting(true);
+    window.setTimeout(() => setStarting(false), 6000);
+  }
+
   const downloadHref = (id: number) => `/api/galleries/${token}/photos/${id}/download`;
   const when = dayLabel(gallery.eventDate);
 
@@ -82,9 +89,16 @@ export function GalleryView({ gallery }: { gallery: PublicGallery }) {
             {[when, `${count} ${count === 1 ? "picture" : "pictures"}`].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <button type="button" onClick={() => void share()} className={cn(btn, "border border-line-strong hover:border-ink/40")}>
-          {copied ? "Link copied" : "Share this gallery"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {download !== "off" && count > 0 && (
+            <a href={`/api/galleries/${token}/download-all`} download onClick={startBundle} aria-disabled={starting} className={cn(btn, "bg-ink text-white hover:opacity-90", starting && "pointer-events-none opacity-70")}>
+              {starting ? "Starting your download…" : `Download all ${count}${download === "original" ? " (originals)" : ""}`}
+            </a>
+          )}
+          <button type="button" onClick={() => void share()} className={cn(btn, "border border-line-strong hover:border-ink/40")}>
+            {copied ? "Link copied" : "Share this gallery"}
+          </button>
+        </div>
       </header>
 
       {count === 0 ? (

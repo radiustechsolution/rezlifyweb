@@ -92,6 +92,7 @@ export function ProjectSettings({ gallery: g, busy, onUpdate, onCopy, onDelete }
             </button>
           ))}
         </div>
+        {g.download !== "off" && <p className="m-0 mt-2 text-[12px] text-muted">Your client also gets a "Download all" button, which saves every picture in one zip.</p>}
       </Group>
 
       <div className="px-4 py-3.5">
