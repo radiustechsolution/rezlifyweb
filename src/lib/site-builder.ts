@@ -255,6 +255,18 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     hero: [{ key: "welcome", label: "Words over one big photo" }],
     about: [{ key: "welcome", label: "Pastor's photo and welcome" }],
   },
+  lens: {
+    hero: [{ key: "reel", label: "Full-screen photos in a viewfinder" }],
+    about: [
+      { key: "statement", label: "Big statement and numbers" },
+      { key: "portrait", label: "Your portrait, story and numbers" },
+    ],
+    gallery: [
+      { key: "work", label: "Photo grid with filters" },
+      { key: "strip", label: "Sliding film strip" },
+    ],
+    text: [{ key: "ticker", label: "Sliding words" }],
+  },
   aura: {
     hero: [{ key: "aurora", label: "Headline, photo and problem picker" }],
     about: [{ key: "statement", label: "Big statement and numbers" }],
@@ -464,15 +476,17 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
     case "hero":
       return variant === "photo-pill"
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
-        : [{ key: "photo", label: "Big photo", many: false }];
+        : variant === "reel"
+          ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
+          : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : [];
+      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
       return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : [];
     case "ministries":
       return [{ key: "photo", label: "Group photo", many: false }];
     case "gallery":
-      return variant === "work" ? [] : [{ key: "photos", label: "Photos", many: true }];
+      return variant === "work" || variant === "strip" ? [] : [{ key: "photos", label: "Photos", many: true }];
     default:
       return [];
   }
@@ -489,10 +503,20 @@ const ICON_DESIGNS = ["market", "studio", "feast", "muse"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
+  lens: {
+    text: { noun: "word", fields: [{ key: "word", label: "Word, like Weddings" }] },
+    about: { noun: "number", fields: [{ key: "value", label: "Number, like 12" }, { key: "label", label: "What it counts, like years behind the lens" }] },
+    gallery: { noun: "photo", fields: [{ key: "title", label: "Title" }, { key: "category", label: "Kind of shoot, like Weddings" }, { key: "photo", label: "Photo", photo: true }] },
+    pricing: { noun: "package", fields: [{ key: "name", label: "Package name" }, { key: "price", label: "Price, like From ₦150,000" }, { key: "text", label: "What is included (one thing per line)", long: true }] },
+    booking: { noun: "date", fields: [{ key: "name", label: "Date, like Sat 12 Apr" }, { key: "text", label: "Open or Booked" }] },
+  },
   aura: {
     hero: { noun: "problem", fields: [{ key: "name", label: "Short name, like Not working" }, { key: "text", label: "What you tell them", long: true }] },
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 9" }, { key: "label", label: "What it counts, like years in business" }] },
     gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
+  },
+  anchor: {
+    ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo of this group", photo: true }] },
   },
   haven: {
     about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
