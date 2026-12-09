@@ -494,9 +494,6 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 9" }, { key: "label", label: "What it counts, like years in business" }] },
     gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
   },
-  anchor: {
-    ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo of this group", photo: true }] },
-  },
   haven: {
     about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
     ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },

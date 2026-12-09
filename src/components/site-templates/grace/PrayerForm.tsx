@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { sendEnquiry, StoreError } from "@/lib/site-store";
 
 /** "How can we pray for you?" The church is emailed the request and sees it under Enquiries. */
@@ -13,6 +13,7 @@ export function PrayerForm({
   service = "Prayer request",
   messagePlaceholder = "Your prayer request",
   messageRequired = true,
+  prefillParam,
 }: {
   site: string;
   enabled: boolean;
@@ -22,6 +23,8 @@ export function PrayerForm({
   service?: string;
   messagePlaceholder?: string;
   messageRequired?: boolean;
+  /** A web address ending in ?name=something fills the message with it (for example the problem picked on the home page). */
+  prefillParam?: string;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -30,6 +33,16 @@ export function PrayerForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    if (!prefillParam) return;
+    try {
+      const value = new URLSearchParams(window.location.search).get(prefillParam);
+      if (value) setRequest(value.slice(0, 200));
+    } catch {
+      /* no address to read: leave the message empty */
+    }
+  }, [prefillParam]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
