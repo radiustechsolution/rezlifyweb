@@ -35,7 +35,7 @@ export function LoaderMark({ size = "lg", label }: { size?: "sm" | "lg"; label?:
       <span className={cn("relative flex items-center justify-center", big ? "size-24" : "size-14")}>
         <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-line-strong/50 border-t-brand-500 motion-reduce:animate-none" aria-hidden="true" />
         <span className={cn("flex items-center justify-center bg-card/95 shadow-lift ring-1 ring-line", big ? "size-[72px] rounded-[22px]" : "size-10 rounded-[14px]")}>
-          <LogoMark tone={dark ? "dark" : "light"} className={big ? "size-10" : "size-6"} title="Loading" />
+          <LogoMark tone={dark ? "dark" : "light"} className={big ? "size-10" : "size-6"} title="Loading" loading />
         </span>
       </span>
       {label && <span className="m-0 text-[14px] font-semibold text-ink">{label}</span>}

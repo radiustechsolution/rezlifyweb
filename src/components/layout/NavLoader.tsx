@@ -108,7 +108,7 @@ function Loader() {
       className="fixed inset-0 z-[80] flex items-center justify-center bg-paper/40 backdrop-blur-[1.5px] animate-[nav-fade_0.2s_ease-out_both] md:hidden"
     >
       <span className="flex h-20 w-20 items-center justify-center rounded-[24px] bg-card/95 shadow-[0_12px_32px_-12px_rgb(11_15_14/0.35)] ring-1 ring-line">
-        <LogoMark className="h-11 w-11" title="Loading" />
+        <LogoMark className="h-11 w-11" title="Loading" loading />
       </span>
       <span className="sr-only">Loading</span>
     </div>
