@@ -23,6 +23,7 @@ const columns = [
       { label: "Get verified", href: "/verify" },
       { label: "Open a shop", href: "/shops/open" },
       { label: "Shop plans", href: "/pricing" },
+      { label: "Rezlify Studio", href: "/studio", plain: true },
     ],
   },
   {
@@ -113,12 +114,18 @@ export function Footer() {
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      className="text-sm text-white/75 transition-colors hover:text-white"
-                    >
-                      {l.label}
-                    </Link>
+                    {"plain" in l ? (
+                      <a href={l.href} className="text-sm text-white/75 transition-colors hover:text-white">
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={l.href}
+                        className="text-sm text-white/75 transition-colors hover:text-white"
+                      >
+                        {l.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

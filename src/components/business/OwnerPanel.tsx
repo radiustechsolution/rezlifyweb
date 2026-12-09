@@ -53,6 +53,14 @@ const icons = {
       <path d="M3 9h18M7 6.500h.01M10 6.500h.01" />
     </>
   ),
+  studio: (
+    <>
+      <rect x="3" y="3" width="8" height="8" rx="2.500" />
+      <rect x="13" y="3" width="8" height="8" rx="2.500" />
+      <rect x="3" y="13" width="8" height="8" rx="2.500" />
+      <path d="M17 13v8M13 17h8" />
+    </>
+  ),
   services: <path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.5 2.5-3-3 2.5-2.5Z" />,
   wallet: (
     <>
@@ -65,20 +73,27 @@ const icons = {
 
 /** One shortcut: icon, name and a line on what's inside. No href: shown, but not clickable yet. */
 /** `newTab` is for a tool that lives on its own address (the Studio). */
-function Tile({ href, icon, label, hint, newTab }: { href?: string; icon: ReactNode; label: string; hint: string; newTab?: boolean }) {
+function Tile({ href, icon, label, hint, newTab, special }: { href?: string; icon: ReactNode; label: string; hint: string; newTab?: boolean; special?: boolean }) {
   const box = "flex h-full flex-col gap-3 rounded-2xl border border-line p-3.5 md:flex-row md:items-center";
   const body = (
     <>
-      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", href ? "bg-primary-soft text-primary" : "bg-sand text-subtle")}>
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", special ? "bg-white/15 text-white" : href ? "bg-primary-soft text-primary" : "bg-sand text-subtle")}>
         <Icon>{icon}</Icon>
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className={cn("block text-sm font-bold leading-tight", !href && "text-muted")}>{label}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-muted">{hint}</span>
+        <span className={cn("mt-0.5 block text-xs leading-snug", special ? "text-white/80" : "text-muted")}>{hint}</span>
       </span>
+      {special ? (
+        <span aria-hidden="true" className="hidden size-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-transform group-hover:translate-x-0.5 md:flex">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </span>
+      ) : null}
     </>
   );
-  const linked = cn(box, "bg-card transition-colors hover:border-brand-300 hover:bg-paper");
+  const linked = special
+    ? cn(box, "group border-transparent bg-gradient-to-br from-brand-500 to-brand-400 text-white shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift")
+    : cn(box, "bg-card transition-colors hover:border-brand-300 hover:bg-paper");
   return href && newTab ? (
     <a href={href} target="_blank" rel="noopener" className={linked}>
       {body}
@@ -177,7 +192,7 @@ export function OwnerPanel() {
         {services === "active" ? <Tile href="/account/bookings" icon={icons.bookings} label="Booking requests" hint="Jobs from customers" /> : null}
         <Tile href="/account/ads" icon={icons.ads} label="Your ads" hint="Edit, pause or remove" />
         <Tile href="/account/portfolio" icon={icons.portfolio} label="Portfolio" hint="Show your past work" />
-        <Tile href="/account/websites" newTab icon={icons.website} label="Websites" hint="Build and publish yours" />
+        <Tile href="/studio" newTab special icon={icons.studio} label="Studio" hint="Websites, galleries and more" />
         {services === "active" ? (
           <Tile href="/account/packages" icon={icons.packages} label="Packages" hint="Fixed-price offers" />
         ) : services === "pending" ? (
