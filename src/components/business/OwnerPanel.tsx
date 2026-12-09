@@ -80,15 +80,10 @@ function Tile({ href, icon, label, hint, newTab, special }: { href?: string; ico
       <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", special ? "bg-white/15 text-white" : href ? "bg-primary-soft text-primary" : "bg-sand text-subtle")}>
         <Icon>{icon}</Icon>
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         <span className={cn("block text-sm font-bold leading-tight", !href && "text-muted")}>{label}</span>
         <span className={cn("mt-0.5 block text-xs leading-snug", special ? "text-white/80" : "text-muted")}>{hint}</span>
       </span>
-      {special ? (
-        <span aria-hidden="true" className="hidden size-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-transform group-hover:translate-x-0.5 md:flex">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-        </span>
-      ) : null}
     </>
   );
   const linked = special
