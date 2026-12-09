@@ -73,7 +73,7 @@ export function StudioHome() {
   const [pick, setPick] = useState<string | null>(null);
 
   useEffect(() => {
-    if (session === "guest") window.location.replace(`/login?next=${encodeURIComponent("/studio")}`);
+    if (session === "guest") window.location.replace(`${studioHref("/studio/login")}?next=${encodeURIComponent("/studio")}`);
     if (session !== "authenticated") return;
     let live = true;
     const timer = window.setTimeout(() => {

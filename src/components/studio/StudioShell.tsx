@@ -65,7 +65,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
                 )}
                 <a href={MEET_HOME_HREF} target="_blank" rel="noopener" className="mt-1 block rounded-[8px] px-3 py-2 text-sm font-semibold hover:bg-sand">Video meetings</a>
                 <a href={marketHref("/account")} className="block rounded-[8px] px-3 py-2 text-sm font-semibold hover:bg-sand">Back to Rezlify</a>
-                <button type="button" onClick={() => void signOut().then(() => window.location.assign(marketHref("/")))} className="block w-full rounded-[8px] px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-sand">Sign out</button>
+                <button type="button" onClick={() => void signOut().then(() => window.location.assign(studioHref("/studio/login")))} className="block w-full rounded-[8px] px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-sand">Sign out</button>
               </div>
             </details>
           </div>

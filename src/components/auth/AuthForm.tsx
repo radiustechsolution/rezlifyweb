@@ -13,10 +13,11 @@ type Mode = "signin" | "register";
 const field =
   "h-12 w-full rounded-[10px] border border-line-strong bg-card px-3.5 text-[15px] text-ink placeholder:text-subtle transition-colors hover:border-ink/25 focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/5";
 
-export function AuthForm() {
+/** `studio` is the same sign-in for Rezlify Studio: its own words, and it carries on to the Studio home. It is one account for all of Rezlify. */
+export function AuthForm({ studio = false }: { studio?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const next = safeNext(params.get("next"), studio ? "/studio" : undefined);
 
   const [mode, setMode] = useState<Mode>(
     params.get("mode") === "register" ? "register" : "signin",
@@ -86,12 +87,16 @@ export function AuthForm() {
     <div className="mx-auto w-full max-w-md">
       <div className="text-center">
         <h1 className="mt-6 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">
-          {mode === "signin" ? "Welcome back" : `Join ${site.name}`}
+          {mode === "signin" ? "Welcome back" : studio ? "Join Rezlify Studio" : `Join ${site.name}`}
         </h1>
         <p className="mt-1.5 text-sm text-muted">
-          {mode === "signin"
-            ? "Sign in to buy, sell and chat safely."
-            : "Free to join. Buy and sell safely across Nigeria."}
+          {studio
+            ? mode === "signin"
+              ? "Sign in to your websites, galleries and orders."
+              : "Free to join. Build a website, share photos with clients and more."
+            : mode === "signin"
+              ? "Sign in to buy, sell and chat safely."
+              : "Free to join. Buy and sell safely across Nigeria."}
         </p>
       </div>
 
@@ -279,6 +284,9 @@ export function AuthForm() {
               </Link>
               .
             </p>
+          ) : null}
+          {mode === "register" && studio ? (
+            <p className="text-center text-xs leading-relaxed text-muted">It is a Rezlify account, so it works on rezlify.com too.</p>
           ) : null}
         </form>
       </div>

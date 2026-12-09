@@ -20,6 +20,10 @@ export const STUDIO_ORIGIN = `https://${STUDIO_HOST}`;
 /** [address on studio.rezlify.com, the page that serves it]. */
 const ROUTES: readonly (readonly [string, string])[] = [
   ["/", "/studio"],
+  ["/login", "/studio/login"],
+  ["/forgot-password", "/studio/forgot-password"],
+  ["/reset-password", "/studio/reset-password"],
+  ["/verify-email", "/studio/verify-email"],
   ["/websites", "/account/websites"],
   ["/website", "/account/website"],
   ["/galleries", "/account/website/galleries"],

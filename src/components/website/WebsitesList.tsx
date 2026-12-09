@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { studioHref } from "@/lib/studio-host";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
@@ -48,7 +49,7 @@ export function WebsitesList() {
   }, []);
 
   useEffect(() => {
-    if (session === "guest") window.location.replace(`/login?next=${encodeURIComponent("/account/websites")}`);
+    if (session === "guest") window.location.replace(`${studioHref("/studio/login")}?next=${encodeURIComponent("/studio")}`);
     if (session !== "authenticated") return;
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
