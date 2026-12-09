@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Client galleries upload full-size photos (up to 25MB each). Next's default cap on request bodies is 10MB.
+  experimental: { proxyClientMaxBodySize: "30mb" },
   // Hire moved from /artisans to /hire. Old links (emails, shares, search results) keep working.
   async redirects() {
     return [

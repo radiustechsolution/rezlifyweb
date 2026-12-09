@@ -55,6 +55,7 @@ const MANAGE = [
   ["Enquiries", "/account/website/enquiries"],
   ["Earnings", "/account/website/earnings"],
   ["Products", "/account/website/products"],
+  ["Galleries", "/account/website/galleries"],
 ] as const;
 
 /** The owner's website: what is on it (left), how it looks (middle), and settings for what is chosen (right). */
