@@ -77,7 +77,7 @@ export function WebsitesList() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/account/business" className="text-sm font-semibold text-muted hover:text-ink">← Your business</Link>
+      <Link href="/studio" className="text-sm font-semibold text-muted hover:text-ink">← Studio</Link>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>

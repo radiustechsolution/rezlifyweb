@@ -36,6 +36,7 @@ function startTheme(): Theme {
 }
 
 const MANAGE = [
+  ["Studio home", "/studio"],
   ["Website", "/account/website"],
   ["Orders", "/account/website/orders"],
   ["Enquiries", "/account/website/enquiries"],
@@ -271,7 +272,7 @@ export function GalleriesWorkspace() {
       {/* Top bar, the same as the rest of the builder */}
       <div className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 shadow-card lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/account/website" aria-label="Back to your website" title="Back to your website" className={cn(iconButton, "shrink-0")}>
+          <Link href="/studio" aria-label="Back to Studio" title="Back to Studio" className={cn(iconButton, "shrink-0")}>
             <Ico name="back" />
           </Link>
           <div className="min-w-0">

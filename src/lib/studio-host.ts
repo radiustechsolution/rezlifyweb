@@ -12,11 +12,14 @@
  * Locally (localhost) and on Vercel previews there is no studio address, so the pages stay where they are.
  */
 
+import { MAIN_ORIGIN } from "./meet-host";
+
 export const STUDIO_HOST = "studio.rezlify.com";
 export const STUDIO_ORIGIN = `https://${STUDIO_HOST}`;
 
 /** [address on studio.rezlify.com, the page that serves it]. */
 const ROUTES: readonly (readonly [string, string])[] = [
+  ["/", "/studio"],
   ["/websites", "/account/websites"],
   ["/website", "/account/website"],
   ["/galleries", "/account/website/galleries"],
@@ -38,4 +41,20 @@ export function pageForStudioPath(path: string): string | null {
 export function studioPathForPage(path: string): string | null {
   const clean = trim(path);
   return ROUTES.find(([, page]) => page === clean)?.[0] ?? null;
+}
+
+/** On the live site the Studio has its own address; locally and on Vercel previews its pages stay where they are. */
+const LIVE = process.env.NEXT_PUBLIC_VERCEL_ENV === "production";
+
+/** A link to one of the Studio's pages, written the way the address bar should show it (a query like ?site=… is kept). */
+export function studioHref(page: string): string {
+  if (!LIVE) return page;
+  const [path, query] = page.split("?");
+  const short = studioPathForPage(path);
+  return short ? (query ? `${short}?${query}` : short) : page;
+}
+
+/** A link to a page on the marketplace (rezlify.com) from the Studio. */
+export function marketHref(path: string): string {
+  return LIVE ? `${MAIN_ORIGIN}${path}` : path;
 }

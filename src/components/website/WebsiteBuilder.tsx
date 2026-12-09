@@ -52,6 +52,7 @@ function startTheme(): Theme {
   }
 }
 const MANAGE = [
+  ["Studio home", "/studio"],
   ["Orders", "/account/website/orders"],
   ["Enquiries", "/account/website/enquiries"],
   ["Earnings", "/account/website/earnings"],

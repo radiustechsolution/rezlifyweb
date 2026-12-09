@@ -82,8 +82,7 @@ function studioAddress(request: NextRequest, path: string): NextResponse {
 
   if (isAsset(path)) return NextResponse.next();
 
-  const home = path === "/" || path === "";
-  const page = home ? "/account/websites" : pageForStudioPath(path);
+  const page = pageForStudioPath(path);
   if (page) return NextResponse.rewrite(new URL(`${page}${search}`, request.url));
 
   // The long form (/account/website/orders) shows as the short one (/orders).
