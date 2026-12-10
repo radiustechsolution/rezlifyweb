@@ -39,6 +39,11 @@ export type Gallery = {
   /** How many pictures the project may hold (20 on the free plan). */
   photoLimit: number;
   photoCount: number;
+  /** When the paid pack ends, if one is running; and whether one ran out. */
+  packExpiresAt: string | null;
+  packExpired: boolean;
+  /** The free size, which a project goes back to when a pack ends. */
+  freePhotos: number;
   cover: string | null;
   photos: GalleryPhoto[];
 };
@@ -58,6 +63,16 @@ export type UploadedPhoto = GalleryPhoto & { photoCount: number };
 
 /** The kinds of picture the API accepts. */
 export const GALLERY_PHOTO_TYPES = /^image\/(jpeg|png|webp)$/;
+
+/** More room for a project: what can be bought. Prices are in naira. */
+export type GalleryPack = { key: string; photos: number; price: number; months: number };
+export type GalleryPacks = { packs: GalleryPack[]; freePhotos: number; months: number; enabled: boolean };
+
+export const fetchGalleryPacks = () => call<{ data: GalleryPacks }>("/api/me/site/gallery-packs").then((r) => r.data);
+/** Starts the payment: send the person to the returned address. */
+export const buyGalleryPack = (id: number, pack: string) => call<{ data: { url: string; reference: string } }>(`/api/me/site/galleries/${id}/packs`, json("POST", { pack })).then((r) => r.data);
+/** Back from paying: confirms it. `paid` is false while Paystack has not told us yet. */
+export const checkGalleryPack = (reference: string) => call<{ data: { status: string; paid: boolean; gallery: Gallery | null } }>(`/api/me/site/gallery-packs/${reference}/check`, json("POST", {})).then((r) => r.data);
 
 export const fetchGalleries = () => call<{ data: Gallery[] }>("/api/me/site/galleries").then((r) => r.data);
 export const addGallery = (input: GalleryInput) => call<{ data: Gallery }>("/api/me/site/galleries", json("POST", input)).then((r) => r.data);

@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
+import { studioHref } from "@/lib/studio-host";
 import { fetchMySite, type MySite } from "@/lib/site-builder";
-import { addGallery, deleteGallery, deleteGalleryPhoto, fetchGalleries, saveGallery, type Gallery, type GalleryInput, type UploadedPhoto } from "@/lib/site-galleries";
+import { addGallery, checkGalleryPack, deleteGallery, deleteGalleryPhoto, fetchGalleries, saveGallery, type Gallery, type GalleryInput, type UploadedPhoto } from "@/lib/site-galleries";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { fieldClass, Panel } from "./builder/Group";
 import { Ico } from "./builder/icons";
+import { AddRoom } from "./gallery/AddRoom";
 import { CapacityRing, GalleryStyles, PhotoTile, UploadTile } from "./gallery/Tiles";
 import { ProjectSettings } from "./gallery/ProjectSettings";
 import { useGalleryUploads, type Batch } from "./gallery/useGalleryUploads";
@@ -73,6 +75,8 @@ export function GalleriesWorkspace() {
   const [dragging, setDragging] = useState(false);
   const [recap, setRecap] = useState<Batch | null>(null);
   const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
+  const [waitingPack, setWaitingPack] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const recapTimer = useRef<number | undefined>(undefined);
 
@@ -92,7 +96,7 @@ export function GalleriesWorkspace() {
   });
 
   useEffect(() => {
-    if (session === "guest") window.location.replace(`/login?next=${encodeURIComponent("/account/website/galleries")}`);
+    if (session === "guest") window.location.replace(`${studioHref("/studio/login")}?next=${encodeURIComponent("/account/website/galleries")}`);
     if (session !== "authenticated") return;
     let live = true;
     Promise.all([fetchMySite(), fetchGalleries()])
@@ -108,6 +112,54 @@ export function GalleriesWorkspace() {
       live = false;
     };
   }, [session]);
+
+  // Back from paying for more room (the address carries ?pack=GP-...): confirm it with Paystack and show the new size.
+  useEffect(() => {
+    if (session !== "authenticated" || galleries === null) return;
+    const reference = new URLSearchParams(window.location.search).get("pack");
+    if (!reference || !/^GP-[A-Z0-9]{12}$/.test(reference)) return;
+    let live = true;
+    checkGalleryPack(reference)
+      .then((result) => {
+        if (!live) return;
+        if (result.paid && result.gallery) {
+          const paidFor = result.gallery;
+          window.history.replaceState(null, "", window.location.pathname);
+          setWaitingPack(null);
+          setGalleries((list) => list && list.map((g) => (g.id === paidFor.id ? withPreviews(g, paidFor) : g)));
+          setSelectedId(paidFor.id);
+          setView("pictures");
+          say(`Done. ${paidFor.title} now holds ${paidFor.photoLimit} pictures.`);
+        } else {
+          setWaitingPack(reference);
+        }
+      })
+      .catch(() => live && setWaitingPack(reference));
+    return () => {
+      live = false;
+    };
+    // Runs once, when the projects have loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, galleries === null]);
+
+  async function recheckPack() {
+    if (!waitingPack) return;
+    try {
+      const result = await checkGalleryPack(waitingPack);
+      if (result.paid && result.gallery) {
+        const paidFor = result.gallery;
+        window.history.replaceState(null, "", window.location.pathname);
+        setWaitingPack(null);
+        setGalleries((list) => list && list.map((g) => (g.id === paidFor.id ? withPreviews(g, paidFor) : g)));
+        setSelectedId(paidFor.id);
+        say(`Done. ${paidFor.title} now holds ${paidFor.photoLimit} pictures.`);
+      } else {
+        say("Paystack has not told us about the payment yet. Wait a minute and check again.");
+      }
+    } catch (e) {
+      say(e instanceof Error ? e.message : "We couldn't check the payment. Please try again.");
+    }
+  }
 
   // The client hearts pictures while this page sits open, so look again whenever the photographer comes back to it.
   const sending = uploads.busy;
@@ -268,6 +320,13 @@ export function GalleriesWorkspace() {
       }}
     >
       <GalleryStyles />
+      {waitingPack && (
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[14px] border border-amber-300 bg-amber-100 px-4 py-2.5 text-sm font-semibold text-amber-900">
+          <span>We are waiting for Paystack to confirm your payment. If you have paid, it only takes a moment.</span>
+          <button type="button" onClick={() => void recheckPack()} className="inline-flex h-9 items-center rounded-[10px] bg-amber-900 px-3.5 text-sm font-bold text-white hover:opacity-90">Check again</button>
+        </div>
+      )}
+      {roomOpen && selected && <AddRoom gallery={selected} onClose={() => setRoomOpen(false)} />}
 
       {/* Top bar, the same as the rest of the builder */}
       <div className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 shadow-card lg:grid-cols-[1fr_auto_1fr]">
@@ -392,6 +451,8 @@ export function GalleriesWorkspace() {
                     />
                     <p className="m-0 px-1.5 text-[12px] text-muted">
                       {selected.photoCount} of {selected.photoLimit} pictures{room === 0 ? " · full" : ""}
+                      {" · "}
+                      <button type="button" onClick={() => setRoomOpen(true)} className={cn("font-semibold underline-offset-2 hover:underline", room === 0 ? "text-amber-700 [.builder-dark_&]:text-amber-400" : "text-brand-600 [.builder-dark_&]:text-brand-400")}>Add room</button>
                     </p>
                   </div>
                   {picked.length > 0 && (
@@ -459,7 +520,10 @@ export function GalleriesWorkspace() {
                     </ul>
                   )}
                   {room === 0 && selected.photoCount >= selected.photoLimit && (
-                    <p className="mt-4 text-center text-[13px] text-muted">This project is full. Take some out to add others. More room will be available soon.</p>
+                    <p className="mt-4 text-center text-[13px] text-muted">
+                      This project is full. Take some pictures out, or{" "}
+                      <button type="button" onClick={() => setRoomOpen(true)} className="font-bold text-brand-600 underline-offset-2 hover:underline [.builder-dark_&]:text-brand-400">add room</button>.
+                    </p>
                   )}
                 </div>
 
