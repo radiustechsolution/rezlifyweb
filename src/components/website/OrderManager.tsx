@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useSessionStatus } from "@/lib/session";
-import { fetchOrders, moveOrder, STATUS_LABELS, type OrderPage, type OrderStatus, type SiteOrder } from "@/lib/site-orders";
+import { dispatchOrder, fetchOrders, moveOrder, STATUS_LABELS, type OrderPage, type OrderStatus, type SiteOrder } from "@/lib/site-orders";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
+import { DeliverySettings } from "./DeliverySettings";
 
 const small = "inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
 const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
@@ -35,6 +36,8 @@ export function OrderManager() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [riderFor, setRiderFor] = useState<string | null>(null);
+  const [rider, setRider] = useState({ name: "", phone: "" });
 
   const load = useCallback(async (status: OrderStatus | "all", page: number) => {
     try {
@@ -85,6 +88,20 @@ export function OrderManager() {
     }
   }
 
+  async function sendOut(order: SiteOrder) {
+    setBusy(order.id);
+    try {
+      await dispatchOrder(order.id, rider);
+      flash(`Order ${order.code}: out for delivery.`);
+      setRiderFor(null);
+      await load(tab, 1);
+    } catch (e) {
+      flash(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
 
   return (
@@ -92,6 +109,8 @@ export function OrderManager() {
       <Link href="/account/website" className="text-sm font-semibold text-muted hover:text-ink">← Your website</Link>
       <h1 className="mt-3 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Orders</h1>
       <p className="mt-1 text-sm text-muted">What customers ordered on your website. Call or message them to confirm, then mark the order as you go.</p>
+
+      <DeliverySettings />
 
       {notice && <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">{notice}</p>}
 
@@ -120,7 +139,7 @@ export function OrderManager() {
                 <p className="text-[13px] text-muted">{when(o.createdAt)}</p>
               </div>
               <div className="text-right">
-                <p className="text-[17px] font-extrabold">{naira(o.subtotal)}</p>
+                <p className="text-[17px] font-extrabold">{naira(o.total)}</p>
                 <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">{STATUS_LABELS[o.status]} · {PAYMENT_LABELS[o.paymentStatus] ?? "Not paid yet"}</p>
               </div>
             </div>
@@ -132,7 +151,11 @@ export function OrderManager() {
                 <a className="font-semibold underline" href={`https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(`Hello ${o.customerName}, about your order ${o.code}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 {o.email && <a className="underline" href={`mailto:${o.email}`}>{o.email}</a>}
               </p>
-              <p className="mt-1 text-muted">{o.deliveryMethod === "delivery" ? `Deliver to: ${o.address ?? "no address"}` : "Will pick up"}</p>
+              <p className="mt-1 text-muted">{o.deliveryMethod === "delivery" ? `Deliver to: ${o.address ?? "no address"}${o.deliveryArea ? ` (${o.deliveryArea})` : ""}` : "Will pick up"}</p>
+              {o.deliveryMethod === "delivery" && o.deliveryFee > 0 && (
+                <p className="mt-1 text-muted">{o.deliveryFeeOnline ? `Delivery fee ${naira(o.deliveryFee)} is in the total.` : `The customer pays the rider ${naira(o.payRider)}.`}</p>
+              )}
+              {o.dispatchedAt && <p className="mt-1 font-semibold">Out for delivery since {when(o.dispatchedAt)}{o.riderName ? ` · ${o.riderName}` : ""}{o.riderPhone ? ` · ${o.riderPhone}` : ""}</p>}
               {o.note && <p className="mt-1">“{o.note}”</p>}
             </div>
 
@@ -154,6 +177,28 @@ export function OrderManager() {
                   {` · ${PAYOUT_LABELS[o.earnings.payoutStatus] ?? ""}`}
                 </span>
               </p>
+            )}
+
+            {o.status === "confirmed" && o.deliveryMethod === "delivery" && (
+              riderFor === o.id ? (
+                <div className="mt-3 rounded-[12px] bg-paper p-3">
+                  <p className="mb-2 text-[13px] font-semibold">Who is taking it? (optional. The customer sees this.)</p>
+                  <div className="flex flex-wrap gap-2">
+                    <input className="h-10 min-w-0 flex-1 rounded-[10px] border border-line-strong bg-card px-3 text-[14px]" aria-label="Rider name" placeholder="Rider name" maxLength={80} value={rider.name} onChange={(e) => setRider({ ...rider, name: e.target.value })} />
+                    <input className="h-10 min-w-0 flex-1 rounded-[10px] border border-line-strong bg-card px-3 text-[14px]" aria-label="Rider phone" type="tel" inputMode="tel" placeholder="0803 123 4567" maxLength={20} value={rider.phone} onChange={(e) => setRider({ ...rider, phone: e.target.value })} />
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" disabled={busy !== null} onClick={() => void sendOut(o)} className={cn(small, "border-ink bg-ink text-white hover:bg-ink-3")}>{busy === o.id ? "Saving…" : o.dispatchedAt ? "Update rider" : "Send it out"}</button>
+                    <button type="button" className={small} onClick={() => setRiderFor(null)}>Cancel</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3">
+                  <button type="button" disabled={busy !== null} className={small} onClick={() => { setRider({ name: o.riderName ?? "", phone: o.riderPhone ?? "" }); setRiderFor(o.id); }}>
+                    {o.dispatchedAt ? "Change rider" : "Out for delivery"}
+                  </button>
+                </div>
+              )
             )}
 
             {o.next.length > 0 && (

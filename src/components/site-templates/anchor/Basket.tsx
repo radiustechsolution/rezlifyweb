@@ -9,6 +9,7 @@ import {
   removeLine,
   setLineQuantity,
   type Basket,
+  type DeliveryRules,
   type PlacedOrder,
 } from "@/lib/site-store";
 import type { PublishedProduct } from "@/lib/server/sites";
@@ -261,6 +262,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
           <CheckoutForm
             total={basket.subtotal}
             online={!!basket.onlinePayment}
+            delivery={basket.delivery}
             onBack={() => setView("basket")}
             onPlace={async (data) => {
               const result = await placeOrder(site, data);
@@ -291,7 +293,9 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
                     <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""} × {item.quantityLabel}</span><span>{money(item.lineTotal)}</span></li>
                   ))}
                 </ul>
-                <div className="flex justify-between text-lg"><span style={muted}>Total</span><strong>{money(placed.order.subtotal)}</strong></div>
+                {(placed.order.deliveryFee ?? 0) > 0 && <div className="flex justify-between text-[15px]"><span style={muted}>Delivery</span><span>{money(placed.order.deliveryFee ?? 0)}</span></div>}
+                <div className="flex justify-between text-lg"><span style={muted}>Total</span><strong>{money(placed.order.total ?? placed.order.subtotal)}</strong></div>
+                {(placed.order.payRider ?? 0) > 0 && <p className="m-0 text-[14px] font-semibold">Please have {money(placed.order.payRider ?? 0)} ready for the rider.</p>}
               </>
             )}
             <a href="/shop/order" className="text-center text-sm font-semibold underline" style={muted}>Check on this order later</a>
@@ -303,8 +307,14 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
   );
 }
 
-function CheckoutForm({ total, online, onBack, onPlace }: { total: number; online: boolean; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
-  const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", note: "", website: "" });
+function CheckoutForm({ total, online, delivery, onBack, onPlace }: { total: number; online: boolean; delivery?: DeliveryRules | null; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
+  const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", delivery_area: "", note: "", website: "" });
+  const rules: DeliveryRules = delivery ?? { enabled: true, flatFee: null, areas: [], feePay: "online", eta: "" };
+  const hasAreas = rules.areas.length > 0;
+  // null: the customer still has to choose an area before the fee is known.
+  const fee: number | null = form.delivery_method !== "delivery" ? 0 : hasAreas ? (form.delivery_area === "other" ? rules.flatFee : (rules.areas.find((a) => a.name === form.delivery_area)?.fee ?? null)) : (rules.flatFee ?? 0);
+  const feeOnline = rules.feePay === "online" && (fee ?? 0) > 0;
+  const payNow = total + (feeOnline ? (fee ?? 0) : 0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
@@ -314,6 +324,7 @@ function CheckoutForm({ total, online, onBack, onPlace }: { total: number; onlin
     if (!form.customer_name.trim()) return setError("Tell us your name.");
     if (!form.phone.trim()) return setError("Give a phone number we can reach you on.");
     if (online && !form.email.trim()) return setError("Enter your email. Your payment receipt is sent there.");
+    if (form.delivery_method === "delivery" && hasAreas && !form.delivery_area) return setError("Choose where we are delivering to.");
     if (form.delivery_method === "delivery" && !form.address.trim()) return setError("Tell us where to deliver it.");
     setError("");
     setBusy(true);
@@ -324,6 +335,7 @@ function CheckoutForm({ total, online, onBack, onPlace }: { total: number; onlin
         email: form.email.trim() || undefined,
         delivery_method: form.delivery_method,
         address: form.delivery_method === "delivery" ? form.address.trim() : undefined,
+        delivery_area: form.delivery_method === "delivery" && hasAreas ? form.delivery_area : undefined,
         note: form.note.trim() || undefined,
         website: form.website,
       });
@@ -344,16 +356,29 @@ function CheckoutForm({ total, online, onBack, onPlace }: { total: number; onlin
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-1.5 text-[13px] font-semibold">How would you like to get it?</legend>
         <div className="flex gap-2">
-          {(["pickup", "delivery"] as const).map((m) => (
+          {(rules.enabled ? (["pickup", "delivery"] as const) : (["pickup"] as const)).map((m) => (
             <button key={m} type="button" aria-pressed={form.delivery_method === m} onClick={() => setForm({ ...form, delivery_method: m })} className={cn("min-h-12 flex-1 cursor-pointer rounded-full border-[1.5px] text-[15px] font-semibold")} style={form.delivery_method === m ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "var(--an-btn)" } : { borderColor: "var(--an-line)" }}>
               {m === "pickup" ? "I will pick up" : "Deliver to me"}
             </button>
           ))}
         </div>
+        {!rules.enabled && <p className="mb-0 mt-2 text-[13px]" style={muted}>This shop does not deliver. You can pick up your order.</p>}
       </fieldset>
 
       {form.delivery_method === "delivery" && (
-        <label className="block"><span className="mb-1 block text-[13px] font-semibold">Delivery address</span><textarea className={cn(input, "min-h-20 py-3")} style={border} value={form.address} maxLength={300} onChange={set("address")} /></label>
+        <>
+          {hasAreas && (
+            <label className="block"><span className="mb-1 block text-[13px] font-semibold">Where are we delivering to?</span>
+              <select className={input} style={border} value={form.delivery_area} onChange={(e) => setForm({ ...form, delivery_area: e.target.value })}>
+                <option value="">Choose an area</option>
+                {rules.areas.map((a) => <option key={a.name} value={a.name}>{a.name} · {a.fee > 0 ? money(a.fee) : "Free"}</option>)}
+                {rules.flatFee !== null && <option value="other">Somewhere else · {rules.flatFee > 0 ? money(rules.flatFee) : "Free"}</option>}
+              </select>
+            </label>
+          )}
+          <label className="block"><span className="mb-1 block text-[13px] font-semibold">Delivery address</span><textarea className={cn(input, "min-h-20 py-3")} style={border} value={form.address} maxLength={300} onChange={set("address")} /></label>
+          {rules.eta && <p className="m-0 text-[13px]" style={muted}>Delivery usually takes: {rules.eta}.</p>}
+        </>
       )}
       <label className="block"><span className="mb-1 block text-[13px] font-semibold">Anything we should know? (optional)</span><textarea className={cn(input, "min-h-16 py-3")} style={border} value={form.note} maxLength={500} onChange={set("note")} /></label>
 
@@ -366,8 +391,14 @@ function CheckoutForm({ total, online, onBack, onPlace }: { total: number; onlin
       {error && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{error}</p>}
 
       <div className="mt-auto flex flex-col gap-3 pt-2">
-        <div className="flex items-center justify-between text-lg"><span style={muted}>Total</span><strong>{money(total)}</strong></div>
-        <button type="submit" disabled={busy} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-60" style={accentBg}>{busy ? (online ? "Taking you to pay…" : "Placing order…") : online ? `Pay ${money(total)}` : "Place order"}</button>
+        {form.delivery_method === "delivery" && (
+          <div className="flex items-center justify-between text-[15px]">
+            <span style={muted}>Delivery{fee !== null && fee > 0 && !feeOnline ? " (you pay the rider)" : ""}</span>
+            <span>{fee === null ? "Choose an area" : fee > 0 ? money(fee) : "Free"}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-between text-lg"><span style={muted}>{form.delivery_method === "delivery" && fee !== null && fee > 0 && !feeOnline ? "Total now" : "Total"}</span><strong>{money(payNow)}</strong></div>
+        <button type="submit" disabled={busy} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-60" style={accentBg}>{busy ? (online ? "Taking you to pay…" : "Placing order…") : online ? `Pay ${money(payNow)}` : "Place order"}</button>
         <button type="button" onClick={onBack} className="text-center text-sm font-semibold underline" style={muted}>Back to basket</button>
       </div>
     </form>

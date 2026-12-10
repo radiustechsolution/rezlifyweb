@@ -18,11 +18,19 @@ const PAYMENT: Record<string, string> = {
   unpaid: "Not paid yet. You pay the business directly.",
 };
 
-const STEPS: { key: LookedUpOrder["status"]; label: string; hint: string }[] = [
+type Step = { key: LookedUpOrder["status"] | "out"; label: string; hint: string };
+
+const STEPS: Step[] = [
   { key: "new", label: "Received", hint: "We have your order and will contact you." },
   { key: "confirmed", label: "Confirmed", hint: "It is confirmed and being prepared." },
   { key: "completed", label: "Done", hint: "You have received it. Thank you!" },
 ];
+
+/** A delivery order has one more step, between confirmed and done. */
+const DELIVERY_STEPS: Step[] = [STEPS[0], STEPS[1], { key: "out", label: "Out for delivery", hint: "It is on its way to you." }, STEPS[2]];
+
+/** Which step an order is on. Out for delivery is a confirmed order the business has sent out. */
+const stepKey = (o: LookedUpOrder): Step["key"] => (o.status === "confirmed" && o.deliveryMethod === "delivery" && o.dispatchedAt ? "out" : o.status);
 
 /** A customer checks on an order with the code they were given and the phone number they used. */
 export function OrderLookup({ site, enabled }: { site: string; enabled: boolean }) {
@@ -70,7 +78,8 @@ export function OrderLookup({ site, enabled }: { site: string; enabled: boolean 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [site, enabled]);
 
-  const index = order ? STEPS.findIndex((s) => s.key === order.status) : -1;
+  const steps = order?.deliveryMethod === "delivery" ? DELIVERY_STEPS : STEPS;
+  const index = order ? steps.findIndex((s) => s.key === stepKey(order)) : -1;
 
   return (
     <section className="mx-auto max-w-[560px] pt-8 md:pt-16">
@@ -94,7 +103,7 @@ export function OrderLookup({ site, enabled }: { site: string; enabled: boolean 
               <p className="mb-0 mt-2 text-lg font-bold">This order was cancelled.</p>
             ) : (
               <ol className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
-                {STEPS.map((s, i) => (
+                {steps.map((s, i) => (
                   <li key={s.key} className="flex items-start gap-3" style={{ opacity: i <= index ? 1 : 0.45 }}>
                     <span className="mt-0.5 flex size-6 flex-none items-center justify-center rounded-full text-xs font-extrabold" style={i <= index ? accentBg : { border: "1.5px solid var(--an-line)" }}>{i <= index ? "✓" : i + 1}</span>
                     <span>
@@ -105,6 +114,16 @@ export function OrderLookup({ site, enabled }: { site: string; enabled: boolean 
                 ))}
               </ol>
             )}
+            {order.status === "confirmed" && order.dispatchedAt && (order.riderName || order.riderPhone) && (
+              <p className="mb-0 mt-4 text-[15px]">
+                Your rider: <strong>{order.riderName ?? "on the way"}</strong>
+                {order.riderPhone && <> · <a href={`tel:${order.riderPhone}`} className="font-semibold underline">{order.riderPhone}</a></>}
+              </p>
+            )}
+            {order.status !== "completed" && order.status !== "cancelled" && order.deliveryMethod === "delivery" && order.deliveryEta && (
+              <p className="mb-0 mt-2 text-[13px]" style={muted}>Delivery usually takes: {order.deliveryEta}.</p>
+            )}
+            {(order.payRider ?? 0) > 0 && order.status !== "cancelled" && <p className="mb-0 mt-2 text-[14px] font-semibold">Please have {money(order.payRider ?? 0)} ready for the rider.</p>}
             <p className="mb-0 mt-4 text-[13px]" style={muted}>{PAYMENT[order.paymentStatus] ?? PAYMENT.unpaid} {order.deliveryMethod === "delivery" ? "For delivery." : "For pickup."}</p>
             {order.paymentStatus === "pending" && (
               <button type="button" disabled={busy} onClick={() => void find(code, phone)} className="mt-3 cursor-pointer text-sm font-bold underline">Check again</button>
@@ -116,7 +135,8 @@ export function OrderLookup({ site, enabled }: { site: string; enabled: boolean 
               <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""} × {item.quantityLabel}</span><span>{money(item.lineTotal)}</span></li>
             ))}
           </ul>
-          <div className="flex justify-between text-lg"><span style={muted}>Total</span><strong>{money(order.subtotal)}</strong></div>
+          {(order.deliveryFee ?? 0) > 0 && <div className="flex justify-between text-[15px]"><span style={muted}>Delivery{order.deliveryArea ? ` · ${order.deliveryArea}` : ""}{order.deliveryFeeOnline ? "" : " (paid to the rider)"}</span><span>{money(order.deliveryFee ?? 0)}</span></div>}
+          <div className="flex justify-between text-lg"><span style={muted}>Total{(order.payRider ?? 0) > 0 ? " paid now" : ""}</span><strong>{money(order.total ?? order.subtotal)}</strong></div>
         </div>
       )}
     </section>

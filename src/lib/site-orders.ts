@@ -14,6 +14,17 @@ export type SiteOrder = {
   paymentStatus: string;
   deliveryMethod: "pickup" | "delivery";
   subtotal: number;
+  deliveryFee: number;
+  deliveryArea: string | null;
+  deliveryFeeOnline: boolean;
+  /** What is paid with the order: the goods plus a delivery fee paid online. */
+  total: number;
+  /** What the customer still pays the rider. */
+  payRider: number;
+  deliveryEta: string | null;
+  dispatchedAt: string | null;
+  riderName: string | null;
+  riderPhone: string | null;
   createdAt: string;
   items: SiteOrderItem[];
   customerName: string;
@@ -42,3 +53,15 @@ export const fetchOrders = (status: OrderStatus | "all", page = 1) => {
 };
 
 export const moveOrder = (id: string, status: OrderStatus) => call<{ data: SiteOrder }>(`/api/me/site/orders/${id}`, json("PATCH", { status })).then((r) => r.data);
+
+/** How the shop delivers. Fees are kobo. */
+export type DeliverySettings = { enabled: boolean; flatFee: number | null; areas: { name: string; fee: number }[]; feePay: "online" | "rider"; eta: string };
+
+export const fetchDelivery = () => call<{ data: DeliverySettings }>("/api/me/site/delivery").then((r) => r.data);
+
+export const saveDelivery = (d: DeliverySettings) =>
+  call<{ data: DeliverySettings }>("/api/me/site/delivery", json("PUT", { enabled: d.enabled, flat_fee: d.flatFee, areas: d.areas, fee_pay: d.feePay, eta: d.eta })).then((r) => r.data);
+
+/** Marks a confirmed delivery order as out for delivery. Sending it again only changes the rider. */
+export const dispatchOrder = (id: string, rider: { name: string; phone: string }) =>
+  call<{ data: SiteOrder }>(`/api/me/site/orders/${id}`, json("PATCH", { dispatch: true, rider_name: rider.name.trim() || null, rider_phone: rider.phone.trim() || null })).then((r) => r.data);

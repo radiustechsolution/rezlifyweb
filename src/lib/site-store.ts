@@ -17,12 +17,15 @@ export type BasketLine = {
   quantityStep: number;
 };
 
-export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean };
+/** How this shop delivers: fees are kobo. With areas the customer picks one; "other" uses the flat fee when there is one. */
+export type DeliveryRules = { enabled: boolean; flatFee: number | null; areas: { name: string; fee: number }[]; feePay: "online" | "rider"; eta: string };
+
+export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean; delivery?: DeliveryRules | null };
 export const EMPTY_BASKET: Basket = { lines: [], count: 0, subtotal: 0 };
 
-export type PlacedOrder = { code: string; status: string; subtotal: number; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
+export type PlacedOrder = { code: string; status: string; subtotal: number; total?: number; deliveryFee?: number; payRider?: number; deliveryEta?: string | null; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
 
-export type CheckoutInput = { customer_name: string; phone: string; email?: string; delivery_method: "pickup" | "delivery"; address?: string; note?: string; website?: string };
+export type CheckoutInput = { customer_name: string; phone: string; email?: string; delivery_method: "pickup" | "delivery"; address?: string; delivery_area?: string; note?: string; website?: string };
 
 export class StoreError extends Error {
   constructor(message: string, public status = 0) {
@@ -120,7 +123,7 @@ export async function placeOrder(site: string, input: CheckoutInput): Promise<Pl
 }
 
 /** What a customer sees when they look up an order with its code and their phone number. */
-export type LookedUpOrder = { code: string; status: "new" | "confirmed" | "completed" | "cancelled"; paymentStatus: string; deliveryMethod: "pickup" | "delivery"; subtotal: number; createdAt: string; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
+export type LookedUpOrder = { code: string; status: "new" | "confirmed" | "completed" | "cancelled"; paymentStatus: string; deliveryMethod: "pickup" | "delivery"; subtotal: number; deliveryFee?: number; deliveryArea?: string | null; deliveryFeeOnline?: boolean; total?: number; payRider?: number; deliveryEta?: string | null; dispatchedAt?: string | null; riderName?: string | null; riderPhone?: string | null; createdAt: string; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
 
 export const lookUpOrder = (site: string, code: string, phone: string) =>
   call<{ data: LookedUpOrder }>(site, `orders/${encodeURIComponent(code.trim().toUpperCase())}?phone=${encodeURIComponent(phone.trim())}`).then((r) => r.data);
