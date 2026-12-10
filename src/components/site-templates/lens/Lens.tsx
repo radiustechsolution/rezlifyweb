@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -509,6 +510,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 /* --------------------------------- footer --------------------------------- */
 
 function Footer({ site }: { site: PublishedSite }) {
+  const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);
   const { phone, email, address, hours } = site.contact;
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
@@ -516,10 +518,11 @@ function Footer({ site }: { site: PublishedSite }) {
   const dim = { opacity: 0.55 } as const;
 
   return (
-    <footer className="an-bleed ln-ui mt-[72px] overflow-hidden md:mt-[120px]" style={{ background: "var(--ln-band)", color: "var(--ln-bandtx)" }}>
+    <footer className="an-bleed ln-ui mt-[72px] overflow-hidden md:mt-[120px]" style={{ background: "var(--ln-band)", color: "var(--ln-bandtx)", ...ft.style }}>
       <div className="an-wrap pt-14 md:pt-20">
-        <p className="an-big m-0 max-w-[900px] text-[clamp(36px,6vw,80px)] leading-[.98]"><Em title={site.tagline || "Let's capture your best moment"} /></p>
-        <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 border-t pt-8 md:mt-14 md:grid-cols-4 md:gap-8" style={{ borderColor: "rgba(255,255,255,.16)" }}>
+        {ft.showTagline && <p className="an-big m-0 max-w-[900px] text-[clamp(36px,6vw,80px)] leading-[.98]"><Em title={ft.tagline || "Let's capture your best moment"} /></p>}
+        <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 border-t pt-8 md:mt-14 md:grid-cols-4 md:gap-8" style={{ borderColor: ft.line ?? "rgba(255,255,255,.16)" }}>
+          {ft.showContact && (
           <div className="flex flex-col gap-3 text-base">
             <strong className={head}>Contact</strong>
             {email && <a href={`mailto:${email}`} className="text-inherit no-underline">{email}</a>}
@@ -527,18 +530,24 @@ function Footer({ site }: { site: PublishedSite }) {
             {address && <span style={dim}>{address}</span>}
             {hours && <span style={dim}>{hours}</span>}
           </div>
+          )}
+          {ft.showMenu && (
           <div className="flex flex-col gap-3 text-base">
             <strong className={head}>Menu</strong>
             {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="text-inherit no-underline">{p.title}</a>)}
             {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="text-inherit no-underline">Check an order</a>}
           </div>
+          )}
+          {ft.showSocial && (
           <div className="flex flex-col gap-3 text-base">
             <strong className={head}>Social</strong>
             {site.social.length === 0 && <span style={dim}>—</span>}
             {site.social.map((s) => <a key={s.platform} href={s.url} className="text-inherit no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
           </div>
-          <div className="col-span-2 flex flex-col gap-3 text-sm md:col-span-1 md:items-end md:text-right" style={dim}>
-            <span>© {new Date().getFullYear()} {site.title}</span>
+          )}
+          <div className="col-span-2 flex flex-col gap-3 text-sm md:col-span-1 md:col-start-4 md:items-end md:text-right" style={dim}>
+            {ft.links.map((l) => <a key={`${l.label}${l.url}`} href={l.url} target="_blank" rel="noopener noreferrer" className="text-inherit no-underline">{l.label}</a>)}
+            <span>{ft.customCopyright ?? `© ${new Date().getFullYear()} ${site.title}`}</span>
             <a href="https://rezlify.com" className="text-inherit no-underline">Website by Rezlify</a>
           </div>
         </div>

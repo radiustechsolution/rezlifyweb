@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -425,17 +426,19 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 /* --------------------------------- footer --------------------------------- */
 
 function Footer({ site }: { site: PublishedSite }) {
+  const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);
   const { phone, email, address, hours } = site.contact;
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
 
   return (
-    <footer className="mt-[72px] border-t md:mt-[130px]" style={{ ...lineBorder, background: "color-mix(in srgb, var(--an-card) 80%, transparent)" }}>
+    <footer className="mt-[72px] border-t md:mt-[130px]" style={{ ...lineBorder, background: "color-mix(in srgb, var(--an-card) 80%, transparent)", ...ft.style }}>
       <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-8 pb-6 pt-12 md:grid-cols-[1.3fr_1.5fr_1fr_1fr] md:gap-8 md:pt-14">
         <div className="col-span-2 flex max-w-[340px] flex-col gap-3.5 md:col-span-1">
           <Logo site={site} />
-          {site.tagline && <p className="m-0 text-base leading-[1.6]" style={muted}>{site.tagline}</p>}
+          {ft.tagline && <p className="m-0 text-base leading-[1.6]" style={muted}>{ft.tagline}</p>}
         </div>
+        {ft.showMenu && (
         <div className="col-span-2 flex flex-col gap-3 text-base md:col-span-1">
           <strong className="text-[13px] uppercase tracking-[.08em]" style={muted}>Pages</strong>
           <div className={menu.length > 5 ? "grid grid-cols-2 gap-x-6 gap-y-3" : "flex flex-col gap-3"}>
@@ -443,12 +446,16 @@ function Footer({ site }: { site: PublishedSite }) {
           </div>
           {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </div>
+        )}
+        {(ft.showContact || ft.showSocial) && (
         <div className="flex flex-col gap-3 text-base">
           <strong className="text-[13px] uppercase tracking-[.08em]" style={muted}>Visit</strong>
-          {address && <span>{address}</span>}
-          {hours && <span>{hours}</span>}
-          {site.social.map((s) => <a key={s.platform} href={s.url} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
+          {ft.showContact && address && <span>{address}</span>}
+          {ft.showContact && hours && <span>{hours}</span>}
+          {ft.showSocial && site.social.map((s) => <a key={s.platform} href={s.url} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
         </div>
+        )}
+        {ft.showContact && (
         <div className="flex flex-col gap-3 text-base">
           <strong className="text-[13px] uppercase tracking-[.08em]" style={muted}>Contact</strong>
           {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="no-underline">{phone}</a>}
@@ -458,9 +465,11 @@ function Footer({ site }: { site: PublishedSite }) {
             Verified on Rezlify
           </span>
         </div>
+        )}
       </div>
+      {ft.links.length > 0 && <FooterLinks links={ft.links} />}
       <div className="an-wrap flex flex-wrap justify-between gap-2 border-t py-6 text-sm" style={{ ...lineBorder, ...muted }}>
-        <span>© {site.title}</span>
+        <span>{ft.copyright}</span>
         <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
       </div>
     </footer>

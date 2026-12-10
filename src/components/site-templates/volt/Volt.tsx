@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -473,6 +474,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 /* --------------------------------- footer --------------------------------- */
 
 function Footer({ site }: { site: PublishedSite }) {
+  const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);
   const { phone, email, address, hours } = site.contact;
   const quote = pageHref(site, "quote", "#quote");
@@ -480,39 +482,48 @@ function Footer({ site }: { site: PublishedSite }) {
   const dark = "#0B0C0E";
 
   return (
-    <footer className="mt-[64px] overflow-hidden rounded-t-[28px] px-5 pt-10 md:mt-[120px] md:rounded-t-[40px] md:px-12 md:pt-[72px]" style={accentBg}>
+    <footer className="mt-[64px] overflow-hidden rounded-t-[28px] px-5 pt-10 md:mt-[120px] md:rounded-t-[40px] md:px-12 md:pt-[72px]" style={{ ...accentBg, ...ft.style }}>
       <div className="mx-auto flex max-w-[1232px] flex-col gap-10 md:gap-14">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end md:gap-8">
           <h2 className="an-big m-0 max-w-[720px] text-[clamp(40px,7vw,96px)] leading-[.92]">Need something done? Let’s talk.</h2>
           <div className="flex flex-wrap gap-3">
-            <a href={quote} className="flex min-h-14 items-center gap-2.5 rounded-full px-7 text-[17px] font-semibold no-underline" style={{ background: dark, color: "var(--an-btn)" }}>Get a free quote ↗</a>
+            <a href={quote} className="flex min-h-14 items-center gap-2.5 rounded-full px-7 text-[17px] font-semibold no-underline" style={{ background: ft.custom ? ft.ink : dark, color: ft.custom ? ft.paper : "var(--an-btn)" }}>Get a free quote ↗</a>
             {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex min-h-14 items-center rounded-full border-2 px-7 text-[17px] font-semibold no-underline" style={{ borderColor: "currentColor" }}>Call us</a>}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-7 border-t-2 pt-8 text-base md:grid-cols-4 md:gap-8" style={{ borderColor: "currentColor" }}>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 border-t-2 pt-8 text-base md:grid-cols-[repeat(var(--fc),1fr)] md:gap-8" style={{ borderColor: "currentColor", ...ft.cols(Number(ft.showMenu) + Number(ft.showSocial) + 2 * Number(ft.showContact)) }}>
+          {ft.showMenu && (
           <div className="flex flex-col gap-1.5">
             <strong className="text-[13px] uppercase tracking-[.08em]">Pages</strong>
             {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="flex min-h-9 items-center no-underline">{p.title}</a>)}
             {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="flex min-h-9 items-center no-underline">Check an order</a>}
           </div>
+          )}
+          {ft.showSocial && (
           <div className="flex flex-col gap-3.5">
             <strong className="text-[13px] uppercase tracking-[.08em]">Follow</strong>
             {site.social.length === 0 && <span>—</span>}
             {site.social.map((s) => <a key={s.platform} href={s.url} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
           </div>
+          )}
+          {ft.showContact && (
           <div className="flex flex-col gap-3.5">
             <strong className="text-[13px] uppercase tracking-[.08em]">Visit</strong>
             {address && <span>{address}</span>}
             {hours && <span>{hours}</span>}
           </div>
+          )}
+          {ft.showContact && (
           <div className="flex flex-col gap-3.5">
             <strong className="text-[13px] uppercase tracking-[.08em]">Contact</strong>
             {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="no-underline">{phone}</a>}
             {email && <a href={`mailto:${email}`} className="no-underline">{email}</a>}
           </div>
+          )}
         </div>
+        {ft.links.length > 0 && <FooterLinks links={ft.links} wrap={false} />}
         <div className="flex flex-wrap justify-between gap-4 text-sm font-medium">
-          <span>© {site.title}</span>
+          <span>{ft.copyright}</span>
           <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
         </div>
         <div aria-hidden="true" className="an-big mb-[-14px] select-none whitespace-nowrap text-center text-[clamp(110px,28vw,360px)] leading-[.72] md:mb-[-40px]" style={{ letterSpacing: "-0.07em" }}>

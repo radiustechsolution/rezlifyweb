@@ -1,6 +1,7 @@
 "use client";
 
 import { camelKeys } from "./camel";
+import type { SiteFooter } from "./server/sites";
 import { getCurrentSite, setCurrentSite, siteHeaders } from "./site-current";
 
 /**
@@ -46,6 +47,7 @@ export type MySite = {
   tagline: string | null;
   logoPath: string | null;
   contact: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string };
+  footer: SiteFooter | null;
   name: string | null;
   publishedAt: string | null;
   hasUnpublishedChanges: boolean;
@@ -134,7 +136,7 @@ export const startSite = (input: { template_key: string; mode: "light" | "dark";
     return site(r);
   });
 
-export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; name: string | null; logo_path: string | null }>) =>
+export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; footer: SiteFooter | null; name: string | null; logo_path: string | null }>) =>
   call<{ data: MySite }>("/api/me/site", json("PATCH", input)).then(site);
 
 export const saveSocial = (links: Record<string, string>) => call<{ data: MySite }>("/api/me/site/social", json("PUT", { links })).then(site);

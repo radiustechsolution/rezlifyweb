@@ -1,4 +1,5 @@
 import { MapBox } from "../shared/MapBox";
+import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { SiteMark } from "../shared/SiteMark";
 import type { ReactNode } from "react";
@@ -315,37 +316,45 @@ function Find({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) 
 /* --------------------------------- footer --------------------------------- */
 
 function Footer({ site }: { site: PublishedSite }) {
+  const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);
   const { phone, email } = site.contact;
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
   const head = { color: "var(--an-btn)" } as const;
 
   return (
-    <footer className="mt-14 pt-8 md:mt-24 md:pt-14" style={{ background: "var(--hm-ink)", color: "var(--hm-ink-tx)" }}>
-      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8">
+    <footer className="mt-14 pt-8 md:mt-24 md:pt-14" style={{ background: "var(--hm-ink)", color: "var(--hm-ink-tx)", ...ft.style }}>
+      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-[1.6fr_repeat(var(--fc),1fr)] md:gap-8" style={ft.grid}>
         <div className="col-span-2 flex max-w-[320px] flex-col gap-3 md:col-span-1">
           <span className="an-big flex items-center gap-2 text-xl"><SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-btn)" }} /></SiteMark></span>
-          {site.tagline && <p className="m-0 text-[15px] leading-[1.6] opacity-75">{site.tagline}</p>}
+          {ft.tagline && <p className="m-0 text-[15px] leading-[1.6] opacity-75">{ft.tagline}</p>}
         </div>
+        {ft.showMenu && (
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={head}>PAGES</strong>
           {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
           {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </div>
+        )}
+        {ft.showSocial && (
         <div className="flex flex-col gap-3 text-[15px]">
           <strong className="text-xs tracking-[.1em]" style={head}>FOLLOW</strong>
           {site.social.length === 0 && <span className="opacity-60">—</span>}
           {site.social.map((s) => <a key={s.platform} href={safeUrl(s.url) ?? "#"} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
         </div>
+        )}
+        {ft.showContact && (
         <div className="col-span-2 flex flex-col gap-3 text-[15px] md:col-span-1">
           <strong className="text-xs tracking-[.1em]" style={head}>CONTACT</strong>
           <a href={chatHref(site)} className="no-underline">Chat on Rezlify</a>
           {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="no-underline">{phone}</a>}
           {email && <a href={`mailto:${email}`} className="no-underline">{email}</a>}
         </div>
+        )}
       </div>
+      {ft.links.length > 0 && <FooterLinks links={ft.links} />}
       <div className="an-wrap mt-8 flex justify-between pb-8 text-[13px] opacity-70">
-        <span>© {site.title}</span>
+        <span>{ft.copyright}</span>
         <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
       </div>
     </footer>

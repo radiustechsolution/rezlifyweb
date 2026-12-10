@@ -40,6 +40,16 @@ export type PublishedProduct = {
   variants: { id: number; valueIds: number[]; label: string; price: number; inStock?: boolean }[];
 };
 
+/** What the owner chose for the footer. Anything missing means the design's own. */
+export type SiteFooter = {
+  bg?: string;
+  tagline?: string;
+  copyright?: string;
+  /** Only what is switched off is listed. */
+  show?: Partial<Record<"tagline" | "menu" | "social" | "contact", boolean>>;
+  links?: { label: string; url: string }[];
+};
+
 export type PublishedSite = {
   name: string;
   templateKey: string;
@@ -50,6 +60,7 @@ export type PublishedSite = {
   logoPath: string | null;
   contact: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string };
   social: { platform: string; url: string }[];
+  footer?: SiteFooter | null;
   pages: PublishedPage[];
   /** Where this site's pages live. Empty for a live site; the editor's preview sets it so links stay inside the preview. */
   basePath?: string;

@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -485,29 +486,35 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 /* --------------------------------- footer --------------------------------- */
 
 function Footer({ site }: { site: PublishedSite }) {
+  const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);
   const { phone, email } = site.contact;
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
 
   return (
-    <footer className="mt-[72px] border-t py-12 text-center md:mt-[120px] md:py-16" style={{ ...lineBorder, background: "var(--an-card2)" }}>
+    <footer className="mt-[72px] border-t py-12 text-center md:mt-[120px] md:py-16" style={{ ...lineBorder, background: "var(--an-card2)", ...ft.style }}>
       <div className="an-wrap flex flex-col items-center gap-6">
         <Logo site={site} />
-        {site.tagline && <p className="m-0 max-w-[460px] text-[15px] leading-[1.7]" style={muted}>{site.tagline}</p>}
+        {ft.tagline && <p className="m-0 max-w-[460px] text-[15px] leading-[1.7]" style={muted}>{ft.tagline}</p>}
         <Rule className="w-full max-w-[420px]" />
+        {ft.showMenu && (
         <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px]">
           {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
           {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
         </nav>
+        )}
+        {(ft.showContact || ft.showSocial) && (
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px]" style={muted}>
-          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="no-underline">{phone}</a>}
-          {email && <a href={`mailto:${email}`} className="no-underline">{email}</a>}
-          {site.social.map((s) => (
+          {ft.showContact && phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="no-underline">{phone}</a>}
+          {ft.showContact && email && <a href={`mailto:${email}`} className="no-underline">{email}</a>}
+          {ft.showSocial && site.social.map((s) => (
             <a key={s.platform} href={s.url} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>
           ))}
         </div>
+        )}
+        {ft.links.length > 0 && <FooterLinks links={ft.links} wrap={false} />}
         <div className="flex w-full flex-wrap justify-between gap-2 border-t pt-6 text-[13px]" style={{ ...lineBorder, ...muted }}>
-          <span>© {site.title}</span>
+          <span>{ft.copyright}</span>
           <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { COLOUR_FIELDS, SOCIAL_PLATFORMS, type MySite, type saveSite } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { DesignSwitcher } from "../DesignSwitcher";
+import { FooterGroup } from "./FooterGroup";
 import { LogoBuilder } from "./LogoBuilder";
 import { fieldClass, Group, Panel } from "./Group";
 
@@ -25,6 +26,9 @@ export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUnd
       </Group>
       <Group title="Business details" icon="store" hint="Name, address, phone, hours">
         <DetailsForm site={site} busy={busy} onSave={(input) => onSave(input, "Saved.")} />
+      </Group>
+      <Group title="Footer" icon="text" hint="Colour, what shows, links">
+        <FooterGroup site={site} busy={busy} onSave={(input) => onSave(input, "Footer saved.")} />
       </Group>
       <Group title="Social links" icon="share" hint="Only the ones you fill in show">
         <SocialForm site={site} busy={busy} onSave={onSaveSocial} />
