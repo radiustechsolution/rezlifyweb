@@ -82,7 +82,7 @@ export function SectionEditor({ section, template, busy, onChange, onUnlink, onR
         <fieldset className={cn(variants.length > 1 && "mt-4")}>
           <legend className="text-[13px] font-semibold">Moving parts</legend>
           <div className="mt-1.5 space-y-1.5">
-            {MOVING_PARTS.map((part) => {
+            {MOVING_PARTS.filter((part) => !part.when || part.when(section.type, section.variant)).map((part) => {
               const on = section.settings[part.key] !== false;
               return (
                 <label key={part.key} className="flex items-start gap-2.5 text-[13px]">
@@ -143,6 +143,18 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
                 <li key={`${url}-${i}`} className="relative size-16 overflow-hidden rounded-[10px] border border-line-strong">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt="" className="size-full object-cover" />
+                  {slot.main && photos.length > 1 && (i === 0 ? (
+                    <span className="absolute inset-x-0 bottom-0 bg-black/70 py-0.5 text-center text-[10px] font-bold text-white">Main</span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy || sending !== null}
+                      onClick={() => void onSave({ ...content, [slot.key]: [url, ...photos.filter((_, n) => n !== i)] })}
+                      className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[10px] font-semibold text-white hover:bg-black/80"
+                    >
+                      Make main
+                    </button>
+                  ))}
                   <button
                     type="button"
                     disabled={busy || sending !== null}

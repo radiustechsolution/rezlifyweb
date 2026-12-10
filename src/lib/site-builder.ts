@@ -587,7 +587,8 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
 };
 
 /** Where a section shows the owner's photos. "many" is a list; otherwise one picture. */
-export type PhotoSlot = { key: string; label: string; many: boolean };
+/** `main`: the first photo is the main one, and the owner can choose which that is. */
+export type PhotoSlot = { key: string; label: string; many: boolean; main?: boolean };
 
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
@@ -596,9 +597,11 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
-          : variant === "rooms" || variant === "banner"
-            ? [{ key: "photos", label: variant === "rooms" ? "Photos (the first is the big one)" : "Big photo (the first one is used)", many: true }]
-            : [{ key: "photo", label: "Big photo", many: false }];
+          : variant === "rooms"
+            ? [{ key: "photos", label: "Photos (the first three show, the main one is the big one)", many: true, main: true }]
+            : variant === "banner"
+              ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
+              : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
       return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
@@ -721,7 +724,8 @@ function baseListFor(type: string): ListKind | null {
 export const MAX_LIST_ITEMS = 30;
 
 /** Moving parts the owner can switch off. Each applies to the sections that have it. */
-export const MOVING_PARTS: { key: string; label: string; hint: string }[] = [
+export const MOVING_PARTS: { key: string; label: string; hint: string; when?: (type: string, variant: string) => boolean }[] = [
+  { key: "slides", label: "Sliding photos", hint: "Photos take turns by themselves. Off shows only the main photo.", when: (type, variant) => type === "hero" && variant === "banner" },
   { key: "marquee", label: "Moving strips", hint: "Logos and photos that slide by themselves." },
   { key: "animations", label: "Animations", hint: "Things rising and fading in as you scroll." },
   { key: "rail", label: "Sideways scrolling", hint: "Rows you swipe left and right. Off shows them stacked." },

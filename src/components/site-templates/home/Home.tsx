@@ -12,6 +12,7 @@ import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
 import { ShopGrid, StoreStrip } from "../shared/shop";
 import { Brands, Categories, FlashSale, Promos } from "../shared/store-blocks";
+import { HeroSlides } from "../shared/HeroSlides";
 import { homeVars } from "./theme";
 
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
@@ -90,7 +91,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return wrap(section.variant === "banner" ? <HeroBanner c={c} site={site} /> : <HeroRooms c={c} site={site} />);
+      return wrap(section.variant === "banner" ? <HeroBanner c={c} site={site} slides={isOn(section, "slides")} /> : <HeroRooms c={c} site={site} />);
 
     case "stats":
       return wrap(<Stats c={c} variant={section.variant} />);
@@ -187,13 +188,14 @@ function HeroRooms({ c, site }: { c: Record<string, unknown>; site: PublishedSit
   );
 }
 
-function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];
+function HeroBanner({ c, site, slides }: { c: Record<string, unknown>; site: PublishedSite; slides: boolean }) {
+  // Several photos slide one after another (the first is the main one); one photo, or sliding switched off, shows just the main one.
+  const photos = Array.isArray(c.photos) && c.photos.length > 0 ? (c.photos as unknown[]) : c.photo ? [c.photo] : [];
   return (
     <div className="relative flex min-h-[440px] items-end overflow-hidden rounded-[24px] md:min-h-[560px] md:rounded-[36px]">
-      <Photo src={photos[0]} label="your shop" className="absolute inset-0 h-full w-full" quiet />
-      <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.08) 0%, rgba(10,25,16,.78) 100%)" }} />
-      <div className="relative flex w-full flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
+      <HeroSlides photos={photos} slides={slides} className="absolute inset-0 h-full w-full overflow-hidden" />
+      <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.08) 0%, rgba(10,25,16,.78) 100%)" }} />
+      <div className="relative z-[1] flex w-full flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
         {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
         <h1 className="an-big m-0 max-w-[860px] text-[clamp(34px,6vw,72px)] leading-[1]">{text(c, "headline", "Everything for your home.")}</h1>
         <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90 md:text-xl">{text(c, "intro")}</p>
