@@ -20,6 +20,13 @@ export const pageHref = (site: PublishedSite, key: string, fallback = "/"): stri
   return page ? slugHref(site, page.slug) : fallback;
 };
 
+/**
+ * Where "Chat on Rezlify" goes: the page on rezlify.com that starts a chat with the website's owner.
+ * (A website lives on its own address, so on the live site this is a full address; in a preview it goes nowhere.)
+ */
+export const chatHref = (site: PublishedSite): string =>
+  site.basePath ? "#" : `${process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "https://rezlify.com" : ""}/messages/new?site=${site.name}`;
+
 /** The address of a page by its slug, inside the preview when there is one. */
 export const slugHref = (site: PublishedSite, slug: string): string => `${site.basePath ?? ""}/${slug}`;
 

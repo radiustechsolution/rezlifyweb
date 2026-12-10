@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./market.css";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
-import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, pageHref, slugHref, text } from "../anchor/helpers";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
@@ -219,12 +219,11 @@ function Find({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) 
             </div>
           ))}
         </div>
-        {reach && (
-          <div className="flex flex-col gap-2.5">
-            <a href={reach} className="an-btn flex min-h-14 items-center justify-center rounded-full text-base font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Chat with us")} ↗</a>
+        <div className="flex flex-col gap-2.5">
+            <a href={chatHref(site)} className="an-btn flex min-h-14 items-center justify-center rounded-full text-base font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Chat on Rezlify")}</a>
+            {reach && <a href={reach} target={wa ? "_blank" : undefined} rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-full border-[1.5px] text-[15px] font-semibold no-underline" style={lineBorder}>{wa ? "Or chat on WhatsApp ↗" : phone ? "Or call us" : "Or email us"}</a>}
             {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}
           </div>
-        )}
       </div>
       <MapBox address={address} className="rounded-[24px] md:rounded-[32px]" height="clamp(240px, 42vw, 520px)" />
     </div>

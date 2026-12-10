@@ -722,6 +722,13 @@ export function ChatThread({ id }: { id: number }) {
           <SaleBar conversation={conversation} />
         ) : conversation.post ? (
           <PostBar conversation={conversation} />
+        ) : conversation.site ? (
+          <p className="border-t border-line bg-paper px-4 py-2.5 text-xs text-muted">
+            About the website{" "}
+            <a href={`https://${conversation.site.name}.rezlify.com`} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline-offset-2 hover:underline">
+              {conversation.site.title}
+            </a>
+          </p>
         ) : project ? (
           <ProjectBar booking={project} onOpen={() => setSheet(true)} />
         ) : conversation.about === "post" ? (
@@ -735,7 +742,9 @@ export function ChatThread({ id }: { id: number }) {
           <span className="font-semibold text-ink">Stay safe:</span>{" "}
           {project
             ? `agree the details here and pay only through the quote on ${site.name}. We hold the money until the work is done.`
-            : `keep chats and payments on ${site.name}. Meet in a public place and check the item before you pay.`}
+            : conversation.site
+              ? `keep chats on ${site.name}, and to buy from this website use its basket and checkout. Never pay by sending money to a number.`
+              : `keep chats and payments on ${site.name}. Meet in a public place and check the item before you pay.`}
         </p>
 
         {hasMore ? (

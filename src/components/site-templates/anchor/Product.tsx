@@ -1,7 +1,7 @@
 import type { PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { BuyBox } from "./Basket";
-import { money, perUnit, safeUrl, slugHref } from "./helpers";
+import { chatHref, money, perUnit, safeUrl, slugHref } from "./helpers";
 
 /** Where "All products" goes: the page that shows the products, else the home page. */
 function shopHref(site: PublishedSite): string {
@@ -82,7 +82,7 @@ export function ProductPage({ site, product }: { site: PublishedSite; product: P
           <div className="text-sm font-semibold">{product.inStock ? "In stock" : "Sold out for now"}</div>
           {product.description && <p className="m-0 whitespace-pre-line text-base leading-[1.7]" style={muted}>{product.description}</p>}
 
-          <BuyBox product={product} askHref={wa} />
+          <BuyBox product={product} askHref={wa} chatHref={chatHref(site)} />
         </div>
       </div>
     </section>

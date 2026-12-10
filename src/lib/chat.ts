@@ -49,7 +49,9 @@ export type Conversation = {
   post: { id: string; excerpt: string; photoUrl: string | null; byBusiness: string | null; isMine: boolean } | null;
   /** A project chat: the booking it's about (the full booking comes from /api/bookings/{id}). */
   booking?: ChatBooking | null;
-  about: "listing" | "post" | "booking" | "none";
+  /** Started from a business website: a visitor writing to its owner. */
+  site?: { name: string; title: string; isMine: boolean } | null;
+  about: "listing" | "post" | "site" | "booking" | "none";
   otherUser: ChatUser;
   lastMessage: { preview: string; isMine: boolean; createdAt: string } | null;
   unread: boolean;
@@ -149,6 +151,12 @@ export async function startConversation(listingId: string, body: string) {
 /** Reply privately to a feed post: a chat with whoever posted it. */
 export async function startPostChat(postId: string, body: string) {
   const res = await request<{ data: Conversation }>("/api/conversations", json({ post_id: postId, body }));
+  return res.data;
+}
+
+/** Write to the owner of a business website: a chat about that website. */
+export async function startSiteChat(site: string, body: string) {
+  const res = await request<{ data: Conversation }>("/api/conversations", json({ site, body }));
   return res.data;
 }
 

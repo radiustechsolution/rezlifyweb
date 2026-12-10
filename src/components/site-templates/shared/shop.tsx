@@ -166,8 +166,8 @@ function QuickAdd({ site, product, href }: { site: PublishedSite; product: Publi
 /** A thin bar above the header that says how buying works. Only for shops that have products. */
 export function StoreStrip({ site }: { site: PublishedSite }) {
   if ((site.products?.length ?? 0) === 0) return null;
-  const chat = Boolean(site.contact.whatsapp || site.contact.phone);
-  const parts = ["Order online", "Delivery or pickup", chat ? "Chat with us on WhatsApp" : null].filter(Boolean) as string[];
+  const whatsapp = Boolean(site.contact.whatsapp || site.contact.phone);
+  const parts = ["Order online", "Delivery or pickup", whatsapp ? "Chat on Rezlify or WhatsApp" : "Chat with us on Rezlify"];
   return (
     <div className="px-3 py-2 text-center text-[12px] font-semibold tracking-[.04em]" style={accentBg}>
       {parts.map((part, i) => (

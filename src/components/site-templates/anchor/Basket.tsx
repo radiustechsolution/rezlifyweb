@@ -85,7 +85,7 @@ export function BasketButton() {
 }
 
 /** Choose a size or colour, how much, and add it to the basket. */
-export function BuyBox({ product, askHref }: { product: PublishedProduct; askHref: string | null }) {
+export function BuyBox({ product, askHref, chatHref }: { product: PublishedProduct; askHref: string | null; chatHref?: string | null }) {
   const ctx = useBasket();
   const [chosen, setChosen] = useState<Record<number, number>>({});
   const [quantity, setQuantity] = useState(product.minQuantity);
@@ -168,10 +168,11 @@ export function BuyBox({ product, askHref }: { product: PublishedProduct; askHre
         ) : (
           <span className="flex min-h-14 items-center justify-center rounded-full border-[1.5px] px-4 text-center text-sm font-semibold" style={lineBorder}>The basket works on your live website</span>
         )}
-        {askHref && (
-          <a href={askHref} target="_blank" rel="noopener noreferrer" className="text-center text-sm font-semibold no-underline" style={muted}>
-            Or ask us on WhatsApp ↗
-          </a>
+        {(chatHref || askHref) && (
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-semibold">
+            {chatHref && <a href={chatHref} className="no-underline" style={{ color: "var(--an-act)" }}>Ask us on Rezlify</a>}
+            {askHref && <a href={askHref} target="_blank" rel="noopener noreferrer" className="no-underline" style={muted}>{chatHref ? "or WhatsApp" : "Or ask us on WhatsApp"} ↗</a>}
+          </div>
         )}
       </div>
     </div>

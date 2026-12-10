@@ -52,6 +52,13 @@ function Row({ c, active }: { c: Conversation; active: boolean }) {
                   <path d="M8 9h8M8 13h8M8 17h5" />
                 </svg>
               </span>
+            ) : c.about === "site" ? (
+              <span className="flex h-full w-full items-center justify-center text-ink-3" aria-hidden>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <path d="M3 9h18M7 6.5h.01M10 6.5h.01" />
+                </svg>
+              </span>
             ) : null}
           </span>
           <ChatAvatar name={c.otherUser.name} url={c.otherUser.avatarUrl} online={online} className="absolute -bottom-1.5 -right-1.5 h-6 w-6 text-[9px] ring-2 ring-card rounded-full" />
@@ -79,6 +86,11 @@ function Row({ c, active }: { c: Conversation; active: boolean }) {
               <>
                 <span className="mr-1 rounded bg-sand px-1 py-px text-[10px] font-bold uppercase text-ink-3">{c.post?.isMine ? "Your post" : "Post"}</span>
                 {c.post?.excerpt ?? "Post deleted"}
+              </>
+            ) : c.about === "site" ? (
+              <>
+                <span className="mr-1 rounded bg-sand px-1 py-px text-[10px] font-bold uppercase text-ink-3">Website</span>
+                {c.site?.title ?? "Website removed"}
               </>
             ) : (
               <>
