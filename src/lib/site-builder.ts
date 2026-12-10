@@ -116,6 +116,8 @@ export type MySiteSummary = {
   hasUnpublishedChanges: boolean;
   newEnquiries: number;
   orderCount: number;
+  /** What paid orders have earned the business, in kobo (use formatNaira). */
+  earned: number;
   productCount: number;
 };
 export type MySiteList = { sites: MySiteSummary[]; limit: number; canCreate: boolean };

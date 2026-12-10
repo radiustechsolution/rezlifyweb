@@ -8,6 +8,7 @@ import { useSession, useSessionStatus } from "@/lib/session";
 import { fetchMySites, type MySiteList, type MySiteSummary } from "@/lib/site-builder";
 import { getCurrentSite, setCurrentSite } from "@/lib/site-current";
 import { fetchGalleries } from "@/lib/site-galleries";
+import { formatNaira } from "@/lib/format";
 import { studioHref } from "@/lib/studio-host";
 import { BuilderLoading } from "../website/builder/BuilderLoading";
 import { Ico } from "../website/builder/icons";
@@ -172,7 +173,7 @@ export function StudioHome() {
   const stats: Stat[] = [
     { label: "Orders", icon: "bag", href: studioHref("/account/website/orders"), value: String(current?.orderCount ?? 0), hint: "Placed on your website" },
     { label: "Enquiries", icon: "mail", href: studioHref("/account/website/enquiries"), value: String(current?.newEnquiries ?? 0), hint: current && current.newEnquiries > 0 ? "Waiting for a reply" : "No new messages", alert: Boolean(current && current.newEnquiries > 0) },
-    { label: "Earnings", icon: "wallet", href: studioHref("/account/website/earnings"), value: "View", hint: "Money from your orders" },
+    { label: "Earnings", icon: "wallet", href: studioHref("/account/website/earnings"), value: formatNaira(current?.earned ?? 0), hint: current && current.earned > 0 ? "Paid by your customers" : "Nothing paid yet" },
     { label: "Products", icon: "tag", href: studioHref("/account/website/products"), value: String(current?.productCount ?? 0), hint: "In your shop" },
   ];
 
