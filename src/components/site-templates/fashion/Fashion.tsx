@@ -5,7 +5,9 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./fashion.css";
-import { chatHref, isOn, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { HeroSlider } from "../shared/HeroSlider";
+import { slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -90,7 +92,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return wrap(<>{section.variant === "split" ? <HeroSplit c={c} site={site} /> : <HeroCentered c={c} site={site} />}<SearchChips site={site} /></>);
+      return wrap(<><Hero section={section} site={site} /><SearchChips site={site} /></>);
 
     case "stats":
       return wrap(<Stats c={c} variant={section.variant} />);
@@ -189,6 +191,47 @@ function SearchChips({ site }: { site: PublishedSite }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function Hero({ section, site }: { section: PublishedSection; site: PublishedSite }) {
+  const c = section.content;
+  switch (section.variant) {
+    case "slider":
+      return <HeroSlider slides={slidesFrom(c, site)} auto={isOn(section, "slides")} minHeight="clamp(380px, 50vw, 560px)" />;
+    case "duo":
+      return <HeroDuo c={c} site={site} />;
+    case "split":
+      return <HeroSplit c={c} site={site} />;
+    default:
+      return <HeroCentered c={c} site={site} />;
+  }
+}
+
+/** Two big category panels side by side, like Women and Men. The panels are the first two rows of the hero's list. */
+function HeroDuo({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const rows = items<{ title?: string; label?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 2);
+  const panels = rows.length > 0 ? rows : [{ title: "Women", label: "Shop women", link: "", photo: "" }, { title: "Men", label: "Shop men", link: "", photo: "" }];
+  return (
+    <div className="flex flex-col gap-5 md:gap-8">
+      <div className="flex flex-col items-center gap-3 text-center">
+        {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={{ background: "var(--an-card2)" }}>{text(c, "eyebrow")}</span>}
+        <h1 className="an-big m-0 max-w-[900px] text-[clamp(34px,6vw,76px)] leading-[1]">{text(c, "headline", "Style that fits you.")}</h1>
+        {text(c, "intro") && <p className="m-0 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 md:gap-5">
+        {panels.map((p, i) => (
+          <a key={i} href={linkFor(site, p.link)} className="relative flex aspect-[4/5] items-end overflow-hidden rounded-[22px] no-underline sm:aspect-[1/1] md:rounded-[34px]">
+            <Photo src={p.photo} label={p.title ?? "a look"} className="absolute inset-0 h-full w-full" quiet />
+            <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(20,16,12,.7) 0%, rgba(20,16,12,0) 55%)" }} />
+            <div className="relative flex w-full flex-col items-start gap-3 p-5 text-white md:p-8">
+              <div className="an-big text-[clamp(28px,4vw,52px)] leading-[1]">{p.title}</div>
+              <span className="an-btn inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold" style={{ background: "#fff", color: "#1C1917" }}>{p.label || "Shop now"} →</span>
+            </div>
+          </a>
+        ))}
+      </div>
     </div>
   );
 }

@@ -569,6 +569,8 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
   },
   fashion: {
     hero: [
+      { key: "slider", label: "Full-width sliding banner" },
+      { key: "duo", label: "Two category panels, like Women and Men" },
       { key: "centered", label: "Centered headline over three tall photos" },
       { key: "split", label: "Headline beside one tall photo" },
     ],
@@ -644,7 +646,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
-          : variant === "slider" || variant === "showcase"
+          : variant === "slider" || variant === "showcase" || variant === "duo"
             ? []
             : variant === "rooms" || variant === "centered"
             ? [{ key: "photos", label: "Photos (the first three show, the main one is in the middle)", many: true, main: true }]
@@ -688,6 +690,10 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     hero: { noun: "problem", fields: [{ key: "name", label: "Short name, like Not working" }, { key: "text", label: "What you tell them", long: true }] },
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 9" }, { key: "label", label: "What it counts, like years in business" }] },
     gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
+  },
+  fashion: {
+    "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
+    "hero:duo": { noun: "panel", fields: [{ key: "title", label: "Panel name, like Women" }, { key: "label", label: "Button words, like Shop women" }, { key: "link", label: "Where it goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this panel", photo: true }] },
   },
   mall: {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New arrival" }, { key: "title", label: "Big words, like Fresh deals every week." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
