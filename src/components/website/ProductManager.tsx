@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useSessionStatus } from "@/lib/session";
 import {
   addProduct,
@@ -33,6 +33,7 @@ export function ProductManager() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<number | "new" | null>(null);
+  const categories = useMemo(() => [...new Set((products ?? []).map((p) => p.category).filter((c): c is string => !!c))].sort(), [products]);
 
   useEffect(() => {
     if (status === "guest") window.location.replace(`/login?next=${encodeURIComponent("/account/website/products")}`);
@@ -107,6 +108,7 @@ export function ProductManager() {
       {openId === "new" && (
         <div className="mt-4 rounded-[16px] border border-line bg-card p-4">
           <ProductForm
+            categories={categories}
             units={units}
             busy={busy}
             submitLabel="Add product"
@@ -153,6 +155,7 @@ export function ProductManager() {
               <div className="space-y-4 border-t border-line p-3">
                 <Photos product={p} busy={busy} run={run} onChange={replace} />
                 <ProductForm
+                  categories={categories}
                   key={`${p.id}-${p.name}-${p.priceNaira}-${p.isVisible}-${p.stock}`}
                   product={p}
                   units={units}
@@ -237,10 +240,11 @@ function Photos({ product, busy, run, onChange }: { product: SiteProduct; busy: 
   );
 }
 
-function ProductForm({ product, units, busy, submitLabel, onSubmit }: { product?: SiteProduct; units: SiteUnit[]; busy: boolean; submitLabel: string; onSubmit: (input: ProductInput) => Promise<boolean> }) {
+function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }: { product?: SiteProduct; units: SiteUnit[]; categories: string[]; busy: boolean; submitLabel: string; onSubmit: (input: ProductInput) => Promise<boolean> }) {
   const [form, setForm] = useState({
     name: product?.name ?? "",
     description: product?.description ?? "",
+    category: product?.category ?? "",
     price: product ? String(product.priceNaira) : "",
     compare: product?.compareAtPrice ? String(Math.round(product.compareAtPrice / 100)) : "",
     unit: product?.unit ?? "piece",
@@ -263,6 +267,7 @@ function ProductForm({ product, units, busy, submitLabel, onSubmit }: { product?
     const ok = await onSubmit({
       name: form.name.trim(),
       description: form.description.trim() || null,
+      category: form.category.trim() || null,
       price_naira: price,
       compare_at_price_naira: compare,
       unit: form.unit,
@@ -278,6 +283,14 @@ function ProductForm({ product, units, busy, submitLabel, onSubmit }: { product?
       <label className="block">
         <span className="text-[13px] font-semibold">Name</span>
         <input className={cn(field, "mt-1")} value={form.name} maxLength={120} disabled={busy} onChange={set("name")} />
+      </label>
+      <label className="block">
+        <span className="text-[13px] font-semibold">Category</span>
+        <input className={cn(field, "mt-1")} value={form.category} maxLength={40} list="product-categories" placeholder="Like Shoes or Bags (optional)" disabled={busy} onChange={set("category")} />
+        <datalist id="product-categories">
+          {categories.map((c) => <option key={c} value={c} />)}
+        </datalist>
+        <span className="mt-1 block text-xs text-muted">Shops show these as buttons above the products, so people can pick a kind.</span>
       </label>
       <label className="block">
         <span className="text-[13px] font-semibold">About it</span>

@@ -26,6 +26,7 @@ export type PublishedProduct = {
   name: string;
   slug: string;
   description: string | null;
+  category?: string | null;
   price: number;
   compareAtPrice: number | null;
   unit: string;

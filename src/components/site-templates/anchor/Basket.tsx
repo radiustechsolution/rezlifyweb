@@ -25,7 +25,7 @@ type Ctx = {
 };
 
 const BasketContext = createContext<Ctx | null>(null);
-const useBasket = () => useContext(BasketContext);
+export const useBasket = () => useContext(BasketContext);
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -75,7 +75,10 @@ export function BasketButton() {
     <button type="button" onClick={ctx.open} aria-label={`Basket, ${ctx.basket.count} ${ctx.basket.count === 1 ? "item" : "items"}`} className="an-btn relative flex min-h-[42px] items-center gap-2 rounded-full border-[1.5px] px-4 text-sm font-bold md:min-h-[46px]" style={lineBorder}>
       Basket
       {ctx.basket.count > 0 && (
-        <span className="flex size-6 items-center justify-center rounded-full text-xs font-extrabold" style={accentBg}>{ctx.basket.count}</span>
+        <>
+          <span className="flex size-6 items-center justify-center rounded-full text-xs font-extrabold" style={accentBg}>{ctx.basket.count}</span>
+          <span className="hidden md:inline">{money(ctx.basket.subtotal)}</span>
+        </>
       )}
     </button>
   );

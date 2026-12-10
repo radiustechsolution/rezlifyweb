@@ -9,7 +9,7 @@
 }
 /* Every rounded box in the shared pieces becomes square; circles (badges, avatars) stay round. */
 .bq-root [class*="rounded-["] { border-radius: 0; }
-.bq-root .an-btn { border-radius: 0 !important; }
+.bq-root .an-btn, .bq-root .sg-pill { border-radius: 0 !important; }
 .bq-root .bq-caps { font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
 .bq-root .bq-btn { border-radius: 0; transition: transform .25s, opacity .25s; }
 .bq-root .bq-btn:hover { opacity: .88; transform: translateY(-2px); }

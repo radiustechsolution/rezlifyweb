@@ -13,10 +13,10 @@ const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
 
 /** What a visitor sees for the starting price: "From ₦x" when choices cost different amounts. */
-export function priceOf(product: PublishedProduct): { text: string; from: boolean } {
+export function priceOf(product: PublishedProduct): { text: string; from: boolean; kobo: number } {
   const prices = product.variants.map((v) => v.price).filter((n) => Number.isFinite(n));
   const low = prices.length ? Math.min(...prices) : product.price;
-  return { text: money(low), from: prices.length > 0 && Math.max(...prices) !== low };
+  return { text: money(low), from: prices.length > 0 && Math.max(...prices) !== low, kobo: low };
 }
 
 export function ProductImage({ product, className }: { product: PublishedProduct; className?: string }) {

@@ -9,8 +9,9 @@ import "./market.css";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
 import { OrderLookup } from "../anchor/OrderLookup";
-import { ProductCard, ProductPage } from "../anchor/Product";
+import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
+import { ShopGrid, StoreStrip } from "../shared/shop";
 import { marketVars } from "./theme";
 
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
@@ -24,6 +25,7 @@ export function Market({ site, page, product, lookup }: { site: PublishedSite; p
   return (
     <div className={cn("an-root mk-root", still && "an-still")} style={marketVars(site) as React.CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
+        <StoreStrip site={site} />
         <div className="an-wrap">
           <Header site={site} page={page} />
           {lookup ? (
@@ -31,7 +33,7 @@ export function Market({ site, page, product, lookup }: { site: PublishedSite; p
           ) : product ? (
             <ProductPage site={site} product={product} />
           ) : (
-            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)
+            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} pageKey={page.key} />)
           )}
         </div>
         <Footer site={site} />
@@ -45,7 +47,7 @@ export function Market({ site, page, product, lookup }: { site: PublishedSite; p
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   const menu = site.pages.filter((p) => p.showInMenu);
   return (
-    <header className="flex items-center justify-between gap-3 py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:py-5">
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:py-4" style={{ background: "var(--an-bg)" }}>
       <Link href={slugHref(site, "")} className="an-big flex items-center gap-2 text-xl no-underline md:text-2xl">
         <SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark>
       </Link>
@@ -68,7 +70,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
 
 const pad = "pt-14 md:pt-24";
 
-function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
+function Section({ section, site, first, pageKey }: { section: PublishedSection; site: PublishedSite; first: boolean; pageKey: string }): ReactNode {
   const c = section.content;
   const wrap = (children: ReactNode, id?: string) => (
     <section id={id} className={first ? "pt-4 md:pt-8" : pad}>
@@ -89,13 +91,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Our products")} intro={text(c, "intro")} />
-          {all.length === 0 ? (
-            <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
-              {all.slice(0, limit).map((p) => <ProductCard key={p.id} site={site} product={p} />)}
-            </div>
-          )}
+          <ShopGrid site={site} products={all} limit={limit} filters={pageKey === "shop"} />
           {all.length > limit && (
             <p className="mb-0 mt-6 text-center">
               <a href={pageHref(site, "shop", "#shop")} className="an-btn inline-flex min-h-12 items-center rounded-full px-7 font-bold no-underline" style={accentBg}>See all products</a>
@@ -142,7 +138,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
     <div className="grid items-center gap-6 md:grid-cols-[1.1fr_1fr] md:gap-12">
       <div className="flex flex-col gap-4 md:gap-6">
         {text(c, "eyebrow") && <span className="text-[13px] font-semibold md:text-[15px]" style={muted}>{text(c, "eyebrow")}</span>}
-        <h1 className="an-big m-0 text-[clamp(40px,7.4vw,92px)] leading-[1]">{text(c, "headline", "Everything you need, delivered.")}</h1>
+        <h1 className="an-big m-0 text-[clamp(38px,6.2vw,80px)] leading-[1]">{text(c, "headline", "Everything you need, delivered.")}</h1>
         <p className="m-0 max-w-[520px] text-base leading-[1.6] md:text-xl" style={muted}>{text(c, "intro")}</p>
         <div className="flex flex-wrap gap-2.5">
           <a href={pageHref(site, "shop", "#shop")} className="an-btn flex min-h-[52px] items-center rounded-full px-7 text-base font-bold no-underline md:min-h-[58px]" style={accentBg}>
@@ -153,14 +149,14 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
           </a>
         </div>
       </div>
-      <Photo src={c.photo} label="your best products" className="aspect-[4/3] w-full rounded-[24px] md:aspect-[4/5] md:rounded-[36px]" />
+      <Photo src={c.photo} label="your best products" className="aspect-[4/3] w-full rounded-[24px] md:aspect-[5/4] md:rounded-[36px]" />
     </div>
   );
 }
 
 function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
   return (
-    <div className="an-bleed relative flex min-h-[460px] items-end overflow-hidden rounded-[24px] md:min-h-[600px] md:rounded-[36px]">
+    <div className="an-bleed relative flex min-h-[380px] items-end overflow-hidden rounded-[24px] md:min-h-[480px] md:rounded-[36px]">
       <Photo src={c.photo} label="your best products" className="absolute inset-0 h-full w-full" quiet />
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.72) 100%)" }} />
       <div className="relative mx-auto flex w-full max-w-[1232px] flex-col gap-4 p-6 text-white md:gap-5 md:p-12">

@@ -8,10 +8,11 @@ import "./boutique.css";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
 import { OrderLookup } from "../anchor/OrderLookup";
-import { ProductCard, ProductPage } from "../anchor/Product";
+import { ProductPage } from "../anchor/Product";
 import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
+import { ShopGrid, StoreStrip } from "../shared/shop";
 import { boutiqueVars } from "./theme";
 
 // DM Serif Display, kept in the project (no Google Fonts at build).
@@ -36,6 +37,7 @@ export function Boutique({ site, page, product, lookup }: { site: PublishedSite;
   return (
     <div className={cn("an-root bq-root", serif.variable, still && "an-still")} style={boutiqueVars(site) as React.CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
+        <StoreStrip site={site} />
         <div className="an-wrap">
           <Header site={site} page={page} />
           {lookup ? (
@@ -43,7 +45,7 @@ export function Boutique({ site, page, product, lookup }: { site: PublishedSite;
           ) : product ? (
             <ProductPage site={site} product={product} />
           ) : (
-            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)
+            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} pageKey={page.key} />)
           )}
         </div>
         <Footer site={site} />
@@ -57,7 +59,7 @@ export function Boutique({ site, page, product, lookup }: { site: PublishedSite;
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   const menu = site.pages.filter((p) => p.showInMenu);
   return (
-    <header className="border-b pb-3 pt-3 md:pb-4 md:pt-5" style={lineBorder}>
+    <header className="sticky top-0 z-30 border-b pb-3 pt-3 md:pb-4 md:pt-5" style={{ ...lineBorder, background: "var(--an-bg)" }}>
       <div className="flex items-center justify-between gap-3 md:grid md:grid-cols-[1fr_auto_1fr]">
         <nav aria-label="Pages" className="bq-caps hidden flex-wrap gap-x-6 gap-y-1 md:flex">
           {menu.slice(0, 4).map((p) => (
@@ -90,7 +92,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
 
 /* -------------------------------- sections -------------------------------- */
 
-function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
+function Section({ section, site, first, pageKey }: { section: PublishedSection; site: PublishedSite; first: boolean; pageKey: string }): ReactNode {
   const c = section.content;
   const wrap = (children: ReactNode, id?: string) => (
     <section id={id} className={first ? "pt-6 md:pt-10" : pad}>
@@ -111,13 +113,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "The collection")} intro={text(c, "intro")} />
-          {all.length === 0 ? (
-            <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-6 md:gap-y-10">
-              {all.slice(0, limit).map((p) => <ProductCard key={p.id} site={site} product={p} />)}
-            </div>
-          )}
+          <ShopGrid site={site} products={all} limit={limit} filters={pageKey === "shop"} />
           {all.length > limit && (
             <p className="mb-0 mt-8 text-center">
               <a href={pageHref(site, "shop", "#shop")} className="bq-btn bq-caps inline-flex min-h-12 items-center px-8 no-underline" style={accentBg}>See everything</a>
@@ -164,7 +160,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
     <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr] md:gap-16">
       <div className="order-2 flex flex-col gap-5 md:order-1 md:gap-7">
         {text(c, "eyebrow") && <span className="bq-caps" style={muted}>{text(c, "eyebrow")}</span>}
-        <h1 className="an-big m-0 text-[clamp(44px,8vw,104px)] leading-[.98]">{text(c, "headline", "Dress the life you want.")}</h1>
+        <h1 className="an-big m-0 text-[clamp(40px,6.2vw,84px)] leading-[.98]">{text(c, "headline", "Dress the life you want.")}</h1>
         <div className="bq-rule max-w-[360px]" style={muted} aria-hidden="true"><span className="block size-1.5 rotate-45" style={{ background: "var(--an-act)" }} /></div>
         <p className="m-0 max-w-[480px] text-base leading-[1.7] md:text-lg" style={muted}>{text(c, "intro")}</p>
         <div className="flex flex-wrap gap-3">
@@ -177,7 +173,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
         </div>
       </div>
       <div className="order-1 md:order-2">
-        <Photo src={c.photo} label="your best pieces" className="bq-frame aspect-[4/5] w-full" />
+        <Photo src={c.photo} label="your best pieces" className="bq-frame aspect-[4/3] w-full md:aspect-[5/4]" />
       </div>
     </div>
   );
@@ -185,7 +181,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
 
 function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
   return (
-    <div className="an-bleed relative flex min-h-[500px] items-center justify-center overflow-hidden md:min-h-[680px]">
+    <div className="an-bleed relative flex min-h-[380px] items-center justify-center overflow-hidden md:min-h-[480px]">
       <Photo src={c.photo} label="your best pieces" className="absolute inset-0 h-full w-full" quiet />
       <div className="absolute inset-0" style={{ background: "rgba(10,8,6,.42)" }} />
       <div className="relative flex max-w-[880px] flex-col items-center gap-5 px-6 text-center text-white md:gap-7">

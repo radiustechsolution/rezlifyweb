@@ -12,6 +12,8 @@ export type SiteProduct = {
   name: string;
   slug: string;
   description: string | null;
+  /** What the owner groups it under, like Shoes. Shops show these as filter chips. */
+  category: string | null;
   price: number;
   priceNaira: number;
   compareAtPrice: number | null;
@@ -33,6 +35,7 @@ export type ProductList = { data: SiteProduct[]; units: SiteUnit[]; max: number 
 export type ProductInput = Partial<{
   name: string;
   description: string | null;
+  category: string | null;
   price_naira: number;
   compare_at_price_naira: number | null;
   unit: string;
