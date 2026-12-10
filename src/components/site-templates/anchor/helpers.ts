@@ -20,6 +20,19 @@ export const pageHref = (site: PublishedSite, key: string, fallback = "/"): stri
   return page ? slugHref(site, page.slug) : fallback;
 };
 
+/** Where "Shop now" goes: the page whose products list is longest (the home page for new stores), at its list. */
+export const shopLink = (site: PublishedSite): string => {
+  let best: { slug: string; count: number } | null = null;
+  for (const page of site.pages) {
+    for (const s of page.sections) {
+      if (s.type !== "products") continue;
+      const count = Number(s.content.count) || 8;
+      if (!best || count > best.count) best = { slug: page.slug, count };
+    }
+  }
+  return `${slugHref(site, best?.slug ?? "")}#shop`;
+};
+
 /**
  * Where "Chat on Rezlify" goes: the page on rezlify.com that starts a chat with the website's owner.
  * (A website lives on its own address, so on the live site this is a full address; in a preview it goes nowhere.)

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./market.css";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
-import { chatHref, isOn, pageHref, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, pageHref, shopLink, slugHref, text } from "../anchor/helpers";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
@@ -60,7 +60,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       </nav>
       <div className="flex items-center justify-end gap-2">
         <BasketButton />
-        <a href={pageHref(site, "shop", "#shop")} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-[22px] md:text-[15px]" style={accentBg}>
+        <a href={shopLink(site)} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-[22px] md:text-[15px]" style={accentBg}>
           Shop
         </a>
       </div>
@@ -87,14 +87,14 @@ function Section({ section, site, first, pageKey }: { section: PublishedSection;
 
     case "products": {
       const all = site.products ?? [];
-      const limit = Math.max(1, Math.min(Number(c.count) || 8, 24));
+      const limit = Math.max(1, Math.min(Number(c.count) || 8, 60));
       return wrap(
         <>
           <Heading title={text(c, "title", "Our products")} intro={text(c, "intro")} />
-          <ShopGrid site={site} products={all} limit={limit} filters={pageKey === "shop"} />
+          <ShopGrid site={site} products={all} limit={limit} filters={pageKey === "shop" || limit > 8} />
           {all.length > limit && (
             <p className="mb-0 mt-6 text-center">
-              <a href={pageHref(site, "shop", "#shop")} className="an-btn inline-flex min-h-12 items-center rounded-full px-7 font-bold no-underline" style={accentBg}>See all products</a>
+              <a href={shopLink(site)} className="an-btn inline-flex min-h-12 items-center rounded-full px-7 font-bold no-underline" style={accentBg}>See all products</a>
             </p>
           )}
         </>,
@@ -121,7 +121,7 @@ function Section({ section, site, first, pageKey }: { section: PublishedSection;
       return wrap(<Find c={c} site={site} />, "contact");
 
     case "cta":
-      return wrap(<Cta c={c} variant={section.variant} href={pageHref(site, "shop", "#shop")} fallbackTitle="Ready to order?" fallbackLabel="Shop now" />);
+      return wrap(<Cta c={c} variant={section.variant} href={shopLink(site)} fallbackTitle="Ready to order?" fallbackLabel="Shop now" />);
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);
@@ -141,7 +141,7 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
         <h1 className="an-big m-0 text-[clamp(38px,6.2vw,80px)] leading-[1]">{text(c, "headline", "Everything you need, delivered.")}</h1>
         <p className="m-0 max-w-[520px] text-base leading-[1.6] md:text-xl" style={muted}>{text(c, "intro")}</p>
         <div className="flex flex-wrap gap-2.5">
-          <a href={pageHref(site, "shop", "#shop")} className="an-btn flex min-h-[52px] items-center rounded-full px-7 text-base font-bold no-underline md:min-h-[58px]" style={accentBg}>
+          <a href={shopLink(site)} className="an-btn flex min-h-[52px] items-center rounded-full px-7 text-base font-bold no-underline md:min-h-[58px]" style={accentBg}>
             {text(c, "primaryLabel", "Shop now")} ↗
           </a>
           <a href={pageHref(site, "delivery", "#how")} className="flex min-h-[52px] items-center rounded-full border-[1.5px] px-[26px] font-semibold no-underline md:min-h-[58px]" style={lineBorder}>
@@ -164,7 +164,7 @@ function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSi
         <h1 className="an-big m-0 max-w-[900px] text-[clamp(38px,7vw,88px)] leading-[1]">{text(c, "headline", "Everything you need, delivered.")}</h1>
         <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90 md:text-xl">{text(c, "intro")}</p>
         <div className="flex flex-wrap gap-2.5">
-          <a href={pageHref(site, "shop", "#shop")} className="an-btn flex min-h-[52px] items-center rounded-full px-7 font-bold no-underline" style={accentBg}>
+          <a href={shopLink(site)} className="an-btn flex min-h-[52px] items-center rounded-full px-7 font-bold no-underline" style={accentBg}>
             {text(c, "primaryLabel", "Shop now")} ↗
           </a>
           <a href={pageHref(site, "delivery", "#how")} className="flex min-h-[52px] items-center rounded-full border-[1.5px] border-white/60 px-[26px] font-semibold no-underline">
