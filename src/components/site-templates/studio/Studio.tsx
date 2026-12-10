@@ -1,4 +1,5 @@
 import { MapBox } from "../shared/MapBox";
+import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { SiteMark } from "../shared/SiteMark";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -120,7 +121,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "contact":
-      return wrap(<Find c={c} site={site} />, "contact");
+      return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Find c={c} site={site} />, "contact");
 
     case "cta":
       return wrap(<Cta c={c} variant={section.variant} href={bookHref(site)} fallbackTitle="Ready when you are" fallbackLabel="Book now" />);

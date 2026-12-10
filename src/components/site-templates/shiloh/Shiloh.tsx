@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { ContactStyles, isContactStyle } from "../shared/Contact";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -286,7 +287,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "contact":
-      return wrap(<Visit c={c} site={site} />, "visit");
+      return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Visit c={c} site={site} />, "visit");
 
     case "events": {
       const events = items<{ day?: string; month?: string; name?: string; time?: string; place?: string }>(c);

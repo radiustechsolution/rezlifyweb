@@ -254,6 +254,12 @@ export const sectionTypesFor = (template?: string) =>
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  contact: [
+    { key: "default", label: "This design's own layout" },
+    { key: "cards", label: "A card for each way to reach you, map underneath" },
+    { key: "form", label: "Message form beside your details" },
+    { key: "map", label: "Big map with your details on it" },
+  ],
   hero: [
     { key: "photo-overlay", label: "Photo with text on it" },
     { key: "centered", label: "Centered headline" },

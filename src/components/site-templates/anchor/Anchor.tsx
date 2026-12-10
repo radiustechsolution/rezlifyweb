@@ -1,4 +1,5 @@
 import { MapBox } from "../shared/MapBox";
+import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { SiteMark } from "../shared/SiteMark";
 import { InlineVideo } from "../shared/PlayVideo";
 import localFont from "next/font/local";
@@ -281,7 +282,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "contact":
-      return wrap(<Visit c={c} site={site} />, "visit");
+      return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Visit c={c} site={site} />, "visit");
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);
