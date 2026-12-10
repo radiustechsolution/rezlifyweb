@@ -303,41 +303,6 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     text: [{ key: "ticker", label: "Sliding words" }],
     gallery: [{ key: "work", label: "Work photos with captions" }],
   },
-  market: {
-    hero: [
-      { key: "split", label: "Headline beside a photo" },
-      { key: "banner", label: "Words over one big photo" },
-    ],
-    about: [
-      { key: "split", label: "Photo and story" },
-      { key: "statement", label: "Big statement" },
-    ],
-    steps: [
-      { key: "cards", label: "Cards side by side" },
-      { key: "list", label: "Numbered list" },
-    ],
-    reviews: [
-      { key: "cards", label: "Three cards" },
-      { key: "spotlight", label: "One big review, others smaller" },
-    ],
-    faq: [
-      { key: "list", label: "Heading beside the questions" },
-      { key: "stacked", label: "Centered, one under another" },
-    ],
-    stats: [
-      { key: "strip", label: "Small cards" },
-      { key: "big", label: "Big numbers" },
-    ],
-    gallery: [
-      { key: "grid", label: "Even grid" },
-      { key: "mosaic", label: "First photo big" },
-      { key: "lookbook", label: "Magazine lookbook" },
-    ],
-    cta: [
-      { key: "band", label: "Coloured band" },
-      { key: "centered", label: "Centered card" },
-    ],
-  },
   studio: {
     hero: [
       { key: "split", label: "Headline beside a photo" },
@@ -465,9 +430,6 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
   },
 };
 
-/** Boutique offers the same looks for its sections as Market. */
-TEMPLATE_VARIANTS.boutique = TEMPLATE_VARIANTS.market;
-
 export const variantsFor = (type: string, template?: string) =>
   (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
 
@@ -517,7 +479,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["market", "boutique", "studio", "feast", "muse"];
+const ICON_DESIGNS = ["studio", "feast", "muse"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
