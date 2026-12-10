@@ -1,0 +1,40 @@
+/* Corner: a bold, colourful corner-shop website. Thick outlines, hard shadows, blocks of colour and a sliding ticker.
+   It reuses Anchor's basket, product page and order lookup, so it sets the same colour variables (--an-*). */
+.cn-root { --cn-ink: var(--an-tx); }
+.cn-root .an-big {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.04em;
+}
+/* Every rounded box in the shared pieces gets the same small corner; circles (badges, avatars) stay round. */
+.cn-root [class*="rounded-["] { border-radius: 14px; }
+.cn-root .an-btn, .cn-root .sg-pill, .cn-root .cn-solid, .cn-root .cn-ghost { border-radius: 12px !important; border: 2px solid var(--cn-ink) !important; }
+.cn-root .sg-pill { border-width: 2px !important; }
+.cn-root .an-btn, .cn-root .cn-solid { box-shadow: 3px 3px 0 var(--cn-ink); transition: transform .12s, box-shadow .12s; }
+.cn-root .an-btn:hover, .cn-root .cn-solid:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--cn-ink); }
+.cn-root .an-btn:active, .cn-root .cn-solid:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--cn-ink); }
+.cn-root .cn-solid { background: var(--an-bg); color: var(--an-tx); }
+.cn-root .cn-ghost { background: transparent; border-color: currentColor !important; color: inherit; }
+.cn-root .cn-nav:hover { border-color: var(--cn-ink); }
+.cn-root .cn-nav-on { border-color: var(--cn-ink); background: var(--an-btn); color: var(--an-btnt); }
+.cn-root .cn-block { border: 2px solid var(--cn-ink); border-radius: 22px; box-shadow: 8px 8px 0 var(--cn-ink); }
+.cn-root .cn-frame { border: 2px solid var(--cn-ink); box-shadow: 6px 6px 0 var(--cn-ink); overflow: hidden; }
+.cn-root .cn-card { border: 2px solid var(--cn-ink); transition: transform .15s, box-shadow .15s; box-shadow: 4px 4px 0 var(--cn-ink); }
+.cn-root .cn-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--cn-ink); }
+/* Product pictures: framed like stickers. */
+.cn-root .an-rv > a.relative { border: 2px solid var(--cn-ink); box-shadow: 4px 4px 0 var(--cn-ink); }
+.cn-root .an-rv > a.relative .sg-pill { box-shadow: none; }
+
+/* The sliding band under the top of the page. */
+.cn-root .cn-ticker { overflow: hidden; background: var(--an-tx); color: var(--an-bg); border-bottom: 2px solid var(--an-tx); }
+.cn-root .cn-ticker-track { display: flex; width: max-content; animation: cn-slide 32s linear infinite; }
+.cn-root .cn-ticker-run { display: flex; flex-shrink: 0; }
+.cn-root .cn-ticker-run > span { display: inline-flex; align-items: center; gap: 18px; padding: 9px 0 9px 18px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.cn-root .cn-ticker-run b { color: var(--cn-pop); font-size: 15px; }
+@keyframes cn-slide { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .cn-root .cn-ticker-track { animation: none; }
+  .cn-root .an-btn, .cn-root .cn-solid, .cn-root .cn-card { transition: none; }
+}
