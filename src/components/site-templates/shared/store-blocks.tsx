@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
-import { items, safeUrl, shopLink, text } from "../anchor/helpers";
+import { items, linkFor, safeUrl, shopLink, text } from "../anchor/helpers";
 import { Heading, Photo } from "./blocks";
 
 /**
@@ -19,18 +19,6 @@ const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as con
 
 /** The shop's address without its #shop anchor, so ?cat=… can be added. */
 const shopBase = (site: PublishedSite) => shopLink(site).replace(/#shop$/, "");
-
-/** Where a banner's button goes: the owner's own link (inside this site, or a full address), else the shop. */
-function linkFor(site: PublishedSite, link: unknown): string {
-  if (typeof link === "string" && link.trim()) {
-    const value = link.trim();
-    if (value.startsWith("/") && !value.startsWith("//")) return `${site.basePath ?? ""}${value}`;
-    if (value.startsWith("#")) return value;
-    const full = safeUrl(value);
-    if (full) return full;
-  }
-  return shopLink(site);
-}
 
 /* ------------------------------ shop by category ------------------------------ */
 

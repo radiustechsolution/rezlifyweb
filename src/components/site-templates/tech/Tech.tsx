@@ -5,13 +5,15 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./tech.css";
-import { chatHref, isOn, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
 import { ShopGrid, StoreStrip } from "../shared/shop";
 import { Brands, Categories, FlashSale, Promos } from "../shared/store-blocks";
+import { TechSlider, type Slide } from "./TechSlider";
+import { priceOf } from "../anchor/Product";
 import { techVars } from "./theme";
 
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
@@ -89,7 +91,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return wrap(<HeroPanel c={c} site={site} dark={section.variant !== "split"} />);
+      return wrap(section.variant === "slider" ? <HeroSlider c={c} site={site} auto={isOn(section, "slides")} /> : section.variant === "showcase" ? <HeroShowcase c={c} site={site} /> : <HeroPanel c={c} site={site} dark={section.variant !== "split"} />);
 
     case "stats":
       return wrap(<Stats c={c} variant={section.variant} />);
@@ -163,6 +165,49 @@ function Buttons({ c, site, light }: { c: Record<string, unknown>; site: Publish
       <a href={chatHref(site)} className={cn("flex min-h-[52px] items-center rounded-full border-[1.5px] px-[26px] font-semibold no-underline md:min-h-[58px]", light && "border-white/60")} style={light ? undefined : lineBorder}>
         {text(c, "secondaryLabel", "Chat on Rezlify")}
       </a>
+    </div>
+  );
+}
+
+/** The slider: the owner's slides, or one slide made from the hero's own words when there are none yet. */
+function HeroSlider({ c, site, auto }: { c: Record<string, unknown>; site: PublishedSite; auto: boolean }) {
+  const own = items<{ tag?: string; title?: string; text?: string; label?: string; link?: string; photo?: string }>(c).filter((s) => s.title);
+  const slides: Slide[] = own.length
+    ? own.slice(0, 8).map((s) => ({ tag: s.tag ?? "", title: s.title ?? "", text: s.text ?? "", label: s.label ?? "", href: linkFor(site, s.link), photo: safeUrl(s.photo) }))
+    : [{ tag: text(c, "eyebrow"), title: text(c, "headline", "The latest tech, at fair prices."), text: text(c, "intro"), label: text(c, "primaryLabel", "Shop now"), href: shopLink(site), photo: safeUrl(c.photo) }];
+  return <TechSlider slides={slides} auto={auto} />;
+}
+
+/** Showcase: the headline beside four of the shop's own products (featured first, then on sale, then the rest). */
+function HeroShowcase({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const all = site.products ?? [];
+  const rank = (p: PublishedProduct) => (p.featured ? 0 : p.compareAtPrice && p.compareAtPrice > p.price ? 1 : 2);
+  const picks = [...all].sort((a, b) => rank(a) - rank(b)).slice(0, 4);
+  const tiles: (PublishedProduct | null)[] = [...picks, ...Array(Math.max(0, 4 - picks.length)).fill(null)];
+
+  return (
+    <div className="grid items-center gap-6 rounded-[22px] p-5 md:grid-cols-[1fr_1.15fr] md:gap-10 md:rounded-[30px] md:p-12" style={{ background: "var(--an-card2)" }}>
+      <div className="flex flex-col gap-4 md:gap-6">
+        {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
+        <h1 className="an-big m-0 text-[clamp(34px,5.4vw,66px)] leading-[1.02]">{text(c, "headline", "Big tech. Small prices.")}</h1>
+        <p className="m-0 max-w-[480px] text-base leading-[1.6] md:text-xl" style={muted}>{text(c, "intro")}</p>
+        <Buttons c={c} site={site} />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 md:gap-4">
+        {tiles.map((p, i) => {
+          if (!p) return <div key={i} className="rounded-[16px] p-2.5 md:rounded-[20px] md:p-3" style={{ background: "var(--an-card)" }}><Photo src={null} label="a product" className="aspect-[4/3] w-full rounded-[12px]" /><div className="mt-2 text-[13px] font-bold" style={muted}>Your product</div></div>;
+          const price = priceOf(p);
+          const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round((1 - p.price / p.compareAtPrice) * 100) : 0;
+          return (
+            <a key={p.id} href={`${site.basePath ?? ""}/shop/${p.slug}`} className="tc-card relative block rounded-[16px] p-2.5 no-underline md:rounded-[20px] md:p-3" style={{ background: "var(--an-card)" }}>
+              {off > 0 && <span className="absolute right-4 top-4 z-[1] rounded-full px-2 py-0.5 text-[11px] font-bold" style={accentBg}>-{off}%</span>}
+              <Photo src={p.photos[0]?.url} label={p.name} className="aspect-[4/3] w-full rounded-[12px]" />
+              <div className="mt-2 truncate text-[14px] font-bold md:text-[15px]">{p.name}</div>
+              <div className="text-[13px]" style={muted}>{price.from ? "From " : ""}{money(price.kobo)}</div>
+            </a>
+          );
+        })}
+      </div>
     </div>
   );
 }

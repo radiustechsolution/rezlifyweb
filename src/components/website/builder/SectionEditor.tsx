@@ -29,7 +29,7 @@ export function sectionSummary(section: SiteSection): string {
 export function SectionEditor({ section, template, busy, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
   const variants = variantsFor(section.type, template);
   const slots = photoSlotsFor(section.type, section.variant);
-  const list = listFor(section.type, template);
+  const list = listFor(section.type, template, section.variant);
   const noun = list ? list.noun.charAt(0).toUpperCase() + list.noun.slice(1) + "s" : "";
 
   return (

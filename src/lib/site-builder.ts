@@ -480,8 +480,10 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
   },
   tech: {
     hero: [
-      { key: "dark", label: "Dark panel with a big photo" },
-      { key: "split", label: "Light panel with a big photo" },
+      { key: "slider", label: "Slider: slides with their own words and photo" },
+      { key: "dark", label: "Spotlight: dark panel with a big photo" },
+      { key: "showcase", label: "Showcase: headline beside four of your products" },
+      { key: "split", label: "Spotlight, light panel" },
     ],
     categories: [
       { key: "round", label: "Round pictures in a row" },
@@ -639,7 +641,9 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
-          : variant === "rooms" || variant === "centered"
+          : variant === "slider" || variant === "showcase"
+            ? []
+            : variant === "rooms" || variant === "centered"
             ? [{ key: "photos", label: "Photos (the first three show, the main one is in the middle)", many: true, main: true }]
             : variant === "banner"
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
@@ -682,6 +686,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 9" }, { key: "label", label: "What it counts, like years in business" }] },
     gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
   },
+  tech: {
+    "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New arrival" }, { key: "title", label: "Big words, like iPhone 15 is here." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop phones" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
+  },
   anchor: {
     ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo of this group", photo: true }] },
   },
@@ -708,8 +715,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
   },
 };
 
-export function listFor(type: string, template?: string): ListKind | null {
-  const own = template ? DESIGN_LISTS[template]?.[type] : undefined;
+export function listFor(type: string, template?: string, variant?: string): ListKind | null {
+  // A row list can belong to one look of a section only, written "type:look" (the slides of a slider hero).
+  const own = template ? (variant ? DESIGN_LISTS[template]?.[`${type}:${variant}`] : undefined) ?? DESIGN_LISTS[template]?.[type] : undefined;
   if (own) return own;
   const kind = baseListFor(type);
   if (kind && !(template && ICON_DESIGNS.includes(template))) return { ...kind, fields: kind.fields.filter((f) => !f.icon) };
@@ -767,7 +775,7 @@ export const MAX_LIST_ITEMS = 30;
 
 /** Moving parts the owner can switch off. Each applies to the sections that have it. */
 export const MOVING_PARTS: { key: string; label: string; hint: string; when?: (type: string, variant: string) => boolean }[] = [
-  { key: "slides", label: "Sliding photos", hint: "Photos take turns by themselves. Off shows only the main photo.", when: (type, variant) => type === "hero" && variant === "banner" },
+  { key: "slides", label: "Sliding photos", hint: "Photos or slides take turns by themselves. Off keeps the first one showing.", when: (type, variant) => type === "hero" && (variant === "banner" || variant === "slider") },
   { key: "marquee", label: "Moving strips", hint: "Logos and photos that slide by themselves." },
   { key: "animations", label: "Animations", hint: "Things rising and fading in as you scroll." },
   { key: "rail", label: "Sideways scrolling", hint: "Rows you swipe left and right. Off shows them stacked." },

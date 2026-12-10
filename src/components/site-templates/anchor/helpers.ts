@@ -93,3 +93,15 @@ export function youtubeThumb(url: unknown, size: "mq" | "max" | "hq" = "mq"): st
   const id = youtubeId(url);
   return id ? `https://i.ytimg.com/vi/${id}/${size === "max" ? "maxresdefault" : size === "hq" ? "hqdefault" : "mqdefault"}.jpg` : null;
 }
+
+/** Where a banner's button goes: the owner's own link (inside this site, or a full address), else the shop. */
+export function linkFor(site: PublishedSite, link: unknown): string {
+  if (typeof link === "string" && link.trim()) {
+    const value = link.trim();
+    if (value.startsWith("/") && !value.startsWith("//")) return `${site.basePath ?? ""}${value}`;
+    if (value.startsWith("#")) return value;
+    const full = safeUrl(value);
+    if (full) return full;
+  }
+  return shopLink(site);
+}
