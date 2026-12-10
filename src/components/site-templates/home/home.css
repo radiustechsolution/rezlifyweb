@@ -1,0 +1,35 @@
+/* Home: a friendly online shop. Uses Anchor's colour variables (--an-*), plus --hm-ink for its dark green bands. */
+.hm-root .an-big {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.03em;
+}
+.hm-root .hm-card { transition: transform .25s, box-shadow .25s; }
+.hm-root .hm-card:hover { transform: translateY(-3px); box-shadow: var(--an-shadow); }
+.hm-root .hm-search {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  border-radius: 999px;
+  border: 1.5px solid var(--an-line);
+  background: var(--an-card);
+  padding: 0 4px 0 18px;
+}
+.hm-root .hm-search:focus-within { border-color: var(--an-act); }
+.hm-root .hm-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--an-tx); font: inherit; font-size: 15px; }
+.hm-root .hm-search button { min-height: 38px; border: 0; border-radius: 999px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: var(--an-act); color: #fff; }
+.hm-root .st-input {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid var(--an-line);
+  background: var(--an-bg);
+  color: var(--an-tx);
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+}
+.hm-root .st-input:focus { outline: 2px solid var(--an-act); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .hm-root .hm-card { transition: none; } }

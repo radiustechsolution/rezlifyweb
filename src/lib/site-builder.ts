@@ -246,7 +246,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
-export const STORE_DESIGNS: string[] = [];
+export const STORE_DESIGNS: string[] = ["home"];
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
@@ -440,6 +440,44 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "cards", label: "Cards with photos" },
     ],
   },
+  home: {
+    hero: [
+      { key: "rooms", label: "Headline beside three photos" },
+      { key: "banner", label: "Words over one big photo" },
+    ],
+    products: [
+      { key: "shop", label: "With tabs, search and price filter" },
+      { key: "plain", label: "Plain grid" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
+  },
 };
 
 export const variantsFor = (type: string, template?: string) =>
@@ -474,7 +512,9 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
-          : [{ key: "photo", label: "Big photo", many: false }];
+          : variant === "rooms" || variant === "banner"
+            ? [{ key: "photos", label: variant === "rooms" ? "Photos (the first is the big one)" : "Big photo (the first one is used)", many: true }]
+            : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
       return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
@@ -497,7 +537,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["studio", "feast", "muse"];
+const ICON_DESIGNS = ["studio", "feast", "muse", "home"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
