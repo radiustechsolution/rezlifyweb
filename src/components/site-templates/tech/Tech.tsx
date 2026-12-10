@@ -5,14 +5,15 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./tech.css";
-import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, money, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
 import { ShopGrid, StoreStrip } from "../shared/shop";
 import { Brands, Categories, FlashSale, Promos } from "../shared/store-blocks";
-import { TechSlider, type Slide } from "./TechSlider";
+import { HeroSlider as Slider } from "../shared/HeroSlider";
+import { showcaseProducts, slidesFrom } from "../shared/slides";
 import { priceOf } from "../anchor/Product";
 import { techVars } from "./theme";
 
@@ -169,20 +170,13 @@ function Buttons({ c, site, light }: { c: Record<string, unknown>; site: Publish
   );
 }
 
-/** The slider: the owner's slides, or one slide made from the hero's own words when there are none yet. */
 function HeroSlider({ c, site, auto }: { c: Record<string, unknown>; site: PublishedSite; auto: boolean }) {
-  const own = items<{ tag?: string; title?: string; text?: string; label?: string; link?: string; photo?: string }>(c).filter((s) => s.title);
-  const slides: Slide[] = own.length
-    ? own.slice(0, 8).map((s) => ({ tag: s.tag ?? "", title: s.title ?? "", text: s.text ?? "", label: s.label ?? "", href: linkFor(site, s.link), photo: safeUrl(s.photo) }))
-    : [{ tag: text(c, "eyebrow"), title: text(c, "headline", "The latest tech, at fair prices."), text: text(c, "intro"), label: text(c, "primaryLabel", "Shop now"), href: shopLink(site), photo: safeUrl(c.photo) }];
-  return <TechSlider slides={slides} auto={auto} />;
+  return <Slider slides={slidesFrom(c, site)} auto={auto} />;
 }
 
 /** Showcase: the headline beside four of the shop's own products (featured first, then on sale, then the rest). */
 function HeroShowcase({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const all = site.products ?? [];
-  const rank = (p: PublishedProduct) => (p.featured ? 0 : p.compareAtPrice && p.compareAtPrice > p.price ? 1 : 2);
-  const picks = [...all].sort((a, b) => rank(a) - rank(b)).slice(0, 4);
+  const picks = showcaseProducts(site);
   const tiles: (PublishedProduct | null)[] = [...picks, ...Array(Math.max(0, 4 - picks.length)).fill(null)];
 
   return (

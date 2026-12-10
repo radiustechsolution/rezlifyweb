@@ -5,13 +5,16 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./mall.css";
-import { chatHref, isOn, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
 import { ShopGrid, StoreStrip } from "../shared/shop";
 import { Brands, Categories, FlashSale, Promos } from "../shared/store-blocks";
+import { HeroSlider } from "../shared/HeroSlider";
+import { showcaseProducts, slidesFrom } from "../shared/slides";
+import { priceOf } from "../anchor/Product";
 import { mallVars } from "./theme";
 
 const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
@@ -89,7 +92,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return wrap(<HeroMenu c={c} site={site} menu={section.variant !== "wide"} />);
+      return wrap(<Hero section={section} site={site} />);
 
     case "stats":
       return wrap(<Stats c={c} variant={section.variant} />);
@@ -176,7 +179,91 @@ function menuNames(site: PublishedSite): string[] {
   return names.slice(0, 14);
 }
 
-function HeroMenu({ c, site, menu }: { c: Record<string, unknown>; site: PublishedSite; menu: boolean }) {
+function Hero({ section, site }: { section: PublishedSection; site: PublishedSite }) {
+  const c = section.content;
+  switch (section.variant) {
+    case "slider":
+      return <HeroMenu c={c} site={site} menu banner={<HeroSlider slides={slidesFrom(c, site)} auto={isOn(section, "slides")} minHeight="clamp(340px, 40vw, 460px)" />} />;
+    case "tiles":
+      return <HeroTiles c={c} site={site} />;
+    case "strip":
+      return <HeroStrip c={c} site={site} />;
+    case "wide":
+      return <HeroMenu c={c} site={site} menu={false} />;
+    default:
+      return <HeroMenu c={c} site={site} menu />;
+  }
+}
+
+/** The big banner: a photo with the words over it. */
+function Banner({ c, site, className }: { c: Record<string, unknown>; site: PublishedSite; className?: string }) {
+  return (
+    <div className={cn("relative flex items-end overflow-hidden rounded-[18px] md:rounded-[22px]", className)}>
+      <Photo src={c.photo} label="your best offer" className="absolute inset-0 h-full w-full" quiet />
+      <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(20,16,12,.82) 0%, rgba(20,16,12,.45) 55%, rgba(20,16,12,.1) 100%)" }} />
+      <div className="relative flex w-full max-w-[640px] flex-col gap-3.5 p-6 text-white md:gap-5 md:p-10">
+        {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
+        <h1 className="an-big m-0 text-[clamp(30px,5vw,60px)] leading-[1.02]">{text(c, "headline", "Everything you need, in one place.")}</h1>
+        <p className="m-0 max-w-[480px] text-base leading-[1.6] opacity-90 md:text-lg">{text(c, "intro")}</p>
+        <Buttons c={c} site={site} light />
+      </div>
+    </div>
+  );
+}
+
+/** A big banner with two smaller offers stacked beside it (the first two rows of the hero's list). */
+function HeroTiles({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const tiles = items<{ tag?: string; title?: string; text?: string; label?: string; link?: string }>(c).filter((t) => t.title).slice(0, 2);
+  const fallback = [{ tag: "New in", title: "Fresh arrivals", label: "See all" }, { tag: "Free delivery", title: "On orders over ₦50,000", label: "Details" }];
+  const shown = tiles.length > 0 ? tiles : fallback;
+  return (
+    <div className="grid gap-3 md:grid-cols-[1.7fr_1fr] md:gap-4">
+      <Banner c={c} site={site} className="min-h-[340px] md:min-h-[460px]" />
+      <div className="grid gap-3 md:gap-4">
+        {shown.map((t, i) => (
+          <div key={i} className="flex min-h-[170px] flex-col items-start justify-between gap-3 rounded-[18px] p-5 md:rounded-[22px] md:p-6" style={i === 0 ? { background: "var(--an-card2)" } : { background: "var(--ml-ink)", color: "var(--ml-ink-tx)" }}>
+            <div>
+              {"tag" in t && t.tag && <div className="text-[13px] font-bold" style={i === 0 ? { color: "var(--an-act)" } : { color: "#FDBA74" }}>{t.tag}</div>}
+              <div className="an-big mt-1 text-[clamp(20px,2.2vw,28px)] leading-[1.1]">{t.title}</div>
+              {"text" in t && t.text && <p className="m-0 mt-1.5 text-[14px] leading-[1.5] opacity-80">{t.text}</p>}
+            </div>
+            <a href={linkFor(site, "link" in t ? t.link : "")} className="an-btn inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold no-underline" style={i === 0 ? accentBg : { background: "#fff", color: "#26211B" }}>
+              {t.label || "Shop now"} →
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A banner with four of the shop's own products sitting just under it (featured first, then on sale). */
+function HeroStrip({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const picks = showcaseProducts(site);
+  const cards: (PublishedProduct | null)[] = [...picks, ...Array(Math.max(0, 4 - picks.length)).fill(null)];
+  return (
+    <div>
+      <Banner c={c} site={site} className="min-h-[360px] pb-16 md:min-h-[480px] md:pb-24" />
+      <div className="relative z-[1] mx-3 -mt-14 grid grid-cols-2 gap-2.5 md:mx-10 md:-mt-20 md:grid-cols-4 md:gap-4">
+        {cards.map((p, i) => {
+          if (!p) return <div key={i} className="rounded-[14px] border p-2.5 md:rounded-[18px] md:p-3" style={{ ...lineBorder, background: "var(--an-card)" }}><Photo src={null} label="a product" className="aspect-[4/3] w-full rounded-[10px]" /><div className="mt-2 text-[13px] font-bold" style={muted}>Your product</div></div>;
+          const price = priceOf(p);
+          const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round((1 - p.price / p.compareAtPrice) * 100) : 0;
+          return (
+            <a key={p.id} href={`${site.basePath ?? ""}/shop/${p.slug}`} className="ml-card relative block rounded-[14px] border p-2.5 no-underline md:rounded-[18px] md:p-3" style={{ ...lineBorder, background: "var(--an-card)" }}>
+              {off > 0 && <span className="absolute right-4 top-4 z-[1] rounded-full px-2 py-0.5 text-[11px] font-bold" style={accentBg}>-{off}%</span>}
+              <Photo src={p.photos[0]?.url} label={p.name} className="aspect-[4/3] w-full rounded-[10px]" />
+              <div className="mt-2 truncate text-[14px] font-bold">{p.name}</div>
+              <div className="text-[13px]" style={muted}>{price.from ? "From " : ""}{money(price.kobo)}</div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function HeroMenu({ c, site, menu, banner }: { c: Record<string, unknown>; site: PublishedSite; menu: boolean; banner?: ReactNode }) {
   const names = menu ? menuNames(site) : [];
   const base = shopLink(site).replace(/#shop$/, "");
   const link = (name: string) => `${base}?cat=${encodeURIComponent(name)}#shop`;
@@ -200,16 +287,7 @@ function HeroMenu({ c, site, menu }: { c: Record<string, unknown>; site: Publish
           </div>
         </>
       )}
-      <div className="relative flex min-h-[340px] items-end overflow-hidden rounded-[18px] md:min-h-[460px] md:rounded-[22px]">
-        <Photo src={c.photo} label="your best offer" className="absolute inset-0 h-full w-full" quiet />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(20,16,12,.82) 0%, rgba(20,16,12,.45) 55%, rgba(20,16,12,.1) 100%)" }} />
-        <div className="relative flex w-full max-w-[640px] flex-col gap-3.5 p-6 text-white md:gap-5 md:p-10">
-          {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
-          <h1 className="an-big m-0 text-[clamp(30px,5vw,60px)] leading-[1.02]">{text(c, "headline", "Everything you need, in one place.")}</h1>
-          <p className="m-0 max-w-[480px] text-base leading-[1.6] opacity-90 md:text-lg">{text(c, "intro")}</p>
-          <Buttons c={c} site={site} light />
-        </div>
-      </div>
+      {banner ?? <Banner c={c} site={site} className="min-h-[340px] md:min-h-[460px]" />}
     </div>
   );
 }

@@ -528,7 +528,10 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
   },
   mall: {
     hero: [
-      { key: "menu", label: "Category menu beside the banner" },
+      { key: "slider", label: "Category menu beside a slider" },
+      { key: "menu", label: "Category menu beside one banner" },
+      { key: "tiles", label: "Banner with two offer tiles beside it" },
+      { key: "strip", label: "Banner with four of your products under it" },
       { key: "wide", label: "Banner across the whole width" },
     ],
     products: [
@@ -685,6 +688,10 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     hero: { noun: "problem", fields: [{ key: "name", label: "Short name, like Not working" }, { key: "text", label: "What you tell them", long: true }] },
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 9" }, { key: "label", label: "What it counts, like years in business" }] },
     gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
+  },
+  mall: {
+    "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New arrival" }, { key: "title", label: "Big words, like Fresh deals every week." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
+    "hero:tiles": { noun: "tile", fields: [{ key: "tag", label: "Small tag, like New in" }, { key: "title", label: "Big words, like Fresh arrivals" }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like See all" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }] },
   },
   tech: {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New arrival" }, { key: "title", label: "Big words, like iPhone 15 is here." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop phones" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
