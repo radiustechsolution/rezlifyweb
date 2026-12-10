@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { AiFillPanel } from "./AiFillPanel";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { PagesPanel } from "./builder/PagesPanel";
+import { SharePreview } from "./SharePreview";
 import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
 import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
@@ -250,6 +251,7 @@ export function WebsiteBuilder() {
               <span className="hidden xl:inline">Fill with AI</span>
             </button>
           )}
+          <SharePreview />
           <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={publish} className="inline-flex h-10 items-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-5 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">
             {site.publishedAt ? "Publish changes" : "Publish"}
           </button>

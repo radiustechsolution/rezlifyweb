@@ -26,6 +26,8 @@ export default function robots(): MetadataRoute.Robots {
             "/forgot-password",
             "/login",
             "/report",
+            "/preview/",
+            "/site-preview",
           ],
         }
       : // Preview and test addresses (e.g. *.vercel.app) are never indexed.

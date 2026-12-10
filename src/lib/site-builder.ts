@@ -152,6 +152,15 @@ export const aiFillSite = (description: string, sectionId?: number) =>
 
 export const publishSite = () => call<{ data: MySite; message: string }>("/api/me/site/publish", json("POST"));
 
+/** A temporary link to the draft website, for showing it to someone before it is published. */
+export type PreviewLink = { token: string; expiresAt: string };
+
+export const getPreviewLink = () => call<{ data: PreviewLink | null }>("/api/me/site/preview-link").then((r) => r.data);
+
+export const makePreviewLink = (minutes: number) => call<{ data: PreviewLink }>("/api/me/site/preview-link", json("POST", { minutes })).then((r) => r.data);
+
+export const stopPreviewLink = () => call<unknown>("/api/me/site/preview-link", json("DELETE"));
+
 export const addPage = (title: string) => call<{ data: MySite; created: number }>("/api/me/site/pages", json("POST", { title }));
 
 export const savePage = (id: number, input: Partial<{ title: string; slug: string; is_visible: boolean; show_in_menu: boolean; seo_title: string | null; seo_description: string | null }>) =>
