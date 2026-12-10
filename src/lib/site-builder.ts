@@ -456,6 +456,9 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
   },
 };
 
+/** Boutique offers the same looks for its sections as Market. */
+TEMPLATE_VARIANTS.boutique = TEMPLATE_VARIANTS.market;
+
 export const variantsFor = (type: string, template?: string) =>
   (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
 
@@ -505,7 +508,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["market", "studio", "feast", "muse"];
+const ICON_DESIGNS = ["market", "boutique", "studio", "feast", "muse"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {

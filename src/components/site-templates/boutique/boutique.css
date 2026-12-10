@@ -1,0 +1,27 @@
+/* Boutique: an editorial store website. Sharp corners, serif headings, thin lines and small spaced capitals.
+   It reuses Anchor's basket, product page and order lookup, so it sets the same colour variables (--an-*). */
+.bq-root .an-big {
+  font-family: var(--font-dmserif), Georgia, serif;
+  font-stretch: 100%;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+/* Every rounded box in the shared pieces becomes square; circles (badges, avatars) stay round. */
+.bq-root [class*="rounded-["] { border-radius: 0; }
+.bq-root .an-btn { border-radius: 0 !important; }
+.bq-root .bq-caps { font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.bq-root .bq-btn { border-radius: 0; transition: transform .25s, opacity .25s; }
+.bq-root .bq-btn:hover { opacity: .88; transform: translateY(-2px); }
+.bq-root .bq-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s; }
+.bq-root .bq-link:hover, .bq-root .bq-link[aria-current="page"] { background-size: 100% 1px; }
+.bq-root .bq-frame { outline: 1px solid var(--an-line); outline-offset: 10px; }
+.bq-root .bq-rule { display: flex; align-items: center; gap: 16px; }
+.bq-root .bq-rule::before, .bq-root .bq-rule::after { content: ""; height: 1px; flex: 1; background: var(--an-line); }
+.bq-root a.an-lift:hover .an-ph { transform: scale(1.04); }
+.bq-root a.an-lift .an-ph { transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+.bq-root .bq-card { transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+.bq-root .bq-card:hover { transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) {
+  .bq-root .bq-btn, .bq-root .bq-link, .bq-root a.an-lift .an-ph, .bq-root .bq-card { transition: none; }
+}

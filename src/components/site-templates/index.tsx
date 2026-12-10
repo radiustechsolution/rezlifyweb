@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { Anchor } from "./anchor/Anchor";
 import { Market } from "./market/Market";
+import { Boutique } from "./boutique/Boutique";
 import { Feast } from "./feast/Feast";
 import { Muse } from "./muse/Muse";
 import { Studio } from "./studio/Studio";
@@ -34,6 +35,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Lens site={site} page={page} />;
     case "market":
       return <Market site={site} page={page} />;
+    case "boutique":
+      return <Boutique site={site} page={page} />;
     case "studio":
       return <Studio site={site} page={page} />;
     case "feast":
@@ -67,6 +70,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
   if (site.templateKey === "aura") return <Aura site={site} page={shop} product={product} />;
   if (site.templateKey === "lens") return <Lens site={site} page={shop} product={product} />;
   if (site.templateKey === "market") return <Market site={site} page={shop} product={product} />;
+  if (site.templateKey === "boutique") return <Boutique site={site} page={shop} product={product} />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} product={product} />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} product={product} />;
   return (
@@ -87,6 +91,7 @@ export function renderOrderLookup(site: PublishedSite): ReactNode {
   if (site.templateKey === "aura") return <Aura site={site} page={shop} lookup />;
   if (site.templateKey === "lens") return <Lens site={site} page={shop} lookup />;
   if (site.templateKey === "market") return <Market site={site} page={shop} lookup />;
+  if (site.templateKey === "boutique") return <Boutique site={site} page={shop} lookup />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} lookup />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} lookup />;
   return (
