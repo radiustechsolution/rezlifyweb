@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { useBasket } from "../anchor/Basket";
@@ -19,10 +19,31 @@ const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as con
 
 type Sort = "arranged" | "low" | "high";
 
-export function ShopGrid({ site, products, limit, filters, cols = "md:grid-cols-4" }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; filters?: boolean; cols?: string }) {
+type Tab = "all" | "new" | "sale" | "featured";
+const NEW_DAYS = 30;
+const isNew = (p: PublishedProduct) => !!p.createdAt && Date.now() - new Date(p.createdAt).getTime() < NEW_DAYS * 86400000;
+const isOnSale = (p: PublishedProduct) => !!p.compareAtPrice && p.compareAtPrice > p.price;
+
+/**
+ * `tabs` adds All / New / On sale / Featured above the grid (a tab with nothing in it is left out),
+ * `prices` adds a from–to price range (in naira) to the filter bar.
+ */
+export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = "md:grid-cols-4" }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; filters?: boolean; tabs?: boolean; prices?: boolean; cols?: string }) {
+  const [tab, setTab] = useState<Tab>("all");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("arranged");
+
+  // A search or an aisle chosen elsewhere on the site arrives in the address: ?q=… or ?cat=…
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
+    const cat = params.get("cat");
+    if (q) setQuery(q.slice(0, 80));
+    if (cat) setCategory(cat.slice(0, 40));
+  }, []);
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -32,16 +53,48 @@ export function ShopGrid({ site, products, limit, filters, cols = "md:grid-cols-
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = products.filter((p) => (!category || p.category === category) && (!q || p.name.toLowerCase().includes(q) || (p.category ?? "").toLowerCase().includes(q)));
+    const min = from.trim() ? Number(from) * 100 : null;
+    const max = to.trim() ? Number(to) * 100 : null;
+    let list = products.filter((p) => {
+      if (category && p.category !== category) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !(p.category ?? "").toLowerCase().includes(q)) return false;
+      if (tab === "new" && !isNew(p)) return false;
+      if (tab === "sale" && !isOnSale(p)) return false;
+      if (tab === "featured" && !p.featured) return false;
+      const kobo = priceOf(p).kobo;
+      if (min !== null && Number.isFinite(min) && kobo < min) return false;
+      if (max !== null && Number.isFinite(max) && kobo > max) return false;
+      return true;
+    });
     if (sort !== "arranged") list = [...list].sort((a, b) => (sort === "low" ? priceOf(a).kobo - priceOf(b).kobo : priceOf(b).kobo - priceOf(a).kobo));
     return limit ? list.slice(0, limit) : list;
-  }, [products, query, category, sort, limit]);
+  }, [products, query, category, sort, limit, tab, from, to]);
+
+  const tabList = useMemo(() => {
+    if (!tabs) return [] as { key: Tab; label: string; n: number }[];
+    const all = [
+      { key: "all" as Tab, label: "All", n: products.length },
+      { key: "new" as Tab, label: "New", n: products.filter(isNew).length },
+      { key: "sale" as Tab, label: "On sale", n: products.filter(isOnSale).length },
+      { key: "featured" as Tab, label: "Featured", n: products.filter((p) => p.featured).length },
+    ];
+    return all.filter((t) => t.key === "all" || t.n > 0);
+  }, [tabs, products]);
 
   const showBar = Boolean(filters) && (categories.length > 0 || products.length > 8);
   const chip = (on: boolean) => cn("sg-pill flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-4 text-sm font-semibold", on && "border-transparent");
 
   return (
     <div>
+      {tabList.length > 1 && (
+        <div role="tablist" aria-label="Show" className="mb-4 flex gap-1.5 overflow-x-auto border-b pb-0 md:mb-6" style={{ ...lineBorder, scrollbarWidth: "none" }}>
+          {tabList.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className="-mb-px min-h-11 shrink-0 cursor-pointer border-b-2 bg-transparent px-4 text-[15px] font-bold" style={{ borderColor: tab === t.key ? "var(--an-act)" : "transparent", color: tab === t.key ? "var(--an-tx)" : "var(--an-mu)" }}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
       {showBar && (
         <div className="mb-5 flex flex-col gap-3 md:mb-8">
           <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
@@ -54,6 +107,14 @@ export function ShopGrid({ site, products, limit, filters, cols = "md:grid-cols-
               className="sg-pill min-h-11 w-full rounded-full border-[1.5px] bg-transparent px-5 text-[15px] focus:outline-none md:max-w-[340px]"
               style={lineBorder}
             />
+            {prices && (
+              <div className="flex items-center gap-2 text-sm" style={muted}>
+                <span>Price ₦</span>
+                <input inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value.replace(/\D/g, "").slice(0, 9))} placeholder="From" aria-label="Lowest price in naira" className="sg-pill min-h-11 w-[96px] rounded-full border-[1.5px] bg-transparent px-4 text-[15px] focus:outline-none" style={{ ...lineBorder, color: "var(--an-tx)" }} />
+                <span>–</span>
+                <input inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value.replace(/\D/g, "").slice(0, 9))} placeholder="To" aria-label="Highest price in naira" className="sg-pill min-h-11 w-[96px] rounded-full border-[1.5px] bg-transparent px-4 text-[15px] focus:outline-none" style={{ ...lineBorder, color: "var(--an-tx)" }} />
+              </div>
+            )}
             <label className="flex items-center gap-2 text-sm" style={muted}>
               Sort
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="sg-pill min-h-11 rounded-full border-[1.5px] bg-transparent px-3 text-[15px] font-semibold focus:outline-none" style={{ ...lineBorder, color: "var(--an-tx)" }}>
@@ -82,7 +143,7 @@ export function ShopGrid({ site, products, limit, filters, cols = "md:grid-cols-
         <div className="rounded-[20px] border px-6 py-12 text-center" style={lineBorder}>
           <p className="m-0 text-base" style={muted}>{products.length === 0 ? "Products will show here." : "Nothing matches that."}</p>
           {products.length > 0 && (
-            <button type="button" onClick={() => { setQuery(""); setCategory(null); }} className="sg-pill mt-4 min-h-11 cursor-pointer rounded-full px-6 text-sm font-bold" style={accentBg}>Show everything</button>
+            <button type="button" onClick={() => { setQuery(""); setCategory(null); setTab("all"); setFrom(""); setTo(""); }} className="sg-pill mt-4 min-h-11 cursor-pointer rounded-full px-6 text-sm font-bold" style={accentBg}>Show everything</button>
           )}
         </div>
       ) : (

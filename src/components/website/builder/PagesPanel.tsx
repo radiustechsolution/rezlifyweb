@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SECTION_TYPES, variantsFor, type SitePage, type SiteSection } from "@/lib/site-builder";
+import { sectionTypesFor, SECTION_TYPES, variantsFor, type SitePage, type SiteSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { fieldClass, Group, Panel, smallButton } from "./Group";
 import { Ico } from "./icons";
@@ -133,11 +133,12 @@ function PageName({ page, busy, onSave }: { page: SitePage; busy: boolean; onSav
 }
 
 function AddSection({ template, busy, onAdd }: { template: string; busy: boolean; onAdd: (type: string, variant: string) => Promise<void> }) {
-  const [type, setType] = useState(SECTION_TYPES[0].type);
+  const types = sectionTypesFor(template);
+  const [type, setType] = useState(types[0].type);
   return (
     <div className="mt-3 flex gap-1.5">
       <select className={fieldClass} value={type} onChange={(e) => setType(e.target.value)} aria-label="Kind of section">
-        {SECTION_TYPES.map((t) => (
+        {types.map((t) => (
           <option key={t.type} value={t.type}>{t.label}</option>
         ))}
       </select>

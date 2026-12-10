@@ -251,6 +251,7 @@ function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }
     track: product?.trackStock ?? false,
     stock: product?.stock != null ? String(product.stock) : "",
     visible: product?.isVisible ?? true,
+    featured: product?.featured ?? false,
   });
   const [problem, setProblem] = useState("");
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [key]: e.target.value });
@@ -274,6 +275,7 @@ function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }
       track_stock: form.track,
       stock: form.track ? Math.max(0, Number(form.stock) || 0) : null,
       is_visible: form.visible,
+      is_featured: form.featured,
     });
     if (ok && !product) setForm({ ...form, name: "", description: "", price: "", compare: "", stock: "" });
   }
@@ -327,6 +329,11 @@ function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }
       <label className="flex items-center gap-2.5 text-[13px]">
         <input type="checkbox" className="size-4" checked={form.visible} disabled={busy} onChange={(e) => setForm({ ...form, visible: e.target.checked })} />
         <span className="font-semibold">Show on my website</span>
+      </label>
+      <label className="flex items-center gap-2.5 text-[13px]">
+        <input type="checkbox" className="size-4" checked={form.featured} disabled={busy} onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
+        <span className="font-semibold">Feature it</span>
+        <span className="text-muted">(shows under a “Featured” tab in shops that have one)</span>
       </label>
       {problem && <p role="alert" className="text-[13px] text-red-600">{problem}</p>}
       <button type="submit" disabled={busy} className="inline-flex h-10 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">

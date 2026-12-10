@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { PublishedSite } from "@/lib/server/sites";
+import { cn } from "@/lib/utils";
+import { items, safeUrl, shopLink, text } from "../anchor/helpers";
+import { Heading, Photo } from "./blocks";
+
+/**
+ * The sections only online shops have, drawn the same way in every shop design (they take their colours
+ * from the --an-* variables): shop by category, promo banners, a flash sale with a countdown, and a brands strip.
+ */
+
+type Content = Record<string, unknown>;
+
+const muted = { color: "var(--an-mu)" } as const;
+const lineBorder = { borderColor: "var(--an-line)" } as const;
+const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
+
+/** The shop's address without its #shop anchor, so ?cat=… can be added. */
+const shopBase = (site: PublishedSite) => shopLink(site).replace(/#shop$/, "");
+
+/** Where a banner's button goes: the owner's own link (inside this site, or a full address), else the shop. */
+function linkFor(site: PublishedSite, link: unknown): string {
+  if (typeof link === "string" && link.trim()) {
+    const value = link.trim();
+    if (value.startsWith("/") && !value.startsWith("//")) return `${site.basePath ?? ""}${value}`;
+    if (value.startsWith("#")) return value;
+    const full = safeUrl(value);
+    if (full) return full;
+  }
+  return shopLink(site);
+}
+
+/* ------------------------------ shop by category ------------------------------ */
+
+export function Categories({ c, site }: { c: Content; site: PublishedSite }) {
+  const tiles = items<{ name?: string; text?: string; photo?: string }>(c).filter((t) => t.name);
+  if (tiles.length === 0) return null;
+  const cols = tiles.length <= 3 ? "md:grid-cols-3" : tiles.length === 4 ? "md:grid-cols-4" : tiles.length === 5 ? "md:grid-cols-5" : "md:grid-cols-6";
+
+  return (
+    <div>
+      <Heading title={text(c, "title", "Shop by category")} intro={text(c, "intro")} />
+      <div className={cn("grid grid-cols-2 gap-3 md:gap-5", cols)}>
+        {tiles.map((t, i) => (
+          <a key={i} href={`${shopBase(site)}?cat=${encodeURIComponent(t.name ?? "")}#shop`} className="an-rv group block overflow-hidden rounded-[16px] border no-underline transition-shadow hover:shadow-[var(--an-shadow)] md:rounded-[22px]" style={{ ...lineBorder, background: "var(--an-card)" }}>
+            <Photo src={t.photo} label={t.name ?? "category"} className="aspect-[4/3] w-full" />
+            <div className="p-3 md:p-4">
+              <div className="an-big text-[17px] leading-[1.15] md:text-[22px]">{t.name}</div>
+              {t.text && <div className="mt-0.5 text-[13px]" style={muted}>{t.text}</div>}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------- promo banners ------------------------------- */
+
+export function Promos({ c, site }: { c: Content; site: PublishedSite }) {
+  const banners = items<{ title?: string; text?: string; label?: string; link?: string; photo?: string }>(c).filter((b) => b.title);
+  if (banners.length === 0) return null;
+
+  return (
+    <div className={cn("grid gap-3 md:gap-5", banners.length > 1 && "md:grid-cols-2")}>
+      {banners.map((b, i) => {
+        const solid = i % 2 === 1;
+        return (
+          <div key={i} className="an-rv relative flex min-h-[200px] items-stretch overflow-hidden rounded-[18px] md:min-h-[260px] md:rounded-[26px]" style={solid ? accentBg : { background: "var(--an-card2)", color: "var(--an-tx)" }}>
+            <div className="relative z-[1] flex max-w-[62%] flex-col items-start justify-center gap-2.5 p-5 md:gap-3.5 md:p-9">
+              <h3 className="an-big m-0 text-[clamp(22px,3.2vw,40px)] leading-[1.05]">{b.title}</h3>
+              {b.text && <p className="m-0 text-[14px] leading-[1.5] opacity-85 md:text-base">{b.text}</p>}
+              <a href={linkFor(site, b.link)} className="an-btn mt-1 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold no-underline" style={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg}>
+                {b.label || "Shop now"} →
+              </a>
+            </div>
+            {safeUrl(b.photo) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={safeUrl(b.photo) as string} alt="" loading="lazy" className="absolute inset-y-0 right-0 h-full w-[46%] object-cover" />
+            ) : (
+              <div className="an-ph absolute inset-y-0 right-0 w-[40%] opacity-60" aria-hidden="true" />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ------------------------------- flash sale ------------------------------- */
+
+/** The time the owner typed is Lagos time (West Africa Time, UTC+1), whatever the visitor's clock says. */
+function endOf(value: string): number | null {
+  const m = value.trim().match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?$/);
+  if (!m) return null;
+  const t = new Date(`${m[1]}T${m[2]}:00+01:00`).getTime();
+  return Number.isFinite(t) ? t : null;
+}
+
+export function FlashSale({ c, site }: { c: Content; site: PublishedSite }) {
+  const end = endOf(text(c, "endsAt"));
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (end === null) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [end]);
+
+  const left = end === null || now === null ? null : Math.max(0, end - now);
+  const over = left === 0;
+  // Once the sale is over visitors no longer see it; the owner still sees it (with a note) while editing.
+  if (over && !site.basePath) return null;
+
+  const parts = left === null ? null : [["Days", Math.floor(left / 86400000)], ["Hours", Math.floor(left / 3600000) % 24], ["Mins", Math.floor(left / 60000) % 60], ["Secs", Math.floor(left / 1000) % 60]] as const;
+
+  return (
+    <div className="an-rv grid items-center gap-5 overflow-hidden rounded-[20px] p-5 md:grid-cols-[1.2fr_1fr] md:gap-10 md:rounded-[30px] md:p-10" style={{ background: "var(--an-card2)" }}>
+      <div className="flex flex-col items-start gap-3 md:gap-4">
+        <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{text(c, "title", "Flash sale!")}</h2>
+        {text(c, "text") && <p className="m-0 text-base leading-[1.55] md:text-lg" style={muted}>{text(c, "text")}</p>}
+        {end !== null && (
+          <div className="flex gap-2 md:gap-3" role="timer" aria-label="Time left in the sale">
+            {(parts ?? [["Days", "--"], ["Hours", "--"], ["Mins", "--"], ["Secs", "--"]] as const).map(([label, n]) => (
+              <div key={label} className="flex min-w-[58px] flex-col items-center rounded-[12px] px-2 py-2 md:min-w-[76px] md:py-3" style={{ background: "var(--an-card)" }}>
+                <span className="an-big text-[24px] leading-none tabular-nums md:text-[36px]">{typeof n === "number" ? String(n).padStart(2, "0") : n}</span>
+                <span className="mt-1 text-[11px] md:text-[12px]" style={muted}>{label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {over && <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--an-act)" }}>This sale has ended. Visitors no longer see this section.</p>}
+        <a href={shopLink(site)} className="an-btn inline-flex min-h-12 items-center rounded-full px-6 font-bold no-underline" style={accentBg}>
+          {text(c, "buttonLabel", "Shop the sale")} →
+        </a>
+      </div>
+      <Photo src={c.photo} label="the sale" className="aspect-[4/3] w-full rounded-[16px] md:rounded-[22px]" quiet />
+    </div>
+  );
+}
+
+/* ------------------------------- brands strip ------------------------------ */
+
+export function Brands({ c }: { c: Content }) {
+  const brands = items<{ name?: string; photo?: string }>(c).filter((b) => b.name || safeUrl(b.photo));
+  if (brands.length === 0) return null;
+
+  return (
+    <div>
+      <Heading title={text(c, "title", "Brands we sell")} intro={text(c, "intro")} />
+      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-6 md:gap-4">
+        {brands.map((b, i) => (
+          <li key={i} className="an-rv flex h-[72px] items-center justify-center rounded-[14px] border px-4 md:h-[88px]" style={{ ...lineBorder, background: "var(--an-card)" }}>
+            {safeUrl(b.photo) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={safeUrl(b.photo) as string} alt={b.name ?? ""} loading="lazy" className="max-h-[40px] max-w-full object-contain md:max-h-[48px]" />
+            ) : (
+              <span className="an-big text-[17px]">{b.name}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -25,6 +25,8 @@ export type SiteProduct = {
   trackStock: boolean;
   stock: number | null;
   isVisible: boolean;
+  /** Shown under a shop's "Featured" tab. */
+  featured: boolean;
   position: number;
   options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
 };
@@ -42,6 +44,7 @@ export type ProductInput = Partial<{
   track_stock: boolean;
   stock: number | null;
   is_visible: boolean;
+  is_featured: boolean;
 }>;
 
 export const MAX_PRODUCT_PHOTOS = 8;

@@ -189,7 +189,9 @@ function TextFields({ content, busy, onSave }: { content: Record<string, unknown
         return (
           <label key={key} className="block">
             <span className="text-[12px] capitalize text-muted">{label}</span>
-            {long ? (
+            {key.endsWith("At") ? (
+              <input type="datetime-local" className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
+            ) : long ? (
               <textarea className={cn(fieldClass, "mt-0.5 h-24 py-2")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
             ) : (
               <input className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />

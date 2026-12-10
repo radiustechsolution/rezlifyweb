@@ -238,7 +238,19 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "text", label: "Text" },
   { type: "booking", label: "Booking form" },
   { type: "menu", label: "Menu" },
+  { type: "categories", label: "Shop by category" },
+  { type: "promos", label: "Promo banners" },
+  { type: "sale", label: "Flash sale" },
+  { type: "logos", label: "Brands" },
 ];
+
+/** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
+export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
+export const STORE_DESIGNS: string[] = [];
+
+/** The kinds of section an owner may add to a page of this design. */
+export const sectionTypesFor = (template?: string) =>
+  SECTION_TYPES.filter((t) => !STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template)));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -446,6 +458,10 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   team: { title: "Meet the team", intro: "", items: [{ name: "Name", role: "What they do", text: "One friendly line about them.", photo: "" }] },
   booking: { title: "Book or ask us anything", intro: "Fill this in and we will call you soon.", buttonLabel: "Send", thanks: "Thank you! We will call you soon.", services: "Service one\nService two" },
   cta: { title: "Ready to order?", text: "", buttonLabel: "Shop now" },
+  categories: { title: "Shop by category", intro: "", items: [{ name: "Category name", text: "A short line, like 120+ items", photo: "" }] },
+  promos: { items: [{ title: "Up to 40% off", text: "On selected items this week.", label: "Shop now", link: "", photo: "" }, { title: "New arrivals", text: "Fresh stock just landed.", label: "See what is new", link: "", photo: "" }] },
+  sale: { title: "Flash sale!", text: "Limited time offer.", endsAt: "", buttonLabel: "Shop the sale", photo: "" },
+  logos: { title: "Brands we sell", items: [{ name: "Brand name", photo: "" }] },
 };
 
 /** Where a section shows the owner's photos. "many" is a list; otherwise one picture. */
@@ -467,6 +483,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
       return [{ key: "photo", label: "Group photo", many: false }];
     case "gallery":
       return variant === "work" || variant === "strip" ? [] : [{ key: "photos", label: "Photos", many: true }];
+    case "sale":
+      return [{ key: "photo", label: "Picture beside the sale", many: false }];
     default:
       return [];
   }
@@ -565,6 +583,12 @@ function baseListFor(type: string): ListKind | null {
       return { noun: "review", fields: [{ key: "name", label: "Customer name" }, { key: "text", label: "What they said", long: true }, { key: "role", label: "Where they are from" }] };
     case "faq":
       return { noun: "question", fields: [{ key: "q", label: "Question" }, { key: "a", label: "Answer", long: true }] };
+    case "categories":
+      return { noun: "category", fields: [{ key: "name", label: "Category name (use the same word as on your products)" }, { key: "text", label: "A short line, like 120+ items" }, { key: "photo", label: "Photo", photo: true }] };
+    case "promos":
+      return { noun: "banner", fields: [{ key: "title", label: "Big words, like Up to 40% off" }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo", photo: true }] };
+    case "logos":
+      return { noun: "brand", fields: [{ key: "name", label: "Brand name" }, { key: "photo", label: "Logo", photo: true }] };
     default:
       return null;
   }
