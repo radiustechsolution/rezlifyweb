@@ -444,6 +444,8 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     hero: [
       { key: "rooms", label: "Headline beside three photos" },
       { key: "banner", label: "Words over one big photo" },
+      { key: "feature", label: "Headline beside a photo, with one of your products on it" },
+      { key: "grid", label: "Heading above one tall and two small room tiles" },
     ],
     products: [
       { key: "shop", label: "With tabs, search and price filter" },
@@ -646,7 +648,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
-          : variant === "slider" || variant === "showcase" || variant === "duo"
+          : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid"
             ? []
             : variant === "rooms" || variant === "centered"
             ? [{ key: "photos", label: "Photos (the first three show, the main one is in the middle)", many: true, main: true }]
@@ -690,6 +692,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     hero: { noun: "problem", fields: [{ key: "name", label: "Short name, like Not working" }, { key: "text", label: "What you tell them", long: true }] },
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 9" }, { key: "label", label: "What it counts, like years in business" }] },
     gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
+  },
+  home: {
+    "hero:grid": { noun: "tile", fields: [{ key: "title", label: "Room name, like Living room" }, { key: "link", label: "Where it goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this tile", photo: true }] },
   },
   fashion: {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },

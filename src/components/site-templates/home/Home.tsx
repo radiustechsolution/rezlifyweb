@@ -5,10 +5,11 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./home.css";
-import { chatHref, isOn, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { showcaseProducts } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
-import { ProductPage } from "../anchor/Product";
+import { ProductPage, priceOf } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
 import { ShopGrid, StoreStrip } from "../shared/shop";
 import { Brands, Categories, FlashSale, Promos } from "../shared/store-blocks";
@@ -91,7 +92,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return wrap(section.variant === "banner" ? <HeroBanner c={c} site={site} slides={isOn(section, "slides")} /> : <HeroRooms c={c} site={site} />);
+      return wrap(section.variant === "banner" ? <HeroBanner c={c} site={site} slides={isOn(section, "slides")} /> : section.variant === "feature" ? <HeroFeature c={c} site={site} /> : section.variant === "grid" ? <HeroGrid c={c} site={site} /> : <HeroRooms c={c} site={site} />);
 
     case "stats":
       return wrap(<Stats c={c} variant={section.variant} />);
@@ -183,6 +184,57 @@ function HeroRooms({ c, site }: { c: Record<string, unknown>; site: PublishedSit
         <Photo src={photos[0]} label="your best seller" className="row-span-2 min-h-[260px] w-full rounded-[18px] md:rounded-[26px]" />
         <Photo src={photos[1]} label="a product" className="aspect-square w-full rounded-[18px] md:rounded-[26px]" />
         <Photo src={photos[2]} label="a product" className="aspect-square w-full rounded-[18px] md:rounded-[26px]" />
+      </div>
+    </div>
+  );
+}
+
+/** The headline beside one big photo, with one of the shop's own products floating on it. */
+function HeroFeature({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const pick = showcaseProducts(site, 1)[0];
+  return (
+    <div className="grid items-center gap-6 md:grid-cols-[1fr_1.15fr] md:gap-12">
+      <div className="flex flex-col gap-4 md:gap-6">
+        {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
+        <h1 className="an-big m-0 text-[clamp(36px,6vw,76px)] leading-[1]">{text(c, "headline", "Everything for your home.")}</h1>
+        <p className="m-0 max-w-[480px] text-base leading-[1.6] md:text-xl" style={muted}>{text(c, "intro")}</p>
+        <Buttons c={c} site={site} />
+      </div>
+      <div className="relative">
+        <Photo src={c.photo} label="your best room" className="aspect-[4/3] w-full rounded-[24px] md:aspect-[5/4] md:rounded-[36px]" />
+        {pick && (
+          <a href={`${site.basePath ?? ""}/shop/${pick.slug}`} className="absolute bottom-3 left-3 flex items-center gap-3 rounded-[16px] p-2.5 pr-4 no-underline md:bottom-6 md:left-6" style={{ background: "var(--an-card)", boxShadow: "var(--an-shadow, 0 10px 30px rgba(0,0,0,.15))" }}>
+            <Photo src={pick.photos[0]?.url} label="" className="size-14 rounded-[10px]" quiet />
+            <span className="flex flex-col">
+              <span className="max-w-[160px] truncate text-sm font-bold">{pick.name}</span>
+              <span className="text-[13px]" style={muted}>{priceOf(pick).from ? "From " : ""}{money(priceOf(pick).kobo)}</span>
+            </span>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A heading above one tall tile and two small ones, one for each room (the first three rows of the hero's list). */
+function HeroGrid({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const rows = items<{ title?: string; label?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 3);
+  const tiles = rows.length > 0 ? rows : [{ title: "Living room", label: "Shop living room", link: "", photo: "" }, { title: "Bedroom", label: "Shop bedroom", link: "", photo: "" }, { title: "Kitchen", label: "Shop kitchen", link: "", photo: "" }];
+  return (
+    <div className="flex flex-col gap-6 md:gap-10">
+      <div className="flex flex-col items-center gap-3 text-center">
+        {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
+        <h1 className="an-big m-0 max-w-[860px] text-[clamp(34px,5.6vw,68px)] leading-[1]">{text(c, "headline", "Furnish every room.")}</h1>
+        {text(c, "intro") && <p className="m-0 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+      </div>
+      <div className="grid gap-3 md:grid-cols-[1.2fr_1fr] md:grid-rows-2 md:gap-5">
+        {tiles.map((t, i) => (
+          <a key={i} href={linkFor(site, t.link)} className={cn("relative flex min-h-[220px] items-end overflow-hidden rounded-[20px] no-underline md:rounded-[30px]", i === 0 ? "min-h-[300px] md:row-span-2 md:min-h-[520px]" : "md:min-h-[250px]")}>
+            <Photo src={t.photo} label={t.title ?? "a room"} className="absolute inset-0 h-full w-full" quiet />
+            <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(10,25,16,.62) 0%, rgba(10,25,16,0) 55%)" }} />
+            <span className="relative m-4 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold md:m-6" style={{ background: "#F2C94C", color: "#1F2A1F" }}>{t.title} →</span>
+          </a>
+        ))}
       </div>
     </div>
   );
