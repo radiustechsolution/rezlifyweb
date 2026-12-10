@@ -246,7 +246,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
-export const STORE_DESIGNS: string[] = ["home", "tech", "mall"];
+export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion"];
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
@@ -562,6 +562,48 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "centered", label: "Centered card" },
     ],
   },
+  fashion: {
+    hero: [
+      { key: "centered", label: "Centered headline over three tall photos" },
+      { key: "split", label: "Headline beside one tall photo" },
+    ],
+    categories: [
+      { key: "tall", label: "Tall picture cards" },
+      { key: "default", label: "Picture cards with names below" },
+    ],
+    products: [
+      { key: "shop", label: "With tabs, search and price filter" },
+      { key: "plain", label: "Plain grid" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
+  },
 };
 
 export const variantsFor = (type: string, template?: string) =>
@@ -597,8 +639,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
-          : variant === "rooms"
-            ? [{ key: "photos", label: "Photos (the first three show, the main one is the big one)", many: true, main: true }]
+          : variant === "rooms" || variant === "centered"
+            ? [{ key: "photos", label: "Photos (the first three show, the main one is in the middle)", many: true, main: true }]
             : variant === "banner"
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
@@ -624,7 +666,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["studio", "feast", "muse", "home", "tech", "mall"];
+const ICON_DESIGNS = ["studio", "feast", "muse", "home", "tech", "mall", "fashion"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {

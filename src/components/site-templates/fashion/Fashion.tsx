@@ -1,0 +1,319 @@
+import { MapBox } from "../shared/MapBox";
+import { SiteMark } from "../shared/SiteMark";
+import type { ReactNode } from "react";
+import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
+import { cn } from "@/lib/utils";
+import "../anchor/anchor.css";
+import "./fashion.css";
+import { chatHref, isOn, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { BasketButton, BasketProvider } from "../anchor/Basket";
+import { OrderLookup } from "../anchor/OrderLookup";
+import { ProductPage } from "../anchor/Product";
+import { Cta, Faq, Gallery, Heading, Photo, Reviews, Stats, Steps } from "../shared/blocks";
+import { ShopGrid, StoreStrip } from "../shared/shop";
+import { Brands, Categories, FlashSale, Promos } from "../shared/store-blocks";
+import { fashionVars } from "./theme";
+
+const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
+const muted = { color: "var(--an-mu)" } as const;
+const lineBorder = { borderColor: "var(--an-line)" } as const;
+
+/** Fashion: a soft, neutral online shop for clothes, shoes, bags and beauty, with a search that suggests categories as chips. Draws one page of a published site. */
+export function Fashion({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
+  const still = page.sections.some((s) => !isOn(s, "animations"));
+
+  return (
+    <div className={cn("an-root fa-root", still && "an-still")} style={fashionVars(site) as React.CSSProperties}>
+      <BasketProvider site={site.name} enabled={!site.basePath}>
+        <StoreStrip site={site} />
+        <div className="an-wrap">
+          <Header site={site} page={page} />
+          {lookup ? (
+            <OrderLookup site={site.name} enabled={!site.basePath} />
+          ) : product ? (
+            <ProductPage site={site} product={product} />
+          ) : (
+            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)
+          )}
+        </div>
+        <Footer site={site} />
+      </BasketProvider>
+    </div>
+  );
+}
+
+/* --------------------------------- header --------------------------------- */
+
+function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+  const menu = site.pages.filter((p) => p.showInMenu);
+  return (
+    <header className="py-3 md:py-5">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
+        <form action={shopLink(site)} method="get" role="search" className="fa-search hidden w-full max-w-[300px] md:flex">
+          <input name="q" type="search" maxLength={80} placeholder="Search" aria-label="Search products" />
+          <button type="submit" aria-label="Search">⌕</button>
+        </form>
+        <a href={slugHref(site, "")} className="an-big flex items-center gap-2 text-2xl no-underline md:justify-self-center md:text-[28px]">
+          <SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark>
+        </a>
+        <div className="flex items-center justify-end gap-2">
+          <BasketButton />
+          <a href={chatHref(site)} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-[22px] md:text-[15px]" style={accentBg}>
+            Chat on Rezlify
+          </a>
+        </div>
+      </div>
+      {menu.length > 1 && (
+        <nav aria-label="Pages" className="mt-2 flex gap-1 overflow-x-auto text-[15px] font-semibold md:mt-3 md:justify-center" style={{ scrollbarWidth: "none" }}>
+          {menu.map((p) => (
+            <a key={p.key} href={slugHref(site, p.slug)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.key === page.key ? { color: "var(--an-tx)", textDecoration: "underline", textUnderlineOffset: 8 } : muted} aria-current={p.key === page.key ? "page" : undefined}>
+              {p.title}
+            </a>
+          ))}
+        </nav>
+      )}
+    </header>
+  );
+}
+
+/* --------------------------------- sections -------------------------------- */
+
+const pad = "pt-12 md:pt-20";
+
+function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
+  const c = section.content;
+  const wrap = (children: ReactNode, id?: string) => (
+    <section id={id} className={first ? "pt-2 md:pt-4" : pad}>
+      {children}
+    </section>
+  );
+
+  switch (section.type) {
+    case "hero":
+      return wrap(<>{section.variant === "split" ? <HeroSplit c={c} site={site} /> : <HeroCentered c={c} site={site} />}<SearchChips site={site} /></>);
+
+    case "stats":
+      return wrap(<Stats c={c} variant={section.variant} />);
+
+    case "categories":
+      return wrap(<Categories c={c} site={site} variant={section.variant} />);
+
+    case "promos":
+      return wrap(<Promos c={c} site={site} />);
+
+    case "sale":
+      return wrap(<FlashSale c={c} site={site} variant={section.variant} />);
+
+    case "logos":
+      return wrap(<Brands c={c} />);
+
+    case "products": {
+      const all = site.products ?? [];
+      const limit = Math.max(1, Math.min(Number(c.count) || 24, 60));
+      const plain = section.variant === "plain";
+      return wrap(
+        <>
+          <Heading title={text(c, "title", "Our products")} intro={text(c, "intro")} />
+          {all.length === 0 ? (
+            <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
+          ) : (
+            <ShopGrid site={site} products={all} limit={limit} filters={!plain} tabs={!plain} prices={!plain} cols="md:grid-cols-4" />
+          )}
+        </>,
+        "shop",
+      );
+    }
+
+    case "about":
+      return section.variant === "statement" ? wrap(<Statement c={c} />) : wrap(<AboutSplit c={c} />);
+
+    case "steps":
+      return wrap(<Steps c={c} variant={section.variant} badge="rounded-[12px]" fallback="How it works" />, "how");
+
+    case "reviews":
+      return wrap(<Reviews c={c} variant={section.variant} fallback="What customers say" />, "reviews");
+
+    case "gallery":
+      return wrap(<Gallery c={c} variant={section.variant} card="fa-card" label="our looks" fallback="Style notes" />);
+
+    case "faq":
+      return wrap(<Faq c={c} variant={section.variant} fallback="Good to know" />);
+
+    case "contact":
+      return wrap(<Find c={c} site={site} />, "contact");
+
+    case "cta":
+      return wrap(<Cta c={c} variant={section.variant} href={shopLink(site)} fallbackTitle="Ready to shop?" fallbackLabel="Shop now" />);
+
+    case "text":
+      return wrap(<Statement c={{ before: text(c, "text") }} />);
+
+    default:
+      return null;
+  }
+}
+
+/* ---------------------------------- heroes --------------------------------- */
+
+function Buttons({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  return (
+    <div className="flex flex-wrap justify-center gap-2.5">
+      <a href={shopLink(site)} className="an-btn flex min-h-[52px] items-center rounded-full px-7 text-base font-bold no-underline md:min-h-[58px]" style={accentBg}>
+        {text(c, "primaryLabel", "Shop now")} →
+      </a>
+      <a href={chatHref(site)} className="flex min-h-[52px] items-center rounded-full border-[1.5px] px-[26px] font-semibold no-underline md:min-h-[58px]" style={lineBorder}>
+        {text(c, "secondaryLabel", "Chat on Rezlify")}
+      </a>
+    </div>
+  );
+}
+
+/** Popular categories as chips under the hero, beside a search box. */
+function SearchChips({ site }: { site: PublishedSite }) {
+  const names = [...new Set((site.products ?? []).map((p) => p.category).filter((x): x is string => !!x))].sort();
+  const fallback: string[] = [];
+  for (const pg of site.pages) for (const sec of pg.sections) if (sec.type === "categories" && Array.isArray(sec.content.items)) for (const it of sec.content.items as { name?: unknown }[]) if (typeof it?.name === "string" && it.name) fallback.push(it.name);
+  const chips = (names.length > 0 ? names : fallback).slice(0, 8);
+  const base = shopLink(site).replace(/#shop$/, "");
+
+  return (
+    <div className="mx-auto mt-8 flex w-full max-w-[760px] flex-col items-center gap-3.5 md:mt-12">
+      <form action={shopLink(site)} method="get" role="search" className="fa-search fa-search-big w-full">
+        <input name="q" type="search" maxLength={80} placeholder="What are you looking for today?" aria-label="Search products" />
+        <button type="submit">Search</button>
+      </form>
+      {chips.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-2" aria-label="Popular categories" role="group">
+          {chips.map((n) => (
+            <a key={n} href={`${base}?cat=${encodeURIComponent(n)}#shop`} className="flex min-h-10 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold no-underline" style={lineBorder}>{n}</a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HeroCentered({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];
+  return (
+    <div className="flex flex-col items-center gap-4 text-center md:gap-6">
+      {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={{ background: "var(--an-card2)" }}>{text(c, "eyebrow")}</span>}
+      <h1 className="an-big m-0 max-w-[900px] text-[clamp(40px,7.4vw,96px)] leading-[.98]">{text(c, "headline", "Style that fits you.")}</h1>
+      <p className="m-0 max-w-[540px] text-base leading-[1.6] md:text-xl" style={muted}>{text(c, "intro")}</p>
+      <Buttons c={c} site={site} />
+      <div className="mt-4 grid w-full max-w-[1000px] grid-cols-3 gap-2.5 md:mt-8 md:gap-5">
+        <Photo src={photos[1]} label="a look" className="aspect-[3/4] w-full rounded-[22px] md:mt-10 md:rounded-[34px]" />
+        <Photo src={photos[0]} label="your best look" className="aspect-[3/4] w-full rounded-[22px] md:rounded-[34px]" />
+        <Photo src={photos[2]} label="a look" className="aspect-[3/4] w-full rounded-[22px] md:mt-10 md:rounded-[34px]" />
+      </div>
+    </div>
+  );
+}
+
+function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  return (
+    <div className="grid items-center gap-6 md:grid-cols-[1.1fr_1fr] md:gap-12">
+      <div className="flex flex-col gap-4 md:gap-6">
+        {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={{ background: "var(--an-card2)" }}>{text(c, "eyebrow")}</span>}
+        <h1 className="an-big m-0 text-[clamp(38px,6.4vw,84px)] leading-[.98]">{text(c, "headline", "Style that fits you.")}</h1>
+        <p className="m-0 max-w-[480px] text-base leading-[1.6] md:text-xl" style={muted}>{text(c, "intro")}</p>
+        <Buttons c={c} site={site} />
+      </div>
+      <Photo src={c.photo} label="your best look" className="aspect-[4/5] w-full rounded-[28px] md:rounded-[40px]" />
+    </div>
+  );
+}
+
+/* ---------------------------------- pieces --------------------------------- */
+
+function AboutSplit({ c }: { c: Record<string, unknown> }) {
+  return (
+    <div className="an-rv grid items-center gap-6 md:grid-cols-2 md:gap-12">
+      <Photo src={c.photo} label="your shop" className="aspect-[4/3] w-full rounded-[18px] md:rounded-[24px]" />
+      <div className="flex flex-col gap-4">
+        <h2 className="an-big m-0 text-[clamp(28px,4.6vw,52px)] leading-[1.04]">{text(c, "title", "About us")}</h2>
+        <p className="m-0 whitespace-pre-line text-base leading-[1.7] md:text-lg" style={muted}>{text(c, "text")}</p>
+      </div>
+    </div>
+  );
+}
+
+function Statement({ c }: { c: Record<string, unknown> }) {
+  return (
+    <p className="an-rv an-big m-0 max-w-[1000px] text-[26px] leading-[1.15] md:text-[clamp(26px,4.2vw,50px)]">
+      {text(c, "before")}
+      {text(c, "highlight") && <span style={{ color: "var(--an-act)" }}>{text(c, "highlight")}</span>}
+      {text(c, "after")}
+    </p>
+  );
+}
+
+/** Contact: Rezlify chat first, WhatsApp second, then the details and a map. */
+function Find({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const { phone, whatsapp, email, address, hours } = site.contact;
+  const rows = [["Address", address], ["Opening times", hours], ["Phone", phone], ["Email", email]].filter(([, v]) => v);
+  const digits = (whatsapp ?? phone ?? "").replace(/\D/g, "");
+  const wa = digits ? `https://wa.me/${digits.startsWith("0") ? `234${digits.slice(1)}` : digits}` : null;
+
+  return (
+    <div className="grid items-center gap-6 md:grid-cols-2 md:gap-12">
+      <div className="flex flex-col gap-5">
+        <h2 className="an-big an-rv m-0 text-[clamp(30px,5vw,54px)] leading-[1.04]">{text(c, "title", "Talk to us")}</h2>
+        <div>
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 border-b py-3 text-[15px]" style={lineBorder}>
+              <span style={muted}>{label}</span>
+              <strong className="text-right">{value}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <a href={chatHref(site)} className="an-btn flex min-h-14 items-center justify-center rounded-full text-base font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Chat on Rezlify")} →</a>
+          {wa && <a href={wa} className="flex min-h-12 items-center justify-center rounded-full border-[1.5px] font-semibold no-underline" style={lineBorder}>WhatsApp</a>}
+          {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}
+        </div>
+      </div>
+      <MapBox address={address} className="rounded-[22px] md:rounded-[30px]" height="clamp(240px, 42vw, 480px)" />
+    </div>
+  );
+}
+
+/* --------------------------------- footer --------------------------------- */
+
+function Footer({ site }: { site: PublishedSite }) {
+  const menu = site.pages.filter((p) => p.showInMenu);
+  const { phone, email } = site.contact;
+  const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
+  const head = { color: "#D3B49C" } as const;
+
+  return (
+    <footer className="mt-14 pt-8 md:mt-24 md:pt-14" style={{ background: "var(--fa-ink)", color: "var(--fa-ink-tx)" }}>
+      <div className="an-wrap grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8">
+        <div className="col-span-2 flex max-w-[320px] flex-col gap-3 md:col-span-1">
+          <span className="an-big flex items-center gap-2 text-xl"><SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "#D3B49C" }} /></SiteMark></span>
+          {site.tagline && <p className="m-0 text-[15px] leading-[1.6] opacity-75">{site.tagline}</p>}
+        </div>
+        <div className="flex flex-col gap-3 text-[15px]">
+          <strong className="text-xs tracking-[.1em]" style={head}>PAGES</strong>
+          {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
+          {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
+        </div>
+        <div className="flex flex-col gap-3 text-[15px]">
+          <strong className="text-xs tracking-[.1em]" style={head}>FOLLOW</strong>
+          {site.social.length === 0 && <span className="opacity-60">—</span>}
+          {site.social.map((s) => <a key={s.platform} href={safeUrl(s.url) ?? "#"} className="no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
+        </div>
+        <div className="col-span-2 flex flex-col gap-3 text-[15px] md:col-span-1">
+          <strong className="text-xs tracking-[.1em]" style={head}>CONTACT</strong>
+          <a href={chatHref(site)} className="no-underline">Chat on Rezlify</a>
+          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="no-underline">{phone}</a>}
+          {email && <a href={`mailto:${email}`} className="no-underline">{email}</a>}
+        </div>
+      </div>
+      <div className="an-wrap mt-8 flex justify-between pb-8 text-[13px] opacity-70">
+        <span>© {site.title}</span>
+        <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
+      </div>
+    </footer>
+  );
+}

@@ -38,6 +38,26 @@ export function Categories({ c, site, variant }: { c: Content; site: PublishedSi
   const tiles = items<{ name?: string; text?: string; photo?: string }>(c).filter((t) => t.name);
   if (tiles.length === 0) return null;
 
+  // Tall: tall rounded pictures with the name on them.
+  if (variant === "tall") {
+    return (
+      <div>
+        <Heading title={text(c, "title", "Shop by category")} intro={text(c, "intro")} />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+          {tiles.map((t, i) => (
+            <a key={i} href={`${shopBase(site)}?cat=${encodeURIComponent(t.name ?? "")}#shop`} className="an-rv group relative block overflow-hidden rounded-[22px] no-underline md:rounded-[30px]">
+              <Photo src={t.photo} label={t.name ?? "category"} className="aspect-[3/4] w-full [&_img]:transition-transform [&_img]:duration-700 group-hover:[&_img]:scale-[1.04]" />
+              <div className="absolute inset-x-0 bottom-0 p-3.5 text-white md:p-5" style={{ background: "linear-gradient(180deg, transparent, rgba(0,0,0,.62))" }}>
+                <div className="an-big text-[19px] leading-[1.1] md:text-[26px]">{t.name}</div>
+                {t.text && <div className="mt-0.5 text-[12px] opacity-85 md:text-[13px]">{t.text}</div>}
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   // Round: small round pictures in a row, for shops with many categories.
   if (variant === "round") {
     return (

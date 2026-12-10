@@ -1,0 +1,38 @@
+/* Fashion: a soft, neutral online shop. Uses Anchor's colour variables (--an-*), plus --fa-ink for its dark green bands. */
+.fa-root .an-big {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-stretch: 100%;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.035em;
+}
+.fa-root .fa-card { transition: transform .25s, box-shadow .25s; }
+.fa-root .fa-card:hover { transform: translateY(-3px); box-shadow: var(--an-shadow); }
+.fa-root .fa-search {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  border-radius: 999px;
+  border: 1.5px solid var(--an-line);
+  background: var(--an-card);
+  padding: 0 4px 0 18px;
+}
+.fa-root .fa-search:focus-within { border-color: var(--an-act); }
+.fa-root .fa-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--an-tx); font: inherit; font-size: 15px; }
+.fa-root .fa-search button { min-height: 38px; border: 0; border-radius: 999px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: var(--an-btn); color: var(--an-btnt); }
+.fa-root .fa-search-big { min-height: 58px; padding-left: 24px; }
+.fa-root .fa-search-big input { font-size: 16px; }
+.fa-root .fa-search-big button { min-height: 48px; padding: 0 26px; }
+.fa-root .st-input {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid var(--an-line);
+  background: var(--an-bg);
+  color: var(--an-tx);
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+}
+.fa-root .st-input:focus { outline: 2px solid var(--an-act); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .fa-root .fa-card { transition: none; } }
