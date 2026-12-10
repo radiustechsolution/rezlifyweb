@@ -12,6 +12,7 @@ import { Aura } from "./aura/Aura";
 import { Lens } from "./lens/Lens";
 import { Home } from "./home/Home";
 import { Tech } from "./tech/Tech";
+import { Mall } from "./mall/Mall";
 
 /**
  * Draws one page of a published website in its design. A design is added here when it is built in code.
@@ -43,6 +44,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Home site={site} page={page} />;
     case "tech":
       return <Tech site={site} page={page} />;
+    case "mall":
+      return <Mall site={site} page={page} />;
     default:
       return <Plain site={site} page={page} />;
   }
@@ -73,6 +76,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
   if (site.templateKey === "muse") return <Muse site={site} page={shop} product={product} />;
   if (site.templateKey === "home") return <Home site={site} page={shop} product={product} />;
   if (site.templateKey === "tech") return <Tech site={site} page={shop} product={product} />;
+  if (site.templateKey === "mall") return <Mall site={site} page={shop} product={product} />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">{product.name}</h1>
@@ -94,6 +98,7 @@ export function renderOrderLookup(site: PublishedSite): ReactNode {
   if (site.templateKey === "muse") return <Muse site={site} page={shop} lookup />;
   if (site.templateKey === "home") return <Home site={site} page={shop} lookup />;
   if (site.templateKey === "tech") return <Tech site={site} page={shop} lookup />;
+  if (site.templateKey === "mall") return <Mall site={site} page={shop} lookup />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">Your order</h1>
