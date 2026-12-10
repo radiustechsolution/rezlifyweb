@@ -34,9 +34,27 @@ function linkFor(site: PublishedSite, link: unknown): string {
 
 /* ------------------------------ shop by category ------------------------------ */
 
-export function Categories({ c, site }: { c: Content; site: PublishedSite }) {
+export function Categories({ c, site, variant }: { c: Content; site: PublishedSite; variant?: string }) {
   const tiles = items<{ name?: string; text?: string; photo?: string }>(c).filter((t) => t.name);
   if (tiles.length === 0) return null;
+
+  // Round: small round pictures in a row, for shops with many categories.
+  if (variant === "round") {
+    return (
+      <div>
+        <Heading title={text(c, "title", "Shop by category")} intro={text(c, "intro")} />
+        <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:grid-cols-6 md:gap-x-5">
+          {tiles.map((t, i) => (
+            <a key={i} href={`${shopBase(site)}?cat=${encodeURIComponent(t.name ?? "")}#shop`} className="an-rv group flex flex-col items-center gap-2.5 text-center no-underline">
+              <Photo src={t.photo} label={t.name ?? "category"} className="aspect-square w-full max-w-[132px] rounded-full border transition-transform duration-300 group-hover:scale-[1.05]" />
+              <span className="text-[15px] font-bold leading-tight">{t.name}</span>
+              {t.text && <span className="-mt-1.5 text-[12px]" style={muted}>{t.text}</span>}
+            </a>
+          ))}
+        </div>
+      </div>
+    );
+  }
   const cols = tiles.length <= 3 ? "md:grid-cols-3" : tiles.length === 4 ? "md:grid-cols-4" : tiles.length === 5 ? "md:grid-cols-5" : "md:grid-cols-6";
 
   return (
@@ -99,7 +117,8 @@ function endOf(value: string): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
-export function FlashSale({ c, site }: { c: Content; site: PublishedSite }) {
+export function FlashSale({ c, site, variant }: { c: Content; site: PublishedSite; variant?: string }) {
+  const dark = variant === "dark";
   const end = endOf(text(c, "endsAt"));
   const [now, setNow] = useState<number | null>(null);
 
@@ -118,16 +137,16 @@ export function FlashSale({ c, site }: { c: Content; site: PublishedSite }) {
   const parts = left === null ? null : [["Days", Math.floor(left / 86400000)], ["Hours", Math.floor(left / 3600000) % 24], ["Mins", Math.floor(left / 60000) % 60], ["Secs", Math.floor(left / 1000) % 60]] as const;
 
   return (
-    <div className="an-rv grid items-center gap-5 overflow-hidden rounded-[20px] p-5 md:grid-cols-[1.2fr_1fr] md:gap-10 md:rounded-[30px] md:p-10" style={{ background: "var(--an-card2)" }}>
+    <div className="an-rv grid items-center gap-5 overflow-hidden rounded-[20px] p-5 md:grid-cols-[1.2fr_1fr] md:gap-10 md:rounded-[30px] md:p-10" style={dark ? { background: "var(--hm-ink)", color: "var(--hm-ink-tx)" } : { background: "var(--an-card2)" }}>
       <div className="flex flex-col items-start gap-3 md:gap-4">
         <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{text(c, "title", "Flash sale!")}</h2>
-        {text(c, "text") && <p className="m-0 text-base leading-[1.55] md:text-lg" style={muted}>{text(c, "text")}</p>}
+        {text(c, "text") && <p className="m-0 text-base leading-[1.55] md:text-lg" style={dark ? { opacity: 0.75 } : muted}>{text(c, "text")}</p>}
         {end !== null && (
           <div className="flex gap-2 md:gap-3" role="timer" aria-label="Time left in the sale">
             {(parts ?? [["Days", "--"], ["Hours", "--"], ["Mins", "--"], ["Secs", "--"]] as const).map(([label, n]) => (
-              <div key={label} className="flex min-w-[58px] flex-col items-center rounded-[12px] px-2 py-2 md:min-w-[76px] md:py-3" style={{ background: "var(--an-card)" }}>
+              <div key={label} className="flex min-w-[58px] flex-col items-center rounded-[12px] px-2 py-2 md:min-w-[76px] md:py-3" style={dark ? { background: "rgba(255,255,255,.1)" } : { background: "var(--an-card)" }}>
                 <span className="an-big text-[24px] leading-none tabular-nums md:text-[36px]">{typeof n === "number" ? String(n).padStart(2, "0") : n}</span>
-                <span className="mt-1 text-[11px] md:text-[12px]" style={muted}>{label}</span>
+                <span className="mt-1 text-[11px] md:text-[12px]" style={dark ? { opacity: 0.7 } : muted}>{label}</span>
               </div>
             ))}
           </div>
