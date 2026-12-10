@@ -82,6 +82,10 @@ function studioAddress(request: NextRequest, path: string): NextResponse {
 
   if (isAsset(path)) return NextResponse.next();
 
+  // The live preview beside the editor must load from this address too: the cookie that says which of the
+  // owner's websites is open belongs to this address, so on rezlify.com the preview would show the oldest one.
+  if (path === "/site-preview" || path.startsWith("/site-preview/")) return NextResponse.next();
+
   const page = pageForStudioPath(path);
   if (page) return NextResponse.rewrite(new URL(`${page}${search}`, request.url));
 
