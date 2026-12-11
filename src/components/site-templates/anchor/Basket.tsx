@@ -62,6 +62,11 @@ export function BasketProvider({ site, enabled, children }: { site: string; enab
 
   return (
     <BasketContext.Provider value={value}>
+      {enabled && basket.kitchen && !basket.kitchen.open && (
+        <div role="status" className="px-4 py-2.5 text-center text-sm font-semibold" style={{ background: "var(--an-tx)", color: "var(--an-bg)" }}>
+          {basket.kitchen.message}
+        </div>
+      )}
       {children}
       {enabled && panel && <Panel site={site} basket={basket} setBasket={setBasket} onClose={() => setPanel(false)} />}
     </BasketContext.Provider>
@@ -216,6 +221,9 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
       {problem && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{problem}</p>}
 
       <div className="flex flex-col gap-2">
+        {!soldOut && ctx?.enabled && ctx.basket.kitchen && !ctx.basket.kitchen.open && (
+          <p role="status" className="m-0 text-center text-[13px] font-semibold" style={muted}>{ctx.basket.kitchen.message}<span className="block font-normal">You can fill your basket now and order when we open.</span></p>
+        )}
         {soldOut ? (
           <span className="flex min-h-14 items-center justify-center rounded-full border-[1.5px] text-base font-bold" style={lineBorder}>Sold out for now</span>
         ) : ctx?.enabled ? (
@@ -254,6 +262,12 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
       document.body.style.overflow = previous;
     };
   }, [onClose]);
+
+  const kitchen = basket.kitchen;
+  const closed = !!kitchen && !kitchen.open;
+  const minimum = kitchen?.minimum ?? null;
+  const short = minimum !== null && basket.subtotal < minimum;
+  const gate = closed ? (kitchen?.message ?? "We are closed right now.") : short ? `The minimum order is ${money(minimum ?? 0)}. Add ${money((minimum ?? 0) - basket.subtotal)} more.` : "";
 
   async function change(work: () => Promise<Basket>) {
     setBusy(true);
@@ -307,7 +321,8 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
             {error && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{error}</p>}
             <div className="mt-auto flex flex-col gap-3 pt-5">
               <div className="flex items-center justify-between text-lg"><span style={muted}>Total</span><strong>{money(basket.subtotal)}</strong></div>
-              <button type="button" disabled={busy || basket.lines.length === 0 || basket.lines.some((l) => !l.inStock)} onClick={() => setView("checkout")} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-50" style={accentBg}>
+              {gate && basket.lines.length > 0 && <p role="status" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{gate}</p>}
+              <button type="button" disabled={busy || basket.lines.length === 0 || basket.lines.some((l) => !l.inStock) || !!gate} onClick={() => setView("checkout")} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-50" style={accentBg}>
                 Checkout
               </button>
               <button type="button" onClick={onClose} className="text-center text-sm font-semibold underline" style={muted}>Keep shopping</button>

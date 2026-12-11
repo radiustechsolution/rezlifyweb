@@ -23,7 +23,8 @@ export type BasketLine = {
 /** How this shop delivers: fees are kobo. With areas the customer picks one; "other" uses the flat fee when there is one. */
 export type DeliveryRules = { enabled: boolean; flatFee: number | null; areas: { name: string; fee: number }[]; feePay: "online" | "rider"; eta: string };
 
-export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean; delivery?: DeliveryRules | null };
+export type KitchenNow = { open: boolean; reason: "paused" | "hours" | null; message: string | null; opens: string | null; minimum: number | null };
+export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean; delivery?: DeliveryRules | null; kitchen?: KitchenNow | null };
 export const EMPTY_BASKET: Basket = { lines: [], count: 0, subtotal: 0 };
 
 export type PlacedOrder = { code: string; status: string; subtotal: number; total?: number; deliveryFee?: number; payRider?: number; deliveryEta?: string | null; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; choices?: { group: string; name: string; delta: number }[]; note?: string | null; quantityLabel: string; lineTotal: number }[] };
@@ -77,7 +78,6 @@ async function call<T>(site: string, path: string, init: { method?: string; body
 }
 
 export async function fetchBasket(site: string): Promise<Basket> {
-  if (!readToken(site)) return EMPTY_BASKET;
   try {
     return (await call<{ data: Basket }>(site, "basket")).data;
   } catch (e) {

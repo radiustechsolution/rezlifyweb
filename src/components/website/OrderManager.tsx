@@ -7,6 +7,7 @@ import { dispatchOrder, fetchOrders, moveOrder, STATUS_LABELS, type OrderPage, t
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { DeliverySettings } from "./DeliverySettings";
+import { KitchenSettings } from "./KitchenSettings";
 
 const small = "inline-flex h-9 items-center rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
 const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
@@ -110,6 +111,7 @@ export function OrderManager() {
       <h1 className="mt-3 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Orders</h1>
       <p className="mt-1 text-sm text-muted">What customers ordered on your website. Call or message them to confirm, then mark the order as you go.</p>
 
+      <KitchenSettings />
       <DeliverySettings />
 
       {notice && <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">{notice}</p>}

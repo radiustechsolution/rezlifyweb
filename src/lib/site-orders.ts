@@ -65,3 +65,18 @@ export const saveDelivery = (d: DeliverySettings) =>
 /** Marks a confirmed delivery order as out for delivery. Sending it again only changes the rider. */
 export const dispatchOrder = (id: string, rider: { name: string; phone: string }) =>
   call<{ data: SiteOrder }>(`/api/me/site/orders/${id}`, json("PATCH", { dispatch: true, rider_name: rider.name.trim() || null, rider_phone: rider.phone.trim() || null })).then((r) => r.data);
+
+/** When the shop takes orders. Money is in kobo; times are Nigerian time, "HH:MM". */
+export type KitchenDay = { open: boolean; from: string; to: string };
+export const KITCHEN_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type KitchenDayKey = (typeof KITCHEN_DAYS)[number];
+export type KitchenStatus = { open: boolean; reason: "paused" | "hours" | null; message: string | null; opens: string | null; minimum: number | null };
+export type KitchenSettings = { hoursOn: boolean; days: Record<KitchenDayKey, KitchenDay>; paused: boolean; pausedMessage: string; minimum: number | null; status: KitchenStatus };
+
+export const fetchKitchen = () => call<{ data: KitchenSettings }>("/api/me/site/kitchen").then((r) => r.data);
+
+export const saveKitchen = (k: { hoursOn: boolean; days: Record<KitchenDayKey, KitchenDay>; paused: boolean; pausedMessage: string; minimumNaira: number | null }) =>
+  call<{ data: KitchenSettings }>("/api/me/site/kitchen", json("PUT", { hours_on: k.hoursOn, days: k.days, paused: k.paused, paused_message: k.pausedMessage, minimum_naira: k.minimumNaira })).then((r) => r.data);
+
+export const pauseKitchen = (paused: boolean, message?: string) =>
+  call<{ data: KitchenSettings }>("/api/me/site/kitchen/pause", json("POST", { paused, ...(message !== undefined ? { message } : {}) })).then((r) => r.data);
