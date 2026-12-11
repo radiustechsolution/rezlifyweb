@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./feast.css";
 import { isOn, pageHref, slugHref, text, productsFor } from "../anchor/helpers";
+import { SiteButton } from "../shared/btn";
 import { BookingForm } from "../studio/BookingForm";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
@@ -166,12 +167,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 function Buttons({ c, site, light }: { c: Record<string, unknown>; site: PublishedSite; light?: boolean }) {
   return (
     <div className="flex flex-wrap gap-2.5">
-      <a href={bookHref(site)} className="an-btn flex min-h-[52px] items-center rounded-full px-7 text-base font-bold no-underline md:min-h-[58px]" style={accentBg}>
-        {text(c, "primaryLabel", "Reserve a table")} ↗
-      </a>
-      <a href={pageHref(site, "menu", "#menu")} className={cn("flex min-h-[52px] items-center rounded-full border-[1.5px] px-[26px] font-semibold no-underline md:min-h-[58px]", light && "border-white/60")} style={light ? undefined : lineBorder}>
-        {text(c, "secondaryLabel", "See the menu")}
-      </a>
+      <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Reserve a table" fallbackHref={bookHref(site)} className="min-h-[52px] rounded-full px-7 text-base font-bold md:min-h-[58px]" filled={accentBg} />
+      <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See the menu" fallbackHref={pageHref(site, "menu", "#menu")} defaultLook="outline" arrow={false} className="min-h-[52px] rounded-full px-[26px] font-semibold md:min-h-[58px]" outline={light ? { borderColor: "rgba(255,255,255,.6)" } : lineBorder} />
     </div>
   );
 }
@@ -250,7 +247,7 @@ function Find({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) 
         </div>
         {reach && (
           <div className="flex flex-col gap-2.5">
-            <a href={reach} className="an-btn flex min-h-14 items-center justify-center rounded-full text-base font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Chat with us")} ↗</a>
+            <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Chat with us" fallbackHref={reach} className="min-h-14 justify-center rounded-full text-base font-bold" filled={accentBg} />
             {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}
           </div>
         )}

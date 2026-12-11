@@ -12,10 +12,8 @@ export function LensHero({
   start,
   end,
   intro,
-  primaryLabel,
-  primaryHref,
-  secondaryLabel,
-  secondaryHref,
+  primary,
+  secondary,
   place,
   still,
 }: {
@@ -24,10 +22,8 @@ export function LensHero({
   start: string;
   end: string;
   intro: string;
-  primaryLabel: string;
-  primaryHref: string;
-  secondaryLabel: string;
-  secondaryHref: string;
+  primary: React.ReactNode;
+  secondary: React.ReactNode;
   place: string;
   still?: boolean;
 }) {
@@ -96,12 +92,8 @@ export function LensHero({
         <div className="ln-ui flex flex-col gap-4 rounded-[24px] p-5 backdrop-blur-xl md:p-6" style={{ background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.3)" }}>
           <p className="m-0 text-base leading-[1.5] md:text-[17px]">{intro}</p>
           <div className="flex flex-wrap gap-2.5">
-            <a href={primaryHref} className="ln-pill flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-bold no-underline" style={{ color: "#111" }}>
-              {primaryLabel} <span aria-hidden="true">↗</span>
-            </a>
-            <a href={secondaryHref} className="ln-pill flex min-h-12 items-center rounded-full border px-5 font-semibold text-white no-underline" style={{ borderColor: "rgba(255,255,255,.5)" }}>
-              {secondaryLabel}
-            </a>
+            {primary}
+            {secondary}
           </div>
         </div>
       </div>

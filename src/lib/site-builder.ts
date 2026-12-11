@@ -253,7 +253,7 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-/** Designs whose Call to action section uses the advanced button. */
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor"];
 const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market"];
 
 /** The buttons of this section that have the full set of choices (words, destination, icon, look). */
@@ -265,6 +265,32 @@ export function buttonsFor(type: string, variant: string, template: string): But
       { key: "primaryLabel", title: "Main button", usual: "My shop", look: "filled" },
       { key: "secondaryLabel", title: "Second button", usual: "Chat on Rezlify", look: "outline" },
     ];
+  }
+  const HERO_BUTTONS: Record<string, [string, string]> = {
+    anchor: ["Plan your visit", "Watch online"],
+    haven: ["Plan your visit", "Watch a sermon"],
+    muse: ["Book now", "See the lookbook"],
+    feast: ["Reserve a table", "See the menu"],
+    studio: ["Book now", "See our prices"],
+    lens: ["Book a shoot", "See the work"],
+    aura: ["Get a free quote", "Message us"],
+    volt: ["Get a free quote", "Message us"],
+  };
+  if (type === "hero" && HERO_BUTTONS[template]) {
+    return [
+      { key: "primaryLabel", title: "Main button", usual: HERO_BUTTONS[template][0], look: "filled" },
+      { key: "secondaryLabel", title: "Second button", usual: HERO_BUTTONS[template][1], look: "outline" },
+    ];
+  }
+  if (type === "give" && ["anchor", "grace", "haven"].includes(template)) {
+    const two = template === "anchor";
+    return [
+      { key: "primaryLabel", title: two ? "Main button" : "Button", usual: "the giving page", look: "filled" },
+      ...(two ? [{ key: "secondaryLabel", title: "Second button", usual: "the giving page", look: "outline" as const }] : []),
+    ];
+  }
+  if (type === "contact" && (variant === "default" || !variant) && CONTACT_BUTTON_DESIGNS.includes(template)) {
+    return [{ key: "buttonLabel", title: "Button", usual: "chat, directions or WhatsApp", look: "filled" }];
   }
   return [];
 }

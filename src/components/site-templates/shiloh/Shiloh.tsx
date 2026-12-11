@@ -10,6 +10,7 @@ import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./shiloh.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -468,7 +469,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
             </div>
           ))}
         </div>
-        {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className="an-btn flex min-h-[54px] items-center self-start rounded-full px-[26px] font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Get directions")} ↗</a>}
+        {directions && <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Get directions" fallbackHref={directions} className="min-h-[54px] self-start rounded-full px-[26px] font-bold" filled={accentBg} />}
       </div>
     </div>
   );

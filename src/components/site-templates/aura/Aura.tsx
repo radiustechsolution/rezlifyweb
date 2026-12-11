@@ -10,6 +10,7 @@ import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./aura.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -385,9 +386,8 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
       start={text(c, "headlineStart", "Done right.")}
       end={text(c, "headlineEnd", "Done today.")}
       intro={text(c, "intro")}
-      primaryLabel={text(c, "primaryLabel", "Get a free quote")}
-      secondaryLabel={text(c, "secondaryLabel", "Message us")}
-      secondaryHref={message}
+      primary={<SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Get a free quote" fallbackHref={quote} className="au-lift min-h-[56px] gap-2.5 rounded-full px-7 text-base font-semibold md:min-h-[60px] md:px-8 md:text-[17px]" filled={{ background: "var(--an-tx)", color: "var(--an-bg)" }} />}
+      secondary={<SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Message us" fallbackHref={message} defaultLook="outline" arrow={false} className="au-glass au-lift min-h-[56px] gap-2.5 rounded-full px-6 text-base font-semibold md:min-h-[60px] md:px-7 md:text-[17px]" outline={{}} />}
       trust={text(c, "trustLabel")}
       pickerTitle={text(c, "pickerTitle", "What do you need?")}
       pickerButton={text(c, "pickerButton", "Get a price for this")}
@@ -416,7 +416,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
             </div>
           ))}
         </div>
-        {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className="au-btn au-lift flex min-h-[54px] items-center self-start rounded-full px-[26px] font-semibold no-underline">{text(c, "buttonLabel", "Get directions")} ↗</a>}
+        {directions && <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Get directions" fallbackHref={directions} className="au-btn au-lift min-h-[54px] self-start rounded-full px-[26px] font-semibold" filled={{}} />}
       </div>
     </div>
   );

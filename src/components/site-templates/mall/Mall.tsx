@@ -335,7 +335,7 @@ function Find({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) 
           ))}
         </div>
         <div className="flex flex-col gap-2.5">
-          <a href={chatHref(site)} className="an-btn flex min-h-14 items-center justify-center rounded-full text-base font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Chat on Rezlify")} →</a>
+          <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chatHref(site)} className="min-h-14 justify-center rounded-full text-base font-bold" filled={accentBg} />
           {wa && <a href={wa} className="flex min-h-12 items-center justify-center rounded-full border-[1.5px] font-semibold no-underline" style={lineBorder}>WhatsApp</a>}
           {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}
         </div>

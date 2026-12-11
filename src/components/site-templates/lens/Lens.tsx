@@ -10,6 +10,7 @@ import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./lens.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -473,10 +474,8 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
       start={text(c, "headlineStart", "Light,")}
       end={text(c, "headlineEnd", "held still.")}
       intro={text(c, "intro")}
-      primaryLabel={text(c, "primaryLabel", "Book a shoot")}
-      primaryHref={pageHref(site, "book", "#book")}
-      secondaryLabel={text(c, "secondaryLabel", "See the work")}
-      secondaryHref={pageHref(site, "portfolio", "#work")}
+      primary={<SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Book a shoot" fallbackHref={pageHref(site, "book", "#book")} className="ln-pill min-h-12 gap-2 rounded-full px-6 font-bold" filled={{ background: "#fff", color: "#111" }} />}
+      secondary={<SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See the work" fallbackHref={pageHref(site, "portfolio", "#work")} defaultLook="outline" arrow={false} className="ln-pill min-h-12 rounded-full px-5 font-semibold text-white" outline={{ borderColor: "rgba(255,255,255,.5)" }} />}
       place={text(c, "place")}
       still={!isOn(section, "animations")}
     />
@@ -500,7 +499,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
             </div>
           ))}
         </div>
-        {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className="ln-ui ln-pill flex min-h-[54px] items-center self-start rounded-full px-[26px] font-bold no-underline" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>{text(c, "buttonLabel", "Get directions")} ↗</a>}
+        {directions && <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Get directions" fallbackHref={directions} className="ln-ui ln-pill min-h-[54px] self-start rounded-full px-[26px] font-bold" />}
       </div>
     </div>
   );

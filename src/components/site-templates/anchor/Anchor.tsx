@@ -16,6 +16,7 @@ import { Groups } from "./Groups";
 import { OrderLookup } from "./OrderLookup";
 import { ProductPage } from "./Product";
 import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars, youtubeId } from "./helpers";
+import { SiteButton } from "../shared/btn";
 
 // Archivo with a width axis, so headlines can be tall and narrow. Kept in the project (no Google Fonts at build).
 // Licence: SIL Open Font License (src/app/fonts/Archivo-OFL.txt).
@@ -220,12 +221,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
             <p className="m-0 max-w-[420px] text-[15px] leading-[1.55] opacity-85 md:text-lg">{text(c, "text")}</p>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <a href={pageHref(site, "visit", "#visit")} className="an-btn flex min-h-[54px] items-center rounded-full px-8 text-[17px] font-extrabold no-underline md:min-h-[62px]" style={{ background: "var(--an-btnt)", color: "var(--an-btn)" }}>
-              {text(c, "primaryLabel", "Give once")} ↗
-            </a>
-            <a href={pageHref(site, "visit", "#visit")} className="flex min-h-[54px] items-center rounded-full border-2 px-[30px] text-[17px] font-extrabold no-underline md:min-h-[62px]" style={{ borderColor: "var(--an-btnt)" }}>
-              {text(c, "secondaryLabel", "Give monthly")}
-            </a>
+            <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Give once" fallbackHref={pageHref(site, "visit", "#visit")} className="min-h-[54px] rounded-full px-8 text-[17px] font-extrabold md:min-h-[62px]" filled={{ background: "var(--an-btnt)", color: "var(--an-btn)" }} />
+            <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Give monthly" fallbackHref={pageHref(site, "visit", "#visit")} defaultLook="outline" arrow={false} className="min-h-[54px] rounded-full px-[30px] text-[17px] font-extrabold md:min-h-[62px]" outline={{ borderColor: "var(--an-btnt)" }} />
           </div>
         </div>,
         "give",
@@ -325,12 +322,8 @@ function HeroPill({ section, site }: { section: PublishedSection; site: Publishe
       <div className="mt-5 flex flex-col gap-4 md:mt-9 md:flex-row md:items-center md:justify-between md:gap-8">
         <p className="m-0 max-w-[520px] text-base leading-[1.6] md:text-xl" style={muted}>{text(c, "intro")}</p>
         <div className="flex flex-wrap gap-2.5">
-          <a href={visit} className="an-btn flex min-h-[52px] items-center rounded-full px-7 text-base font-bold no-underline md:min-h-[58px]" style={accentBg}>
-            {text(c, "primaryLabel", "Plan your visit")} ↗
-          </a>
-          <a href={pageHref(site, "messages", "#message")} className="flex min-h-[52px] items-center rounded-full border-[1.5px] px-[26px] font-semibold no-underline md:min-h-[58px]" style={lineBorder}>
-            {text(c, "secondaryLabel", "Watch online")}
-          </a>
+          <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Plan your visit" fallbackHref={visit} className="min-h-[52px] rounded-full px-7 text-base font-bold md:min-h-[58px]" filled={accentBg} />
+          <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Watch online" fallbackHref={pageHref(site, "messages", "#message")} defaultLook="outline" arrow={false} className="min-h-[52px] rounded-full px-[26px] font-semibold md:min-h-[58px]" outline={lineBorder} />
         </div>
       </div>
 
@@ -366,12 +359,8 @@ function HeroOverlay({ section, site }: { section: PublishedSection; site: Publi
           </h1>
           <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90 md:text-xl">{text(c, "intro")}</p>
           <div className="flex flex-wrap gap-2.5">
-            <a href={pageHref(site, "visit", "#visit")} className="an-btn flex min-h-[52px] items-center rounded-full px-7 font-bold no-underline" style={accentBg}>
-              {text(c, "primaryLabel", "Plan your visit")} ↗
-            </a>
-            <a href={pageHref(site, "messages", "#message")} className="flex min-h-[52px] items-center rounded-full border-[1.5px] border-white/60 px-[26px] font-semibold no-underline">
-              {text(c, "secondaryLabel", "Watch online")}
-            </a>
+            <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Plan your visit" fallbackHref={pageHref(site, "visit", "#visit")} className="min-h-[52px] rounded-full px-7 font-bold" filled={accentBg} />
+            <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Watch online" fallbackHref={pageHref(site, "messages", "#message")} defaultLook="outline" arrow={false} className="min-h-[52px] rounded-full px-[26px] font-semibold" outline={{ borderColor: "rgba(255,255,255,.6)" }} />
           </div>
         </div>
       </div>
@@ -485,9 +474,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
         </div>
         {reach && (
           <div className="flex flex-col gap-2.5">
-            <a href={reach} className="an-btn flex min-h-14 items-center justify-center rounded-[14px] text-base font-bold no-underline" style={accentBg}>
-              {text(c, "buttonLabel", "Tell us you are coming")} ↗
-            </a>
+            <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Tell us you are coming" fallbackHref={reach} className="min-h-14 justify-center rounded-[14px] text-base font-bold" filled={accentBg} />
             {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}
           </div>
         )}

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./grace.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -239,9 +240,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
               ))}
             </div>
           )}
-          <a href={href} className="an-btn flex min-h-[58px] items-center self-start rounded-full px-[30px] text-base font-extrabold no-underline" style={{ background: "#F2C14E", color: "#0B1730" }}>
-            {text(c, "primaryLabel", "Give now")} ↗
-          </a>
+          <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Give now" fallbackHref={href} className="min-h-[58px] self-start rounded-full px-[30px] text-base font-extrabold" filled={{ background: "#F2C14E", color: "#0B1730" }} />
         </div>,
         "give",
       );
@@ -464,7 +463,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
           ))}
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className="an-btn flex min-h-[54px] items-center gap-2.5 rounded-full px-6 font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Get directions")} ↗</a>}
+          {directions && <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Get directions" fallbackHref={directions} className="min-h-[54px] gap-2.5 rounded-full px-6 font-bold" filled={accentBg} />}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="flex min-h-[54px] items-center gap-2.5 rounded-full border-[1.5px] px-6 font-semibold no-underline" style={lineBorder}>Message us</a>}
         </div>
         {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}

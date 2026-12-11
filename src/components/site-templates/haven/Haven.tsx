@@ -10,6 +10,7 @@ import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./haven.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -227,9 +228,7 @@ function Section({ section, site, times, first }: { section: PublishedSection; s
               ))}
             </div>
           )}
-          <a href={href} className="an-btn mt-9 inline-flex min-h-[56px] items-center rounded-full px-8 text-base font-bold no-underline md:mt-12" style={{ background: "var(--an-btnt)", color: "var(--an-act)" }}>
-            {text(c, "primaryLabel", "Give now")} ↗
-          </a>
+          <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Give now" fallbackHref={href} className="mt-9 min-h-[56px] rounded-full px-8 text-base font-bold md:mt-12" filled={{ background: "var(--an-btnt)", color: "var(--an-act)" }} />
         </div>,
         "give",
       );
@@ -384,8 +383,8 @@ function Hero({ section, site, times }: { section: PublishedSection; site: Publi
             </h1>
             <p className="m-0 max-w-[520px] text-base leading-[1.7] md:text-xl" style={muted}>{text(c, "intro")}</p>
             <div className="flex flex-wrap justify-center gap-2.5 md:justify-start">
-              <a href={visit} className="an-btn flex min-h-[54px] items-center rounded-full px-7 font-bold no-underline" style={accentBg}>{text(c, "primaryLabel", "Plan your visit")} ↗</a>
-              <a href={pageHref(site, "messages", "#watch")} className="flex min-h-[54px] items-center rounded-full border-[1.5px] px-7 font-semibold no-underline" style={{ borderColor: "var(--an-act)", color: "var(--an-act)" }}>{text(c, "secondaryLabel", "Watch a sermon")}</a>
+              <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Plan your visit" fallbackHref={visit} className="min-h-[54px] rounded-full px-7 font-bold" filled={accentBg} />
+              <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Watch a sermon" fallbackHref={pageHref(site, "messages", "#watch")} defaultLook="outline" arrow={false} className="min-h-[54px] rounded-full px-7 font-semibold" outline={{ borderColor: "var(--an-act)", color: "var(--an-act)" }} />
             </div>
           </div>
           <Photo src={c.photo} label="your church" className="hv-arch mx-auto h-[420px] w-full max-w-[420px] md:h-[640px] md:max-w-none" />
@@ -472,7 +471,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
           ))}
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className="an-btn flex min-h-[54px] items-center rounded-full px-7 font-bold no-underline" style={accentBg}>{text(c, "buttonLabel", "Get directions")} ↗</a>}
+          {directions && <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Get directions" fallbackHref={directions} className="min-h-[54px] rounded-full px-7 font-bold" filled={accentBg} />}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="flex min-h-[54px] items-center rounded-full border-[1.5px] px-7 font-semibold no-underline" style={lineBorder}>Message us</a>}
         </div>
         {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}

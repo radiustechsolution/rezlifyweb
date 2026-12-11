@@ -10,9 +10,8 @@ export function AuraHero({
   start,
   end,
   intro,
-  primaryLabel,
-  secondaryLabel,
-  secondaryHref,
+  primary,
+  secondary,
   trust,
   pickerTitle,
   pickerButton,
@@ -25,9 +24,8 @@ export function AuraHero({
   start: string;
   end: string;
   intro: string;
-  primaryLabel: string;
-  secondaryLabel: string;
-  secondaryHref: string;
+  primary: React.ReactNode;
+  secondary: React.ReactNode;
   trust: string;
   pickerTitle: string;
   pickerButton: string;
@@ -67,13 +65,8 @@ export function AuraHero({
         </h1>
         <p className="m-0 max-w-[560px] text-base leading-[1.6] md:text-xl" style={{ color: "var(--an-mu)" }}>{intro}</p>
         <div className="flex flex-wrap justify-center gap-3">
-          <a href={quoteHref} className="au-lift flex min-h-[56px] items-center gap-2.5 rounded-full px-7 text-base font-semibold no-underline md:min-h-[60px] md:px-8 md:text-[17px]" style={{ background: "var(--an-tx)", color: "var(--an-bg)" }}>
-            {primaryLabel} <span aria-hidden="true">↗</span>
-          </a>
-          <a href={secondaryHref} className="au-glass au-lift flex min-h-[56px] items-center gap-2.5 rounded-full px-6 text-base font-semibold no-underline md:min-h-[60px] md:px-7 md:text-[17px]" {...(secondaryHref.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z" /></svg>
-            {secondaryLabel}
-          </a>
+          {primary}
+          {secondary}
         </div>
 
         <div className={`au-glass mt-6 grid w-full gap-3 rounded-[28px] p-3 text-left md:mt-9 md:gap-4 md:rounded-[40px] md:p-4 ${picked ? "md:grid-cols-[1.2fr_1fr]" : ""}`}>
