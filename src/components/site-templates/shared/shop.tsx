@@ -195,7 +195,7 @@ export function ShopCard({ site, product, ratio = "aspect-[4/5]" }: { site: Publ
 }
 
 /** Adds to the basket in one tap when there is nothing to choose; otherwise it goes to the product to choose a size or colour. */
-function QuickAdd({ site, product, href }: { site: PublishedSite; product: PublishedProduct; href: string }) {
+export function QuickAdd({ site, product, href, addLabel = "Add to basket" }: { site: PublishedSite; product: PublishedProduct; href: string; addLabel?: string }) {
   const ctx = useBasket();
   const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const base = "sg-pill flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border-[1.5px] px-4 text-sm font-bold no-underline transition-opacity disabled:opacity-60";
@@ -220,7 +220,7 @@ function QuickAdd({ site, product, href }: { site: PublishedSite; product: Publi
 
   return (
     <button type="button" onClick={add} disabled={state === "busy"} className={base} style={state === "done" ? accentBg : lineBorder}>
-      {state === "busy" ? "Adding…" : state === "done" ? "Added ✓" : state === "failed" ? "Try again" : "Add to basket"}
+      {state === "busy" ? "Adding…" : state === "done" ? "Added ✓" : state === "failed" ? "Try again" : addLabel}
     </button>
   );
 }

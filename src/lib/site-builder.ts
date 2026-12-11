@@ -248,7 +248,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
-export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush"];
+export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush", "swift"];
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
@@ -665,6 +665,50 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "centered", label: "Centered card" },
     ],
   },
+  swift: {
+    hero: [
+      { key: "compact", label: "Compact dark card with a round dish" },
+      { key: "slider", label: "Full-width sliding banner" },
+      { key: "banner", label: "One wide photo with words on it" },
+      { key: "search", label: "Big search box with menu chips" },
+    ],
+    categories: [
+      { key: "tall", label: "Tall picture cards" },
+      { key: "default", label: "Picture cards with names below" },
+    ],
+    products: [
+      { key: "shop", label: "Rows with category chips and search" },
+      { key: "plain", label: "Rows only" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
+  },
 };
 
 export const variantsFor = (type: string, template?: string) =>
@@ -729,7 +773,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["studio", "feast", "muse", "home", "tech", "mall", "fashion", "hush"];
+const ICON_DESIGNS = ["studio", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
@@ -753,6 +797,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     "hero:duo": { noun: "panel", fields: [{ key: "title", label: "Panel name, like Women" }, { key: "label", label: "Button words, like Shop women" }, { key: "link", label: "Where it goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this panel", photo: true }] },
   },
   hush: {
+    "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
+  },
+  swift: {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   mall: {
