@@ -210,41 +210,105 @@ export function FlashSale({ c, site, variant, id }: { c: Content; site: Publishe
 
   const parts = left === null ? null : [["Days", Math.floor(left / 86400000)], ["Hours", Math.floor(left / 3600000) % 24], ["Mins", Math.floor(left / 60000) % 60], ["Secs", Math.floor(left / 1000) % 60]] as const;
 
+  const photo = product ? product.photos[0]?.url : c.photo;
+  const href = product ? `${site.basePath ?? ""}/shop/${product.slug}` : shopLink(site);
+  const label = text(c, "buttonLabel", "Shop the sale");
+  const title = text(c, "title", "Flash sale!");
+  const slim = variant === "slim";
+  const over_photo = variant === "photo";
+  // Words on a picture, or on the dark band, are light; on the light band they follow the theme.
+  const light = dark || over_photo;
+  const soft = light ? { opacity: 0.75 } : muted;
+
+  const saving = product?.compareAtPrice && product.compareAtPrice > product.price ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
+  const price = product ? (
+    <p className={cn("m-0 flex flex-wrap items-baseline gap-x-3", slim ? "text-[15px] font-bold" : "text-lg font-bold md:text-2xl")}>
+      {money(product.price)}
+      {saving > 0 && product.compareAtPrice && (
+        <>
+          <s className="text-[14px] font-normal" style={light ? { opacity: 0.65 } : muted}>{money(product.compareAtPrice)}</s>
+          <span className="rounded-full px-2.5 py-0.5 text-[12px] font-bold" style={light ? { background: "#fff", color: "#1c1b19" } : accentBg}>-{saving}%</span>
+        </>
+      )}
+    </p>
+  ) : null;
+
+  const box = light ? { background: over_photo ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.1)" } : { background: "var(--an-card)" };
+  const timer = end !== null && (
+    <div className={cn("flex", slim ? "gap-1.5" : "gap-2 md:gap-3")} role="timer" aria-label="Time left in the sale">
+      {(parts ?? [["Days", "--"], ["Hours", "--"], ["Mins", "--"], ["Secs", "--"]] as const).map(([name, n]) => (
+        <div key={name} className={cn("flex flex-col items-center rounded-[12px]", slim ? "min-w-[40px] px-1 py-1.5" : "min-w-[58px] px-2 py-2 md:min-w-[76px] md:py-3")} style={box}>
+          <span className={cn("an-big leading-none tabular-nums", slim ? "text-[16px]" : "text-[24px] md:text-[36px]")}>{typeof n === "number" ? String(n).padStart(2, "0") : n}</span>
+          <span className={cn("mt-1", slim ? "text-[10px]" : "text-[11px] md:text-[12px]")} style={light ? { opacity: 0.7 } : muted}>{slim ? name.slice(0, 1) : name}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  const notes = (
+    <>
+      {gone && <p className="m-0 text-[13px] font-semibold" style={light ? undefined : { color: "var(--an-act)" }}>{product ? "This product is sold out" : "No product is chosen, or it is hidden"}. Visitors no longer see this section.</p>}
+      {over && <p className="m-0 text-[13px] font-semibold" style={light ? undefined : { color: "var(--an-act)" }}>This sale has ended. Visitors no longer see this section.</p>}
+    </>
+  );
+
+  const words = product ? (
+    <div className="flex flex-col gap-1">
+      <p className={cn("m-0 font-semibold leading-[1.4]", slim ? "text-[15px]" : "text-base md:text-xl")}>{product.name}</p>
+      {price}
+    </div>
+  ) : !tied && text(c, "text") ? <p className="m-0 text-base leading-[1.55] md:text-lg" style={soft}>{text(c, "text")}</p> : null;
+
+  const buttonStyle = light ? { background: "#fff", color: "#1c1b19" } : accentBg;
+  const button = (
+    <a href={href} className={cn("an-btn inline-flex items-center rounded-full font-bold no-underline", slim ? "min-h-10 px-5 text-sm" : "min-h-12 px-6")} style={buttonStyle}>
+      {label} →
+    </a>
+  );
+
+  if (slim) {
+    return (
+      <div className="an-rv flex flex-wrap items-center gap-3 rounded-[18px] p-3 md:gap-5 md:p-4" style={{ background: "var(--an-card2)" }}>
+        <Photo src={photo} label="the sale" className="size-14 shrink-0 rounded-[12px] md:size-16" quiet />
+        <div className="min-w-[160px] flex-1">
+          <span className="text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: "var(--an-act)" }}>{title}</span>
+          {words}
+          {notes}
+        </div>
+        {timer}
+        {button}
+      </div>
+    );
+  }
+
+  if (over_photo) {
+    return (
+      <div className="an-rv relative flex min-h-[300px] items-end overflow-hidden rounded-[20px] md:min-h-[440px] md:rounded-[30px]" style={{ background: "var(--hm-ink)", color: "#fff" }}>
+        <Photo src={photo} label="the sale" className="absolute inset-0 h-full w-full" quiet />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(14,14,12,.85) 0%, rgba(14,14,12,.3) 55%, rgba(14,14,12,.05) 100%)" }} />
+        <div className="relative z-[1] flex w-full flex-wrap items-end justify-between gap-5 p-5 md:p-10">
+          <div className="flex flex-col items-start gap-3 md:gap-4">
+            <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{title}</h2>
+            {words}
+            {notes}
+            {button}
+          </div>
+          {timer}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="an-rv grid items-center gap-5 overflow-hidden rounded-[20px] p-5 md:grid-cols-[1.2fr_1fr] md:gap-10 md:rounded-[30px] md:p-10" style={dark ? { background: "var(--hm-ink)", color: "var(--hm-ink-tx)" } : { background: "var(--an-card2)" }}>
       <div className="flex flex-col items-start gap-3 md:gap-4">
-        <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{text(c, "title", "Flash sale!")}</h2>
-        {product ? (
-          <div className="flex flex-col gap-1">
-            <p className="m-0 text-base font-semibold leading-[1.4] md:text-xl">{product.name}</p>
-            <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-lg font-bold md:text-2xl">
-              {money(product.price)}
-              {product.compareAtPrice && product.compareAtPrice > product.price && (
-                <>
-                  <s className="text-[15px] font-normal" style={dark ? { opacity: 0.65 } : muted}>{money(product.compareAtPrice)}</s>
-                  <span className="rounded-full px-2.5 py-0.5 text-[12px] font-bold" style={accentBg}>-{Math.round((1 - product.price / product.compareAtPrice) * 100)}%</span>
-                </>
-              )}
-            </p>
-          </div>
-        ) : !tied && text(c, "text") ? <p className="m-0 text-base leading-[1.55] md:text-lg" style={dark ? { opacity: 0.75 } : muted}>{text(c, "text")}</p> : null}
-        {end !== null && (
-          <div className="flex gap-2 md:gap-3" role="timer" aria-label="Time left in the sale">
-            {(parts ?? [["Days", "--"], ["Hours", "--"], ["Mins", "--"], ["Secs", "--"]] as const).map(([label, n]) => (
-              <div key={label} className="flex min-w-[58px] flex-col items-center rounded-[12px] px-2 py-2 md:min-w-[76px] md:py-3" style={dark ? { background: "rgba(255,255,255,.1)" } : { background: "var(--an-card)" }}>
-                <span className="an-big text-[24px] leading-none tabular-nums md:text-[36px]">{typeof n === "number" ? String(n).padStart(2, "0") : n}</span>
-                <span className="mt-1 text-[11px] md:text-[12px]" style={dark ? { opacity: 0.7 } : muted}>{label}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {gone && <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--an-act)" }}>{product ? "This product is sold out" : "No product is chosen, or it is hidden"}. Visitors no longer see this section.</p>}
-        {over && <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--an-act)" }}>This sale has ended. Visitors no longer see this section.</p>}
-        <a href={product ? `${site.basePath ?? ""}/shop/${product.slug}` : shopLink(site)} className="an-btn inline-flex min-h-12 items-center rounded-full px-6 font-bold no-underline" style={accentBg}>
-          {text(c, "buttonLabel", "Shop the sale")} →
-        </a>
+        <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{title}</h2>
+        {words}
+        {timer}
+        {notes}
+        {button}
       </div>
-      <Photo src={product ? product.photos[0]?.url : c.photo} label="the sale" className="aspect-[4/3] w-full rounded-[16px] md:rounded-[22px]" quiet />
+      <Photo src={photo} label="the sale" className="aspect-[4/3] w-full rounded-[16px] md:rounded-[22px]" quiet />
     </div>
   );
 }

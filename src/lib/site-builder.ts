@@ -256,6 +256,12 @@ export const sectionTypesFor = (template?: string) =>
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  sale: [
+    { key: "default", label: "Light band" },
+    { key: "dark", label: "Dark band" },
+    { key: "photo", label: "Photo card with the words over the picture" },
+    { key: "slim", label: "Slim strip, one line" },
+  ],
   promos: [
     { key: "default", label: "Side by side, picture at the end" },
     { key: "photo", label: "Photo cards with the words over the picture" },
@@ -507,6 +513,8 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     sale: [
       { key: "dark", label: "Dark band" },
       { key: "default", label: "Light band" },
+      { key: "photo", label: "Photo card with the words over the picture" },
+      { key: "slim", label: "Slim strip, one line" },
     ],
     products: [
       { key: "shop", label: "With tabs, search and price filter" },
