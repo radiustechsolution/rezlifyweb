@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSessionStatus } from "@/lib/session";
 import {
   addProduct,
   addProductPhotos,
+  bulkProducts,
   deleteProduct,
   fetchProducts,
   keepProductPhotos,
   MAX_PRODUCT_PHOTOS,
-  orderProducts,
   saveProduct,
+  type BulkAction,
   type ProductInput,
+  type ProductList,
+  type ProductSort,
+  type ProductStatus,
   type SiteProduct,
   type SiteUnit,
 } from "@/lib/site-products";
@@ -23,30 +27,57 @@ import { ProductChoices } from "./ProductChoices";
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
+const PER_PAGE = 25;
 
-/** The owner's products: add, change, photograph, order and remove them. */
+type Run = (c: () => Promise<void>, done?: string) => Promise<boolean>;
+type Query = { page: number; q: string; category: string; status: ProductStatus | ""; sort: ProductSort };
+const FRESH: Query = { page: 1, q: "", category: "", status: "", sort: "arranged" };
+
+/**
+ * The owner's products, built for a shop with thousands: one page at a time from the server, with search, category,
+ * status and sort; compact rows; tick rows for a bulk change; and one product opens in a side panel to edit.
+ */
 export function ProductManager() {
   const status = useSessionStatus();
-  const [products, setProducts] = useState<SiteProduct[] | null>(null);
+  const [list, setList] = useState<ProductList | null>(null);
   const [units, setUnits] = useState<SiteUnit[]>([]);
-  const [max, setMax] = useState(300);
+  const [query, setQuery] = useState<Query>(FRESH);
+  const [typed, setTyped] = useState("");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [openId, setOpenId] = useState<number | "new" | null>(null);
-  const categories = useMemo(() => [...new Set((products ?? []).map((p) => p.category).filter((c): c is string => !!c))].sort(), [products]);
+  const [editing, setEditing] = useState<SiteProduct | "new" | null>(null);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [bulkCategory, setBulkCategory] = useState<string | null>(null);
+  const ticket = useRef(0);
+
+  const load = useCallback((q: Query) => {
+    const mine = ++ticket.current;
+    setLoading(true);
+    fetchProducts({ page: q.page, perPage: PER_PAGE, q: q.q, category: q.category, status: q.status, sort: q.sort })
+      .then((r) => {
+        if (mine !== ticket.current) return;
+        // A page past the end (after deleting) steps back to the last one.
+        if (r.data.length === 0 && r.meta.page > 1 && r.meta.lastPage < r.meta.page) return setQuery((cur) => ({ ...cur, page: r.meta.lastPage }));
+        setList(r);
+        setUnits(r.units);
+        setError("");
+      })
+      .catch((e) => mine === ticket.current && setError(e instanceof Error ? e.message : "We couldn't load your products."))
+      .finally(() => mine === ticket.current && setLoading(false));
+  }, []);
 
   useEffect(() => {
     if (status === "guest") window.location.replace(`/login?next=${encodeURIComponent("/account/website/products")}`);
-    if (status !== "authenticated") return;
-    fetchProducts()
-      .then((r) => {
-        setProducts(r.data);
-        setUnits(r.units);
-        setMax(r.max);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : "We couldn't load your products."));
-  }, [status]);
+    if (status === "authenticated") load(query);
+  }, [status, query, load]);
+
+  // Typing in the search box waits a moment, so it does not ask the server for every letter.
+  useEffect(() => {
+    const t = window.setTimeout(() => setQuery((cur) => (cur.q === typed.trim() ? cur : { ...cur, q: typed.trim(), page: 1 })), 300);
+    return () => window.clearTimeout(t);
+  }, [typed]);
 
   const flash = useCallback((message: string) => {
     setNotice(message);
@@ -54,8 +85,8 @@ export function ProductManager() {
   }, []);
 
   /** Runs one change; failures are shown, never swallowed. Returns whether it worked. */
-  const run = useCallback(
-    async (change: () => Promise<void>, done?: string) => {
+  const run: Run = useCallback(
+    async (change, done) => {
       setBusy(true);
       try {
         await change();
@@ -71,127 +102,263 @@ export function ProductManager() {
     [flash],
   );
 
-  const replace = (next: SiteProduct) => setProducts((all) => (all ?? []).map((p) => (p.id === next.id ? next : p)));
-
-  if (error) return <p className="text-center text-sm text-muted">{error}</p>;
-  if (products === null) return <BuilderLoading label="Loading your products…" />;
-
-  const move = (i: number, by: -1 | 1) => {
-    const next = [...products];
-    const [p] = next.splice(i, 1);
-    next.splice(i + by, 0, p);
-    const before = products;
-    setProducts(next);
-    void run(() => orderProducts(next.map((x) => x.id)).then(() => undefined)).then((ok) => !ok && setProducts(before));
+  const filter = (patch: Partial<Query>) => {
+    setPicked(new Set());
+    setQuery((cur) => ({ ...cur, ...patch, page: 1 }));
   };
+  const replace = (next: SiteProduct) => {
+    setList((cur) => (cur ? { ...cur, data: cur.data.map((p) => (p.id === next.id ? next : p)) } : cur));
+    setEditing((cur) => (cur && cur !== "new" && cur.id === next.id ? next : cur));
+  };
+  const reload = () => load(query);
+
+  if (error && !list) return <p className="text-center text-sm text-muted">{error}</p>;
+  if (list === null) return <BuilderLoading label="Loading your products…" />;
+
+  const { data: rows, meta, counts, categories } = list;
+  const filtered = !!(query.q || query.category || query.status);
+  const everyOnPage = rows.length > 0 && rows.every((p) => picked.has(p.id));
+  const categoryNames = categories.map((c) => c.name);
+
+  const toggle = (id: number) => setPicked((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const togglePage = () => setPicked((cur) => { const n = new Set(cur); rows.forEach((p) => (everyOnPage ? n.delete(p.id) : n.add(p.id))); return n; });
+
+  async function bulk(action: BulkAction, category?: string) {
+    const ids = [...picked];
+    if (action === "delete" && !window.confirm(`Remove ${ids.length} ${ids.length === 1 ? "product" : "products"}? You can hide them instead.`)) return;
+    const ok = await run(async () => {
+      // The API takes up to 200 at a time; more are sent in turns.
+      for (let i = 0; i < ids.length; i += 200) await bulkProducts(ids.slice(i, i + 200), action, category);
+    }, action === "delete" ? "Removed." : "Updated.");
+    if (ok) {
+      setPicked(new Set());
+      setBulkCategory(null);
+      reload();
+    }
+  }
+
+  const tabs: { key: ProductStatus | ""; label: string; n: number }[] = [
+    { key: "", label: "All", n: counts.all },
+    { key: "visible", label: "Showing", n: counts.visible },
+    { key: "hidden", label: "Hidden", n: counts.hidden },
+    { key: "sold_out", label: "Sold out", n: counts.soldOut },
+  ];
+  const from = meta.total === 0 ? 0 : (meta.page - 1) * meta.perPage + 1;
+  const to = Math.min(meta.page * meta.perPage, meta.total);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <Link href="/account/website" className="text-sm font-semibold text-muted hover:text-ink">
-        ← Your website
-      </Link>
+    <div className="mx-auto max-w-5xl">
+      <Link href="/account/website" className="text-sm font-semibold text-muted hover:text-ink">← Your website</Link>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Products</h1>
-          <p className="mt-1 text-sm text-muted">What you sell on your website. Changes go live when you publish.</p>
+          <p className="mt-1 text-sm text-muted">{counts.all.toLocaleString("en-NG")} on your website. Changes go live when you publish.</p>
         </div>
-        <button type="button" disabled={busy || products.length >= max} onClick={() => setOpenId(openId === "new" ? null : "new")} className="inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
-          {openId === "new" ? "Close" : "+ Add product"}
-        </button>
+        <button type="button" disabled={busy || counts.all >= list.max} onClick={() => setEditing("new")} className="inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white disabled:opacity-40">+ Add product</button>
       </div>
 
-      {notice && (
-        <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">
-          {notice}
-        </p>
-      )}
+      {notice && <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">{notice}</p>}
 
-      {openId === "new" && (
-        <div className="mt-4 rounded-[16px] border border-line bg-card p-4">
-          <ProductForm
-            categories={categories}
-            units={units}
-            busy={busy}
-            submitLabel="Add product"
-            onSubmit={async (input) => {
-              let ok = false;
-              await run(async () => {
-                const created = await addProduct(input);
-                setProducts((all) => [...(all ?? []), created]);
-                setOpenId(created.id);
-                ok = true;
-              }, "Product added. Add photos next.");
-              return ok;
-            }}
-          />
+      <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Show">
+        {tabs.filter((t) => t.key === "" || t.n > 0 || query.status === t.key).map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={query.status === t.key} onClick={() => filter({ status: t.key })} className={cn("h-9 rounded-full border px-3.5 text-[13px] font-semibold", query.status === t.key ? "border-ink bg-ink text-white" : "border-line-strong bg-card hover:border-ink/40")}>
+            {t.label} <span className="opacity-70">{t.n.toLocaleString("en-NG")}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+        <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={80} placeholder="Search by name or category" aria-label="Search products" className={field} />
+        <select className={cn(field, "sm:w-52")} aria-label="Category" value={query.category} onChange={(e) => filter({ category: e.target.value })}>
+          <option value="">All categories</option>
+          {counts.noCategory > 0 && <option value="-">No category ({counts.noCategory.toLocaleString("en-NG")})</option>}
+          {categories.map((c) => <option key={c.name} value={c.name}>{c.name} ({c.count.toLocaleString("en-NG")})</option>)}
+        </select>
+        <select className={cn(field, "sm:w-44")} aria-label="Sort" value={query.sort} onChange={(e) => filter({ sort: e.target.value as ProductSort })}>
+          <option value="arranged">My order</option>
+          <option value="newest">Newest first</option>
+          <option value="name">Name A–Z</option>
+          <option value="price_low">Price: low to high</option>
+          <option value="price_high">Price: high to low</option>
+        </select>
+      </div>
+
+      {picked.size > 0 && (
+        <div className="sticky top-2 z-20 mt-3 rounded-[12px] border border-line-strong bg-card p-2.5 shadow-sm" role="region" aria-label="Change the ticked products">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="px-1 text-[13px]">{picked.size.toLocaleString("en-NG")} ticked</strong>
+            <button type="button" className={small} disabled={busy} onClick={() => void bulk("hide")}>Hide</button>
+            <button type="button" className={small} disabled={busy} onClick={() => void bulk("show")}>Show</button>
+            <button type="button" className={small} disabled={busy} onClick={() => void bulk("top")}>Move to top</button>
+            <button type="button" className={small} disabled={busy} onClick={() => void bulk("feature")}>Feature</button>
+            <button type="button" className={small} disabled={busy} onClick={() => setBulkCategory(bulkCategory === null ? "" : null)}>Set category</button>
+            <button type="button" className={cn(small, "text-red-600")} disabled={busy} onClick={() => void bulk("delete")}>Remove</button>
+            <button type="button" className="ml-auto text-[13px] font-semibold text-muted hover:text-ink" onClick={() => { setPicked(new Set()); setBulkCategory(null); }}>Clear</button>
+          </div>
+          {bulkCategory !== null && (
+            <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void bulk("category", bulkCategory.trim()); }}>
+              <input className={field} list="bulk-categories" maxLength={40} autoFocus value={bulkCategory} onChange={(e) => setBulkCategory(e.target.value)} placeholder="Category name (leave empty to clear it)" aria-label="Category for the ticked products" />
+              <datalist id="bulk-categories">{categoryNames.map((c) => <option key={c} value={c} />)}</datalist>
+              <button type="submit" disabled={busy} className="h-10 shrink-0 rounded-[10px] bg-ink px-4 text-sm font-semibold text-white disabled:opacity-40">Apply</button>
+            </form>
+          )}
         </div>
       )}
 
-      <ul className="mt-4 space-y-3">
-        {products.length === 0 && openId !== "new" && (
-          <li className="rounded-[12px] border border-dashed border-line-strong p-6 text-center text-sm text-muted">No products yet. Add your first one.</li>
-        )}
-        {products.map((p, i) => (
-          <li key={p.id} className={cn("rounded-[14px] border bg-card", p.isVisible ? "border-line" : "border-dashed border-line-strong opacity-80")}>
-            <div className="flex flex-wrap items-center gap-2 p-3">
-              <button type="button" onClick={() => setOpenId(openId === p.id ? null : p.id)} aria-expanded={openId === p.id} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                {p.photos[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.photos[0].url} alt="" className="size-12 shrink-0 rounded-[10px] border border-line-strong object-cover" />
-                ) : (
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-line-strong text-[11px] text-muted">Photo</span>
-                )}
-                <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-bold">{p.name}</span>
-                  <span className="block truncate text-[13px] text-muted">
-                    {naira(p.priceNaira)} · {p.isVisible ? (p.trackStock ? (p.inStock ? `${p.stock ?? 0} in stock` : "Sold out") : "Showing") : "Hidden from your website"}
-                  </span>
-                </span>
-              </button>
-              <button type="button" className={small} disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label="Move up">↑</button>
-              <button type="button" className={small} disabled={busy || i === products.length - 1} onClick={() => move(i, 1)} aria-label="Move down">↓</button>
-            </div>
+      <div className={cn("mt-3 overflow-hidden rounded-[14px] border border-line bg-card transition-opacity", loading && "opacity-60")} aria-busy={loading}>
+        <div className="hidden items-center gap-3 border-b border-line bg-sand px-3 py-2 text-[12px] font-bold uppercase tracking-wide text-muted md:grid md:grid-cols-[28px_1fr_140px_110px_130px_64px]">
+          <input type="checkbox" className="size-4" aria-label="Tick every product on this page" checked={everyOnPage} onChange={togglePage} disabled={rows.length === 0} />
+          <span>Product</span><span>Category</span><span>Price</span><span>Stock</span><span />
+        </div>
 
-            {openId === p.id && (
-              <div className="space-y-4 border-t border-line p-3">
-                <Photos product={p} busy={busy} run={run} onChange={replace} />
-                <ProductForm
-                  categories={categories}
-                  key={`${p.id}-${p.name}-${p.priceNaira}-${p.isVisible}-${p.stock}`}
-                  product={p}
-                  units={units}
-                  busy={busy}
-                  submitLabel="Save changes"
-                  onSubmit={async (input) => {
-                    let ok = false;
-                    await run(async () => {
-                      replace(await saveProduct(p.id, input));
-                      ok = true;
-                    }, "Saved.");
-                    return ok;
-                  }}
-                />
-                <ProductChoices key={`choices-${p.id}`} product={p} others={products} busy={busy} run={run} onChange={replace} />
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="text-[13px] font-semibold text-red-600 hover:underline"
-                  onClick={() => {
-                    if (!window.confirm(`Remove “${p.name}”? You can hide it instead.`)) return;
-                    void run(async () => {
-                      await deleteProduct(p.id);
-                      setProducts((all) => (all ?? []).filter((x) => x.id !== p.id));
-                      setOpenId(null);
-                    }, "Product removed.");
-                  }}
-                >
-                  Remove this product
-                </button>
-              </div>
+        {rows.length === 0 ? (
+          <div className="p-8 text-center text-sm text-muted">
+            {filtered ? (
+              <>
+                <p className="m-0">No product matches that.</p>
+                <button type="button" className="mt-2 font-semibold text-ink underline" onClick={() => { setTyped(""); filter({ q: "", category: "", status: "" }); }}>Clear the search and filters</button>
+              </>
+            ) : (
+              <p className="m-0">No products yet. Add your first one.</p>
             )}
-          </li>
-        ))}
-      </ul>
+          </div>
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {rows.map((p) => (
+              <li key={p.id} className={cn("grid grid-cols-[28px_1fr_auto] items-center gap-x-3 gap-y-0.5 border-b border-line px-3 py-2.5 last:border-b-0 md:grid-cols-[28px_1fr_140px_110px_130px_64px]", !p.isVisible && "bg-sand/60")}>
+                <input type="checkbox" className="size-4" aria-label={`Tick ${p.name}`} checked={picked.has(p.id)} onChange={() => toggle(p.id)} />
+                <button type="button" onClick={() => setEditing(p)} className="flex min-w-0 items-center gap-3 text-left">
+                  {p.photos[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.photos[0].url} alt="" loading="lazy" className="size-11 shrink-0 rounded-[8px] border border-line-strong object-cover" />
+                  ) : (
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-[8px] border border-dashed border-line-strong text-[10px] text-muted">Photo</span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-bold">{p.name}</span>
+                    <span className="block truncate text-[12px] text-muted md:hidden">{p.category ?? "No category"} · {naira(p.priceNaira)}</span>
+                  </span>
+                </button>
+                <span className="hidden truncate text-[13px] text-muted md:block">{p.category ?? "—"}</span>
+                <span className="hidden text-[13px] font-semibold md:block">{naira(p.priceNaira)}</span>
+                <span className="hidden md:block"><StockPill p={p} /></span>
+                <span className="justify-self-end"><button type="button" className={small} onClick={() => setEditing(p)}>Edit</button></span>
+                <span className="col-start-2 col-end-4 md:hidden"><StockPill p={p} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {meta.total > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
+          <span>{from.toLocaleString("en-NG")}–{to.toLocaleString("en-NG")} of {meta.total.toLocaleString("en-NG")}</span>
+          {meta.lastPage > 1 && (
+            <div className="flex items-center gap-1.5">
+              <button type="button" className={small} disabled={loading || meta.page <= 1} onClick={() => setQuery({ ...query, page: 1 })} aria-label="First page">«</button>
+              <button type="button" className={small} disabled={loading || meta.page <= 1} onClick={() => setQuery({ ...query, page: meta.page - 1 })}>Back</button>
+              <span className="px-1.5 font-semibold text-ink">Page {meta.page} of {meta.lastPage.toLocaleString("en-NG")}</span>
+              <button type="button" className={small} disabled={loading || meta.page >= meta.lastPage} onClick={() => setQuery({ ...query, page: meta.page + 1 })}>Next</button>
+              <button type="button" className={small} disabled={loading || meta.page >= meta.lastPage} onClick={() => setQuery({ ...query, page: meta.lastPage })} aria-label="Last page">»</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {editing && (
+        <Drawer title={editing === "new" ? "Add a product" : editing.name} onClose={() => setEditing(null)}>
+          {editing === "new" ? (
+            <ProductForm
+              categories={categoryNames}
+              units={units}
+              busy={busy}
+              submitLabel="Add product"
+              onSubmit={async (input) => {
+                let ok = false;
+                await run(async () => {
+                  const created = await addProduct(input);
+                  setEditing(created);
+                  reload();
+                  ok = true;
+                }, "Product added. Add photos next.");
+                return ok;
+              }}
+            />
+          ) : (
+            <div className="space-y-4">
+              <Photos product={editing} busy={busy} run={run} onChange={replace} />
+              <ProductForm
+                categories={categoryNames}
+                key={`${editing.id}-${editing.name}-${editing.priceNaira}-${editing.isVisible}-${editing.stock}`}
+                product={editing}
+                units={units}
+                busy={busy}
+                submitLabel="Save changes"
+                onSubmit={async (input) => {
+                  let ok = false;
+                  await run(async () => {
+                    replace(await saveProduct(editing.id, input));
+                    reload();
+                    ok = true;
+                  }, "Saved.");
+                  return ok;
+                }}
+              />
+              <ProductChoices key={`choices-${editing.id}`} product={editing} busy={busy} run={run} onChange={replace} />
+              <button
+                type="button"
+                disabled={busy}
+                className="text-[13px] font-semibold text-red-600 hover:underline"
+                onClick={() => {
+                  if (!window.confirm(`Remove “${editing.name}”? You can hide it instead.`)) return;
+                  void run(async () => {
+                    await deleteProduct(editing.id);
+                    setEditing(null);
+                    reload();
+                  }, "Product removed.");
+                }}
+              >
+                Remove this product
+              </button>
+            </div>
+          )}
+        </Drawer>
+      )}
+    </div>
+  );
+}
+
+function StockPill({ p }: { p: SiteProduct }) {
+  const text = !p.isVisible ? "Hidden" : p.trackStock ? (p.inStock ? `${p.stock ?? 0} in stock` : "Sold out") : "Showing";
+  const tone = !p.isVisible ? "bg-sand text-muted" : p.trackStock && !p.inStock ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700";
+  return <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[12px] font-semibold", tone)}>{text}</span>;
+}
+
+/** A panel from the right edge (the whole screen on a phone) that holds one product's details. */
+function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    close.current?.focus();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", key);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.body.style.overflow = before;
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative flex h-full w-full max-w-[560px] flex-col bg-card shadow-xl">
+        <div className="flex items-center gap-3 border-b border-line bg-card px-4 py-3">
+          <h2 className="m-0 min-w-0 flex-1 truncate text-[17px] font-extrabold">{title}</h2>
+          <button ref={close} type="button" onClick={onClose} className={small}>Done</button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { saveProductChoices, type ChoiceGroupInput, type SiteProduct } from "@/lib/site-products";
+import { useEffect, useState } from "react";
+import { fetchProducts, saveProductChoices, type ChoiceGroupInput, type SiteProduct } from "@/lib/site-products";
 import { cn } from "@/lib/utils";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
@@ -28,10 +28,18 @@ const toRows = (p: SiteProduct, keepIds: boolean): Group[] =>
   }));
 
 /** What customers pick on one item: groups like Protein or Extras, each choice with the price it adds or takes off. */
-export function ProductChoices({ product, others, busy, run, onChange }: { product: SiteProduct; others: SiteProduct[]; busy: boolean; run: (c: () => Promise<void>, done?: string) => Promise<boolean>; onChange: (p: SiteProduct) => void }) {
+export function ProductChoices({ product, busy, run, onChange }: { product: SiteProduct; busy: boolean; run: (c: () => Promise<void>, done?: string) => Promise<boolean>; onChange: (p: SiteProduct) => void }) {
   const [groups, setGroups] = useState<Group[]>(() => toRows(product, true));
   const [problem, setProblem] = useState("");
-  const copyable = others.filter((o) => o.id !== product.id && (o.choiceGroups?.length ?? 0) > 0);
+  const [others, setOthers] = useState<SiteProduct[]>([]);
+  const copyable = others.filter((o) => o.id !== product.id);
+
+  // Products that already have choices, to copy from. Only a few are asked for, however many products there are.
+  useEffect(() => {
+    let live = true;
+    fetchProducts({ withChoices: true, perPage: 50, sort: "newest" }).then((r) => live && setOthers(r.data)).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
 
   const setGroup = (gi: number, patch: Partial<Group>) => setGroups(groups.map((g, i) => (i === gi ? { ...g, ...patch } : g)));
   const setRow = (gi: number, ci: number, patch: Partial<Row>) => setGroup(gi, { choices: groups[gi].choices.map((c, i) => (i === ci ? { ...c, ...patch } : c)) });
@@ -64,7 +72,7 @@ export function ProductChoices({ product, others, busy, run, onChange }: { produ
   }
 
   return (
-    <div className="rounded-[14px] border border-line bg-bg p-3">
+    <div className="rounded-[14px] border border-line bg-sand p-3">
       <p className="m-0 text-[15px] font-bold">What customers pick</p>
       <p className="m-0 mt-0.5 text-[13px] text-muted">For example Protein (Beef +₦1,500) or Extras. The price updates as they choose. Use a minus for a cheaper choice.</p>
 

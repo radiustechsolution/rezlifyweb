@@ -38,7 +38,21 @@ export type SiteProduct = {
 };
 
 export type SiteUnit = { key: string; label: string; minQuantity: number; quantityStep: number };
-export type ProductList = { data: SiteProduct[]; units: SiteUnit[]; max: number };
+export type ProductStatus = "visible" | "hidden" | "sold_out";
+export type ProductSort = "arranged" | "newest" | "name" | "price_low" | "price_high";
+export type ProductQuery = { page?: number; perPage?: number; q?: string; category?: string; status?: ProductStatus | ""; sort?: ProductSort; ids?: number[]; withChoices?: boolean };
+
+/** One page of products, plus numbers for the whole shop (for the tabs and the category list). */
+export type ProductList = {
+  data: SiteProduct[];
+  meta: { total: number; page: number; lastPage: number; perPage: number };
+  counts: { all: number; visible: number; hidden: number; soldOut: number; noCategory: number };
+  categories: { name: string; count: number }[];
+  units: SiteUnit[];
+  max: number;
+};
+
+export type BulkAction = "show" | "hide" | "delete" | "feature" | "unfeature" | "top" | "category";
 
 export type ProductInput = Partial<{
   name: string;
@@ -57,7 +71,21 @@ export type ProductInput = Partial<{
 
 export const MAX_PRODUCT_PHOTOS = 8;
 
-export const fetchProducts = () => call<ProductList>("/api/me/site/products");
+export function fetchProducts(query: ProductQuery = {}): Promise<ProductList> {
+  const p = new URLSearchParams();
+  if (query.page && query.page > 1) p.set("page", String(query.page));
+  if (query.perPage) p.set("per_page", String(query.perPage));
+  if (query.q?.trim()) p.set("q", query.q.trim());
+  if (query.category) p.set("category", query.category);
+  if (query.status) p.set("status", query.status);
+  if (query.sort && query.sort !== "arranged") p.set("sort", query.sort);
+  if (query.ids?.length) p.set("ids", query.ids.join(","));
+  if (query.withChoices) p.set("with_choices", "1");
+  const qs = p.toString();
+  return call<ProductList>(`/api/me/site/products${qs ? `?${qs}` : ""}`);
+}
+export const bulkProducts = (ids: number[], action: BulkAction, category?: string) =>
+  call<{ changed: number; message: string }>("/api/me/site/products/bulk", json("POST", { ids, action, ...(action === "category" ? { category: category ?? "" } : {}) }));
 export const addProduct = (input: ProductInput) => call<{ data: SiteProduct }>("/api/me/site/products", json("POST", input)).then((r) => r.data);
 export const saveProduct = (id: number, input: ProductInput) => call<{ data: SiteProduct }>(`/api/me/site/products/${id}`, json("PATCH", input)).then((r) => r.data);
 export const deleteProduct = (id: number) => call<unknown>(`/api/me/site/products/${id}`, json("DELETE"));
