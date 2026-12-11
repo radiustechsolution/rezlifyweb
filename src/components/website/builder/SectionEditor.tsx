@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
 import { ProductPicker } from "./ProductPicker";
 import { SaleProductPicker } from "./SaleProductPicker";
+import { IconColor } from "./IconColor";
 import { Ico } from "./icons";
 import { fieldClass, Group, Panel } from "./Group";
 
@@ -79,6 +80,11 @@ export function SectionEditor({ section, template, busy, pages, onChange, onUnli
       {list && (
         <Group title={noun} icon="steps" defaultOpen>
           <ListEditor kind={list} content={section.content} busy={busy} pages={pages} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
+      {list?.fields.some((f) => f.icon) && (
+        <Group title="Icon colour" icon="sparkle">
+          <IconColor content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}
       <Group title="Style and movement" icon="sparkle">
@@ -198,7 +204,7 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
 
 /** Every plain piece of text in a section (headline, intro, button label…) as a box to type in. */
 function TextFields({ content, busy, hide = [], onSave }: { content: Record<string, unknown>; busy: boolean; hide?: string[]; onSave: (content: Record<string, unknown>) => Promise<void> }) {
-  const keys = Object.keys(content).filter((k) => typeof content[k] === "string" && k !== "photo" && !hide.includes(k));
+  const keys = Object.keys(content).filter((k) => typeof content[k] === "string" && k !== "photo" && k !== "iconColor" && !hide.includes(k));
   const [draft, setDraft] = useState<Record<string, string>>({});
   if (keys.length === 0) return <p className="m-0 text-[13px] text-muted">This section has no words to change.</p>;
 

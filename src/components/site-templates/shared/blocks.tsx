@@ -36,9 +36,21 @@ export function Heading({ title, intro, center }: { title: string; intro?: strin
 
 /* ---------------------------------- steps --------------------------------- */
 
+/** The icon colour the owner chose for a section, when there is one. */
+const iconTone = (c: Content): string | undefined => (typeof c.iconColor === "string" && /^#[0-9a-fA-F]{6}$/.test(c.iconColor) ? c.iconColor : undefined);
+/** White or near-black words, whichever reads better on this colour. */
+const onTone = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.62 ? "#1c1b19" : "#ffffff";
+};
+
+
 export function Steps({ c, variant, badge, fallback }: { c: Content; variant: string; badge: string; fallback: string }) {
   const steps = items<{ title?: string; text?: string; icon?: string }>(c);
   const title = text(c, "title", fallback);
+  const tone = iconTone(c);
+  const badgeStyle = tone ? { background: tone, color: onTone(tone) } : accentBg;
   const mark = (s: { icon?: string }, i: number) => (isIconKey(s.icon) ? <Icon name={s.icon} /> : i + 1);
 
   if (variant === "list") {
@@ -49,7 +61,7 @@ export function Steps({ c, variant, badge, fallback }: { c: Content; variant: st
           {steps.map((s, i) => (
             <li key={i} className="an-rv relative flex gap-4 pb-7 last:pb-0">
               {i < steps.length - 1 && <span aria-hidden="true" className="absolute left-5 top-11 h-[calc(100%-2.75rem)] w-px" style={{ background: "var(--an-line)" }} />}
-              <span className={cn("flex size-10 shrink-0 items-center justify-center text-base font-extrabold", badge)} style={accentBg}>{mark(s, i)}</span>
+              <span className={cn("flex size-10 shrink-0 items-center justify-center text-base font-extrabold", badge)} style={badgeStyle}>{mark(s, i)}</span>
               <div className="pt-1">
                 <h3 className="an-big m-0 text-[22px] leading-tight">{s.title}</h3>
                 <p className="mb-0 mt-1.5 text-[15px] leading-[1.6]" style={muted}>{s.text}</p>
@@ -67,7 +79,7 @@ export function Steps({ c, variant, badge, fallback }: { c: Content; variant: st
       <div className="grid gap-3 md:grid-cols-4 md:gap-5">
         {steps.map((s, i) => (
           <div key={i} className="an-rv rounded-[18px] border p-5 md:p-6" style={cardStyle}>
-            <span className={cn("flex size-10 items-center justify-center text-base font-extrabold", badge)} style={accentBg}>{mark(s, i)}</span>
+            <span className={cn("flex size-10 items-center justify-center text-base font-extrabold", badge)} style={badgeStyle}>{mark(s, i)}</span>
             <h3 className="an-big mb-0 mt-4 text-[22px] leading-tight">{s.title}</h3>
             <p className="mb-0 mt-2 text-[15px] leading-[1.6]" style={muted}>{s.text}</p>
           </div>
@@ -175,13 +187,14 @@ export function Faq({ c, variant, fallback }: { c: Content; variant: string; fal
 
 export function Stats({ c, variant }: { c: Content; variant: string }) {
   const points = items<{ value?: string; label?: string; icon?: string }>(c);
+  const iconColor = iconTone(c) ?? "var(--an-act)";
 
   if (variant === "big") {
     return (
       <div className="an-rv grid grid-cols-2 gap-x-4 gap-y-8 border-y py-8 md:grid-cols-4 md:py-12" style={lineBorder}>
         {points.map((p, i) => (
           <div key={i} className="flex flex-col items-center text-center">
-            {isIconKey(p.icon) && <span className="mb-3 block" style={{ color: "var(--an-act)" }}><Icon name={p.icon} size={30} /></span>}
+            {isIconKey(p.icon) && <span className="mb-3 block" style={{ color: iconColor }}><Icon name={p.icon} size={30} /></span>}
             <strong className="an-big block text-[clamp(30px,5vw,56px)] leading-none" style={{ color: "var(--an-act)" }}>{p.value}</strong>
             <span className="mt-2 block text-[14px] leading-snug md:text-[15px]" style={muted}>{p.label}</span>
           </div>
@@ -194,7 +207,7 @@ export function Stats({ c, variant }: { c: Content; variant: string }) {
     <div className="an-rv grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {points.map((p, i) => (
         <div key={i} className="rounded-[16px] border p-4 md:p-5" style={cardStyle}>
-          {isIconKey(p.icon) && <span className="mb-2.5 block" style={{ color: "var(--an-act)" }}><Icon name={p.icon} /></span>}
+          {isIconKey(p.icon) && <span className="mb-2.5 block" style={{ color: iconColor }}><Icon name={p.icon} /></span>}
           <strong className="block text-base md:text-lg">{p.value}</strong>
           <span className="mt-1 block text-[13px] leading-snug md:text-[14px]" style={muted}>{p.label}</span>
         </div>
