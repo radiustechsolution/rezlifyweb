@@ -9,7 +9,7 @@ import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./glow.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
+import { categoryHref, chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
 import { slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -190,6 +190,12 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
       return <HeroSlider slides={slidesFrom(c, site)} edge={heroEdge(c)} auto={isOn(section, "slides")} minHeight="clamp(400px, 52vw, 580px)" />;
     case "banner":
       return <HeroBanner c={c} site={site} />;
+    case "spotlight":
+      return <HeroSpotlight c={c} site={site} />;
+    case "collection":
+      return <HeroCollection c={c} site={site} />;
+    case "ritual":
+      return <HeroRitual c={c} site={site} />;
     default:
       return <HeroSplit c={c} site={site} />;
   }
@@ -227,6 +233,94 @@ function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSi
   
         </div>
       </EdgeInner>
+    </div>
+  );
+}
+
+/** Centred words over one wide photo, with a strip of three promises under it. */
+function HeroSpotlight({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const rows = items<{ title?: string }>(c).filter((r) => r.title).slice(0, 4);
+  const promises = rows.length > 0 ? rows.map((r) => r.title as string) : ["Authentic products", "Delivery nationwide", "Easy returns"];
+  return (
+    <div className={cn(heroEdge(c) && "an-bleed")}>
+      <div className="relative flex min-h-[clamp(400px,50vw,560px)] items-center justify-center overflow-hidden text-center" style={{ background: "var(--gl-ink)", color: "#fff" }}>
+        <Photo src={c.photo} label="your best product" className="absolute inset-0 h-full w-full" quiet />
+        <div className="absolute inset-0" style={{ background: "rgba(20,14,18,.42)" }} />
+        <EdgeInner edge={heroEdge(c)}>
+          <div className="relative mx-auto flex max-w-[760px] flex-col items-center gap-4 px-5 py-14 md:gap-6 md:px-8">
+            {badge(c, true)}
+            {eyebrow(c, true)}
+            <h1 className="an-big m-0 text-[clamp(34px,5.6vw,72px)] leading-[1.02]">{text(c, "headline", "Skin that looks like yours, on a good day.")}</h1>
+            <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90 md:text-lg">{text(c, "intro")}</p>
+            <Buttons c={c} site={site} center />
+          </div>
+        </EdgeInner>
+      </div>
+      <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 px-4 py-3.5 text-sm font-semibold" style={{ background: "var(--gl-tint)" }}>
+        {promises.map((t, i) => <span key={i} className="inline-flex items-center gap-2"><span className="block size-1.5 rounded-full" style={{ background: "var(--an-act)" }} />{t}</span>)}
+      </div>
+    </div>
+  );
+}
+
+/** One tall photo with the words on it, and two category cards beside it. */
+function HeroCollection({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const rows = items<{ title?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 2);
+  const names = Array.from(new Set((site.products ?? []).map((p) => p.category).filter((n): n is string => !!n)));
+  const fallback = [0, 1].map((i) => {
+    const name = names[i] ?? (i === 0 ? "Cleansers" : "Sun care");
+    const first = (site.products ?? []).find((p) => p.category === name);
+    return { title: name, link: "", photo: first?.photos?.[0]?.url ?? "" };
+  });
+  const cards = rows.length > 0 ? rows : fallback;
+  return (
+    <div className="grid gap-3 rounded-[28px] p-3 md:grid-cols-[1.35fr_1fr] md:gap-4 md:rounded-[40px] md:p-5" style={{ background: "var(--gl-tint)" }}>
+      <div className="relative flex min-h-[420px] items-end overflow-hidden rounded-[22px] md:min-h-[520px] md:rounded-[30px]" style={{ background: "var(--gl-ink)", color: "#fff" }}>
+        <Photo src={c.photo} label="your best product" className="absolute inset-0 h-full w-full" quiet />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(20,14,18,.74) 0%, rgba(20,14,18,0) 62%)" }} />
+        <div className="relative flex max-w-[520px] flex-col items-start gap-3 p-5 md:gap-4 md:p-9">
+          {eyebrow(c, true)}
+          <h1 className="an-big m-0 text-[clamp(30px,4.6vw,58px)] leading-[1.02]">{text(c, "headline", "New in: glow serums")}</h1>
+          <p className="m-0 text-base leading-[1.6] opacity-90">{text(c, "intro")}</p>
+          <Buttons c={c} site={site} />
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-rows-2 md:gap-4">
+        {cards.map((r, i) => (
+          <a key={i} href={r.link ? linkFor(site, r.link) : categoryHref(site, r.title ?? "")} className="relative flex min-h-[200px] items-end overflow-hidden rounded-[22px] no-underline md:min-h-0 md:rounded-[30px]" style={{ background: "var(--an-card2)" }}>
+            <Photo src={r.photo} label={r.title ?? "a category"} className="absolute inset-0 h-full w-full" quiet />
+            <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(20,14,18,.6) 0%, rgba(20,14,18,0) 55%)" }} />
+            <span className="an-big relative p-5 text-[26px] leading-[1] text-white md:p-6 md:text-[32px]">{r.title}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A centred headline and a row of round picks, one for each step of a routine. */
+function HeroRitual({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const rows = items<{ title?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 5);
+  const picks = rows.length > 0
+    ? rows.map((r) => ({ title: r.title as string, href: r.link ? linkFor(site, r.link) : shopLink(site), photo: r.photo }))
+    : (site.products ?? []).slice(0, 4).map((p) => ({ title: p.name, href: `${site.basePath ?? ""}/shop/${p.slug}`, photo: p.photos?.[0]?.url }));
+  return (
+    <div className="flex flex-col items-center gap-5 rounded-[28px] px-5 py-10 text-center md:gap-7 md:rounded-[40px] md:px-12 md:py-14" style={{ background: "var(--gl-tint)" }}>
+      {badge(c)}
+      {eyebrow(c)}
+      <h1 className="an-big m-0 max-w-[820px] text-[clamp(32px,5.2vw,66px)] leading-[1.04]">{text(c, "headline", "Your morning, in four steps.")}</h1>
+      {text(c, "intro") && <p className="m-0 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+      {picks.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-5 md:gap-x-9">
+          {picks.map((r, i) => (
+            <a key={i} href={r.href} className="group flex w-[72px] flex-col items-center gap-2 no-underline md:w-[128px]">
+              <Photo src={r.photo} label={r.title} className="aspect-square w-full rounded-full border transition-transform duration-300 group-hover:scale-[1.05]" />
+              <span className="text-[12px] font-semibold leading-tight md:text-[15px]"><span style={muted}>{i + 1}</span> {r.title}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      <Buttons c={c} site={site} center />
     </div>
   );
 }

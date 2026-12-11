@@ -261,6 +261,7 @@ export function hasWidthChoice(type: string, variant: string, template: string):
   if (type !== "hero") return false;
   if (variant === "slider") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech"].includes(template);
   if (variant === "banner") return ["bakery", "hush", "market", "glow", "swift", "home"].includes(template);
+  if (variant === "spotlight") return template === "glow";
   return false;
 }
 
@@ -843,6 +844,9 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "split", label: "Soft panel with a photo and a delivery promise" },
       { key: "slider", label: "Full-width sliding banner" },
       { key: "banner", label: "One wide photo with words on it" },
+      { key: "spotlight", label: "Centred words over a photo, with three promises" },
+      { key: "collection", label: "One tall photo and two category cards" },
+      { key: "ritual", label: "Centred headline with round product picks" },
     ],
     categories: [
       { key: "default", label: "Picture cards with names below" },
@@ -1005,7 +1009,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
           : variant === "arches"
             ? [{ key: "photos", label: "Three photos (the second one is the tallest)", many: true }]
-            : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid"
+            : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid" || variant === "ritual"
             ? []
             : variant === "rooms" || variant === "centered"
             ? [{ key: "photos", label: "Photos (the first three show, the main one is in the middle)", many: true, main: true }]
@@ -1067,6 +1071,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like Picked this morning" }, { key: "title", label: "Big words, like Fresh from the farm." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   glow: {
+    "hero:spotlight": { noun: "promise", fields: [{ key: "title", label: "Promise, like Delivery nationwide" }] },
+    "hero:collection": { noun: "card", fields: [{ key: "title", label: "Card name, like Cleansers" }, { key: "link", label: "Where it goes (leave empty for that category)" }, { key: "photo", label: "Photo for this card", photo: true }] },
+    "hero:ritual": { noun: "step", fields: [{ key: "title", label: "Step, like Cleanse" }, { key: "link", label: "Where it goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this step", photo: true }] },
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New in" }, { key: "title", label: "Big words, like Meet the new serum." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   swift: {
