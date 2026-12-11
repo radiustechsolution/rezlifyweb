@@ -132,7 +132,7 @@ export function OrderLookup({ site, enabled }: { site: string; enabled: boolean 
 
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[15px]">
             {order.items.map((item, i) => (
-              <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""} × {item.quantityLabel}</span><span>{money(item.lineTotal)}</span></li>
+              <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""}{item.choices && item.choices.length > 0 ? ` · ${item.choices.map((c) => c.name).join(", ")}` : ""} × {item.quantityLabel}{item.note ? <em className="block text-[13px] opacity-70">“{item.note}”</em> : null}</span><span>{money(item.lineTotal)}</span></li>
             ))}
           </ul>
           {(order.deliveryFee ?? 0) > 0 && <div className="flex justify-between text-[15px]"><span style={muted}>Delivery{order.deliveryArea ? ` · ${order.deliveryArea}` : ""}{order.deliveryFeeOnline ? "" : " (paid to the rider)"}</span><span>{money(order.deliveryFee ?? 0)}</span></div>}

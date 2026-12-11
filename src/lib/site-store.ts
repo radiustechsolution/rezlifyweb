@@ -15,6 +15,9 @@ export type BasketLine = {
   inStock: boolean;
   minQuantity: number;
   quantityStep: number;
+  /** What was picked on this line, and the customer's note. */
+  choices?: { group: string; name: string; delta: number }[];
+  note?: string | null;
 };
 
 /** How this shop delivers: fees are kobo. With areas the customer picks one; "other" uses the flat fee when there is one. */
@@ -23,7 +26,7 @@ export type DeliveryRules = { enabled: boolean; flatFee: number | null; areas: {
 export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean; delivery?: DeliveryRules | null };
 export const EMPTY_BASKET: Basket = { lines: [], count: 0, subtotal: 0 };
 
-export type PlacedOrder = { code: string; status: string; subtotal: number; total?: number; deliveryFee?: number; payRider?: number; deliveryEta?: string | null; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
+export type PlacedOrder = { code: string; status: string; subtotal: number; total?: number; deliveryFee?: number; payRider?: number; deliveryEta?: string | null; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; choices?: { group: string; name: string; delta: number }[]; note?: string | null; quantityLabel: string; lineTotal: number }[] };
 
 export type CheckoutInput = { customer_name: string; phone: string; email?: string; delivery_method: "pickup" | "delivery"; address?: string; delivery_area?: string; note?: string; website?: string };
 
@@ -83,7 +86,7 @@ export async function fetchBasket(site: string): Promise<Basket> {
   }
 }
 
-export async function addToBasket(site: string, input: { product_id: number; variant_id?: number | null; quantity: number }): Promise<Basket> {
+export async function addToBasket(site: string, input: { product_id: number; variant_id?: number | null; quantity: number; choices?: number[]; note?: string }): Promise<Basket> {
   const r = await call<{ data: Basket; token: string }>(site, "basket/items", { method: "POST", body: input });
   if (r.token) saveToken(site, r.token);
   return r.data;
@@ -123,7 +126,7 @@ export async function placeOrder(site: string, input: CheckoutInput): Promise<Pl
 }
 
 /** What a customer sees when they look up an order with its code and their phone number. */
-export type LookedUpOrder = { code: string; status: "new" | "confirmed" | "completed" | "cancelled"; paymentStatus: string; deliveryMethod: "pickup" | "delivery"; subtotal: number; deliveryFee?: number; deliveryArea?: string | null; deliveryFeeOnline?: boolean; total?: number; payRider?: number; deliveryEta?: string | null; dispatchedAt?: string | null; riderName?: string | null; riderPhone?: string | null; createdAt: string; items: { name: string; variant: string | null; quantityLabel: string; lineTotal: number }[] };
+export type LookedUpOrder = { code: string; status: "new" | "confirmed" | "completed" | "cancelled"; paymentStatus: string; deliveryMethod: "pickup" | "delivery"; subtotal: number; deliveryFee?: number; deliveryArea?: string | null; deliveryFeeOnline?: boolean; total?: number; payRider?: number; deliveryEta?: string | null; dispatchedAt?: string | null; riderName?: string | null; riderPhone?: string | null; createdAt: string; items: { name: string; variant: string | null; choices?: { group: string; name: string; delta: number }[]; note?: string | null; quantityLabel: string; lineTotal: number }[] };
 
 export const lookUpOrder = (site: string, code: string, phone: string) =>
   call<{ data: LookedUpOrder }>(site, `orders/${encodeURIComponent(code.trim().toUpperCase())}?phone=${encodeURIComponent(phone.trim())}`).then((r) => r.data);

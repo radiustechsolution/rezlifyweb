@@ -162,7 +162,7 @@ export function OrderManager() {
             <ul className="mt-3 space-y-1 text-[14px]">
               {o.items.map((item, i) => (
                 <li key={i} className="flex justify-between gap-3">
-                  <span>{item.name}{item.variant ? ` · ${item.variant}` : ""} × {item.quantityLabel}</span>
+                  <span>{item.name}{item.variant ? ` · ${item.variant}` : ""}{item.choices && item.choices.length > 0 ? ` · ${item.choices.map((c) => c.name).join(", ")}` : ""} × {item.quantityLabel}{item.note ? <em className="block text-[13px] text-muted">“{item.note}”</em> : null}</span>
                   <span className="text-muted">{naira(item.lineTotal)}</span>
                 </li>
               ))}

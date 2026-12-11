@@ -38,6 +38,19 @@ export type PublishedProduct = {
   inStock: boolean;
   options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
   variants: { id: number; valueIds: number[]; label: string; price: number; inStock?: boolean }[];
+  /** Questions to answer on this item (Protein, Extras…), each answer with the price it adds. Kobo; can be negative. */
+  choiceGroups?: ProductChoiceGroup[];
+};
+
+export type ProductChoiceGroup = {
+  id: number;
+  name: string;
+  required: boolean;
+  multiple: boolean;
+  min: number;
+  /** Null means no limit. */
+  max: number | null;
+  choices: { id: number; name: string; priceDelta: number; available: boolean; default: boolean }[];
 };
 
 /** What the owner chose for the footer. Anything missing means the design's own. */

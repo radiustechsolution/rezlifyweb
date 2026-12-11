@@ -14,14 +14,14 @@ import {
 } from "@/lib/site-store";
 import type { PublishedProduct } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
-import { money, perUnit } from "./helpers";
+import { choiceText, deltaText, money, perUnit } from "./helpers";
 
 type View = "basket" | "checkout" | "done";
 
 type Ctx = {
   enabled: boolean;
   basket: Basket;
-  add: (productId: number, variantId: number | null, quantity: number) => Promise<boolean>;
+  add: (productId: number, variantId: number | null, quantity: number, extra?: { choices?: number[]; note?: string }) => Promise<boolean>;
   open: () => void;
 };
 
@@ -49,8 +49,8 @@ export function BasketProvider({ site, enabled, children }: { site: string; enab
   }, [site, enabled]);
 
   const add = useCallback(
-    async (productId: number, variantId: number | null, quantity: number) => {
-      const next = await addToBasket(site, { product_id: productId, variant_id: variantId, quantity });
+    async (productId: number, variantId: number | null, quantity: number, extra?: { choices?: number[]; note?: string }) => {
+      const next = await addToBasket(site, { product_id: productId, variant_id: variantId, quantity, ...(extra?.choices?.length ? { choices: extra.choices } : {}), ...(extra?.note ? { note: extra.note } : {}) });
       setBasket(next);
       setPanel(true);
       return true;
@@ -92,6 +92,9 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
   const [quantity, setQuantity] = useState(product.minQuantity);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const groups = product.choiceGroups ?? [];
+  const [picks, setPicks] = useState<Record<number, number[]>>(() => Object.fromEntries(groups.map((g) => [g.id, g.choices.filter((c) => c.default && c.available).map((c) => c.id)])));
+  const [note, setNote] = useState("");
 
   const picked = product.options.every((o) => chosen[o.id] !== undefined);
   const variant = useMemo(() => {
@@ -100,17 +103,22 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
     return product.variants.find((v) => v.valueIds.length === ids.length && ids.every((id) => v.valueIds.includes(id))) ?? null;
   }, [product, chosen, picked]);
 
-  const unitPrice = variant?.price ?? product.price;
+  const extras = groups.reduce((sum, g) => sum + g.choices.filter((c) => (picks[g.id] ?? []).includes(c.id)).reduce((s, c) => s + c.priceDelta, 0), 0);
+  const unitPrice = Math.max(0, (variant?.price ?? product.price) + extras);
   const soldOut = !product.inStock || (variant ? variant.inStock === false : false);
   const step = product.quantityStep || 1;
 
   async function add() {
     if (!ctx) return;
     if (product.options.length > 0 && !variant) return setProblem(picked ? "That choice is not available." : "Choose " + product.options.filter((o) => chosen[o.id] === undefined).map((o) => o.name.toLowerCase()).join(" and ") + " first.");
+    for (const g of groups) {
+      const n = (picks[g.id] ?? []).length;
+      if (n < g.min) return setProblem(g.min > 1 ? `Pick at least ${g.min} for ${g.name.toLowerCase()}.` : `Choose ${g.name.toLowerCase()} first.`);
+    }
     setProblem("");
     setBusy(true);
     try {
-      await ctx.add(product.id, variant?.id ?? null, quantity);
+      await ctx.add(product.id, variant?.id ?? null, quantity, { choices: groups.flatMap((g) => picks[g.id] ?? []), note: note.trim() });
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Could not add it. Please try again.");
     } finally {
@@ -145,6 +153,47 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
         </div>
       ))}
 
+      {groups.map((group) => {
+        const chosen = picks[group.id] ?? [];
+        const full = group.multiple && group.max !== null && chosen.length >= group.max;
+        const hint = !group.multiple ? "Pick one" : group.max ? `Pick up to ${group.max}` : "Pick any";
+        function toggle(id: number) {
+          setProblem("");
+          if (!group.multiple) return setPicks({ ...picks, [group.id]: chosen.includes(id) && !group.required ? [] : [id] });
+          setPicks({ ...picks, [group.id]: chosen.includes(id) ? chosen.filter((x) => x !== id) : full ? chosen : [...chosen, id] });
+        }
+        return (
+          <div key={group.id}>
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-xs font-bold tracking-[.1em]">
+              <span style={{ color: "var(--an-act)" }}>{group.name.toUpperCase()}</span>
+              <span className="font-semibold tracking-normal" style={muted}>{group.required ? "Required" : "Optional"} · {hint}</span>
+            </div>
+            <div className="flex flex-col gap-2" role={group.multiple ? "group" : "radiogroup"} aria-label={group.name}>
+              {group.choices.map((choice) => {
+                const on = chosen.includes(choice.id);
+                const blocked = !choice.available || (full && !on);
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    role={group.multiple ? "checkbox" : "radio"}
+                    aria-checked={on}
+                    disabled={blocked}
+                    onClick={() => toggle(choice.id)}
+                    className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 text-left text-[15px] disabled:cursor-not-allowed disabled:opacity-45"
+                    style={on ? { borderColor: "var(--an-btn)", background: "color-mix(in srgb, var(--an-btn) 9%, transparent)" } : lineBorder}
+                  >
+                    <span aria-hidden="true" className={cn("flex size-5 shrink-0 items-center justify-center border-[1.5px] text-[11px] font-extrabold", group.multiple ? "rounded-[6px]" : "rounded-full")} style={on ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "var(--an-btn)" } : lineBorder}>{on ? "✓" : ""}</span>
+                    <span className={cn("min-w-0 flex-1 font-semibold", !choice.available && "line-through")}>{choice.name}</span>
+                    {!choice.available ? <span className="text-[13px] font-semibold" style={muted}>Sold out</span> : choice.priceDelta !== 0 ? <span className="text-[14px] font-bold" style={muted}>{deltaText(choice.priceDelta)}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
       {!soldOut && (
         <div>
           <div className="mb-2 text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>HOW MUCH</div>
@@ -157,6 +206,13 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
         </div>
       )}
 
+      {!soldOut && groups.length > 0 && (
+        <label className="block">
+          <span className="mb-2 block text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>A NOTE <span className="font-semibold tracking-normal" style={muted}>(optional)</span></span>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} placeholder="For example: no pepper, less rice" className="w-full rounded-[14px] border-[1.5px] bg-transparent px-4 py-3 text-base focus:outline-none" style={lineBorder} />
+        </label>
+      )}
+
       {problem && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{problem}</p>}
 
       <div className="flex flex-col gap-2">
@@ -164,7 +220,7 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
           <span className="flex min-h-14 items-center justify-center rounded-full border-[1.5px] text-base font-bold" style={lineBorder}>Sold out for now</span>
         ) : ctx?.enabled ? (
           <button type="button" disabled={busy} onClick={() => void add()} className="an-btn flex min-h-14 cursor-pointer items-center justify-center rounded-full text-base font-bold disabled:opacity-60" style={accentBg}>
-            {busy ? "Adding…" : "Add to basket"}
+            {busy ? "Adding…" : groups.length > 0 ? `Add to basket · ${money(Math.round(unitPrice * quantity))}` : "Add to basket"}
           </button>
         ) : (
           <span className="flex min-h-14 items-center justify-center rounded-full border-[1.5px] px-4 text-center text-sm font-semibold" style={lineBorder}>The basket works on your live website</span>
@@ -232,6 +288,8 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
                       <div>
                         <div className="text-base font-bold">{line.name}</div>
                         {line.variant && <div className="text-[13px]" style={muted}>{line.variant}</div>}
+                        {line.choices && line.choices.length > 0 && <div className="text-[13px]" style={muted}>{choiceText(line.choices)}</div>}
+                        {line.note && <div className="text-[13px] italic" style={muted}>“{line.note}”</div>}
                         {!line.inStock && <div className="text-[13px] font-bold" style={{ color: "var(--an-act)" }}>Not enough in stock. Lower the amount.</div>}
                       </div>
                       <strong>{money(line.lineTotal)}</strong>
@@ -290,7 +348,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
                 </div>
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[15px]">
                   {placed.order.items.map((item, i) => (
-                    <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""} × {item.quantityLabel}</span><span>{money(item.lineTotal)}</span></li>
+                    <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""}{item.choices && item.choices.length > 0 ? ` · ${choiceText(item.choices)}` : ""} × {item.quantityLabel}{item.note ? <em className="block text-[13px]" style={muted}>“{item.note}”</em> : null}</span><span>{money(item.lineTotal)}</span></li>
                   ))}
                 </ul>
                 {(placed.order.deliveryFee ?? 0) > 0 && <div className="flex justify-between text-[15px]"><span style={muted}>Delivery</span><span>{money(placed.order.deliveryFee ?? 0)}</span></div>}

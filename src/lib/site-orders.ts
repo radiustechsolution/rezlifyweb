@@ -5,7 +5,7 @@ import { call, json } from "./site-builder";
 /** The owner's website orders. Money is in kobo. */
 export type OrderStatus = "new" | "confirmed" | "completed" | "cancelled";
 
-export type SiteOrderItem = { name: string; variant: string | null; quantityLabel: string; unitPrice: number; lineTotal: number };
+export type SiteOrderItem = { name: string; variant: string | null; choices?: { group: string; name: string; delta: number }[]; note?: string | null; quantityLabel: string; unitPrice: number; lineTotal: number };
 
 export type SiteOrder = {
   id: string;

@@ -201,8 +201,9 @@ function QuickAdd({ site, product, href }: { site: PublishedSite; product: Publi
   const base = "sg-pill flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border-[1.5px] px-4 text-sm font-bold no-underline transition-opacity disabled:opacity-60";
 
   if (!product.inStock) return <span className={cn(base, "cursor-default opacity-60")} style={lineBorder}>Sold out</span>;
-  if (product.options.length > 0 || !ctx?.enabled || site.basePath) {
-    return <a href={href} className={base} style={lineBorder}>{product.options.length > 0 ? "Choose options" : "View"}</a>;
+  const asks = product.options.length > 0 || (product.choiceGroups?.length ?? 0) > 0;
+  if (asks || !ctx?.enabled || site.basePath) {
+    return <a href={href} className={base} style={lineBorder}>{asks ? "Choose options" : "View"}</a>;
   }
 
   async function add() {

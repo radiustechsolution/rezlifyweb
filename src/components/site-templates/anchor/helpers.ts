@@ -105,3 +105,14 @@ export function linkFor(site: PublishedSite, link: unknown): string {
   }
   return shopLink(site);
 }
+
+/** "+₦1,500", "−₦300", or nothing when a choice does not change the price. Kobo. */
+export function deltaText(delta: number): string {
+  if (!delta) return "";
+  return `${delta > 0 ? "+" : "−"}${money(Math.abs(delta))}`;
+}
+
+/** What was picked on a basket or order line, as one short line: "Beef, Plantain, Egg". */
+export function choiceText(choices?: { name: string }[] | null): string {
+  return (choices ?? []).map((c) => c.name).join(", ");
+}
