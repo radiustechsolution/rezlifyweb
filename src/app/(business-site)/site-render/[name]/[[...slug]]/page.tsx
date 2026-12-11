@@ -12,7 +12,7 @@ import { findPage, getPublishedProduct, getPublishedSite } from "@/lib/server/si
 
 type Props = { params: Promise<{ name: string; slug?: string[] }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+async function pageMetadata({ params }: Props): Promise<Metadata> {
   const { name, slug } = await params;
   const found = await getPublishedSite(name);
   if (found.kind !== "site") return { title: { absolute: "Rezlify" }, robots: { index: false } };
@@ -51,6 +51,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `https://${site.name}.rezlify.com${page.slug ? `/${page.slug}` : ""}` },
     openGraph: { type: "website", siteName: site.title, title, description },
   };
+}
+
+/** Every page of a website: its own metadata, and the website's logo as the little icon in the browser tab (until it has a logo, the Rezlify icon from the root layout shows). */
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const meta = await pageMetadata(props);
+  const { name } = await props.params;
+  const found = await getPublishedSite(name);
+  if (found.kind !== "site" || !found.site.logoPath) return meta;
+  const logo = found.site.logoPath;
+  return { ...meta, icons: { icon: [{ url: logo }], shortcut: [{ url: logo }], apple: [{ url: logo }] } };
 }
 
 export default async function BusinessSite({ params }: Props) {

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { site } from "@/lib/site";
+import { MARK_CENTER, MARK_MINT, MARK_WHITE } from "@/components/brand/mark-paths";
 
 /** The share picture for pages that don't have their own (home, help pages…). */
 export const alt = `${site.name}: ${site.tagline}`;
@@ -22,11 +23,18 @@ export default function Image() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <svg width="64" height="64" viewBox="0 0 48 48">
-            <rect width="48" height="48" rx="13" fill="#054f31" />
-            <path d="M48 17V35A13 13 0 0 1 35 48H17Z" fill="#3a8a60" />
-            <path fill="#ffffff" fillRule="evenodd" d="M14 11H26.500A8.500 8.500 0 0 1 26.500 28H20V37H14ZM20 16.500V22.500H26.500A3 3 0 0 0 26.500 16.500Z" />
-            <path fill="#ffffff" d="M22.500 28H29.500L36 37H29Z" />
+          <svg width="72" height="72" viewBox="0 0 1000 1000">
+            <defs>
+              <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#0B5F3E" />
+                <stop offset="1" stopColor="#110F10" />
+              </linearGradient>
+            </defs>
+            <rect width="1000" height="1000" rx="210" fill="url(#g)" />
+            <g transform={`translate(500 500) scale(1.12) translate(${-MARK_CENTER.x} ${-MARK_CENTER.y})`}>
+              <path fill="#ffffff" fillRule="evenodd" d={MARK_WHITE} />
+              <path fill="#1DCF9F" d={MARK_MINT} />
+            </g>
           </svg>
           <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>{site.wordmark}</div>
         </div>
