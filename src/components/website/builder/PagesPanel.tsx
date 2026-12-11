@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { sectionTypesFor, SECTION_TYPES, variantsFor, type SitePage, type SiteSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { fieldClass, Group, Panel, smallButton } from "./Group";
@@ -21,12 +21,30 @@ type Props = {
   onRemovePage: (page: SitePage) => void;
   onAddPage: (title: string) => Promise<void>;
   onMoveSection: (index: number, by: -1 | 1) => void;
+  onReorderSections: (from: number, to: number) => void;
   onToggleSection: (section: SiteSection) => void;
   onAddSection: (type: string, variant: string) => Promise<void>;
 };
 
 /** The left column: what is on the website. Pages first, then the sections of the chosen page. */
 export function PagesPanel(p: Props) {
+  const [drag, setDrag] = useState<{ from: number; over: number | null } | null>(null);
+  const [order, setOrder] = useState<number[] | null>(null);
+  const serverOrder = p.page.sections.map((x) => x.id).join(",");
+  // A dropped section stays where it was dropped until the saved order arrives.
+  useEffect(() => setOrder(null), [serverOrder, p.page.id]);
+  const sections = order ? order.map((id) => p.page.sections.find((x) => x.id === id)).filter((x): x is SiteSection => !!x) : p.page.sections;
+
+  function drop(to: number) {
+    if (!drag || drag.from === to) return setDrag(null);
+    const ids = sections.map((x) => x.id);
+    const [moved] = ids.splice(drag.from, 1);
+    ids.splice(to, 0, moved);
+    setOrder(ids);
+    setDrag(null);
+    p.onReorderSections(drag.from, to);
+  }
+
   return (
     <Panel>
       {p.readyShop && (
@@ -71,11 +89,31 @@ export function PagesPanel(p: Props) {
 
       <Group title={`On the ${p.page.title} page`} icon="menu" hint={`${p.page.sections.length} sections`} defaultOpen>
         <ul className="m-0 list-none space-y-1.5 p-0">
-          {p.page.sections.map((s, i) => {
+          {sections.map((s, i) => {
             const summary = sectionSummary(s);
             const on = s.id === p.selectedId;
             return (
-              <li key={s.id} className={cn("group flex items-center gap-2.5 rounded-[12px] border p-1.5 transition-colors", on ? "border-brand-500 bg-brand-50" : "border-line hover:border-line-strong hover:bg-sand/60", !s.isVisible && "border-dashed opacity-70")}>
+              <li
+                key={s.id}
+                draggable={!p.busy}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(s.id));
+                  setDrag({ from: i, over: null });
+                }}
+                onDragOver={(e) => {
+                  if (!drag) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (drag.over !== i) setDrag({ ...drag, over: i });
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  drop(i);
+                }}
+                onDragEnd={() => setDrag(null)}
+                className={cn("group flex items-center gap-2.5 rounded-[12px] border p-1.5 transition-colors", drag?.from === i && "opacity-40", drag && drag.over === i && drag.from !== i && "ring-2 ring-brand-500", on ? "border-brand-500 bg-brand-50" : "border-line hover:border-line-strong hover:bg-sand/60", !s.isVisible && "border-dashed opacity-70")}>
+                <span aria-hidden="true" title="Drag to move" className="hidden shrink-0 cursor-grab select-none px-0.5 text-[16px] leading-none text-subtle active:cursor-grabbing lg:block">⋮⋮</span>
                 <button type="button" onClick={() => p.onSelect(s.id)} aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                   <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[10px]", on ? "bg-brand-500 text-white" : "bg-sand text-ink-3")}><Ico name={s.type} /></span>
                   <span className="min-w-0">
@@ -91,7 +129,7 @@ export function PagesPanel(p: Props) {
               </li>
             );
           })}
-          {p.page.sections.length === 0 && <li className="rounded-[10px] border border-dashed border-line-strong p-4 text-center text-[13px] text-muted">Nothing on this page yet.</li>}
+          {sections.length === 0 && <li className="rounded-[10px] border border-dashed border-line-strong p-4 text-center text-[13px] text-muted">Nothing on this page yet.</li>}
         </ul>
         <AddSection template={p.template} busy={p.busy} onAdd={p.onAddSection} />
       </Group>

@@ -189,6 +189,13 @@ export function WebsiteBuilder() {
     void run(() => orderSections(page.id, ids));
   }
 
+  function reorderSections(from: number, to: number) {
+    const ids = page.sections.map((x) => x.id);
+    const [id] = ids.splice(from, 1);
+    ids.splice(to, 0, id);
+    void run(() => orderSections(page.id, ids));
+  }
+
   function publish() {
     if (progress.placeholders > 0 && !window.confirm(`${progress.placeholders} ${progress.placeholders === 1 ? "piece of text still has" : "pieces of text still have"} [brackets] in it, and visitors would see them. Publish anyway?`)) return;
     void run(publishSite);
@@ -304,6 +311,7 @@ export function WebsiteBuilder() {
             onRemovePage={(p) => window.confirm(`Remove the page "${p.title}" and everything on it?`) && void run(() => deletePage(p.id).then((s) => { setPageId(null); setSelectedId(null); return s; }), "Page removed.")}
             onAddPage={(title) => run(() => addPage(title).then((r) => { setPageId(r.created); setSelectedId(null); return r; }))}
             onMoveSection={moveSection}
+            onReorderSections={reorderSections}
             onToggleSection={(s) => void run(() => saveSection(s.id, { is_visible: !s.isVisible }))}
             onAddSection={(type, variant) => run(() => addSection(page.id, { type, variant, content: NEW_SECTION_CONTENT[type] }))}
           />
