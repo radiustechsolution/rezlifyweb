@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./tech.css";
 import { chatHref, isOn, money, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
@@ -171,7 +172,7 @@ function Buttons({ c, site, light }: { c: Record<string, unknown>; site: Publish
 }
 
 function HeroSlider({ c, site, auto }: { c: Record<string, unknown>; site: PublishedSite; auto: boolean }) {
-  return <Slider slides={slidesFrom(c, site)} auto={auto} />;
+  return <Slider slides={slidesFrom(c, site)} auto={auto} edge={heroEdge(c)} />;
 }
 
 /** Showcase: the headline beside four of the shop's own products (featured first, then on sale, then the rest). */

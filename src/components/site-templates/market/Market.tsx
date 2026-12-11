@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./market.css";
 import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
@@ -186,7 +187,7 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
   const c = section.content;
   switch (section.variant) {
     case "slider":
-      return <HeroSlider slides={slidesFrom(c, site)} auto={isOn(section, "slides")} minHeight="clamp(400px, 52vw, 580px)" />;
+      return <HeroSlider slides={slidesFrom(c, site)} edge={heroEdge(c)} auto={isOn(section, "slides")} minHeight="clamp(400px, 52vw, 580px)" />;
     case "banner":
       return <HeroBanner c={c} site={site} />;
     default:
@@ -213,16 +214,19 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
 /** One wide photo with the words laid over it. */
 function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
   return (
-    <div className="relative flex min-h-[clamp(420px,56vw,620px)] items-end overflow-hidden rounded-[26px] md:items-center md:rounded-[40px]" style={{ background: "var(--mk-ink)", color: "#fff" }}>
+    <div className={cn("relative flex min-h-[clamp(420px,56vw,620px)] items-end overflow-hidden rounded-[26px] md:items-center md:rounded-[40px]", heroEdge(c) && "an-bleed")} style={{ background: "var(--mk-ink)", color: "#fff" }}>
       <Photo src={c.photo} label="your best produce" className="absolute inset-0 h-full w-full" quiet />
       <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(12,13,15,.82) 0%, rgba(12,13,15,.45) 55%, rgba(12,13,15,.15) 100%)" }} />
+      <EdgeInner edge={heroEdge(c)}>
       <div className="relative flex max-w-[600px] flex-col items-start gap-4 p-6 md:gap-6 md:p-14">
-        {badge(c, true)}
-        {eyebrow(c, true)}
-        <h1 className="an-big m-0 text-[clamp(36px,6vw,78px)] leading-[1]">{text(c, "headline", "From the farm to your kitchen.")}</h1>
-        <p className="m-0 max-w-[460px] text-base leading-[1.6] opacity-85 md:text-lg">{text(c, "intro")}</p>
-        <Buttons c={c} site={site} />
-      </div>
+          {badge(c, true)}
+          {eyebrow(c, true)}
+          <h1 className="an-big m-0 text-[clamp(36px,6vw,78px)] leading-[1]">{text(c, "headline", "From the farm to your kitchen.")}</h1>
+          <p className="m-0 max-w-[460px] text-base leading-[1.6] opacity-85 md:text-lg">{text(c, "intro")}</p>
+          <Buttons c={c} site={site} />
+  
+        </div>
+      </EdgeInner>
     </div>
   );
 }

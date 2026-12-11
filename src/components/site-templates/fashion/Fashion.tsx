@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./fashion.css";
 import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf, headerContent } from "../anchor/helpers";
@@ -202,7 +203,7 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
   const c = section.content;
   switch (section.variant) {
     case "slider":
-      return <HeroSlider slides={slidesFrom(c, site)} auto={isOn(section, "slides")} minHeight="clamp(380px, 50vw, 560px)" />;
+      return <HeroSlider slides={slidesFrom(c, site)} edge={heroEdge(c)} auto={isOn(section, "slides")} minHeight="clamp(380px, 50vw, 560px)" />;
     case "duo":
       return <HeroDuo c={c} site={site} />;
     case "split":

@@ -1,0 +1,2 @@
+/* A hero that runs edge to edge keeps its words in the page column: the inner box loses its own side padding. */
+.an-edge-in > * { padding-inline: 0 !important; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { buttonsFor, listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
+import { buttonsFor, hasWidthChoice, listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
 import { ProductPicker } from "./ProductPicker";
@@ -64,6 +64,11 @@ export function SectionEditor({ section, template, busy, pages, home, onChange, 
       <Group title="Words" icon="text" defaultOpen>
         <TextFields content={section.content} busy={busy} hide={[...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key)]} onSave={(content) => onChange({ content })} />
       </Group>
+      {hasWidthChoice(section.type, section.variant, template) && (
+        <Group title="Width" icon="hero" defaultOpen>
+          <HeroWidth content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
       {buttons.length > 0 && (
         <Group title={buttons.length > 1 ? "Buttons" : "Button"} icon="hero" defaultOpen>
           <ButtonEditor specs={buttons} content={section.content} busy={busy} pages={pages ?? []} onSave={(content) => onChange({ content })} />
@@ -212,7 +217,7 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
 
 /** Every plain piece of text in a section (headline, intro, button label…) as a box to type in. */
 function TextFields({ content, busy, hide = [], onSave }: { content: Record<string, unknown>; busy: boolean; hide?: string[]; onSave: (content: Record<string, unknown>) => Promise<void> }) {
-  const keys = Object.keys(content).filter((k) => (typeof content[k] === "string" || content[k] === null) && k !== "photo" && k !== "iconColor" && !/^(primary|secondary|button|header|seeAll)(Link|Icon|Style)$/.test(k) && !hide.includes(k));
+  const keys = Object.keys(content).filter((k) => (typeof content[k] === "string" || content[k] === null) && k !== "photo" && k !== "width" && k !== "iconColor" && !/^(primary|secondary|button|header|seeAll)(Link|Icon|Style)$/.test(k) && !hide.includes(k));
   const [draft, setDraft] = useState<Record<string, string>>({});
   if (keys.length === 0) return <p className="m-0 text-[13px] text-muted">This section has no words to change.</p>;
 
@@ -257,5 +262,25 @@ function HowMany({ content, busy, onSave }: { content: Record<string, unknown>; 
       </select>
       <span className="mt-1 block text-[12px] text-muted">Some designs show up to 24 at most.</span>
     </label>
+  );
+}
+
+/** Whether the photo runs from one edge of the screen to the other, or sits in a box. The words stay in the page column either way. */
+function HeroWidth({ content, busy, onSave }: { content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+  const boxed = content.width === "boxed";
+  const choose = (next: "edge" | "boxed") => {
+    const copy: Record<string, unknown> = { ...content };
+    if (next === "boxed") copy.width = "boxed";
+    else delete copy.width;
+    return onSave(copy);
+  };
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {[{ key: "edge", label: "Edge to edge" }, { key: "boxed", label: "In a box" }].map((o) => (
+        <button key={o.key} type="button" disabled={busy} aria-pressed={(o.key === "boxed") === boxed} onClick={() => void choose(o.key as "edge" | "boxed")} className={cn("h-9 cursor-pointer rounded-full border px-3.5 text-[13px] font-semibold text-ink", (o.key === "boxed") === boxed ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }

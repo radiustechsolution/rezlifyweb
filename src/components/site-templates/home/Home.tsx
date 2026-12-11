@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./home.css";
 import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
@@ -244,15 +245,18 @@ function HeroBanner({ c, site, slides }: { c: Record<string, unknown>; site: Pub
   // Several photos slide one after another (the first is the main one); one photo, or sliding switched off, shows just the main one.
   const photos = Array.isArray(c.photos) && c.photos.length > 0 ? (c.photos as unknown[]) : c.photo ? [c.photo] : [];
   return (
-    <div className="relative flex min-h-[440px] items-end overflow-hidden rounded-[24px] md:min-h-[560px] md:rounded-[36px]">
+    <div className={cn("relative flex min-h-[440px] items-end overflow-hidden rounded-[24px] md:min-h-[560px] md:rounded-[36px]", heroEdge(c) && "an-bleed")}>
       <HeroSlides photos={photos} slides={slides} className="absolute inset-0 h-full w-full overflow-hidden" />
       <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.08) 0%, rgba(10,25,16,.78) 100%)" }} />
+      <EdgeInner edge={heroEdge(c)}>
       <div className="relative z-[1] flex w-full flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
-        {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
-        <h1 className="an-big m-0 max-w-[860px] text-[clamp(34px,6vw,72px)] leading-[1]">{text(c, "headline", "Everything for your home.")}</h1>
-        <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90 md:text-xl">{text(c, "intro")}</p>
-        <Buttons c={c} site={site} light />
-      </div>
+          {text(c, "eyebrow") && <span className="w-fit rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={accentBg}>{text(c, "eyebrow")}</span>}
+          <h1 className="an-big m-0 max-w-[860px] text-[clamp(34px,6vw,72px)] leading-[1]">{text(c, "headline", "Everything for your home.")}</h1>
+          <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90 md:text-xl">{text(c, "intro")}</p>
+          <Buttons c={c} site={site} light />
+  
+        </div>
+      </EdgeInner>
     </div>
   );
 }
