@@ -248,13 +248,13 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
-export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market"];
+export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
 
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor"];
-const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market"];
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor"];
+const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market", "glow"];
 
 /** The buttons of this section that have the full set of choices (words, destination, icon, look). */
 export function buttonsFor(type: string, variant: string, template: string, home = false): ButtonSpec[] {
@@ -269,7 +269,7 @@ export function buttonsFor(type: string, variant: string, template: string, home
 const HEADER_BUTTON: Record<string, [string, string]> = {
   anchor: ["Visit", "your visit section"], aura: ["Get a free quote", "your quote section"], bakery: ["Order now", "my shop"], fashion: ["Chat on Rezlify", "Chat on Rezlify"],
   feast: ["Reserve a table", "your booking section"], grace: ["Join live", "your watch section"], haven: ["Give", "your giving section"], home: ["Chat on Rezlify", "Chat on Rezlify"],
-  hush: ["Order now", "my shop"], lens: ["Book a shoot", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"],
+  hush: ["Order now", "my shop"], lens: ["Book a shoot", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
   muse: ["Book now", "your booking section"], shiloh: ["Give", "your giving section"], studio: ["Book now", "your booking section"], swift: ["Order now", "my shop"],
   tech: ["Chat on Rezlify", "Chat on Rezlify"], volt: ["Get a quote", "your quote section"],
 };
@@ -827,6 +827,49 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "centered", label: "Centered card" },
     ],
   },
+  glow: {
+    hero: [
+      { key: "split", label: "Soft panel with a photo and a delivery promise" },
+      { key: "slider", label: "Full-width sliding banner" },
+      { key: "banner", label: "One wide photo with words on it" },
+    ],
+    categories: [
+      { key: "default", label: "Picture cards with names below" },
+      { key: "tall", label: "Tall picture cards" },
+    ],
+    products: [
+      { key: "shop", label: "With category chips and search" },
+      { key: "plain", label: "Plain grid" },
+    ],
+    about: [
+      { key: "split", label: "Photo and story" },
+      { key: "statement", label: "Big statement" },
+    ],
+    steps: [
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "Numbered list" },
+    ],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "spotlight", label: "One big review, others smaller" },
+    ],
+    faq: [
+      { key: "list", label: "Heading beside the questions" },
+      { key: "stacked", label: "Centered, one under another" },
+    ],
+    stats: [
+      { key: "strip", label: "Small cards" },
+      { key: "big", label: "Big numbers" },
+    ],
+    gallery: [
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+    ],
+    cta: [
+      { key: "band", label: "Coloured band" },
+      { key: "centered", label: "Centered card" },
+    ],
+  },
   swift: {
     hero: [
       { key: "compact", label: "Compact dark card with a round dish" },
@@ -935,7 +978,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["studio", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market"];
+const ICON_DESIGNS = ["studio", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
@@ -966,6 +1009,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
   },
   market: {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like Picked this morning" }, { key: "title", label: "Big words, like Fresh from the farm." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
+  },
+  glow: {
+    "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New in" }, { key: "title", label: "Big words, like Meet the new serum." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   swift: {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
