@@ -10,9 +10,9 @@ import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./swift.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf, headerContent } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, money, perUnit, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf, headerContent } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
-import { slidesFrom } from "../shared/slides";
+import { plainRows, showcaseProducts, slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -192,6 +192,12 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
       return <HeroBanner c={c} site={site} />;
     case "search":
       return <HeroSearch c={c} site={site} />;
+    case "card":
+      return <HeroCard c={c} site={site} />;
+    case "rail":
+      return <HeroRail c={c} site={site} />;
+    case "promise":
+      return <HeroPromise c={c} site={site} />;
     default:
       return <HeroCompact c={c} site={site} />;
   }
@@ -248,6 +254,92 @@ function HeroSearch({ c, site }: { c: Record<string, unknown>; site: PublishedSi
         <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Menu groups">
           {names.map((n) => (
             <a key={n} href={categoryHref(site, n)} className="flex min-h-10 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold no-underline" style={lineBorder}>{n}</a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The words on one side, a photo on the other, and a floating card showing how an order moves. */
+function HeroCard({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const own = plainRows<{ title?: string }>(c).filter((r) => r.title).slice(0, 5).map((r) => r.title as string);
+  const steps = own.length > 0 ? own : ["You order", "We cook", "On its way"];
+  return (
+    <div className="grid items-center gap-10 rounded-[28px] px-5 py-8 md:grid-cols-[1fr_1.1fr] md:gap-14 md:rounded-[40px] md:px-12 md:py-12" style={{ background: "var(--an-card2)" }}>
+      <div className="flex flex-col items-start gap-4 md:gap-6">
+        {text(c, "eyebrow") && <span className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: "var(--an-act)" }}>{text(c, "eyebrow")}</span>}
+        <h1 className="an-big m-0 text-[clamp(32px,5vw,64px)] leading-[1.03]">{text(c, "headline", "Hot food, at your door.")}</h1>
+        <p className="m-0 max-w-[460px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>
+        <Buttons c={c} site={site} />
+      </div>
+      <div className="relative">
+        <Photo src={c.photo} label="your best dish" className="aspect-[5/4] w-full rounded-[24px] md:rounded-[32px]" />
+        <div className="absolute -bottom-5 left-3 w-[200px] rounded-[16px] border p-3.5 md:-left-6 md:w-[240px] md:p-4" style={{ background: "var(--an-card)", borderColor: "var(--an-line)", boxShadow: "var(--an-shadow)" }}>
+          <div className="mb-2 text-[14px] font-bold md:text-[15px]">{text(c, "badge", "Ready in 30 to 45 minutes")}</div>
+          <ol className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px] md:text-[14px]">
+            {steps.map((t, i) => (
+              <li key={i} className="flex items-center gap-2.5" style={i === 0 ? { color: "var(--an-act)", fontWeight: 700 } : muted}>
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={i === 0 ? accentBg : { background: "var(--an-card2)" }}>{i + 1}</span>{t}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A photo banner with the words on it, and a row of your products sliding over its bottom edge. */
+function HeroRail({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const edge = heroEdge(c);
+  const picks = showcaseProducts(site, 10);
+  const cards = picks.length > 0 ? picks.map((p) => ({ name: p.name, price: `${money(p.price)}${perUnit(p.unit)}`, photo: p.photos[0]?.url, href: `${site.basePath ?? ""}/shop/${p.slug}` })) : ["Your first product", "Your second product", "Your third product", "Your fourth product"].map((name) => ({ name, price: "", photo: "", href: shopLink(site) }));
+  return (
+    <div>
+      <div className={cn("relative flex min-h-[clamp(340px,44vw,500px)] items-center overflow-hidden pb-16", edge ? "an-bleed" : "rounded-[26px] md:rounded-[40px]")} style={{ background: "var(--sw-ink)", color: "#fff" }}>
+        <Photo src={c.photo} label="your best dish" className="absolute inset-0 h-full w-full" quiet />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(12,16,20,.82) 0%, rgba(12,16,20,.48) 58%, rgba(12,16,20,.2) 100%)" }} />
+        <EdgeInner edge={edge}>
+          <div className="relative flex max-w-[600px] flex-col items-start gap-4 p-6 md:gap-5 md:p-14">
+            {eyebrow(c)}
+            <h1 className="an-big m-0 text-[clamp(34px,5.6vw,72px)] leading-[1.02]">{text(c, "headline", "Pick your plate.")}</h1>
+            <p className="m-0 max-w-[460px] text-base leading-[1.6] opacity-90 md:text-lg">{text(c, "intro")}</p>
+            <Buttons c={c} site={site} />
+          </div>
+        </EdgeInner>
+      </div>
+      <div className="relative z-[2] -mt-14 flex snap-x gap-3 overflow-x-auto px-1 pb-3 md:gap-4" style={{ scrollbarWidth: "none" }}>
+        {cards.map((p, i) => (
+          <a key={i} href={p.href} className="group w-[150px] shrink-0 snap-start rounded-[16px] border p-2 no-underline md:w-[190px] md:rounded-[20px] md:p-2.5" style={{ background: "var(--an-card)", borderColor: "var(--an-line)", color: "inherit", boxShadow: "var(--an-shadow)" }}>
+            <Photo src={p.photo} label={p.name} className="aspect-[4/3] w-full rounded-[10px] md:rounded-[12px]" />
+            <span className="mt-2 line-clamp-1 block px-0.5 text-[14px] font-semibold">{p.name}</span>
+            {p.price && <span className="block px-0.5 pb-0.5 text-[13px] font-bold" style={{ color: "var(--an-act)" }}>{p.price}</span>}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A dark panel with one huge promise, and a few facts beside it. */
+function HeroPromise({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const facts = plainRows<{ title?: string; text?: string }>(c).filter((r) => r.title).slice(0, 5);
+  return (
+    <div className={cn("grid items-center gap-8 rounded-[28px] px-6 py-10 md:gap-14 md:rounded-[40px] md:px-14 md:py-14", facts.length > 0 && "md:grid-cols-[1.1fr_1fr]")} style={{ background: "var(--sw-ink)", color: "var(--sw-ink-tx)" }}>
+      <div className="flex flex-col items-start gap-4 md:gap-5">
+        {eyebrow(c)}
+        <h1 className="an-big m-0 text-[clamp(40px,6.4vw,88px)] leading-[.98]">{text(c, "headline", "30 min")}</h1>
+        <p className="m-0 max-w-[460px] text-base leading-[1.6] opacity-85 md:text-lg">{text(c, "intro")}</p>
+        <Buttons c={c} site={site} />
+      </div>
+      {facts.length > 0 && (
+        <div className="flex flex-col">
+          {facts.map((f, i) => (
+            <div key={i} className="flex items-baseline justify-between gap-4 border-b py-3 last:border-b-0 md:py-4" style={{ borderColor: "rgba(255,255,255,.2)" }}>
+              <span className="text-[15px] opacity-75 md:text-base">{f.title}</span>
+              <strong className="text-right text-base md:text-xl">{f.text}</strong>
+            </div>
           ))}
         </div>
       )}
