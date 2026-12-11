@@ -2,7 +2,7 @@ import localFont from "next/font/local";
 import { ProductGrid } from "../shared/ProductGrid";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
-import { ContactBand } from "../shared/band";
+import { ContactBand, SectionBand } from "../shared/band";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -167,7 +167,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
   const book = pageHref(site, "book", "#book");
   const wrap = (children: ReactNode, id?: string) => (
     <section id={id} className={first ? "pt-6" : pad}>
-      {children}
+      <SectionBand c={c} type={section.type}>{children}</SectionBand>
     </section>
   );
 

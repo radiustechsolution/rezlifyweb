@@ -258,9 +258,9 @@ const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion"
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
-  if (type === "contact") return true;
-  if (type === "sale" || (type === "promos" && variant === "wide")) return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
-  if (type !== "hero") return false;
+  if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
+  if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
+  if (type !== "hero") return true;
   if (variant === "slider") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech"].includes(template);
   if (variant === "banner") return ["bakery", "hush", "market", "glow", "swift", "home"].includes(template);
   if (variant === "spotlight") return template === "glow";

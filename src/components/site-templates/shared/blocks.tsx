@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { items, safeUrl, text } from "../anchor/helpers";
 import { Icon, isIconKey } from "./icons";
 import { SiteButton } from "./btn";
+import { bandEdge } from "./band";
 
 /**
  * Sections that Market and Studio share, each in more than one look. The owner picks the look (the
@@ -270,24 +271,37 @@ export function Gallery({ c, variant, card, label, fallback }: { c: Content; var
 /* ----------------------------------- cta ---------------------------------- */
 
 export function Cta({ site, c, variant, href, fallbackTitle, fallbackLabel }: { site: PublishedSite; c: Content; variant: string; href: string; fallbackTitle: string; fallbackLabel: string }) {
+  const edge = bandEdge(c);
   if (variant === "centered") {
-    return (
-      <div className="an-rv flex flex-col items-center gap-5 rounded-[26px] border px-6 py-12 text-center md:py-20" style={cardStyle}>
+    const inner = (
+      <>
         <h2 className="an-big m-0 max-w-[760px] text-[clamp(28px,5vw,56px)] leading-[1.04]">{text(c, "title", fallbackTitle)}</h2>
         {text(c, "text") && <p className="m-0 max-w-[520px] text-[16px] leading-[1.6] md:text-lg" style={muted}>{text(c, "text")}</p>}
         <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel={fallbackLabel} fallbackHref={href} className="min-h-[56px] rounded-full px-9 text-[16px] font-extrabold" filled={accentBg} />
+      </>
+    );
+    return edge ? (
+      <div className="an-rv an-bleed" style={{ background: "var(--an-card2)" }}>
+        <div className="mx-auto flex w-full max-w-[1232px] flex-col items-center gap-5 px-3 py-12 text-center md:px-6 md:py-20">{inner}</div>
       </div>
+    ) : (
+      <div className="an-rv flex flex-col items-center gap-5 rounded-[26px] border px-6 py-12 text-center md:py-20" style={cardStyle}>{inner}</div>
     );
   }
 
-  return (
-    <div className="an-rv flex flex-col items-start gap-4 rounded-[26px] p-6 md:flex-row md:items-center md:justify-between md:gap-8 md:p-12" style={accentBg}>
-      <div>
-        <h2 className="an-big m-0 text-[clamp(28px,5vw,52px)] leading-[1.04]">{text(c, "title", fallbackTitle)}</h2>
-        {text(c, "text") && <p className="mb-0 mt-3 max-w-[460px] text-[16px] leading-[1.55] opacity-90">{text(c, "text")}</p>}
-      </div>
-      <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel={fallbackLabel} fallbackHref={href} className="min-h-[54px] rounded-full px-8 text-[16px] font-extrabold" filled={{ background: "var(--an-btnt)", color: "var(--an-btn)" }} outline={{ borderColor: "var(--an-btnt)" }} />
+  const words = (
+    <div>
+      <h2 className="an-big m-0 text-[clamp(28px,5vw,52px)] leading-[1.04]">{text(c, "title", fallbackTitle)}</h2>
+      {text(c, "text") && <p className="mb-0 mt-3 max-w-[460px] text-[16px] leading-[1.55] opacity-90">{text(c, "text")}</p>}
     </div>
+  );
+  const button = <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel={fallbackLabel} fallbackHref={href} className="min-h-[54px] rounded-full px-8 text-[16px] font-extrabold" filled={{ background: "var(--an-btnt)", color: "var(--an-btn)" }} outline={{ borderColor: "var(--an-btnt)" }} />;
+  return edge ? (
+    <div className="an-rv an-bleed" style={accentBg}>
+      <div className="mx-auto flex w-full max-w-[1232px] flex-col items-start gap-4 px-3 py-10 md:flex-row md:items-center md:justify-between md:gap-8 md:px-6 md:py-14">{words}{button}</div>
+    </div>
+  ) : (
+    <div className="an-rv flex flex-col items-start gap-4 rounded-[26px] p-6 md:flex-row md:items-center md:justify-between md:gap-8 md:p-12" style={accentBg}>{words}{button}</div>
   );
 }
 

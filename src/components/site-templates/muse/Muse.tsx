@@ -2,7 +2,7 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
-import { ContactBand } from "../shared/band";
+import { ContactBand, SectionBand } from "../shared/band";
 import { SiteMark } from "../shared/SiteMark";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -81,7 +81,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
   const c = section.content;
   const wrap = (children: ReactNode, id?: string) => (
     <section id={id} className={first ? "pt-4 md:pt-8" : pad}>
-      {children}
+      <SectionBand c={c} type={section.type}>{children}</SectionBand>
     </section>
   );
 

@@ -3,7 +3,7 @@ import { ProductGrid } from "../shared/ProductGrid";
 import { productsFor, headerContent } from "../anchor/helpers";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
-import { ContactBand } from "../shared/band";
+import { ContactBand, SectionBand } from "../shared/band";
 import { SiteMark } from "../shared/SiteMark";
 import { InlineVideo } from "../shared/PlayVideo";
 import localFont from "next/font/local";
@@ -123,7 +123,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
   const c = section.content;
   const wrap = (children: ReactNode, id?: string) => (
     <section id={id} className={first ? "" : pad}>
-      {children}
+      <SectionBand c={c} type={section.type}>{children}</SectionBand>
     </section>
   );
 
