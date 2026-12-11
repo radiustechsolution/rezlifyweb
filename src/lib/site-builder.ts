@@ -846,6 +846,9 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "split", label: "Soft panel with a photo and a delivery promise" },
       { key: "slider", label: "Full-width sliding banner" },
       { key: "banner", label: "One wide photo with words on it" },
+      { key: "spotlight", label: "Centred words over a photo, with three promises" },
+      { key: "collection", label: "One tall photo and two category cards" },
+      { key: "ritual", label: "Centred headline with round product picks" },
     ],
     categories: [
       { key: "default", label: "Picture cards with names below" },
@@ -889,9 +892,6 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "split", label: "Soft panel with a photo and a delivery promise" },
       { key: "slider", label: "Full-width sliding banner" },
       { key: "banner", label: "One wide photo with words on it" },
-      { key: "spotlight", label: "Centred words over a photo, with three promises" },
-      { key: "collection", label: "One tall photo and two category cards" },
-      { key: "ritual", label: "Centred headline with round product picks" },
     ],
     categories: [
       { key: "default", label: "Picture cards with names below" },
