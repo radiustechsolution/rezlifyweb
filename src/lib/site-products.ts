@@ -29,6 +29,8 @@ export type SiteProduct = {
   featured: boolean;
   position: number;
   options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
+  /** What customers pick on this item (Protein, Size, Extras…). Price changes are kobo and can be negative. */
+  choiceGroups?: { id: number; name: string; required: boolean; multiple: boolean; min: number; max: number | null; choices: { id: number; name: string; priceDelta: number; available: boolean; default: boolean }[] }[];
 };
 
 export type SiteUnit = { key: string; label: string; minQuantity: number; quantityStep: number };
@@ -73,3 +75,16 @@ export async function addProductPhotos(id: number, files: File[]): Promise<SiteP
   }
   return camelKeys<{ data: SiteProduct }>(body).data;
 }
+
+/** One question as the editor sends it: price changes in whole naira, ids kept so open baskets stay valid. */
+export type ChoiceGroupInput = {
+  id?: number;
+  name: string;
+  required: boolean;
+  multiple: boolean;
+  max_picks: number | null;
+  choices: { id?: number; name: string; price_delta_naira: number; is_available: boolean; is_default: boolean }[];
+};
+
+export const saveProductChoices = (id: number, groups: ChoiceGroupInput[]) =>
+  call<{ data: SiteProduct }>(`/api/me/site/products/${id}/choices`, json("PUT", { groups })).then((r) => r.data);

@@ -18,6 +18,7 @@ import {
 } from "@/lib/site-products";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
+import { ProductChoices } from "./ProductChoices";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -170,6 +171,7 @@ export function ProductManager() {
                     return ok;
                   }}
                 />
+                <ProductChoices key={`choices-${p.id}`} product={p} others={products} busy={busy} run={run} onChange={replace} />
                 <button
                   type="button"
                   disabled={busy}
@@ -190,7 +192,6 @@ export function ProductManager() {
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-[13px] text-muted">Sizes, colours and other choices for a product are coming next.</p>
     </div>
   );
 }
