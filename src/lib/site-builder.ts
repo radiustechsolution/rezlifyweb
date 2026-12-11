@@ -289,7 +289,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
   if (type === "products") return [{ key: "seeAllLabel", title: "Button under the products, like See all products (shows once you add words)", usual: "my shop page", look: "outline" }];
   if (type === "cta" && CTA_BUTTON_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "this design's usual place", look: "filled" }];
   if (type === "sale" && STORE_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "the product, or my shop", look: "filled" }];
-  if (type === "hero" && STORE_DESIGNS.includes(template) && !["slider", "grid", "tiles", "duo"].includes(variant)) {
+  if (type === "hero" && STORE_DESIGNS.includes(template) && !["slider", "grid", "tiles", "duo", "aisles"].includes(variant)) {
     return [
       { key: "primaryLabel", title: "Main button", usual: "My shop", look: "filled" },
       { key: "secondaryLabel", title: "Second button", usual: "Chat on Rezlify", look: "outline" },
@@ -846,9 +846,9 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "split", label: "Soft panel with a photo and a delivery promise" },
       { key: "slider", label: "Full-width sliding banner" },
       { key: "banner", label: "One wide photo with words on it" },
-      { key: "spotlight", label: "Centred words over a photo, with three promises" },
-      { key: "collection", label: "One tall photo and two category cards" },
-      { key: "ritual", label: "Centred headline with round product picks" },
+      { key: "basket", label: "Words beside four of your products with prices" },
+      { key: "aisles", label: "Big search box with quick links to your aisles" },
+      { key: "deal", label: "Deal of the day: a product, its price and what you save" },
     ],
     categories: [
       { key: "default", label: "Picture cards with names below" },
@@ -892,6 +892,9 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "split", label: "Soft panel with a photo and a delivery promise" },
       { key: "slider", label: "Full-width sliding banner" },
       { key: "banner", label: "One wide photo with words on it" },
+      { key: "spotlight", label: "Centred words over a photo, with three promises" },
+      { key: "collection", label: "One tall photo and two category cards" },
+      { key: "ritual", label: "Centred headline with round product picks" },
     ],
     categories: [
       { key: "default", label: "Picture cards with names below" },
@@ -1011,7 +1014,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
           : variant === "arches"
             ? [{ key: "photos", label: "Three photos (the second one is the tallest)", many: true }]
-            : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid" || variant === "ritual"
+            : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid" || variant === "ritual" || variant === "basket" || variant === "aisles"
             ? []
             : variant === "rooms" || variant === "centered"
             ? [{ key: "photos", label: "Photos (the first three show, the main one is in the middle)", many: true, main: true }]
@@ -1070,6 +1073,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   market: {
+    "hero:aisles": { noun: "aisle", fields: [{ key: "title", label: "Aisle name, like Vegetables" }, { key: "link", label: "Where it goes (leave empty for that category)" }] },
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like Picked this morning" }, { key: "title", label: "Big words, like Fresh from the farm." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   glow: {

@@ -10,9 +10,10 @@ import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./market.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
+import { categoriesOf, categoryHref, chatHref, isOn, items, linkFor, money, perUnit, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
+import { AisleSearch } from "./AisleSearch";
 import { HeroSlider } from "../shared/HeroSlider";
-import { slidesFrom } from "../shared/slides";
+import { showcaseProducts, slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -191,6 +192,12 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
       return <HeroSlider slides={slidesFrom(c, site)} edge={heroEdge(c)} auto={isOn(section, "slides")} minHeight="clamp(400px, 52vw, 580px)" />;
     case "banner":
       return <HeroBanner c={c} site={site} />;
+    case "basket":
+      return <HeroBasket c={c} site={site} />;
+    case "aisles":
+      return <HeroAisles c={c} site={site} />;
+    case "deal":
+      return <HeroDeal c={c} site={site} />;
     default:
       return <HeroSplit c={c} site={site} />;
   }
@@ -228,6 +235,94 @@ function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSi
   
         </div>
       </EdgeInner>
+    </div>
+  );
+}
+
+const productHref = (site: PublishedSite, p: PublishedProduct) => `${site.basePath ?? ""}/shop/${p.slug}`;
+
+/** The words on the left and four of your products on the right, with their prices. */
+function HeroBasket({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const picks = showcaseProducts(site, 4);
+  const tiles = picks.length > 0 ? picks.map((p) => ({ name: p.name, price: `${money(p.price)}${perUnit(p.unit)}`, photo: p.photos[0]?.url, href: productHref(site, p) })) : ["Tomatoes", "Plantain", "Eggs", "Fresh fish"].map((name) => ({ name, price: "", photo: "", href: shopLink(site) }));
+  return (
+    <div className="grid items-center gap-8 rounded-[28px] px-5 py-8 md:grid-cols-[1fr_1.1fr] md:gap-12 md:rounded-[40px] md:px-12 md:py-12" style={{ background: "var(--mk-tint)" }}>
+      <div className="flex flex-col items-start gap-4 md:gap-6">
+        {badge(c)}
+        {eyebrow(c)}
+        <h1 className="an-big m-0 text-[clamp(32px,5vw,64px)] leading-[1.03]">{text(c, "headline", "Picked this morning, at your door by noon.")}</h1>
+        <p className="m-0 max-w-[460px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>
+        <Buttons c={c} site={site} />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 md:gap-3.5">
+        {tiles.map((t, i) => (
+          <a key={i} href={t.href} className="group flex flex-col gap-2 rounded-[18px] border p-2.5 no-underline md:rounded-[22px] md:p-3" style={{ background: "var(--an-card)", borderColor: "var(--an-line)", color: "inherit" }}>
+            <Photo src={t.photo} label={t.name} className="aspect-[4/3] w-full rounded-[12px] md:rounded-[14px] [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.04]" />
+            <span className="line-clamp-1 px-0.5 text-[14px] font-semibold md:text-[15px]">{t.name}</span>
+            {t.price && <span className="px-0.5 pb-0.5 text-[13px] font-bold md:text-[14px]" style={{ color: "var(--an-act)" }}>{t.price}</span>}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A big search box and quick links to your aisles. */
+function HeroAisles({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const own = items<{ title?: string; link?: string }>(c).filter((r) => r.title).slice(0, 8);
+  const aisles = own.length > 0
+    ? own.map((r) => ({ name: r.title as string, href: r.link ? linkFor(site, r.link) : categoryHref(site, r.title as string) }))
+    : categoriesOf(site).slice(0, 7).map((k) => ({ name: k.name, href: categoryHref(site, k.name) }));
+  const fallback = ["Vegetables", "Fruit", "Meat and fish", "Grains", "Drinks"].map((name) => ({ name, href: shopLink(site) }));
+  const list = aisles.length > 0 ? aisles : fallback;
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-[28px] px-5 py-10 text-center md:gap-6 md:rounded-[40px] md:px-12 md:py-16" style={{ background: "var(--an-card2)" }}>
+      {badge(c)}
+      {eyebrow(c)}
+      <h1 className="an-big m-0 max-w-[820px] text-[clamp(32px,5.2vw,66px)] leading-[1.04]">{text(c, "headline", "What are you cooking today?")}</h1>
+      {text(c, "intro") && <p className="m-0 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+      <AisleSearch base={shopLink(site).replace(/#shop$/, "")} placeholder={text(c, "searchHint", "Search for tomatoes, rice, eggs")} enabled={!site.basePath} />
+      <div className="flex flex-wrap justify-center gap-2">
+        {list.map((a, i) => (
+          <a key={i} href={a.href} className="an-btn inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold no-underline" style={{ background: "var(--an-card)", borderColor: "var(--an-line)", color: "inherit" }}>{a.name}</a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A deep panel with one product on offer: its price and how much you save, beside its photo. */
+function HeroDeal({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const all = site.products ?? [];
+  const onSale = (p: PublishedProduct) => !!p.compareAtPrice && p.compareAtPrice > p.price;
+  const product = all.find((p) => p.featured && onSale(p) && p.inStock) ?? all.find((p) => onSale(p) && p.inStock) ?? all.find((p) => p.featured && p.inStock) ?? all.find((p) => p.inStock) ?? null;
+  const saving = product && product.compareAtPrice && onSale(product) ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
+  const photo = product?.photos[0]?.url ?? c.photo;
+  const href = product ? productHref(site, product) : shopLink(site);
+  return (
+    <div className="grid overflow-hidden rounded-[28px] md:grid-cols-[1.1fr_1fr] md:rounded-[40px]" style={{ background: "var(--mk-ink)", color: "var(--mk-ink-tx)" }}>
+      <div className="flex flex-col items-start justify-center gap-3 p-6 md:gap-5 md:p-14">
+        <span className="text-xs font-bold uppercase tracking-[.14em]" style={{ color: "var(--mk-spark)" }}>{text(c, "eyebrow", "Deal of the day")}</span>
+        <h1 className="an-big m-0 text-[clamp(32px,5vw,64px)] leading-[1.03]">{text(c, "headline", product ? product.name : "Today's best deal")}</h1>
+        {text(c, "intro") && <p className="m-0 max-w-[440px] text-base leading-[1.6] opacity-85 md:text-lg">{text(c, "intro")}</p>}
+        {product && (
+          <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <strong className="an-big text-[28px] md:text-[40px]">{money(product.price)}<span className="text-base font-normal opacity-75">{perUnit(product.unit)}</span></strong>
+            {saving > 0 && product.compareAtPrice && (
+              <>
+                <s className="text-base opacity-65">{money(product.compareAtPrice)}</s>
+                <span className="rounded-full px-2.5 py-0.5 text-[13px] font-bold" style={{ background: "var(--mk-spark)", color: "var(--mk-ink)" }}>-{saving}%</span>
+              </>
+            )}
+          </p>
+        )}
+        {text(c, "badge") && <span className="text-[13px] font-semibold" style={{ color: "var(--mk-spark)" }}>{text(c, "badge")}</span>}
+        <div className="flex flex-wrap gap-2.5">
+          <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel={product ? "Add to basket" : "Shop now"} fallbackHref={href} className="min-h-[52px] rounded-full px-7 text-base font-bold md:min-h-[56px]" filled={{ background: "#fff", color: "#1D2B22" }} />
+          <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See all products" fallbackHref={shopLink(site)} defaultLook="outline" arrow={false} className="min-h-[52px] rounded-full px-[26px] font-semibold md:min-h-[56px]" outline={{ borderColor: "rgba(255,255,255,.6)" }} />
+        </div>
+      </div>
+      <Photo src={photo} label="your deal of the day" className="min-h-[260px] w-full md:min-h-[440px]" quiet={!!product} />
     </div>
   );
 }
