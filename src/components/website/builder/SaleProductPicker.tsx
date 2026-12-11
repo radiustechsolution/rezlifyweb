@@ -66,7 +66,7 @@ export function SaleProductPicker({ content, busy, onSave }: { content: Record<s
   return (
     <div className="space-y-3">
       {chosen ? (
-        <div className="flex items-center gap-2.5 rounded-[10px] border border-brand-500 bg-brand-50 px-2.5 py-2 text-[13px]">
+        <div className="flex items-center gap-2.5 rounded-[10px] border border-brand-500 bg-brand-500/10 px-2.5 py-2 text-[13px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {current?.photos[0] ? <img src={current.photos[0].url} alt="" className="size-10 shrink-0 rounded-[8px] object-cover" /> : <span className="size-10 shrink-0 rounded-[8px] bg-sand" />}
           <span className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function SaleProductPicker({ content, busy, onSave }: { content: Record<s
               const sale = !!p.compareAtPrice && p.compareAtPrice > p.price;
               return (
                 <li key={p.id}>
-                  <label className={cn("flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px]", on ? "border-brand-500 bg-brand-50" : "border-line")}>
+                  <label className={cn("flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px]", on ? "border-brand-500 bg-brand-500/10" : "border-line")}>
                     <input type="radio" name="sale-product" className="size-4" checked={on} disabled={busy} onChange={() => void choose(p.id)} />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {p.photos[0] ? <img src={p.photos[0].url} alt="" loading="lazy" className="size-9 shrink-0 rounded-[8px] object-cover" /> : <span className="size-9 shrink-0 rounded-[8px] bg-sand" />}
@@ -107,7 +107,7 @@ export function SaleProductPicker({ content, busy, onSave }: { content: Record<s
             {!loading && rows.length === 0 && <li className="px-1 py-2 text-[13px] text-muted">No product matches that.</li>}
             {page < lastPage && (
               <li>
-                <button type="button" disabled={loading} onClick={() => setPage(page + 1)} className="w-full cursor-pointer rounded-[10px] border border-line-strong bg-white py-2 text-[13px] font-semibold hover:border-ink/40">Show more</button>
+                <button type="button" disabled={loading} onClick={() => setPage(page + 1)} className="w-full cursor-pointer rounded-[10px] border border-line-strong bg-card py-2 text-[13px] font-semibold hover:border-ink/40">Show more</button>
               </li>
             )}
           </ul>

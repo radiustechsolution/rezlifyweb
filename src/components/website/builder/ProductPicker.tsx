@@ -110,7 +110,7 @@ export function ProductPicker({ content, busy, onSave }: { content: Record<strin
             const on = f.categories.includes(name);
             return (
               <li key={name}>
-                <button type="button" aria-pressed={on} disabled={busy} onClick={() => void save({ categories: toggle(f.categories, name) })} className={cn("cursor-pointer rounded-full border px-3 py-1.5 text-[13px] font-semibold", on ? "border-brand-500 bg-brand-500 text-white" : "border-line-strong bg-white hover:border-ink/40")}>
+                <button type="button" aria-pressed={on} disabled={busy} onClick={() => void save({ categories: toggle(f.categories, name) })} className={cn("cursor-pointer rounded-full border px-3 py-1.5 text-[13px] font-semibold", on ? "border-brand-500 bg-brand-500/100 text-white" : "border-line-strong bg-card hover:border-ink/40")}>
                   {name} <span className="opacity-70">{count.toLocaleString("en-NG")}</span>
                 </button>
               </li>
@@ -130,7 +130,7 @@ export function ProductPicker({ content, busy, onSave }: { content: Record<strin
               <ul className="m-0 flex max-h-24 list-none flex-wrap gap-1.5 overflow-y-auto p-0">
                 {f.picked.map((id) => (
                   <li key={id}>
-                    <button type="button" disabled={busy} onClick={() => void save({ picked: f.picked.filter((x) => x !== id) })} aria-label={`Remove ${names[id]?.name ?? "this product"}`} className="max-w-[200px] cursor-pointer truncate rounded-full border border-brand-500 bg-brand-50 px-2.5 py-1 text-[12px] font-semibold">
+                    <button type="button" disabled={busy} onClick={() => void save({ picked: f.picked.filter((x) => x !== id) })} aria-label={`Remove ${names[id]?.name ?? "this product"}`} className="max-w-[200px] cursor-pointer truncate rounded-full border border-brand-500 bg-brand-500/10 px-2.5 py-1 text-[12px] font-semibold">
                       {names[id]?.name ?? "…"} ×
                     </button>
                   </li>
@@ -152,7 +152,7 @@ export function ProductPicker({ content, busy, onSave }: { content: Record<strin
               const on = f.picked.includes(p.id);
               return (
                 <li key={p.id}>
-                  <label className={cn("flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px]", on ? "border-brand-500 bg-brand-50" : "border-line")}>
+                  <label className={cn("flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px]", on ? "border-brand-500 bg-brand-500/10" : "border-line")}>
                     <input type="checkbox" className="size-4" checked={on} disabled={busy} onChange={() => void save({ picked: toggle(f.picked, p.id) })} />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {p.photos[0] ? <img src={p.photos[0].url} alt="" loading="lazy" className="size-9 shrink-0 rounded-[8px] object-cover" /> : <span className="size-9 shrink-0 rounded-[8px] bg-sand" />}
@@ -167,7 +167,7 @@ export function ProductPicker({ content, busy, onSave }: { content: Record<strin
             {!loading && rows.length === 0 && <li className="px-1 py-2 text-[13px] text-muted">No product matches that.</li>}
             {page < lastPage && (
               <li>
-                <button type="button" disabled={loading} onClick={() => setPage(page + 1)} className="w-full cursor-pointer rounded-[10px] border border-line-strong bg-white py-2 text-[13px] font-semibold hover:border-ink/40">Show more</button>
+                <button type="button" disabled={loading} onClick={() => setPage(page + 1)} className="w-full cursor-pointer rounded-[10px] border border-line-strong bg-card py-2 text-[13px] font-semibold hover:border-ink/40">Show more</button>
               </li>
             )}
           </ul>

@@ -53,13 +53,25 @@ export function LinkChooser({ label, value, busy, pages, onPick }: { label: stri
     return () => { live = false; };
   }, [slug]);
 
-  // Products matching what is typed.
+  // The owner's products, a page at a time. Typing narrows the list.
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
   useEffect(() => {
-    if (kind !== "product" || !typed.trim()) { setRows([]); return; }
+    const t = window.setTimeout(() => { setSearch(typed.trim()); setPage(1); }, 300);
+    return () => window.clearTimeout(t);
+  }, [typed]);
+  useEffect(() => {
+    if (kind !== "product") return;
     let live = true;
-    const t = window.setTimeout(() => fetchProducts({ q: typed.trim(), perPage: 8, sort: "name" }).then((r) => live && setRows(r.data)).catch(() => undefined), 300);
-    return () => { live = false; window.clearTimeout(t); };
-  }, [kind, typed]);
+    setLoading(true);
+    fetchProducts({ page, perPage: 20, q: search, sort: "name", status: "visible" })
+      .then((r) => { if (!live) return; setRows((cur) => (page === 1 ? r.data : [...cur, ...r.data])); setLastPage(r.meta.lastPage); })
+      .catch(() => undefined)
+      .finally(() => live && setLoading(false));
+    return () => { live = false; };
+  }, [kind, page, search]);
 
   const pick = (next: Kind) => {
     setKind(next);
@@ -87,17 +99,26 @@ export function LinkChooser({ label, value, busy, pages, onPick }: { label: stri
 
       {kind === "product" && (
         <div className="space-y-1.5">
-          {current && <p className="m-0 rounded-[10px] border border-brand-500 bg-brand-50 px-2.5 py-1.5 text-[13px] font-semibold">{chosen || "…"}</p>}
-          <input type="search" className={field} value={typed} placeholder={current ? "Search to choose another" : "Search your products"} aria-label="Search your products" onChange={(e) => setTyped(e.target.value)} />
-          {rows.length > 0 && (
-            <ul className="m-0 max-h-44 list-none space-y-1 overflow-y-auto p-0">
-              {rows.map((p) => (
+          {current && <p className="m-0 rounded-[10px] border border-brand-500 bg-brand-500/10 px-2.5 py-1.5 text-[13px] font-semibold text-ink">{chosen || "…"}</p>}
+          <input type="search" className={field} value={typed} placeholder="Search your products" aria-label="Search your products" onChange={(e) => setTyped(e.target.value)} />
+          <ul className={cn("m-0 max-h-56 list-none space-y-1 overflow-y-auto p-0", loading && "opacity-60")}>
+            {rows.map((p) => {
+              const on = `/shop/${p.slug}` === current;
+              return (
                 <li key={p.id}>
-                  <button type="button" disabled={busy} onClick={() => { onPick(`/shop/${p.slug}`); setTyped(""); setRows([]); }} className={cn("w-full cursor-pointer truncate rounded-[10px] border border-line bg-white px-2.5 py-1.5 text-left text-[13px] font-semibold hover:border-ink/40")}>{p.name}</button>
+                  <button type="button" disabled={busy} onClick={() => onPick(`/shop/${p.slug}`)} className={cn("flex w-full cursor-pointer items-center gap-2 rounded-[10px] border px-2 py-1.5 text-left text-[13px] font-semibold text-ink", on ? "border-brand-500 bg-brand-500/10" : "border-line bg-card hover:border-ink/40")}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {p.photos[0] ? <img src={p.photos[0].url} alt="" loading="lazy" className="size-8 shrink-0 rounded-[6px] object-cover" /> : <span className="size-8 shrink-0 rounded-[6px] bg-sand" />}
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  </button>
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+            {!loading && rows.length === 0 && <li className="px-1 py-2 text-[13px] text-muted">{search ? "No product matches that." : "You have not added any products yet."}</li>}
+            {page < lastPage && (
+              <li><button type="button" disabled={loading} onClick={() => setPage(page + 1)} className="w-full cursor-pointer rounded-[10px] border border-line-strong bg-card py-2 text-[13px] font-semibold text-ink hover:border-ink/40">Show more</button></li>
+            )}
+          </ul>
         </div>
       )}
 
