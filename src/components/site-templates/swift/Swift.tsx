@@ -7,7 +7,7 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./swift.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
 import { slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -120,7 +120,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Brands c={c} />);
 
     case "products": {
-      const { list: all, all: isAll } = productsFor(site, c);
+      const { list: all, all: isAll } = productsFor(site, c, section.id);
       const limit = Math.max(1, Math.min(Number(c.count) || 24, 60));
       const plain = section.variant === "plain";
       return wrap(
@@ -230,7 +230,7 @@ function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSi
 
 /** Centred words, a big search box and the menu groups as chips. */
 function HeroSearch({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const names = [...new Set((site.products ?? []).map((p) => p.category).filter((x): x is string => !!x))].slice(0, 8);
+  const names = categoriesOf(site).map((c) => c.name).slice(0, 8);
   const base = shopLink(site).replace(/#shop$/, "");
   return (
     <div className="flex flex-col items-center gap-4 text-center md:gap-6">
@@ -244,7 +244,7 @@ function HeroSearch({ c, site }: { c: Record<string, unknown>; site: PublishedSi
       {names.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Menu groups">
           {names.map((n) => (
-            <a key={n} href={`${base}?cat=${encodeURIComponent(n)}#shop`} className="flex min-h-10 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold no-underline" style={lineBorder}>{n}</a>
+            <a key={n} href={categoryHref(site, n)} className="flex min-h-10 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold no-underline" style={lineBorder}>{n}</a>
           ))}
         </div>
       )}

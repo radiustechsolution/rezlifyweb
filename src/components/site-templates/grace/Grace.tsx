@@ -320,7 +320,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
     }
 
     case "products": {
-      const { list: all, all: isAll } = productsFor(site, c);
+      const { list: all, all: isAll } = productsFor(site, c, section.id);
       const limit = Math.max(1, Math.min(Number(c.count) || 12, 24));
       return wrap(
         <>
@@ -328,7 +328,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} />
+            <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} total={isAll ? site.productTotal : undefined} />
           )}
         </>,
         "shop",

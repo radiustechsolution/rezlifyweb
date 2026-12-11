@@ -7,7 +7,7 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./fashion.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
 import { slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -112,7 +112,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Brands c={c} />);
 
     case "products": {
-      const { list: all, all: isAll } = productsFor(site, c);
+      const { list: all, all: isAll } = productsFor(site, c, section.id);
       const limit = Math.max(1, Math.min(Number(c.count) || 24, 60));
       const plain = section.variant === "plain";
       return wrap(
@@ -121,7 +121,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <ShopGrid urlFilters={isAll} site={site} products={all} limit={limit} filters={!plain} tabs={!plain} prices={!plain} cols="md:grid-cols-4" />
+            <ShopGrid total={isAll ? site.productTotal : undefined} urlFilters={isAll} site={site} products={all} limit={limit} filters={!plain} tabs={!plain} prices={!plain} cols="md:grid-cols-4" />
           )}
         </>,
         "shop",
@@ -174,7 +174,7 @@ function Buttons({ c, site }: { c: Record<string, unknown>; site: PublishedSite 
 
 /** Popular categories as chips under the hero, beside a search box. */
 function SearchChips({ site }: { site: PublishedSite }) {
-  const names = [...new Set((site.products ?? []).map((p) => p.category).filter((x): x is string => !!x))].sort();
+  const names = categoriesOf(site).map((c) => c.name);
   const fallback: string[] = [];
   for (const pg of site.pages) for (const sec of pg.sections) if (sec.type === "categories" && Array.isArray(sec.content.items)) for (const it of sec.content.items as { name?: unknown }[]) if (typeof it?.name === "string" && it.name) fallback.push(it.name);
   // Chips are real names only: the shop's categories, else the names in the "Shop by category" section. Unfilled "[Category 1]" rows never show.
@@ -191,7 +191,7 @@ function SearchChips({ site }: { site: PublishedSite }) {
       {chips.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2" aria-label="Popular categories" role="group">
           {chips.map((n) => (
-            <a key={n} href={`${base}?cat=${encodeURIComponent(n)}#shop`} className="flex min-h-10 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold no-underline" style={lineBorder}>{n}</a>
+            <a key={n} href={categoryHref(site, n)} className="flex min-h-10 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold no-underline" style={lineBorder}>{n}</a>
           ))}
         </div>
       )}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { renderOrderLookup, renderProduct, renderTemplate } from "@/components/site-templates";
+import { renderOrderLookup, renderCategory, renderProduct, renderTemplate } from "@/components/site-templates";
 import { getDraftSite } from "@/lib/server/draft-site";
+import { findCategory } from "@/components/site-templates/anchor/helpers";
+import { withCategory, withProduct, withStoreData } from "@/lib/server/store-data";
 import { findPage } from "@/lib/server/sites";
 
 /** The owner's own preview of their website while they edit it. Shown inside the editor; never indexed. */
@@ -29,13 +31,20 @@ export default async function Preview({ params }: { params: Promise<{ slug?: str
   const parts = slug ?? [];
   if (parts.length === 2 && parts[0] === "shop" && parts[1] === "order") return renderOrderLookup(found.site);
   if (parts.length === 2 && parts[0] === "shop") {
-    const product = found.site.products?.find((p) => p.slug === parts[1]);
-    if (!product) return <Message title="Product not found" text="It may be hidden or removed." />;
-    return renderProduct(found.site, product);
+    const view = await withProduct(found.site, found.source, parts[1]);
+    if (!view) return <Message title="Product not found" text="It may be hidden or removed." />;
+    return renderProduct(view.site, view.product);
+  }
+  if (parts.length === 2 && parts[0] === "category") {
+    const view = await withCategory(found.site, found.source, parts[1], findCategory);
+    if (!view) return <Message title="Category not found" text="No visible product is in it." />;
+    return renderCategory(view.site, view.name, view.total);
   }
 
   const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
   if (!page) return <Message title="This page is hidden" text="Show the page to see it here. Visitors can't see hidden pages." />;
 
-  return renderTemplate(found.site, page);
+  const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products"));
+  const site = sells ? await withStoreData(found.site, found.source, found.site.templateKey === "swift" ? 300 : 60) : found.site;
+  return renderTemplate(site, page);
 }

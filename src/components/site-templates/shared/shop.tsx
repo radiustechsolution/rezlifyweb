@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { useBasket } from "../anchor/Basket";
-import { money, perUnit, safeUrl } from "../anchor/helpers";
+import { categoriesOf, money, perUnit, safeUrl } from "../anchor/helpers";
+import { fetchSlice, type Slice } from "@/lib/store-slice";
 import { priceOf } from "../anchor/Product";
 import { CartButton } from "./cart-button";
 import { CategoryBar } from "./category";
@@ -30,7 +31,7 @@ const isOnSale = (p: PublishedProduct) => !!p.compareAtPrice && p.compareAtPrice
  * `tabs` adds All / New / On sale / Featured above the grid (a tab with nothing in it is left out),
  * `prices` adds a from–to price range (in naira) to the filter bar.
  */
-export function ShopGrid({ urlFilters = true, site, products, limit, filters, tabs, prices, cols = "md:grid-cols-4", ratio }: { urlFilters?: boolean; site: PublishedSite; products: PublishedProduct[]; limit?: number; ratio?: string; filters?: boolean; tabs?: boolean; prices?: boolean; cols?: string }) {
+export function ShopGrid({ total, urlFilters = true, site, products, limit, filters, tabs, prices, cols = "md:grid-cols-4", ratio }: { total?: number; urlFilters?: boolean; site: PublishedSite; products: PublishedProduct[]; limit?: number; ratio?: string; filters?: boolean; tabs?: boolean; prices?: boolean; cols?: string }) {
   const [tab, setTab] = useState<Tab>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -38,6 +39,18 @@ export function ShopGrid({ urlFilters = true, site, products, limit, filters, ta
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("arranged");
   const [fromUrl, setFromUrl] = useState(false);
+
+  // A shop with more products than are loaded asks the server to search, filter, sort and show more.
+  const initial = useMemo(() => (limit ? products.slice(0, limit) : products), [products, limit]);
+  const server = total !== undefined && total > initial.length;
+  const [remote, setRemote] = useState<{ items: PublishedProduct[]; total: number } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const asked = useMemo(
+    () => ({ q: query.trim() || undefined, category: category ?? undefined, tab: tab === "all" ? undefined : tab, sort: sort === "low" ? "price_low" : sort === "high" ? "price_high" : undefined, min: from.trim() ? Number(from) : undefined, max: to.trim() ? Number(to) : undefined }),
+    [query, category, tab, sort, from, to],
+  );
+  const filtering = Object.values(asked).some((v) => v !== undefined);
 
   // A search or an aisle chosen elsewhere on the site arrives in the address: ?q=… or ?cat=…
   useEffect(() => {
@@ -52,13 +65,38 @@ export function ShopGrid({ urlFilters = true, site, products, limit, filters, ta
     }
   }, [urlFilters]);
 
+  // Search and filters are asked of the server a moment after the visitor stops typing.
+  useEffect(() => {
+    if (!server) return;
+    if (!filtering) {
+      setRemote(null);
+      setFailed(false);
+      return;
+    }
+    let live = true;
+    setLoading(true);
+    const t = window.setTimeout(async () => {
+      const got = await fetchSlice(site, { ...asked, limit: 24 });
+      if (!live) return;
+      setLoading(false);
+      if (!got) return setFailed(true);
+      setFailed(false);
+      setRemote({ items: got.data, total: got.total });
+    }, 300);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [server, filtering, asked, site]);
+
   const categories = useMemo(() => {
+    if (server) return categoriesOf(site).map((c) => [c.name, c.count] as [string, number]);
     const counts = new Map<string, number>();
     for (const p of products) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [products]);
+  }, [products, server, site]);
 
-  const shown = useMemo(() => {
+  const localShown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const min = from.trim() ? Number(from) * 100 : null;
     const max = to.trim() ? Number(to) * 100 : null;
@@ -77,7 +115,20 @@ export function ShopGrid({ urlFilters = true, site, products, limit, filters, ta
     return limit ? list.slice(0, limit) : list;
   }, [products, query, category, sort, limit, tab, from, to]);
 
+  const list = server ? (remote?.items ?? initial) : localShown;
+  const listTotal = server ? (remote ? remote.total : total ?? 0) : localShown.length;
+
+  async function more() {
+    setLoading(true);
+    setFailed(false);
+    const got = await fetchSlice(site, { ...asked, offset: list.length, limit: 24 });
+    setLoading(false);
+    if (!got || got.data.length === 0) return setFailed(true);
+    setRemote({ items: [...list, ...got.data.filter((p) => !list.some((c) => c.id === p.id))], total: got.total });
+  }
+
   const tabList = useMemo(() => {
+    if (server && tabs) return (["all", "new", "sale", "featured"] as Tab[]).map((key) => ({ key, label: key === "all" ? "All" : key === "new" ? "New" : key === "sale" ? "On sale" : "Featured", n: 1 }));
     if (!tabs) return [] as { key: Tab; label: string; n: number }[];
     const all = [
       { key: "all" as Tab, label: "All", n: products.length },
@@ -86,9 +137,9 @@ export function ShopGrid({ urlFilters = true, site, products, limit, filters, ta
       { key: "featured" as Tab, label: "Featured", n: products.filter((p) => p.featured).length },
     ];
     return all.filter((t) => t.key === "all" || t.n > 0);
-  }, [tabs, products]);
+  }, [tabs, products, server]);
 
-  const showBar = Boolean(filters) && (categories.length > 0 || products.length > 8);
+  const showBar = Boolean(filters) && (server || categories.length > 0 || products.length > 8);
   const chip = (on: boolean) => cn("sg-pill flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-4 text-sm font-semibold", on && "border-transparent");
 
   return (
@@ -134,7 +185,7 @@ export function ShopGrid({ urlFilters = true, site, products, limit, filters, ta
           {categories.length > 0 && (
             <div role="group" aria-label="Categories" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: "none" }}>
               <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)} className={chip(category === null)} style={category === null ? accentBg : lineBorder}>
-                All <span className="text-xs opacity-70">{products.length}</span>
+                All <span className="text-xs opacity-70">{(server ? total ?? products.length : products.length).toLocaleString("en-NG")}</span>
               </button>
               {categories.map(([name, n]) => (
                 <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(category === name ? null : name)} className={chip(category === name)} style={category === name ? accentBg : lineBorder}>
@@ -147,21 +198,29 @@ export function ShopGrid({ urlFilters = true, site, products, limit, filters, ta
       )}
 
       {category && fromUrl && (
-        <CategoryBar name={category} count={shown.length} onBack={() => { setCategory(null); setFromUrl(false); const u = new URL(window.location.href); u.searchParams.delete("cat"); window.history.replaceState(null, "", u.pathname + u.search + "#shop"); }} />
+        <CategoryBar name={category} count={listTotal} onBack={() => { setCategory(null); setFromUrl(false); const u = new URL(window.location.href); u.searchParams.delete("cat"); window.history.replaceState(null, "", u.pathname + u.search + "#shop"); }} />
       )}
 
-      {shown.length === 0 ? (
+      {list.length === 0 && !loading ? (
         <div className="rounded-[20px] border px-6 py-12 text-center" style={lineBorder}>
-          <p className="m-0 text-base" style={muted}>{products.length === 0 ? "Products will show here." : "Nothing matches that."}</p>
-          {products.length > 0 && (
+          <p className="m-0 text-base" style={muted}>{products.length === 0 && !filtering ? "Products will show here." : "Nothing matches that."}</p>
+          {(products.length > 0 || filtering) && (
             <button type="button" onClick={() => { setQuery(""); setCategory(null); setTab("all"); setFrom(""); setTo(""); }} className="sg-pill mt-4 min-h-11 cursor-pointer rounded-full px-6 text-sm font-bold" style={accentBg}>Show everything</button>
           )}
         </div>
       ) : (
-        <div className={cn("grid grid-cols-2 items-stretch gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-9", cols)}>
-          {shown.map((p) => <ShopCard key={p.id} site={site} product={p} ratio={ratio} />)}
+        <div className={cn("grid grid-cols-2 items-stretch gap-x-3 gap-y-6 transition-opacity md:gap-x-5 md:gap-y-9", cols, loading && "opacity-60")} aria-busy={loading}>
+          {list.map((p) => <ShopCard key={p.id} site={site} product={p} ratio={ratio} />)}
         </div>
       )}
+      {server && list.length < listTotal && (
+        <div className="mt-10 text-center">
+          <button type="button" onClick={more} disabled={loading} className="sg-pill min-h-12 cursor-pointer rounded-full border-[1.5px] bg-transparent px-8 text-[15px] font-bold disabled:opacity-60" style={{ ...lineBorder, color: "var(--an-tx)" }}>
+            {loading ? "Loading…" : `Show more (${(listTotal - list.length).toLocaleString("en-NG")} left)`}
+          </button>
+        </div>
+      )}
+      {server && failed && <p role="alert" className="mt-3 text-center text-sm" style={muted}>Could not load products. Please try again.</p>}
     </div>
   );
 }

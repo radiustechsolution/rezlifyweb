@@ -1,4 +1,4 @@
-import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
+import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 
 /** Reading an owner's section content safely: anything missing or the wrong kind becomes a default. */
 export const text = (content: Record<string, unknown>, key: string, fallback = ""): string => {
@@ -126,21 +126,49 @@ export function dayText(iso: string): string {
 
 /**
  * Which products a products section shows. By default every product; the owner can limit it to some categories,
- * or to products picked one by one. `all` says whether this is the full list, which is the one that follows a
- * visitor's chosen category (?cat=…).
+ * or to products picked one by one. `all` says whether this is the full list, which is the one that can show more
+ * and follows the visitor's search. A shop with thousands of products only has a first slice in `site.products`, and
+ * the chosen products of limited sections are loaded by the server (`site.sectionProducts`).
  */
-export function productsFor(site: { products?: import("@/lib/server/sites").PublishedProduct[] }, content: Record<string, unknown>): { list: import("@/lib/server/sites").PublishedProduct[]; all: boolean } {
+export function productsFor(site: PublishedSite, content: Record<string, unknown>, sectionId?: number | string): { list: PublishedProduct[]; all: boolean } {
   const every = site.products ?? [];
   const f = content.filter as { by?: unknown; categories?: unknown; picked?: unknown } | undefined;
-  if (!f || typeof f !== "object") return { list: every, all: true };
+  if (!f || typeof f !== "object" || (f.by !== "categories" && f.by !== "picked")) return { list: every, all: true };
+
+  const loaded = sectionId !== undefined ? site.sectionProducts?.[String(sectionId)] : undefined;
+  if (loaded) return { list: loaded, all: false };
 
   if (f.by === "categories") {
     const names = (Array.isArray(f.categories) ? f.categories : []).filter((n): n is string => typeof n === "string");
     return { list: every.filter((p) => !!p.category && names.includes(p.category)), all: false };
   }
-  if (f.by === "picked") {
-    const ids = (Array.isArray(f.picked) ? f.picked : []).filter((n): n is number => typeof n === "number");
-    return { list: ids.map((id) => every.find((p) => p.id === id)).filter((p): p is import("@/lib/server/sites").PublishedProduct => !!p), all: false };
-  }
-  return { list: every, all: true };
+  const ids = (Array.isArray(f.picked) ? f.picked : []).filter((n): n is number => typeof n === "number");
+  return { list: ids.map((id) => every.find((p) => p.id === id)).filter((p): p is PublishedProduct => !!p), all: false };
+}
+
+/** The categories products are in, with how many: from the whole shop when only a first slice is loaded. */
+export function categoriesOf(site: PublishedSite): { name: string; count: number }[] {
+  if (site.productCategories) return site.productCategories;
+  const counts = new Map<string, number>();
+  for (const p of site.products ?? []) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+}
+
+/** "Block heels" → "block-heels": a category's place in the address. */
+export const categorySlug = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+
+/** The product category a name or address part stands for, as the owner wrote it; null when no product has it. */
+export function findCategory(site: { products?: { category?: string | null }[]; productCategories?: { name: string }[] }, name: string): string | null {
+  const want = categorySlug(name);
+  if (!want) return null;
+  if (site.productCategories) return site.productCategories.find((c) => categorySlug(c.name) === want)?.name ?? null;
+  for (const p of site.products ?? []) if (p.category && categorySlug(p.category) === want) return p.category;
+  return null;
+}
+
+/** The page that lists every product in a category. A name no product has goes to the shop instead. */
+export function categoryHref(site: PublishedSite, name: string): string {
+  const real = findCategory(site, name);
+  if (real) return `${site.basePath ?? ""}/category/${categorySlug(real)}`;
+  return `${shopLink(site).replace(/#shop$/, "")}?cat=${encodeURIComponent(name)}#shop`;
 }

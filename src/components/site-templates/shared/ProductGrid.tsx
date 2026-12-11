@@ -4,15 +4,20 @@ import { useMemo } from "react";
 import type { PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "../anchor/Product";
+import { MoreProducts } from "./MoreProducts";
 import { CategoryBar, useCategory } from "./category";
 
 /**
  * The plain product grid the simpler designs use: equal-height cards, four across on a computer and two on a phone.
  * A visitor who picked a category (?cat=…) gets that category's own page with every product in it.
  */
-export function ProductGrid({ site, products, limit, urlFilters = true, cols = "md:grid-cols-4" }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; urlFilters?: boolean; cols?: string }) {
+export function ProductGrid({ site, products, limit, total, urlFilters = true, cols = "md:grid-cols-4" }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; total?: number; urlFilters?: boolean; cols?: string }) {
   const { category, set, fromUrl } = useCategory(urlFilters);
   const shown = useMemo(() => (category ? products.filter((p) => p.category === category) : limit ? products.slice(0, limit) : products), [products, category, limit]);
+
+  // More products than are loaded: the first ones, then "Show more" from the server.
+  const first = limit ? products.slice(0, limit) : products;
+  if (total !== undefined && total > first.length) return <MoreProducts site={site} initial={first} total={total} params={{}} className={cols} />;
 
   return (
     <div>

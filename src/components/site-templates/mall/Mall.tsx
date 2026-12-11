@@ -7,7 +7,7 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./mall.css";
-import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text, productsFor } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf } from "../anchor/helpers";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -112,7 +112,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Brands c={c} />);
 
     case "products": {
-      const { list: all, all: isAll } = productsFor(site, c);
+      const { list: all, all: isAll } = productsFor(site, c, section.id);
       const limit = Math.max(1, Math.min(Number(c.count) || 24, 60));
       const plain = section.variant === "plain";
       return wrap(
@@ -121,7 +121,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <ShopGrid urlFilters={isAll} site={site} products={all} limit={limit} filters={!plain} tabs={!plain} prices={!plain} cols="md:grid-cols-4" />
+            <ShopGrid total={isAll ? site.productTotal : undefined} urlFilters={isAll} site={site} products={all} limit={limit} filters={!plain} tabs={!plain} prices={!plain} cols="md:grid-cols-4" />
           )}
         </>,
         "shop",
@@ -174,7 +174,7 @@ function Buttons({ c, site, light }: { c: Record<string, unknown>; site: Publish
 
 /** The names to list down the side: the shop\'s own product categories, or else the ones on its category section. */
 function menuNames(site: PublishedSite): string[] {
-  const fromProducts = [...new Set((site.products ?? []).map((p) => p.category).filter((x): x is string => !!x))].sort();
+  const fromProducts = categoriesOf(site).map((c) => c.name);
   if (fromProducts.length > 0) return fromProducts.slice(0, 14);
   const names: string[] = [];
   for (const page of site.pages) for (const s of page.sections) if (s.type === "categories" && Array.isArray(s.content.items)) for (const it of s.content.items as { name?: unknown }[]) if (typeof it?.name === "string" && it.name) names.push(it.name);
@@ -268,7 +268,7 @@ function HeroStrip({ c, site }: { c: Record<string, unknown>; site: PublishedSit
 function HeroMenu({ c, site, menu, banner }: { c: Record<string, unknown>; site: PublishedSite; menu: boolean; banner?: ReactNode }) {
   const names = menu ? menuNames(site) : [];
   const base = shopLink(site).replace(/#shop$/, "");
-  const link = (name: string) => `${base}?cat=${encodeURIComponent(name)}#shop`;
+  const link = (name: string) => categoryHref(site, name);
 
   return (
     <div className={cn("grid gap-3 md:gap-4", names.length > 0 && "md:grid-cols-[250px_1fr]")}>

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { renderOrderLookup, renderProduct, renderTemplate } from "@/components/site-templates";
-import { findPage, getPublishedProducts, getPublishedSite } from "@/lib/server/sites";
+import { renderOrderLookup, renderCategory, renderProduct, renderTemplate } from "@/components/site-templates";
+import { categorySlug, findCategory } from "@/components/site-templates/anchor/helpers";
+import { publishedSource, withCategory, withProduct, withStoreData } from "@/lib/server/store-data";
+import { findPage, getPublishedProduct, getPublishedSite } from "@/lib/server/sites";
 
 /**
  * A business website. Visitors reach it at name.rezlify.com: src/proxy.ts maps that onto this route.
@@ -18,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const parts = slug ?? [];
   if (parts.length === 2 && parts[0] === "shop" && parts[1] === "order") return { title: { absolute: `Your order · ${found.site.title}` }, robots: { index: false } };
   if (parts.length === 2 && parts[0] === "shop") {
-    const product = (await getPublishedProducts(name)).find((p) => p.slug === parts[1]);
+    const product = await getPublishedProduct(name, parts[1]);
     if (!product) return { title: { absolute: found.site.title }, robots: { index: false } };
     const description = product.description?.slice(0, 160) || `${product.name} from ${found.site.title}`;
     return {
@@ -27,6 +29,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       alternates: { canonical: `https://${found.site.name}.rezlify.com/shop/${product.slug}` },
       openGraph: { type: "website", siteName: found.site.title, title: product.name, description, images: product.photos[0] ? [product.photos[0].url] : undefined },
     };
+  }
+
+  if (parts.length === 2 && parts[0] === "category") {
+    const slice = await publishedSource(name)({ limit: 1 });
+    const real = findCategory({ productCategories: slice?.categories }, parts[1]);
+    if (!real) return { title: { absolute: found.site.title }, robots: { index: false } };
+    return { title: { absolute: `${real} · ${found.site.title}` }, description: `${real} from ${found.site.title}`, alternates: { canonical: `https://${found.site.name}.rezlify.com/category/${categorySlug(real)}` } };
   }
 
   const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
@@ -63,9 +72,15 @@ export default async function BusinessSite({ params }: Props) {
   const parts = slug ?? [];
   if (parts.length === 2 && parts[0] === "shop" && parts[1] === "order") return renderOrderLookup(found.site);
   if (parts.length === 2 && parts[0] === "shop") {
-    const product = (await getPublishedProducts(name)).find((p) => p.slug === parts[1]);
-    if (!product) notFound();
-    return renderProduct(found.site, product);
+    const view = await withProduct(found.site, publishedSource(name), parts[1]);
+    if (!view) notFound();
+    return renderProduct(view.site, view.product);
+  }
+
+  if (parts.length === 2 && parts[0] === "category") {
+    const view = await withCategory(found.site, publishedSource(name), parts[1], findCategory);
+    if (!view) notFound();
+    return renderCategory(view.site, view.name, view.total);
   }
 
   const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
@@ -73,6 +88,6 @@ export default async function BusinessSite({ params }: Props) {
 
   // A shop's footer links to "Check an order" on every page, so any site that sells products loads them.
   const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products"));
-  const site = sells ? { ...found.site, products: await getPublishedProducts(name) } : found.site;
+  const site = sells ? await withStoreData(found.site, publishedSource(name), found.site.templateKey === "swift" ? 300 : 60) : found.site;
   return renderTemplate(site, page);
 }

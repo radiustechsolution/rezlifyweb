@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PreviewBanner } from "@/components/site-templates/PreviewBanner";
-import { renderOrderLookup, renderProduct, renderTemplate } from "@/components/site-templates";
+import { renderOrderLookup, renderCategory, renderProduct, renderTemplate } from "@/components/site-templates";
 import { getSharedPreview } from "@/lib/server/shared-preview";
 import { findPage } from "@/lib/server/sites";
 
@@ -33,6 +33,8 @@ export default async function SharedPreviewPage({ params }: { params: Promise<{ 
   } else if (parts.length === 2 && parts[0] === "shop") {
     const product = found.site.products?.find((p) => p.slug === parts[1]);
     body = product ? renderProduct(found.site, product) : <Message title="Product not found" text="It may be hidden or removed." />;
+  } else if (parts.length === 2 && parts[0] === "category") {
+    body = renderCategory(found.site, parts[1], undefined) ?? <Message title="Category not found" text="No visible product is in it." />;
   } else {
     const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
     body = page ? renderTemplate(found.site, page) : <Message title="Page not found" text="This page is not part of the website, or it is hidden." />;

@@ -82,6 +82,14 @@ export type PublishedSite = {
   basePath?: string;
   /** The products, when this page needs them. */
   products?: PublishedProduct[];
+  /**
+   * With thousands of products only a first slice is in `products`. How many there are in all, and how many in each
+   * category, so the page can say "Show more" and list categories without having every product.
+   */
+  productTotal?: number;
+  productCategories?: { name: string; count: number }[];
+  /** For a section that shows chosen categories or picked products: just those, keyed by the section's id. */
+  sectionProducts?: Record<string, PublishedProduct[]>;
 };
 
 export type SiteLookup = { kind: "site"; site: PublishedSite } | { kind: "missing" } | { kind: "down" };
@@ -109,14 +117,15 @@ export function findPage(site: PublishedSite, slug: string): PublishedPage | nul
   return site.pages.find((p) => p.slug === slug) ?? null;
 }
 
-/** The products visitors can see, newest arrangement first as the owner ordered them. A failure just means no products. */
-export async function getPublishedProducts(name: string): Promise<PublishedProduct[]> {
+/** One product by its address, or null. */
+export async function getPublishedProduct(name: string, slug: string): Promise<PublishedProduct | null> {
+  if (!/^[a-z0-9-]{3,30}$/.test(name) || !/^[a-z0-9-]{1,140}$/.test(slug)) return null;
   try {
-    const res = await fetch(`${API_URL}/sites/${name}/products`, { headers: { Accept: "application/json" }, next: { revalidate: 30, tags: [`site:${name}`] } });
-    if (!res.ok) return [];
+    const res = await fetch(`${API_URL}/sites/${name}/products/${slug}`, { headers: { Accept: "application/json" }, next: { revalidate: 30, tags: [`site:${name}`] } });
+    if (!res.ok) return null;
     const body = await res.json().catch(() => null);
-    return Array.isArray(body?.data) ? camelKeys<PublishedProduct[]>(body.data) : [];
+    return body?.data ? camelKeys<PublishedProduct>(body.data) : null;
   } catch {
-    return [];
+    return null;
   }
 }

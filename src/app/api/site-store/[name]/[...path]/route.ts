@@ -9,6 +9,7 @@ type Ctx = { params: Promise<{ name: string; path: string[] }> };
 
 const ALLOWED: { method: string; path: RegExp }[] = [
   { method: "GET", path: /^basket$/ },
+  { method: "GET", path: /^products$/ },
   { method: "POST", path: /^basket\/items$/ },
   { method: "PATCH", path: /^basket\/items\/\d{1,12}$/ },
   { method: "DELETE", path: /^basket\/items\/\d{1,12}$/ },
@@ -40,7 +41,7 @@ async function pass(request: NextRequest, { params }: Ctx) {
   const ua = request.headers.get("user-agent");
   if (ua) headers["User-Agent"] = ua.slice(0, 200);
 
-  const query = method === "GET" && rest.startsWith("orders/") ? request.nextUrl.search : "";
+  const query = method === "GET" && (rest.startsWith("orders/") || rest === "products") ? request.nextUrl.search : "";
 
   let res: Response;
   try {

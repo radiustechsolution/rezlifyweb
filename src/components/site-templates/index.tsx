@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { findCategory } from "./anchor/helpers";
 import type { PublishedPage, PublishedProduct, PublishedSite } from "@/lib/server/sites";
 import { Anchor } from "./anchor/Anchor";
 import { Feast } from "./feast/Feast";
@@ -76,7 +77,7 @@ function Plain({ site, page }: { site: PublishedSite; page: PublishedPage }) {
 
 /** One product's own page, inside the website's design. */
 export function renderProduct(site: PublishedSite, product: PublishedProduct): ReactNode {
-  const shop: PublishedPage = { key: "shop", slug: "shop", title: product.name, showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
+  const shop: PublishedPage = { key: "shop", slug: "shop", title: product.name ?? "Shop", showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
   if (site.templateKey === "anchor") return <Anchor site={site} page={shop} product={product} />;
   if (site.templateKey === "grace") return <Grace site={site} page={shop} product={product} />;
   if (site.templateKey === "shiloh") return <Shiloh site={site} page={shop} product={product} />;
@@ -98,6 +99,17 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
       <h1 className="text-3xl font-extrabold">{product.name}</h1>
     </main>
   );
+}
+
+/**
+ * A category's own page (every product in it), inside the website's design. `total` is how many products it has;
+ * only the first of them may be loaded, and the page asks for the rest. Null when no product has that category.
+ */
+export function renderCategory(site: PublishedSite, nameOrSlug: string, total?: number): ReactNode | null {
+  const name = findCategory(site, nameOrSlug);
+  if (!name) return null;
+  const view = { categoryView: name, categoryTotal: total } as unknown as PublishedProduct;
+  return renderProduct(site, view);
 }
 
 /** Where a customer checks on an order. */
