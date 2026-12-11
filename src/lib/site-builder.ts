@@ -250,6 +250,25 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
 export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market"];
 
+/** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
+export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
+
+/** Designs whose Call to action section uses the advanced button. */
+const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market"];
+
+/** The buttons of this section that have the full set of choices (words, destination, icon, look). */
+export function buttonsFor(type: string, variant: string, template: string): ButtonSpec[] {
+  if (type === "cta" && CTA_BUTTON_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "this design's usual place", look: "filled" }];
+  if (type === "sale" && STORE_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "the product, or my shop", look: "filled" }];
+  if (type === "hero" && STORE_DESIGNS.includes(template) && !["slider", "grid", "tiles", "duo"].includes(variant)) {
+    return [
+      { key: "primaryLabel", title: "Main button", usual: "My shop", look: "filled" },
+      { key: "secondaryLabel", title: "Second button", usual: "Chat on Rezlify", look: "outline" },
+    ];
+  }
+  return [];
+}
+
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
   SECTION_TYPES.filter((t) => !STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template)));
@@ -989,7 +1008,7 @@ function baseListFor(type: string): ListKind | null {
     case "categories":
       return { noun: "category", fields: [{ key: "name", label: "Category name (use the same word as on your products)" }, { key: "text", label: "A short line, like 120+ items" }, { key: "photo", label: "Photo", photo: true }] };
     case "promos":
-      return { noun: "banner", fields: [{ key: "title", label: "Big words, like Up to 40% off" }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo", photo: true }] };
+      return { noun: "banner", fields: [{ key: "title", label: "Big words, like Up to 40% off" }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop now" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo", photo: true }] };
     case "logos":
       return { noun: "brand", fields: [{ key: "name", label: "Brand name" }, { key: "photo", label: "Logo", photo: true }] };
     default:

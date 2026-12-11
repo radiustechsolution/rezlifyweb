@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
+import { buttonsFor, listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
 import { ProductPicker } from "./ProductPicker";
 import { SaleProductPicker } from "./SaleProductPicker";
 import { IconColor } from "./IconColor";
+import { ButtonEditor } from "./ButtonEditor";
 import { Ico } from "./icons";
 import { fieldClass, Group, Panel } from "./Group";
 
@@ -32,6 +33,7 @@ export function sectionSummary(section: SiteSection): string {
 export function SectionEditor({ section, template, busy, pages, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; pages?: { slug: string; title: string }[]; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
   const variants = variantsFor(section.type, template);
   const tiedSale = section.type === "sale" && Object.prototype.hasOwnProperty.call(section.content, "filter");
+  const buttons = buttonsFor(section.type, section.variant, template);
   const slots = tiedSale ? [] : photoSlotsFor(section.type, section.variant);
   const list = listFor(section.type, template, section.variant);
   const noun = list ? list.noun.charAt(0).toUpperCase() + list.noun.slice(1) + "s" : "";
@@ -60,8 +62,13 @@ export function SectionEditor({ section, template, busy, pages, onChange, onUnli
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={section.content} busy={busy} hide={tiedSale ? ["text"] : []} onSave={(content) => onChange({ content })} />
+        <TextFields content={section.content} busy={busy} hide={[...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key)]} onSave={(content) => onChange({ content })} />
       </Group>
+      {buttons.length > 0 && (
+        <Group title={buttons.length > 1 ? "Buttons" : "Button"} icon="hero" defaultOpen>
+          <ButtonEditor specs={buttons} content={section.content} busy={busy} pages={pages ?? []} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
       {section.type === "sale" && (
         <Group title="Which product" icon="products" defaultOpen>
           <SaleProductPicker content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
@@ -82,7 +89,7 @@ export function SectionEditor({ section, template, busy, pages, onChange, onUnli
           <ListEditor kind={list} content={section.content} busy={busy} pages={pages} onSave={(content) => onChange({ content })} />
         </Group>
       )}
-      {(list?.fields.some((f) => f.icon) || section.type === "reviews") && (
+      {(list?.fields.some((f) => f.icon && f.key === "icon") || section.type === "reviews") && (
         <Group title={section.type === "reviews" ? "Star colour" : "Icon colour"} icon="sparkle">
           <IconColor content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
@@ -204,7 +211,7 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
 
 /** Every plain piece of text in a section (headline, intro, button label…) as a box to type in. */
 function TextFields({ content, busy, hide = [], onSave }: { content: Record<string, unknown>; busy: boolean; hide?: string[]; onSave: (content: Record<string, unknown>) => Promise<void> }) {
-  const keys = Object.keys(content).filter((k) => (typeof content[k] === "string" || content[k] === null) && k !== "photo" && k !== "iconColor" && !hide.includes(k));
+  const keys = Object.keys(content).filter((k) => (typeof content[k] === "string" || content[k] === null) && k !== "photo" && k !== "iconColor" && !/^(primary|secondary|button)(Link|Icon|Style)$/.test(k) && !hide.includes(k));
   const [draft, setDraft] = useState<Record<string, string>>({});
   if (keys.length === 0) return <p className="m-0 text-[13px] text-muted">This section has no words to change.</p>;
 

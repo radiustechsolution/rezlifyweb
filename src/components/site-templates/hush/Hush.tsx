@@ -5,6 +5,7 @@ import { SiteMark } from "../shared/SiteMark";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
+import { SiteButton } from "../shared/btn";
 import "../anchor/anchor.css";
 import "./hush.css";
 import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor } from "../anchor/helpers";
@@ -153,7 +154,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Find c={c} site={site} />, "contact");
 
     case "cta":
-      return wrap(<Cta c={c} variant={section.variant} href={shopLink(site)} fallbackTitle="Hungry?" fallbackLabel="Order now" />);
+      return wrap(<Cta site={site} c={c} variant={section.variant} href={shopLink(site)} fallbackTitle="Hungry?" fallbackLabel="Order now" />);
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);
@@ -168,12 +169,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 function Buttons({ c, site, center }: { c: Record<string, unknown>; site: PublishedSite; center?: boolean }) {
   return (
     <div className={cn("flex flex-wrap gap-2.5", center && "justify-center")}>
-      <a href={shopLink(site)} className="an-btn flex min-h-[52px] items-center rounded-full px-7 text-base font-bold no-underline md:min-h-[56px]" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>
-        {text(c, "primaryLabel", "See the menu")} →
-      </a>
-      <a href={chatHref(site)} className="flex min-h-[52px] items-center rounded-full border-[1.5px] px-[26px] font-semibold no-underline md:min-h-[56px]" style={{ borderColor: "currentColor" }}>
-        {text(c, "secondaryLabel", "Chat on Rezlify")}
-      </a>
+      <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="See the menu" fallbackHref={shopLink(site)} className="min-h-[52px] rounded-full px-7 text-base font-bold md:min-h-[56px]" />
+      <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chatHref(site)} defaultLook="outline" arrow={false} className="min-h-[52px] rounded-full px-[26px] font-semibold md:min-h-[56px]" outline={{ borderColor: "currentColor" }} />
     </div>
   );
 }

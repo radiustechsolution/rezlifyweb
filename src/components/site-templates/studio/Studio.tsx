@@ -125,7 +125,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Find c={c} site={site} />, "contact");
 
     case "cta":
-      return wrap(<Cta c={c} variant={section.variant} href={bookHref(site)} fallbackTitle="Ready when you are" fallbackLabel="Book now" />);
+      return wrap(<Cta site={site} c={c} variant={section.variant} href={bookHref(site)} fallbackTitle="Ready when you are" fallbackLabel="Book now" />);
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);

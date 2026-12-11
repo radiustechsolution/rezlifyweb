@@ -5,6 +5,7 @@ import type { PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { items, linkFor, safeUrl, shopLink, text, categoryHref, money, productsFor } from "../anchor/helpers";
 import { Heading, Photo } from "./blocks";
+import { SiteButton } from "./btn";
 
 /**
  * The sections only online shops have, drawn the same way in every shop design (they take their colours
@@ -85,7 +86,7 @@ export function Categories({ c, site, variant }: { c: Content; site: PublishedSi
 
 /* -------------------------------- promo banners ------------------------------- */
 
-type Banner = { title?: string; text?: string; label?: string; link?: string; photo?: string };
+type Banner = { title?: string; text?: string; label?: string; link?: string; photo?: string; btnIcon?: string; btnStyle?: string };
 
 export function Promos({ c, site, variant }: { c: Content; site: PublishedSite; variant?: string }) {
   const banners = items<Banner>(c).filter((b) => b.title);
@@ -102,9 +103,7 @@ export function Promos({ c, site, variant }: { c: Content; site: PublishedSite; 
             <div className="relative z-[1] flex max-w-[62%] flex-col items-start justify-center gap-2.5 p-5 md:gap-3.5 md:p-9">
               <h3 className="an-big m-0 text-[clamp(22px,3.2vw,40px)] leading-[1.05]">{b.title}</h3>
               {b.text && <p className="m-0 text-[14px] leading-[1.5] opacity-85 md:text-base">{b.text}</p>}
-              <a href={linkFor(site, b.link)} className="an-btn mt-1 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold no-underline" style={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg}>
-                {b.label || "Shop now"} →
-              </a>
+              <SiteButton site={site} c={b as Record<string, unknown>} labelKey="label" fallbackLabel="Shop now" fallbackHref={linkFor(site, b.link)} className="mt-1 min-h-11 rounded-full px-5 text-sm font-bold" filled={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg} outline={{ borderColor: "currentColor" }} />
             </div>
             {safeUrl(b.photo) ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -137,9 +136,7 @@ function PromoPhotos({ banners, site }: { banners: Banner[]; site: PublishedSite
           <div className="relative z-[1] flex w-full flex-col items-start gap-2 p-5 md:gap-3 md:p-7">
             <h3 className="an-big m-0 text-[clamp(22px,2.6vw,34px)] leading-[1.05]">{b.title}</h3>
             {b.text && <p className="m-0 text-[14px] leading-[1.45] opacity-90">{b.text}</p>}
-            <a href={linkFor(site, b.link)} className="an-btn mt-1 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold no-underline" style={lightButton}>
-              {b.label || "Shop now"} →
-            </a>
+            <SiteButton site={site} c={b as Record<string, unknown>} labelKey="label" fallbackLabel="Shop now" fallbackHref={linkFor(site, b.link)} className="mt-1 min-h-11 rounded-full px-5 text-sm font-bold" filled={lightButton} outline={{ borderColor: "currentColor" }} />
           </div>
         </div>
       ))}
@@ -158,9 +155,7 @@ function PromoWide({ banners, site }: { banners: Banner[]; site: PublishedSite }
             <div className={cn("flex flex-col items-start justify-center gap-3 p-6 md:gap-4 md:p-12", solid && "md:order-2")}>
               <h3 className="an-big m-0 text-[clamp(26px,4vw,52px)] leading-[1.04]">{b.title}</h3>
               {b.text && <p className="m-0 max-w-[460px] text-[15px] leading-[1.55] opacity-85 md:text-lg">{b.text}</p>}
-              <a href={linkFor(site, b.link)} className="an-btn mt-1 inline-flex min-h-12 items-center rounded-full px-6 font-bold no-underline" style={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg}>
-                {b.label || "Shop now"} →
-              </a>
+              <SiteButton site={site} c={b as Record<string, unknown>} labelKey="label" fallbackLabel="Shop now" fallbackHref={linkFor(site, b.link)} className="mt-1 min-h-12 rounded-full px-6 font-bold" filled={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg} outline={{ borderColor: "currentColor" }} />
             </div>
             <div className="relative min-h-[200px]">
               {safeUrl(b.photo) ? (
@@ -212,7 +207,6 @@ export function FlashSale({ c, site, variant, id }: { c: Content; site: Publishe
 
   const photo = product ? product.photos[0]?.url : c.photo;
   const href = product ? `${site.basePath ?? ""}/shop/${product.slug}` : shopLink(site);
-  const label = text(c, "buttonLabel", "Shop the sale");
   const title = text(c, "title", "Flash sale!");
   const slim = variant === "slim";
   const over_photo = variant === "photo";
@@ -259,11 +253,8 @@ export function FlashSale({ c, site, variant, id }: { c: Content; site: Publishe
     </div>
   ) : !tied && text(c, "text") ? <p className="m-0 text-base leading-[1.55] md:text-lg" style={soft}>{text(c, "text")}</p> : null;
 
-  const buttonStyle = light ? { background: "#fff", color: "#1c1b19" } : accentBg;
   const button = (
-    <a href={href} className={cn("an-btn inline-flex items-center rounded-full font-bold no-underline", slim ? "min-h-10 px-5 text-sm" : "min-h-12 px-6")} style={buttonStyle}>
-      {label} →
-    </a>
+    <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Shop the sale" fallbackHref={href} className={cn("min-h-12 rounded-full font-bold", slim ? "min-h-10 px-5 text-sm" : "px-6")} filled={light ? { background: "#fff", color: "#1c1b19" } : accentBg} outline={light ? { borderColor: "rgba(255,255,255,.7)" } : { borderColor: "var(--an-btn)" }} />
   );
 
   if (slim) {

@@ -107,7 +107,7 @@ export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: 
 }
 
 /** Pick one of our icons for a row, or none. Folded away until the owner wants to change it. */
-function IconPicker({ label, value, busy, onPick }: { label: string; value: string; busy: boolean; onPick: (key: string) => void }) {
+export function IconPicker({ label, value, busy, onPick }: { label: string; value: string; busy: boolean; onPick: (key: string) => void }) {
   return (
     <details className="rounded-[10px] border border-line bg-card">
       <summary className="flex min-h-10 cursor-pointer items-center gap-2.5 px-3 text-[13px] font-semibold">

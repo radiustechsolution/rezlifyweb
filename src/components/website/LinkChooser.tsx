@@ -7,11 +7,17 @@ import { cn } from "@/lib/utils";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 
-type Kind = "shop" | "category" | "product" | "page" | "web";
+type Kind = "default" | "shop" | "chat" | "whatsapp" | "call" | "email" | "category" | "product" | "page" | "web";
+/** The ready-made places, stored as one word. */
+const TOKENS: Partial<Record<Kind, string>> = { shop: "rezlify:shop", chat: "rezlify:chat", whatsapp: "rezlify:whatsapp", call: "rezlify:call", email: "rezlify:email" };
 export type PageChoice = { slug: string; title: string };
 
 const KINDS: { key: Kind; label: string }[] = [
   { key: "shop", label: "My shop" },
+  { key: "chat", label: "Chat on Rezlify" },
+  { key: "whatsapp", label: "WhatsApp" },
+  { key: "call", label: "Phone call" },
+  { key: "email", label: "Email" },
   { key: "category", label: "A category" },
   { key: "product", label: "A product" },
   { key: "page", label: "A page of my site" },
@@ -19,9 +25,11 @@ const KINDS: { key: Kind; label: string }[] = [
 ];
 
 /** What kind of place an address points to. An empty one means the shop. */
-function kindOf(value: string, pages: PageChoice[]): Kind {
+function kindOf(value: string, pages: PageChoice[], hasDefault = false): Kind {
   const v = value.trim();
-  if (!v) return "shop";
+  if (!v) return hasDefault ? "default" : "shop";
+  const token = (Object.keys(TOKENS) as Kind[]).find((k) => TOKENS[k] === v);
+  if (token) return token;
   if (/^\/category\/[a-z0-9-]+$/.test(v)) return "category";
   if (/^\/shop\/[a-z0-9-]+$/.test(v) && v !== "/shop/order") return "product";
   if (v === "/" || pages.some((p) => `/${p.slug}` === v || (p.slug === "" && v === "/"))) return "page";
@@ -29,8 +37,8 @@ function kindOf(value: string, pages: PageChoice[]): Kind {
 }
 
 /** Where a button goes, chosen from the owner's own shop and pages instead of typed. Saves the same address text as before. */
-export function LinkChooser({ label, value, busy, pages, onPick }: { label: string; value: string; busy: boolean; pages: PageChoice[]; onPick: (value: string) => void }) {
-  const [kind, setKind] = useState<Kind>(() => kindOf(value, pages));
+export function LinkChooser({ label, value, busy, pages, usual, onPick }: { label: string; value: string; busy: boolean; pages: PageChoice[]; /** What the button does when nothing is chosen, e.g. "Chat on Rezlify". */ usual?: string; onPick: (value: string) => void }) {
+  const [kind, setKind] = useState<Kind>(() => kindOf(value, pages, !!usual));
   const [categories, setCategories] = useState<{ name: string; count: number }[] | null>(null);
   const [typed, setTyped] = useState("");
   const [rows, setRows] = useState<SiteProduct[]>([]);
@@ -45,7 +53,7 @@ export function LinkChooser({ label, value, busy, pages, onPick }: { label: stri
   }, [kind, categories]);
 
   // The product already chosen, by name.
-  const slug = kindOf(value, pages) === "product" ? value.replace("/shop/", "") : "";
+  const slug = kindOf(value, pages, !!usual) === "product" ? value.replace("/shop/", "") : "";
   useEffect(() => {
     if (!slug) { setChosen(""); return; }
     let live = true;
@@ -75,14 +83,16 @@ export function LinkChooser({ label, value, busy, pages, onPick }: { label: stri
 
   const pick = (next: Kind) => {
     setKind(next);
-    if (next === "shop") onPick("");
+    if (next === "default") onPick("");
+    else if (TOKENS[next]) onPick(TOKENS[next] as string);
   };
-  const current = kindOf(value, pages) === kind ? value : "";
+  const current = kindOf(value, pages, !!usual) === kind ? value : "";
 
   return (
     <div className="space-y-1.5">
       <span className="block text-[12px] text-muted">{label}</span>
       <select className={field} value={kind} disabled={busy} onChange={(e) => pick(e.target.value as Kind)} aria-label={label}>
+        {usual && <option value="default">Usual: {usual}</option>}
         {KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
       </select>
 

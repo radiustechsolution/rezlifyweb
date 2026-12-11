@@ -94,10 +94,33 @@ export function youtubeThumb(url: unknown, size: "mq" | "max" | "hq" = "mq"): st
   return id ? `https://i.ytimg.com/vi/${id}/${size === "max" ? "maxresdefault" : size === "hq" ? "hqdefault" : "mqdefault"}.jpg` : null;
 }
 
+/** The ready-made places a button can go besides a page or a web address. Null for anything else. */
+export function specialLink(site: PublishedSite, value: string): string | null {
+  if (!value.startsWith("rezlify:")) return null;
+  const { phone, whatsapp, email } = site.contact ?? {};
+  const digits = (whatsapp || phone || "").replace(/\D/g, "");
+  switch (value) {
+    case "rezlify:shop":
+      return shopLink(site);
+    case "rezlify:chat":
+      return chatHref(site);
+    case "rezlify:whatsapp":
+      return digits ? `https://wa.me/${digits.startsWith("0") ? `234${digits.slice(1)}` : digits}` : chatHref(site);
+    case "rezlify:call":
+      return phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : chatHref(site);
+    case "rezlify:email":
+      return email ? `mailto:${email}` : chatHref(site);
+    default:
+      return null;
+  }
+}
+
 /** Where a banner's button goes: the owner's own link (inside this site, or a full address), else the shop. */
 export function linkFor(site: PublishedSite, link: unknown): string {
   if (typeof link === "string" && link.trim()) {
     const value = link.trim();
+    const special = specialLink(site, value);
+    if (special) return special;
     if (value.startsWith("/") && !value.startsWith("//")) return `${site.basePath ?? ""}${value}`;
     if (value.startsWith("#")) return value;
     const full = safeUrl(value);

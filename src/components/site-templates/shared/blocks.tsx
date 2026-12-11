@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import type { PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { items, safeUrl, text } from "../anchor/helpers";
 import { Icon, isIconKey } from "./icons";
+import { SiteButton } from "./btn";
 
 /**
  * Sections that Market and Studio share, each in more than one look. The owner picks the look (the
@@ -267,15 +269,13 @@ export function Gallery({ c, variant, card, label, fallback }: { c: Content; var
 
 /* ----------------------------------- cta ---------------------------------- */
 
-export function Cta({ c, variant, href, fallbackTitle, fallbackLabel }: { c: Content; variant: string; href: string; fallbackTitle: string; fallbackLabel: string }) {
+export function Cta({ site, c, variant, href, fallbackTitle, fallbackLabel }: { site: PublishedSite; c: Content; variant: string; href: string; fallbackTitle: string; fallbackLabel: string }) {
   if (variant === "centered") {
     return (
       <div className="an-rv flex flex-col items-center gap-5 rounded-[26px] border px-6 py-12 text-center md:py-20" style={cardStyle}>
         <h2 className="an-big m-0 max-w-[760px] text-[clamp(28px,5vw,56px)] leading-[1.04]">{text(c, "title", fallbackTitle)}</h2>
         {text(c, "text") && <p className="m-0 max-w-[520px] text-[16px] leading-[1.6] md:text-lg" style={muted}>{text(c, "text")}</p>}
-        <a href={href} className="an-btn flex min-h-[56px] items-center rounded-full px-9 text-[16px] font-extrabold no-underline" style={accentBg}>
-          {text(c, "buttonLabel", fallbackLabel)} ↗
-        </a>
+        <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel={fallbackLabel} fallbackHref={href} className="min-h-[56px] rounded-full px-9 text-[16px] font-extrabold" filled={accentBg} />
       </div>
     );
   }
@@ -286,9 +286,7 @@ export function Cta({ c, variant, href, fallbackTitle, fallbackLabel }: { c: Con
         <h2 className="an-big m-0 text-[clamp(28px,5vw,52px)] leading-[1.04]">{text(c, "title", fallbackTitle)}</h2>
         {text(c, "text") && <p className="mb-0 mt-3 max-w-[460px] text-[16px] leading-[1.55] opacity-90">{text(c, "text")}</p>}
       </div>
-      <a href={href} className="an-btn flex min-h-[54px] items-center rounded-full px-8 text-[16px] font-extrabold no-underline" style={{ background: "var(--an-btnt)", color: "var(--an-btn)" }}>
-        {text(c, "buttonLabel", fallbackLabel)} ↗
-      </a>
+      <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel={fallbackLabel} fallbackHref={href} className="min-h-[54px] rounded-full px-8 text-[16px] font-extrabold" filled={{ background: "var(--an-btnt)", color: "var(--an-btn)" }} outline={{ borderColor: "var(--an-btnt)" }} />
     </div>
   );
 }
