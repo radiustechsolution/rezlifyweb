@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
-import { items, linkFor, safeUrl, shopLink, text } from "../anchor/helpers";
+import { items, linkFor, safeUrl, shopLink, text, categoryHref, money, productsFor } from "../anchor/helpers";
 import { Heading, Photo } from "./blocks";
 
 /**
@@ -33,7 +33,7 @@ export function Categories({ c, site, variant }: { c: Content; site: PublishedSi
         <Heading title={text(c, "title", "Shop by category")} intro={text(c, "intro")} />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
           {tiles.map((t, i) => (
-            <a key={i} href={`${shopBase(site)}?cat=${encodeURIComponent(t.name ?? "")}#shop`} className="an-rv group relative block overflow-hidden rounded-[22px] no-underline md:rounded-[30px]">
+            <a key={i} href={categoryHref(site, t.name ?? "")} className="an-rv group relative block overflow-hidden rounded-[22px] no-underline md:rounded-[30px]">
               <Photo src={t.photo} label={t.name ?? "category"} className="aspect-[3/4] w-full [&_img]:transition-transform [&_img]:duration-700 group-hover:[&_img]:scale-[1.04]" />
               <div className="absolute inset-x-0 bottom-0 p-3.5 text-white md:p-5" style={{ background: "linear-gradient(180deg, transparent, rgba(0,0,0,.62))" }}>
                 <div className="an-big text-[19px] leading-[1.1] md:text-[26px]">{t.name}</div>
@@ -53,7 +53,7 @@ export function Categories({ c, site, variant }: { c: Content; site: PublishedSi
         <Heading title={text(c, "title", "Shop by category")} intro={text(c, "intro")} />
         <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:grid-cols-6 md:gap-x-5">
           {tiles.map((t, i) => (
-            <a key={i} href={`${shopBase(site)}?cat=${encodeURIComponent(t.name ?? "")}#shop`} className="an-rv group flex flex-col items-center gap-2.5 text-center no-underline">
+            <a key={i} href={categoryHref(site, t.name ?? "")} className="an-rv group flex flex-col items-center gap-2.5 text-center no-underline">
               <Photo src={t.photo} label={t.name ?? "category"} className="aspect-square w-full max-w-[132px] rounded-full border transition-transform duration-300 group-hover:scale-[1.05]" />
               <span className="text-[15px] font-bold leading-tight">{t.name}</span>
               {t.text && <span className="-mt-1.5 text-[12px]" style={muted}>{t.text}</span>}
@@ -70,7 +70,7 @@ export function Categories({ c, site, variant }: { c: Content; site: PublishedSi
       <Heading title={text(c, "title", "Shop by category")} intro={text(c, "intro")} />
       <div className={cn("grid grid-cols-2 gap-3 md:gap-5", cols)}>
         {tiles.map((t, i) => (
-          <a key={i} href={`${shopBase(site)}?cat=${encodeURIComponent(t.name ?? "")}#shop`} className="an-rv group block overflow-hidden rounded-[16px] border no-underline transition-shadow hover:shadow-[var(--an-shadow)] md:rounded-[22px]" style={{ ...lineBorder, background: "var(--an-card)" }}>
+          <a key={i} href={categoryHref(site, t.name ?? "")} className="an-rv group block overflow-hidden rounded-[16px] border no-underline transition-shadow hover:shadow-[var(--an-shadow)] md:rounded-[22px]" style={{ ...lineBorder, background: "var(--an-card)" }}>
             <Photo src={t.photo} label={t.name ?? "category"} className="aspect-[4/3] w-full" />
             <div className="p-3 md:p-4">
               <div className="an-big text-[17px] leading-[1.15] md:text-[22px]">{t.name}</div>
@@ -125,8 +125,12 @@ function endOf(value: string): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
-export function FlashSale({ c, site, variant }: { c: Content; site: PublishedSite; variant?: string }) {
+export function FlashSale({ c, site, variant, id }: { c: Content; site: PublishedSite; variant?: string; id?: number | string }) {
   const dark = variant === "dark";
+  // A sale tied to one product (picked in the editor) shows that product and opens it; older ones keep their typed words.
+  const tied = (c.filter as { by?: unknown } | undefined)?.by === "picked";
+  const product = tied ? (productsFor(site, c, id).list[0] ?? null) : null;
+  const gone = tied && (!product || !product.inStock);
   const end = endOf(text(c, "endsAt"));
   const [now, setNow] = useState<number | null>(null);
 
@@ -140,7 +144,7 @@ export function FlashSale({ c, site, variant }: { c: Content; site: PublishedSit
   const left = end === null || now === null ? null : Math.max(0, end - now);
   const over = left === 0;
   // Once the sale is over visitors no longer see it; the owner still sees it (with a note) while editing.
-  if (over && !site.basePath) return null;
+  if ((over || gone) && !site.basePath) return null;
 
   const parts = left === null ? null : [["Days", Math.floor(left / 86400000)], ["Hours", Math.floor(left / 3600000) % 24], ["Mins", Math.floor(left / 60000) % 60], ["Secs", Math.floor(left / 1000) % 60]] as const;
 
@@ -148,7 +152,20 @@ export function FlashSale({ c, site, variant }: { c: Content; site: PublishedSit
     <div className="an-rv grid items-center gap-5 overflow-hidden rounded-[20px] p-5 md:grid-cols-[1.2fr_1fr] md:gap-10 md:rounded-[30px] md:p-10" style={dark ? { background: "var(--hm-ink)", color: "var(--hm-ink-tx)" } : { background: "var(--an-card2)" }}>
       <div className="flex flex-col items-start gap-3 md:gap-4">
         <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{text(c, "title", "Flash sale!")}</h2>
-        {text(c, "text") && <p className="m-0 text-base leading-[1.55] md:text-lg" style={dark ? { opacity: 0.75 } : muted}>{text(c, "text")}</p>}
+        {product ? (
+          <div className="flex flex-col gap-1">
+            <p className="m-0 text-base font-semibold leading-[1.4] md:text-xl">{product.name}</p>
+            <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-lg font-bold md:text-2xl">
+              {money(product.price)}
+              {product.compareAtPrice && product.compareAtPrice > product.price && (
+                <>
+                  <s className="text-[15px] font-normal" style={dark ? { opacity: 0.65 } : muted}>{money(product.compareAtPrice)}</s>
+                  <span className="rounded-full px-2.5 py-0.5 text-[12px] font-bold" style={accentBg}>-{Math.round((1 - product.price / product.compareAtPrice) * 100)}%</span>
+                </>
+              )}
+            </p>
+          </div>
+        ) : !tied && text(c, "text") ? <p className="m-0 text-base leading-[1.55] md:text-lg" style={dark ? { opacity: 0.75 } : muted}>{text(c, "text")}</p> : null}
         {end !== null && (
           <div className="flex gap-2 md:gap-3" role="timer" aria-label="Time left in the sale">
             {(parts ?? [["Days", "--"], ["Hours", "--"], ["Mins", "--"], ["Secs", "--"]] as const).map(([label, n]) => (
@@ -159,12 +176,13 @@ export function FlashSale({ c, site, variant }: { c: Content; site: PublishedSit
             ))}
           </div>
         )}
+        {gone && <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--an-act)" }}>{product ? "This product is sold out" : "No product is chosen, or it is hidden"}. Visitors no longer see this section.</p>}
         {over && <p className="m-0 text-[13px] font-semibold" style={{ color: "var(--an-act)" }}>This sale has ended. Visitors no longer see this section.</p>}
-        <a href={shopLink(site)} className="an-btn inline-flex min-h-12 items-center rounded-full px-6 font-bold no-underline" style={accentBg}>
+        <a href={product ? `${site.basePath ?? ""}/shop/${product.slug}` : shopLink(site)} className="an-btn inline-flex min-h-12 items-center rounded-full px-6 font-bold no-underline" style={accentBg}>
           {text(c, "buttonLabel", "Shop the sale")} →
         </a>
       </div>
-      <Photo src={c.photo} label="the sale" className="aspect-[4/3] w-full rounded-[16px] md:rounded-[22px]" quiet />
+      <Photo src={product ? product.photos[0]?.url : c.photo} label="the sale" className="aspect-[4/3] w-full rounded-[16px] md:rounded-[22px]" quiet />
     </div>
   );
 }

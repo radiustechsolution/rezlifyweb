@@ -816,7 +816,7 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   cta: { title: "Ready to order?", text: "", buttonLabel: "Shop now" },
   categories: { title: "Shop by category", intro: "", items: [{ name: "Category name", text: "A short line, like 120+ items", photo: "" }] },
   promos: { items: [{ title: "Up to 40% off", text: "On selected items this week.", label: "Shop now", link: "", photo: "" }, { title: "New arrivals", text: "Fresh stock just landed.", label: "See what is new", link: "", photo: "" }] },
-  sale: { title: "Flash sale!", text: "Limited time offer.", endsAt: "", buttonLabel: "Shop the sale", photo: "" },
+  sale: { title: "Flash sale!", endsAt: "", buttonLabel: "Shop the sale", filter: { by: "picked", categories: [], picked: [] } },
   logos: { title: "Brands we sell", items: [{ name: "Brand name", photo: "" }] },
 };
 

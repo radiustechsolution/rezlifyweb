@@ -106,7 +106,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Promos c={c} site={site} />);
 
     case "sale":
-      return wrap(<FlashSale c={c} site={site} variant={section.variant} />);
+      return wrap(<FlashSale c={c} site={site} variant={section.variant} id={section.id} />);
 
     case "logos":
       return wrap(<Brands c={c} />);

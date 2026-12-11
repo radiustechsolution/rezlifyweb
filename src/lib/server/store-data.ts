@@ -82,7 +82,7 @@ export async function withStoreData(site: PublishedSite, source: SliceSource, po
   }
 
   const sectionProducts: Record<string, PublishedProduct[]> = {};
-  const sections: Section[] = site.pages.flatMap((p) => p.sections as unknown as Section[]).filter((s) => s.type === "products");
+  const sections: Section[] = site.pages.flatMap((p) => p.sections as unknown as Section[]).filter((s) => s.type === "products" || s.type === "sale");
   await Promise.all(
     sections.map(async (s) => {
       const f = s.content.filter as { by?: string; categories?: unknown; picked?: unknown } | undefined;
