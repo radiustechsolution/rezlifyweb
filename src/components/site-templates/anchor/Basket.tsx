@@ -14,7 +14,7 @@ import {
 } from "@/lib/site-store";
 import type { PublishedProduct } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
-import { choiceText, deltaText, money, perUnit } from "./helpers";
+import { choiceText, dayText, deltaText, money, perUnit } from "./helpers";
 
 type View = "basket" | "checkout" | "done";
 
@@ -211,11 +211,15 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
         </div>
       )}
 
-      {!soldOut && groups.length > 0 && (
+      {!soldOut && (groups.length > 0 || !!product.noteLabel) && (
         <label className="block">
-          <span className="mb-2 block text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>A NOTE <span className="font-semibold tracking-normal" style={muted}>(optional)</span></span>
+          <span className="mb-2 block text-xs font-bold tracking-[.1em]" style={{ color: "var(--an-act)" }}>{(product.noteLabel || "A note").toUpperCase()} <span className="font-semibold tracking-normal" style={muted}>(optional)</span></span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} placeholder="For example: no pepper, less rice" className="w-full rounded-[14px] border-[1.5px] bg-transparent px-4 py-3 text-base focus:outline-none" style={lineBorder} />
         </label>
+      )}
+
+      {!soldOut && (product.leadDays ?? 0) > 0 && (
+        <p className="m-0 text-[13px] font-semibold" style={muted}>Made to order. It needs {product.leadDays} {product.leadDays === 1 ? "day" : "days"} notice. You choose the date at checkout.</p>
       )}
 
       {problem && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--an-act)" }}>{problem}</p>}
@@ -336,6 +340,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
             total={basket.subtotal}
             online={!!basket.onlinePayment}
             delivery={basket.delivery}
+            earliestOn={basket.earliestOn ?? null}
             onBack={() => setView("basket")}
             onPlace={async (data) => {
               const result = await placeOrder(site, data);
@@ -366,6 +371,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
                     <li key={i} className="flex justify-between gap-3"><span>{item.name}{item.variant ? ` · ${item.variant}` : ""}{item.choices && item.choices.length > 0 ? ` · ${choiceText(item.choices)}` : ""} × {item.quantityLabel}{item.note ? <em className="block text-[13px]" style={muted}>“{item.note}”</em> : null}</span><span>{money(item.lineTotal)}</span></li>
                   ))}
                 </ul>
+                {placed.order.neededOn && <div className="flex justify-between text-[15px]"><span style={muted}>Needed on</span><strong>{dayText(placed.order.neededOn)}</strong></div>}
                 {(placed.order.deliveryFee ?? 0) > 0 && <div className="flex justify-between text-[15px]"><span style={muted}>Delivery</span><span>{money(placed.order.deliveryFee ?? 0)}</span></div>}
                 <div className="flex justify-between text-lg"><span style={muted}>Total</span><strong>{money(placed.order.total ?? placed.order.subtotal)}</strong></div>
                 {(placed.order.payRider ?? 0) > 0 && <p className="m-0 text-[14px] font-semibold">Please have {money(placed.order.payRider ?? 0)} ready for the rider.</p>}
@@ -380,8 +386,8 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
   );
 }
 
-function CheckoutForm({ total, online, delivery, onBack, onPlace }: { total: number; online: boolean; delivery?: DeliveryRules | null; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
-  const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", delivery_area: "", note: "", website: "" });
+function CheckoutForm({ total, online, delivery, earliestOn, onBack, onPlace }: { total: number; online: boolean; delivery?: DeliveryRules | null; earliestOn?: string | null; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
+  const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", delivery_area: "", note: "", needed_on: "", website: "" });
   const rules: DeliveryRules = delivery ?? { enabled: true, flatFee: null, areas: [], feePay: "online", eta: "" };
   const hasAreas = rules.areas.length > 0;
   // null: the customer still has to choose an area before the fee is known.
@@ -399,6 +405,8 @@ function CheckoutForm({ total, online, delivery, onBack, onPlace }: { total: num
     if (online && !form.email.trim()) return setError("Enter your email. Your payment receipt is sent there.");
     if (form.delivery_method === "delivery" && hasAreas && !form.delivery_area) return setError("Choose where we are delivering to.");
     if (form.delivery_method === "delivery" && !form.address.trim()) return setError("Tell us where to deliver it.");
+    if (earliestOn && !form.needed_on) return setError("Choose the date you need it.");
+    if (earliestOn && form.needed_on < earliestOn) return setError(`The earliest date is ${dayText(earliestOn)}.`);
     setError("");
     setBusy(true);
     try {
@@ -410,6 +418,7 @@ function CheckoutForm({ total, online, delivery, onBack, onPlace }: { total: num
         address: form.delivery_method === "delivery" ? form.address.trim() : undefined,
         delivery_area: form.delivery_method === "delivery" && hasAreas ? form.delivery_area : undefined,
         note: form.note.trim() || undefined,
+        needed_on: earliestOn ? form.needed_on : undefined,
         website: form.website,
       });
     } catch (err) {
@@ -452,6 +461,12 @@ function CheckoutForm({ total, online, delivery, onBack, onPlace }: { total: num
           <label className="block"><span className="mb-1 block text-[13px] font-semibold">Delivery address</span><textarea className={cn(input, "min-h-20 py-3")} style={border} value={form.address} maxLength={300} onChange={set("address")} /></label>
           {rules.eta && <p className="m-0 text-[13px]" style={muted}>Delivery usually takes: {rules.eta}.</p>}
         </>
+      )}
+      {earliestOn && (
+        <label className="block"><span className="mb-1 block text-[13px] font-semibold">Date you need it</span>
+          <input type="date" required className={input} style={border} min={earliestOn} value={form.needed_on} onChange={set("needed_on")} />
+          <span className="mt-1 block text-[12px]" style={muted}>The earliest is {dayText(earliestOn)}, because something in your basket is made to order.</span>
+        </label>
       )}
       <label className="block"><span className="mb-1 block text-[13px] font-semibold">Anything we should know? (optional)</span><textarea className={cn(input, "min-h-16 py-3")} style={border} value={form.note} maxLength={500} onChange={set("note")} /></label>
 

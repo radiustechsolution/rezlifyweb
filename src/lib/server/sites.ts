@@ -40,6 +40,9 @@ export type PublishedProduct = {
   variants: { id: number; valueIds: number[]; label: string; price: number; inStock?: boolean }[];
   /** Questions to answer on this item (Protein, Extras…), each answer with the price it adds. Kobo; can be negative. */
   choiceGroups?: ProductChoiceGroup[];
+  /** Days of notice a made-to-order item needs, and what to call the customer's note ("Message on the cake"). */
+  leadDays?: number;
+  noteLabel?: string | null;
 };
 
 export type ProductChoiceGroup = {

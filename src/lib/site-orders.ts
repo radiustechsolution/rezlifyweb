@@ -22,6 +22,8 @@ export type SiteOrder = {
   /** What the customer still pays the rider. */
   payRider: number;
   deliveryEta: string | null;
+  /** The date the customer needs it, as YYYY-MM-DD. */
+  neededOn?: string | null;
   dispatchedAt: string | null;
   riderName: string | null;
   riderPhone: string | null;

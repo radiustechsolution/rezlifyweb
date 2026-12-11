@@ -116,3 +116,10 @@ export function deltaText(delta: number): string {
 export function choiceText(choices?: { name: string }[] | null): string {
   return (choices ?? []).map((c) => c.name).join(", ");
 }
+
+/** "2026-12-13" as "Sun 13 Dec". */
+export function dayText(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
+}

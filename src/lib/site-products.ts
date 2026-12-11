@@ -27,6 +27,10 @@ export type SiteProduct = {
   isVisible: boolean;
   /** Shown under a shop's "Featured" tab. */
   featured: boolean;
+  /** Days of notice a made-to-order item needs. 0 for none. */
+  leadDays?: number;
+  /** What the customer's note is called on this item, like "Message on the cake". */
+  noteLabel?: string | null;
   position: number;
   options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
   /** What customers pick on this item (Protein, Size, Extras…). Price changes are kobo and can be negative. */
@@ -47,6 +51,8 @@ export type ProductInput = Partial<{
   stock: number | null;
   is_visible: boolean;
   is_featured: boolean;
+  lead_days: number;
+  note_label: string | null;
 }>;
 
 export const MAX_PRODUCT_PHOTOS = 8;

@@ -253,6 +253,8 @@ function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }
     stock: product?.stock != null ? String(product.stock) : "",
     visible: product?.isVisible ?? true,
     featured: product?.featured ?? false,
+    lead: String(product?.leadDays ?? 0),
+    noteLabel: product?.noteLabel ?? "",
   });
   const [problem, setProblem] = useState("");
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [key]: e.target.value });
@@ -277,6 +279,8 @@ function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }
       stock: form.track ? Math.max(0, Number(form.stock) || 0) : null,
       is_visible: form.visible,
       is_featured: form.featured,
+      lead_days: Math.max(0, Math.min(30, Math.round(Number(form.lead) || 0))),
+      note_label: form.noteLabel.trim() || null,
     });
     if (ok && !product) setForm({ ...form, name: "", description: "", price: "", compare: "", stock: "" });
   }
@@ -336,6 +340,21 @@ function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }
         <span className="font-semibold">Feature it</span>
         <span className="text-muted">(shows under a “Featured” tab in shops that have one)</span>
       </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="text-[13px] font-semibold">Notice you need</span>
+          <select className={cn(field, "mt-1")} value={form.lead} disabled={busy} onChange={set("lead")}>
+            <option value="0">None. Ready when ordered</option>
+            {[1, 2, 3, 4, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n} {n === 1 ? "day" : "days"} before</option>)}
+          </select>
+          <span className="mt-1 block text-[12px] text-muted">For cakes and other made-to-order items. Customers choose a date at least this far ahead.</span>
+        </label>
+        <label className="block">
+          <span className="text-[13px] font-semibold">Ask the customer for (optional)</span>
+          <input className={cn(field, "mt-1")} value={form.noteLabel} maxLength={40} disabled={busy} placeholder="Message on the cake" onChange={set("noteLabel")} />
+          <span className="mt-1 block text-[12px] text-muted">Adds a short box on this item, like a message to write on a cake.</span>
+        </label>
+      </div>
       {problem && <p role="alert" className="text-[13px] text-red-600">{problem}</p>}
       <button type="submit" disabled={busy} className="inline-flex h-10 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
         {submitLabel}
