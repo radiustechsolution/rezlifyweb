@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { SiteButton } from "../shared/btn";
 import "../anchor/anchor.css";
 import "./mall.css";
-import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, money, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf, headerContent } from "../anchor/helpers";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -64,9 +64,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       </form>
       <div className="flex items-center gap-2">
         <BasketButton />
-        <a href={chat} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-[22px] md:text-[15px]" style={accentBg}>
-          Chat on Rezlify
-        </a>
+        <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chat} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
       </div>
       {menu.length > 1 && (
         <nav aria-label="Pages" className="flex w-full gap-1 overflow-x-auto border-t pt-1 text-[15px] font-semibold md:order-last" style={{ ...lineBorder, scrollbarWidth: "none" }}>

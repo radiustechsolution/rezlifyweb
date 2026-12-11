@@ -7,7 +7,7 @@ import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/serve
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./studio.css";
-import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
+import { isOn, pageHref, slugHref, text, headerContent } from "../anchor/helpers";
 import { SiteButton } from "../shared/btn";
 import { BookingForm } from "./BookingForm";
 import { Cta, Faq, Gallery, Photo, Pricing, Reviews, Stats, Steps, Team } from "../shared/blocks";
@@ -55,9 +55,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         ))}
       </nav>
       <div className="flex justify-end">
-        <a href={bookHref(site)} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-5 text-sm font-bold no-underline md:min-h-[46px] md:px-[24px] md:text-[15px]" style={accentBg}>
-          Book now
-        </a>
+        <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book now" fallbackHref={bookHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />
       </div>
     </header>
   );

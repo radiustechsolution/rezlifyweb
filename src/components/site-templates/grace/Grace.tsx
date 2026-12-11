@@ -8,7 +8,7 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./grace.css";
-import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
@@ -90,10 +90,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       </nav>
       <div className="flex items-center justify-end gap-2">
         <BasketButton />
-        <a href={pageHref(site, "messages", "#watch")} className="an-btn flex min-h-[44px] items-center gap-2.5 whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-5 md:text-[15px]" style={accentBg}>
-          <span className="gr-live block size-2.5 rounded-full" style={{ background: "#FF3B30" }} />
-          Join live
-        </a>
+        <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Join live" fallbackHref={pageHref(site, "messages", "#watch")} className="min-h-[44px] gap-2.5 whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-5 md:text-[15px]" filled={accentBg} />
       </div>
     </header>
   );

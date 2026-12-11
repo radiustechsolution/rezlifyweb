@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./aura.css";
-import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
@@ -102,9 +102,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />
-          <a href={quote} className="au-lift flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold no-underline md:min-h-12 md:px-[22px] md:text-base" style={{ background: "var(--an-tx)", color: "var(--an-bg)" }}>
-            Get a free quote <span aria-hidden="true">↗</span>
-          </a>
+          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Get a free quote" fallbackHref={quote} className="au-lift min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" />
         </div>
       </header>
       <nav aria-label="Pages" className="au-nav -mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3 text-sm font-medium md:hidden">

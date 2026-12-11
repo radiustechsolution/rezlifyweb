@@ -257,7 +257,24 @@ const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fash
 const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "market"];
 
 /** The buttons of this section that have the full set of choices (words, destination, icon, look). */
-export function buttonsFor(type: string, variant: string, template: string): ButtonSpec[] {
+export function buttonsFor(type: string, variant: string, template: string, home = false): ButtonSpec[] {
+  const own = ownButtonsFor(type, variant, template);
+  if (type === "hero" && home && HEADER_BUTTON[template]) {
+    own.push({ key: "headerLabel", title: "Button at the top of every page", usual: HEADER_BUTTON[template][1], look: "filled" });
+  }
+  return own;
+}
+
+/** The button in each design's header: its usual words and where it goes. Its settings are kept in the home page's hero. */
+const HEADER_BUTTON: Record<string, [string, string]> = {
+  anchor: ["Visit", "your visit section"], aura: ["Get a free quote", "your quote section"], bakery: ["Order now", "my shop"], fashion: ["Chat on Rezlify", "Chat on Rezlify"],
+  feast: ["Reserve a table", "your booking section"], grace: ["Join live", "your watch section"], haven: ["Give", "your giving section"], home: ["Chat on Rezlify", "Chat on Rezlify"],
+  hush: ["Order now", "my shop"], lens: ["Book a shoot", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"],
+  muse: ["Book now", "your booking section"], shiloh: ["Give", "your giving section"], studio: ["Book now", "your booking section"], swift: ["Order now", "my shop"],
+  tech: ["Chat on Rezlify", "Chat on Rezlify"], volt: ["Get a quote", "your quote section"],
+};
+
+function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
   if (type === "cta" && CTA_BUTTON_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "this design's usual place", look: "filled" }];
   if (type === "sale" && STORE_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "the product, or my shop", look: "filled" }];
   if (type === "hero" && STORE_DESIGNS.includes(template) && !["slider", "grid", "tiles", "duo"].includes(variant)) {

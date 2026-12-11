@@ -195,3 +195,10 @@ export function categoryHref(site: PublishedSite, name: string): string {
   if (real) return `${site.basePath ?? ""}/category/${categorySlug(real)}`;
   return `${shopLink(site).replace(/#shop$/, "")}?cat=${encodeURIComponent(name)}#shop`;
 }
+
+/** The settings of the button in the page header. They are kept in the hero of the home page. */
+export function headerContent(site: PublishedSite): Record<string, unknown> {
+  const home = site.pages.find((p) => p.key === "home") ?? site.pages[0];
+  const hero = home?.sections.find((s) => s.type === "hero");
+  return (hero?.content ?? {}) as Record<string, unknown>;
+}

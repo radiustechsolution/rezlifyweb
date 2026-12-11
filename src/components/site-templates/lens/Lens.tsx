@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./lens.css";
-import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
@@ -112,9 +112,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />
-          <a href={book} className="ln-ui ln-pill flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold no-underline md:min-h-12 md:px-6 md:text-[15px]" style={{ color: "#111" }}>
-            Book a shoot <span aria-hidden="true">↗</span>
-          </a>
+          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book a shoot" fallbackHref={book} className="ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold md:min-h-12 md:px-6 md:text-[15px]" />
         </div>
       </header>
       <nav aria-label="Pages" className="ln-nav -mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3 text-sm font-medium md:hidden">

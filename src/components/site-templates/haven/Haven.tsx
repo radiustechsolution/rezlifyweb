@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./haven.css";
-import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
+import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
@@ -93,7 +93,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>
         <div className="flex items-center justify-end gap-2">
           <BasketButton />
-          <a href={pageHref(site, "give", "#give")} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-5 text-sm font-semibold no-underline md:min-h-[46px] md:text-[15px]" style={accentBg}>Give</a>
+          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Give" fallbackHref={pageHref(site, "give", "#give")} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-semibold md:min-h-[46px] md:text-[15px]" filled={accentBg} />
         </div>
       </div>
       <nav aria-label="Pages" className="hv-nav -mx-1 flex overflow-x-auto border-y text-[15px] font-medium md:justify-center md:gap-3" style={lineBorder}>

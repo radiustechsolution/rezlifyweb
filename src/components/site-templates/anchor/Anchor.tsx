@@ -1,6 +1,6 @@
 import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
-import { productsFor } from "../anchor/helpers";
+import { productsFor, headerContent } from "../anchor/helpers";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { SiteMark } from "../shared/SiteMark";
@@ -85,9 +85,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       </nav>
       <div className="flex items-center justify-end gap-2">
         <BasketButton />
-        <a href={visit} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-[22px] md:text-[15px]" style={accentBg}>
-          Visit
-        </a>
+        <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Visit" fallbackHref={visit} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
       </div>
     </header>
   );

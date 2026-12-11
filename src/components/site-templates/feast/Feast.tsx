@@ -8,7 +8,7 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./feast.css";
-import { isOn, pageHref, slugHref, text, productsFor } from "../anchor/helpers";
+import { isOn, pageHref, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton } from "../shared/btn";
 import { BookingForm } from "../studio/BookingForm";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -68,9 +68,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       </nav>
       <div className="flex items-center justify-end gap-2">
         <BasketButton />
-        <a href={bookHref(site)} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-5 text-sm font-bold no-underline md:min-h-[46px] md:px-[24px] md:text-[15px]" style={accentBg}>
-          Reserve a table
-        </a>
+        <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Reserve a table" fallbackHref={bookHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />
       </div>
     </header>
   );

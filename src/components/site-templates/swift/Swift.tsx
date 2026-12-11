@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { SiteButton } from "../shared/btn";
 import "../anchor/anchor.css";
 import "./swift.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf, headerContent } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
 import { slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -71,9 +71,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         )}
         <div className="flex items-center justify-end gap-2">
           <BasketButton />
-          <a href={hasShop ? shopLink(site) : chatHref(site)} className="an-btn flex min-h-[42px] items-center whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline md:min-h-[46px] md:px-[22px] md:text-[15px]" style={accentBg}>
-            {hasShop ? "Order now" : "Chat on Rezlify"}
-          </a>
+          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={hasShop ? "Order now" : "Chat on Rezlify"} fallbackHref={hasShop ? shopLink(site) : chatHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
         </div>
       </div>
       {menu.length > 1 && (
