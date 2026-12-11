@@ -264,6 +264,7 @@ export function hasWidthChoice(type: string, variant: string, template: string):
   if (variant === "slider") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech"].includes(template);
   if (variant === "banner") return ["bakery", "hush", "market", "glow", "swift", "home"].includes(template);
   if (variant === "spotlight") return template === "glow";
+  if (variant === "occasions") return template === "bakery";
   return false;
 }
 
@@ -803,6 +804,9 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "slider", label: "Full-width sliding banner" },
       { key: "banner", label: "One wide photo with words on it" },
       { key: "centered", label: "Centered headline over three arched photos" },
+      { key: "board", label: "Words beside a dark board of today's bakes and prices" },
+      { key: "occasions", label: "Big photo with a bar to pick the occasion" },
+      { key: "fresh", label: "Photo with a round stamp and a few promises" },
     ],
     categories: [
       { key: "tall", label: "Tall picture cards" },
@@ -1014,7 +1018,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
           : variant === "arches"
             ? [{ key: "photos", label: "Three photos (the second one is the tallest)", many: true }]
-            : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid" || variant === "ritual" || variant === "basket" || variant === "aisles"
+            : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid" || variant === "ritual" || variant === "basket" || variant === "aisles" || variant === "board"
             ? []
             : variant === "rooms" || variant === "centered"
             ? [{ key: "photos", label: "Photos (the first three show, the main one is in the middle)", many: true, main: true }]
@@ -1070,6 +1074,8 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   bakery: {
+    "hero:occasions": { noun: "occasion", fields: [{ key: "title", label: "Occasion, like Birthday" }, { key: "link", label: "Where it goes (leave empty for your shop)" }] },
+    "hero:fresh": { noun: "promise", fields: [{ key: "title", label: "Promise, like Delivered by noon" }] },
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New season" }, { key: "title", label: "Big words, like Dress the week well." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop new in" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
   market: {

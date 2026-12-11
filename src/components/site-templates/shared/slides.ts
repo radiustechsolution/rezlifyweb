@@ -16,3 +16,8 @@ export function showcaseProducts(site: PublishedSite, count = 4): PublishedProdu
   const rank = (p: PublishedProduct) => (p.featured ? 0 : p.compareAtPrice && p.compareAtPrice > p.price ? 1 : 2);
   return [...(site.products ?? [])].sort((a, b) => rank(a) - rank(b)).slice(0, count);
 }
+
+/** The rows an owner added for a look that has its own rows (promises, cards, steps, aisles). A starter's slide rows share the same list, so they are left out. */
+export function plainRows<T extends Record<string, unknown>>(c: Record<string, unknown>): T[] {
+  return items<T>(c).filter((r) => !("tag" in r));
+}

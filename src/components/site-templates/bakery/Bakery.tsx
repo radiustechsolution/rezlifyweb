@@ -10,9 +10,9 @@ import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./bakery.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
+import { categoriesOf, categoryHref, chatHref, isOn, items, linkFor, money, perUnit, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
-import { slidesFrom } from "../shared/slides";
+import { plainRows, showcaseProducts, slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -190,6 +190,12 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
       return <HeroBanner c={c} site={site} />;
     case "centered":
       return <HeroCentered c={c} site={site} />;
+    case "board":
+      return <HeroBoard c={c} site={site} />;
+    case "occasions":
+      return <HeroOccasions c={c} site={site} />;
+    case "fresh":
+      return <HeroFresh c={c} site={site} />;
     default:
       return <HeroSplit c={c} site={site} />;
   }
@@ -242,6 +248,88 @@ function HeroCentered({ c, site }: { c: Record<string, unknown>; site: Published
         <Photo src={photos[1]} label="a cake" className="aspect-[3/4] w-full rounded-t-full rounded-b-[20px]" />
         <Photo src={photos[0]} label="your best cake" className="aspect-[3/4] w-full scale-[1.08] rounded-t-full rounded-b-[20px]" />
         <Photo src={photos[2]} label="a cake" className="aspect-[3/4] w-full rounded-t-full rounded-b-[20px]" />
+      </div>
+    </div>
+  );
+}
+
+/** The words on the left, and a dark board with today's bakes and their prices. */
+function HeroBoard({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const picks = showcaseProducts(site, 5);
+  const rows = picks.length > 0 ? picks.map((p) => ({ name: p.name, price: `${money(p.price)}${perUnit(p.unit)}`, href: `${site.basePath ?? ""}/shop/${p.slug}` })) : ["Your first product", "Your second product", "Your third product"].map((name) => ({ name, price: "", href: shopLink(site) }));
+  return (
+    <div className="grid items-center gap-8 rounded-[28px] px-5 py-8 md:grid-cols-[1fr_1fr] md:gap-12 md:rounded-[40px] md:px-12 md:py-12" style={{ background: "var(--bk-tint)" }}>
+      <div className="flex flex-col items-start gap-4 md:gap-6">
+        {eyebrow(c)}
+        <h1 className="an-big m-0 text-[clamp(32px,5vw,64px)] leading-[1.03]">{text(c, "headline", "Baked this morning, ready by noon.")}</h1>
+        <p className="m-0 max-w-[460px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>
+        <Buttons c={c} site={site} />
+      </div>
+      <div className="rounded-[22px] p-5 md:rounded-[28px] md:p-8" style={{ background: "var(--bk-ink)", color: "var(--bk-ink-tx)" }}>
+        <div className="mb-2 text-xs font-bold uppercase tracking-[.14em]" style={{ color: "var(--bk-spark)" }}>Today&apos;s bakes</div>
+        {rows.map((r, i) => (
+          <a key={i} href={r.href} className="flex items-baseline justify-between gap-4 border-b border-dashed py-3 no-underline last:border-b-0" style={{ borderColor: "rgba(255,255,255,.22)", color: "inherit" }}>
+            <span className="text-base md:text-lg">{r.name}</span>
+            {r.price && <strong className="shrink-0 text-base md:text-lg">{r.price}</strong>}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A big photo with the words on it, and a bar underneath to pick the occasion. */
+function HeroOccasions({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const edge = heroEdge(c);
+  const own = plainRows<{ title?: string; link?: string }>(c).filter((r) => r.title).slice(0, 8);
+  const fromShop = categoriesOf(site).slice(0, 6).map((k) => ({ name: k.name, href: categoryHref(site, k.name) }));
+  const chips = own.length > 0
+    ? own.map((r) => ({ name: r.title as string, href: r.link ? linkFor(site, r.link) : shopLink(site) }))
+    : fromShop.length > 0 ? fromShop : ["Birthday", "Wedding", "Baby shower", "Graduation", "Just because"].map((name) => ({ name, href: shopLink(site) }));
+  return (
+    <div>
+      <div className={cn("relative flex min-h-[clamp(360px,46vw,520px)] items-center overflow-hidden", edge ? "an-bleed" : "rounded-t-[26px] md:rounded-t-[40px]")} style={{ background: "var(--bk-ink)", color: "#fff" }}>
+        <Photo src={c.photo} label="your best cake" className="absolute inset-0 h-full w-full" quiet />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(20,12,18,.78) 0%, rgba(20,12,18,.42) 60%, rgba(20,12,18,.18) 100%)" }} />
+        <EdgeInner edge={edge}>
+          <div className="relative flex max-w-[600px] flex-col items-start gap-4 p-6 md:gap-6 md:p-14">
+            {eyebrow(c, true)}
+            <h1 className="an-big m-0 text-[clamp(34px,5.6vw,72px)] leading-[1.02]">{text(c, "headline", "Cakes for every occasion.")}</h1>
+            <p className="m-0 max-w-[460px] text-base leading-[1.6] opacity-90 md:text-lg">{text(c, "intro")}</p>
+            <Buttons c={c} site={site} />
+          </div>
+        </EdgeInner>
+      </div>
+      <div className={cn(edge ? "an-bleed" : "rounded-b-[26px] md:rounded-b-[40px]")} style={{ background: "var(--bk-tint)" }}>
+        <div className={cn("flex flex-wrap items-center justify-center gap-2 px-4 py-4 md:gap-3 md:py-5", edge && "mx-auto max-w-[1232px]")}>
+          <span className="mr-1 text-sm font-bold" style={{ color: "var(--an-act)" }}>I&apos;m celebrating</span>
+          {chips.map((k, i) => (
+            <a key={i} href={k.href} className="an-btn inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold no-underline" style={{ background: "var(--an-card)", borderColor: "var(--an-line)", color: "inherit" }}>{k.name}</a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A photo with a round stamp on it, and a few promises beside it. */
+function HeroFresh({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+  const own = plainRows<{ title?: string }>(c).filter((r) => r.title).slice(0, 5).map((r) => r.title as string);
+  const promises = own.length > 0 ? own : ["Out of the oven by 6am", "Delivered across town by noon", "Custom cakes with 48 hours notice"];
+  return (
+    <div className="grid items-center gap-8 rounded-[28px] px-5 py-8 md:grid-cols-[1.05fr_1fr] md:gap-14 md:rounded-[40px] md:px-12 md:py-12" style={{ background: "var(--bk-tint)" }}>
+      <div className="relative">
+        <Photo src={c.photo} label="your best bake" className="aspect-[5/4] w-full rounded-[24px] md:rounded-[32px]" />
+        <div className="an-big absolute -top-3 right-2 flex size-[84px] items-center justify-center rounded-full p-2 text-center text-[13px] leading-[1.15] md:-right-4 md:-top-5 md:size-[112px] md:text-[16px]" style={accentBg}>Baked fresh every day</div>
+      </div>
+      <div className="flex flex-col items-start gap-4 md:gap-5">
+        {eyebrow(c)}
+        <h1 className="an-big m-0 text-[clamp(32px,5vw,62px)] leading-[1.03]">{text(c, "headline", "Warm from the oven.")}</h1>
+        <p className="m-0 max-w-[460px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[15px] font-semibold md:text-base">
+          {promises.map((t, i) => <li key={i} className="flex items-center gap-2.5"><span className="block size-2 shrink-0 rounded-full" style={{ background: "var(--an-act)" }} />{t}</li>)}
+        </ul>
+        <Buttons c={c} site={site} />
       </div>
     </div>
   );

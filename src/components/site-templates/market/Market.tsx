@@ -13,7 +13,7 @@ import "./market.css";
 import { categoriesOf, categoryHref, chatHref, isOn, items, linkFor, money, perUnit, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { AisleSearch } from "./AisleSearch";
 import { HeroSlider } from "../shared/HeroSlider";
-import { showcaseProducts, slidesFrom } from "../shared/slides";
+import { plainRows, showcaseProducts, slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -269,7 +269,7 @@ function HeroBasket({ c, site }: { c: Record<string, unknown>; site: PublishedSi
 
 /** A big search box and quick links to your aisles. */
 function HeroAisles({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const own = items<{ title?: string; link?: string }>(c).filter((r) => r.title).slice(0, 8);
+  const own = plainRows<{ title?: string; link?: string }>(c).filter((r) => r.title).slice(0, 8);
   const aisles = own.length > 0
     ? own.map((r) => ({ name: r.title as string, href: r.link ? linkFor(site, r.link) : categoryHref(site, r.title as string) }))
     : categoriesOf(site).slice(0, 7).map((k) => ({ name: k.name, href: categoryHref(site, k.name) }));

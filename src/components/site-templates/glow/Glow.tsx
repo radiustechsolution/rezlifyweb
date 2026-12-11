@@ -12,7 +12,7 @@ import "../anchor/anchor.css";
 import "./glow.css";
 import { categoryHref, chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
-import { slidesFrom } from "../shared/slides";
+import { plainRows, slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -240,7 +240,7 @@ function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSi
 
 /** Centred words over one wide photo, with a strip of three promises under it. */
 function HeroSpotlight({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const rows = items<{ title?: string }>(c).filter((r) => r.title).slice(0, 4);
+  const rows = plainRows<{ title?: string }>(c).filter((r) => r.title).slice(0, 4);
   const promises = rows.length > 0 ? rows.map((r) => r.title as string) : ["Authentic products", "Delivery nationwide", "Easy returns"];
   return (
     <div className={cn(heroEdge(c) && "an-bleed")}>
@@ -266,7 +266,7 @@ function HeroSpotlight({ c, site }: { c: Record<string, unknown>; site: Publishe
 
 /** One tall photo with the words on it, and two category cards beside it. */
 function HeroCollection({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const rows = items<{ title?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 2);
+  const rows = plainRows<{ title?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 2);
   const names = Array.from(new Set((site.products ?? []).map((p) => p.category).filter((n): n is string => !!n)));
   const fallback = [0, 1].map((i) => {
     const name = names[i] ?? (i === 0 ? "Cleansers" : "Sun care");
@@ -301,7 +301,7 @@ function HeroCollection({ c, site }: { c: Record<string, unknown>; site: Publish
 
 /** A centred headline and a row of round picks, one for each step of a routine. */
 function HeroRitual({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const rows = items<{ title?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 5);
+  const rows = plainRows<{ title?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 5);
   const picks = rows.length > 0
     ? rows.map((r) => ({ title: r.title as string, href: r.link ? linkFor(site, r.link) : shopLink(site), photo: r.photo }))
     : (site.products ?? []).slice(0, 4).map((p) => ({ title: p.name, href: `${site.basePath ?? ""}/shop/${p.slug}`, photo: p.photos?.[0]?.url }));
