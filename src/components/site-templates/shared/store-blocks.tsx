@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { items, linkFor, safeUrl, shopLink, text, categoryHref, money, productsFor } from "../anchor/helpers";
 import { Heading, Photo } from "./blocks";
 import { SiteButton } from "./btn";
+import { bandEdge } from "./band";
 
 /**
  * The sections only online shops have, drawn the same way in every shop design (they take their colours
@@ -92,7 +93,7 @@ export function Promos({ c, site, variant }: { c: Content; site: PublishedSite; 
   const banners = items<Banner>(c).filter((b) => b.title);
   if (banners.length === 0) return null;
   if (variant === "photo") return <PromoPhotos banners={banners} site={site} />;
-  if (variant === "wide") return <PromoWide banners={banners} site={site} />;
+  if (variant === "wide") return <PromoWide banners={banners} site={site} edge={bandEdge(c)} />;
 
   return (
     <div className={cn("grid gap-3 md:gap-5", banners.length > 1 && "md:grid-cols-2")}>
@@ -145,27 +146,35 @@ function PromoPhotos({ banners, site }: { banners: Banner[]; site: PublishedSite
 }
 
 /** Full-width banners, one under another. The picture switches sides, and every second one is dark. */
-function PromoWide({ banners, site }: { banners: Banner[]; site: PublishedSite }) {
+function PromoWide({ banners, site, edge }: { banners: Banner[]; site: PublishedSite; edge?: boolean }) {
   return (
-    <div className="flex flex-col gap-3 md:gap-5">
+    <div className={cn("flex flex-col", edge ? "an-bleed" : "gap-3 md:gap-5")}>
       {banners.map((b, i) => {
         const solid = i % 2 === 1;
-        return (
-          <div key={i} className="an-rv grid overflow-hidden rounded-[18px] md:min-h-[300px] md:grid-cols-2 md:rounded-[26px]" style={solid ? accentBg : { background: "var(--an-card2)", color: "var(--an-tx)" }}>
-            <div className={cn("flex flex-col items-start justify-center gap-3 p-6 md:gap-4 md:p-12", solid && "md:order-2")}>
-              <h3 className="an-big m-0 text-[clamp(26px,4vw,52px)] leading-[1.04]">{b.title}</h3>
-              {b.text && <p className="m-0 max-w-[460px] text-[15px] leading-[1.55] opacity-85 md:text-lg">{b.text}</p>}
-              <SiteButton site={site} c={b as Record<string, unknown>} labelKey="label" fallbackLabel="Shop now" fallbackHref={linkFor(site, b.link)} className="mt-1 min-h-12 rounded-full px-6 font-bold" filled={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg} outline={{ borderColor: "currentColor" }} />
-            </div>
-            <div className="relative min-h-[200px]">
-              {safeUrl(b.photo) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={safeUrl(b.photo) as string} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-              ) : (
-                <div className="an-ph absolute inset-0 opacity-60" aria-hidden="true" />
-              )}
-            </div>
+        const style = solid ? accentBg : { background: "var(--an-card2)", color: "var(--an-tx)" };
+        const words = (
+          <div className={cn("flex flex-col items-start justify-center gap-3 md:gap-4", edge ? "md:py-4" : "p-6 md:p-12", solid && "md:order-2")}>
+            <h3 className="an-big m-0 text-[clamp(26px,4vw,52px)] leading-[1.04]">{b.title}</h3>
+            {b.text && <p className="m-0 max-w-[460px] text-[15px] leading-[1.55] opacity-85 md:text-lg">{b.text}</p>}
+            <SiteButton site={site} c={b as Record<string, unknown>} labelKey="label" fallbackLabel="Shop now" fallbackHref={linkFor(site, b.link)} className="mt-1 min-h-12 rounded-full px-6 font-bold" filled={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg} outline={{ borderColor: "currentColor" }} />
           </div>
+        );
+        const picture = (
+          <div className={cn("relative", edge ? "aspect-[4/3] overflow-hidden rounded-[18px] md:rounded-[26px]" : "min-h-[200px]")}>
+            {safeUrl(b.photo) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={safeUrl(b.photo) as string} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              <div className="an-ph absolute inset-0 opacity-60" aria-hidden="true" />
+            )}
+          </div>
+        );
+        return edge ? (
+          <div key={i} className="an-rv" style={style}>
+            <div className="mx-auto grid w-full max-w-[1232px] gap-6 px-3 py-8 md:grid-cols-2 md:items-center md:gap-12 md:px-6 md:py-12">{words}{picture}</div>
+          </div>
+        ) : (
+          <div key={i} className="an-rv grid overflow-hidden rounded-[18px] md:min-h-[300px] md:grid-cols-2 md:rounded-[26px]" style={style}>{words}{picture}</div>
         );
       })}
     </div>
@@ -257,9 +266,24 @@ export function FlashSale({ c, site, variant, id }: { c: Content; site: Publishe
     <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Shop the sale" fallbackHref={href} className={cn("min-h-12 rounded-full font-bold", slim ? "min-h-10 px-5 text-sm" : "px-6")} filled={light ? { background: "#fff", color: "#1c1b19" } : accentBg} outline={light ? { borderColor: "rgba(255,255,255,.7)" } : { borderColor: "var(--an-btn)" }} />
   );
 
+  const edge = bandEdge(c);
+  const shell = (o: { box: string; inner?: string; outer?: string; lay: string; pad?: string; style: CSSProperties; layer?: ReactNode }, kids: ReactNode) =>
+    edge ? (
+      <div className={cn("an-rv an-bleed relative overflow-hidden", o.outer)} style={o.style}>
+        {o.layer}
+        <div className={cn("relative z-[1] mx-auto w-full max-w-[1232px] px-3 md:px-6", o.pad ?? "py-8 md:py-14", o.lay)}>{kids}</div>
+      </div>
+    ) : (
+      <div className={cn("an-rv", o.box)} style={o.style}>
+        {o.layer}
+        {o.inner ? <div className={o.inner}>{kids}</div> : kids}
+      </div>
+    );
+
   if (slim) {
-    return (
-      <div className="an-rv flex flex-wrap items-center gap-3 rounded-[18px] p-3 md:gap-5 md:p-4" style={{ background: "var(--an-card2)" }}>
+    return shell(
+      { box: "flex flex-wrap items-center gap-3 rounded-[18px] p-3 md:gap-5 md:p-4", lay: "flex flex-wrap items-center gap-3 md:gap-5", pad: "py-3 md:py-4", style: { background: "var(--an-card2)" } },
+      <>
         <Photo src={photo} label="the sale" className="size-14 shrink-0 rounded-[12px] md:size-16" quiet />
         <div className="min-w-[160px] flex-1">
           <span className="text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: "var(--an-act)" }}>{title}</span>
@@ -268,30 +292,45 @@ export function FlashSale({ c, site, variant, id }: { c: Content; site: Publishe
         </div>
         {timer}
         {button}
-      </div>
+      </>,
     );
   }
 
   if (over_photo) {
-    return (
-      <div className="an-rv relative flex min-h-[300px] items-end overflow-hidden rounded-[20px] md:min-h-[440px] md:rounded-[30px]" style={{ background: "var(--hm-ink)", color: "#fff" }}>
-        <Photo src={photo} label="the sale" className="absolute inset-0 h-full w-full" quiet />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(14,14,12,.85) 0%, rgba(14,14,12,.3) 55%, rgba(14,14,12,.05) 100%)" }} />
-        <div className="relative z-[1] flex w-full flex-wrap items-end justify-between gap-5 p-5 md:p-10">
-          <div className="flex flex-col items-start gap-3 md:gap-4">
-            <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{title}</h2>
-            {words}
-            {notes}
-            {button}
-          </div>
-          {timer}
+    return shell(
+      {
+        box: "relative flex min-h-[300px] items-end overflow-hidden rounded-[20px] md:min-h-[440px] md:rounded-[30px]",
+        inner: "relative z-[1] flex w-full flex-wrap items-end justify-between gap-5 p-5 md:p-10",
+        outer: "flex min-h-[300px] items-end md:min-h-[440px]",
+        lay: "flex flex-wrap items-end justify-between gap-5",
+        pad: "py-8 md:py-10",
+        style: { background: "var(--hm-ink)", color: "#fff" },
+        layer: (
+          <>
+            <Photo src={photo} label="the sale" className="absolute inset-0 h-full w-full" quiet />
+            <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(14,14,12,.85) 0%, rgba(14,14,12,.3) 55%, rgba(14,14,12,.05) 100%)" }} />
+          </>
+        ),
+      },
+      <>
+        <div className="flex flex-col items-start gap-3 md:gap-4">
+          <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{title}</h2>
+          {words}
+          {notes}
+          {button}
         </div>
-      </div>
+        {timer}
+      </>,
     );
   }
 
-  return (
-    <div className="an-rv grid items-center gap-5 overflow-hidden rounded-[20px] p-5 md:grid-cols-[1.2fr_1fr] md:gap-10 md:rounded-[30px] md:p-10" style={dark ? { background: "var(--hm-ink)", color: "var(--hm-ink-tx)" } : { background: "var(--an-card2)" }}>
+  return shell(
+    {
+      box: "grid items-center gap-5 overflow-hidden rounded-[20px] p-5 md:grid-cols-[1.2fr_1fr] md:gap-10 md:rounded-[30px] md:p-10",
+      lay: "grid items-center gap-5 md:grid-cols-[1.2fr_1fr] md:gap-10",
+      style: dark ? { background: "var(--hm-ink)", color: "var(--hm-ink-tx)" } : { background: "var(--an-card2)" },
+    },
+    <>
       <div className="flex flex-col items-start gap-3 md:gap-4">
         <h2 className="an-big m-0 text-[clamp(30px,5vw,56px)] leading-[1.04]">{title}</h2>
         {words}
@@ -300,7 +339,7 @@ export function FlashSale({ c, site, variant, id }: { c: Content; site: Publishe
         {button}
       </div>
       <Photo src={photo} label="the sale" className="aspect-[4/3] w-full rounded-[16px] md:rounded-[22px]" quiet />
-    </div>
+    </>,
   );
 }
 

@@ -11,6 +11,7 @@ export type Enquiry = {
   phone: string;
   email: string | null;
   wantedOn: string | null;
+  wantedTime?: string | null;
   details: string | null;
   status: EnquiryStatus;
   isNew: boolean;

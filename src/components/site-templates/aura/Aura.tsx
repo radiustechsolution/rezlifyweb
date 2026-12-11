@@ -2,6 +2,7 @@ import localFont from "next/font/local";
 import { ProductGrid } from "../shared/ProductGrid";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
+import { ContactBand } from "../shared/band";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -322,7 +323,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "contact":
-      return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Visit c={c} site={site} />, "contact");
+      return wrap(<ContactBand c={c}>{isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Visit c={c} site={site} />}</ContactBand>, "contact");
 
     case "team": {
       const people = items<{ name?: string; role?: string; text?: string; photo?: string }>(c);

@@ -1,6 +1,7 @@
 import { MapBox } from "../shared/MapBox";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
+import { ContactBand } from "../shared/band";
 import { SiteMark } from "../shared/SiteMark";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -148,7 +149,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Faq c={c} variant={section.variant} fallback="Good to know" />);
 
     case "contact":
-      return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Find c={c} site={site} />, "contact");
+      return wrap(<ContactBand c={c}>{isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Find c={c} site={site} />}</ContactBand>, "contact");
 
     case "cta":
       return wrap(<Cta site={site} c={c} variant={section.variant} href={shopLink(site)} fallbackTitle="Ready to shop?" fallbackLabel="Shop now" />);

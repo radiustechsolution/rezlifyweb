@@ -3,6 +3,7 @@ import { ProductGrid } from "../shared/ProductGrid";
 import { productsFor, headerContent } from "../anchor/helpers";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
+import { ContactBand } from "../shared/band";
 import { SiteMark } from "../shared/SiteMark";
 import { InlineVideo } from "../shared/PlayVideo";
 import localFont from "next/font/local";
@@ -281,7 +282,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "contact":
-      return wrap(isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Visit c={c} site={site} />, "visit");
+      return wrap(<ContactBand c={c}>{isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Visit c={c} site={site} />}</ContactBand>, "visit");
 
     case "text":
       return wrap(<Statement c={{ before: text(c, "text") }} />);

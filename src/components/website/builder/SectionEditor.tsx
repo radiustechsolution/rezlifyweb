@@ -66,7 +66,7 @@ export function SectionEditor({ section, template, busy, pages, home, onChange, 
       </Group>
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>
-          <HeroWidth content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+          <HeroWidth hero={section.type === "hero"} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}
       {buttons.length > 0 && (
@@ -266,11 +266,14 @@ function HowMany({ content, busy, onSave }: { content: Record<string, unknown>; 
 }
 
 /** Whether the photo runs from one edge of the screen to the other, or sits in a box. The words stay in the page column either way. */
-function HeroWidth({ content, busy, onSave }: { content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
-  const boxed = content.width === "boxed";
+function HeroWidth({ hero, content, busy, onSave }: { hero: boolean; content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+  const boxed = hero ? content.width === "boxed" : content.width !== "edge";
   const choose = (next: "edge" | "boxed") => {
     const copy: Record<string, unknown> = { ...content };
-    if (next === "boxed") copy.width = "boxed";
+    if (hero) {
+      if (next === "boxed") copy.width = "boxed";
+      else delete copy.width;
+    } else if (next === "edge") copy.width = "edge";
     else delete copy.width;
     return onSave(copy);
   };

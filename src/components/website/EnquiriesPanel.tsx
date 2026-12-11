@@ -119,7 +119,7 @@ export function EnquiriesPanel() {
 
             <dl className="mt-3 space-y-1 text-[14px]">
               {item.service && <div><dt className="inline font-semibold">Wants: </dt><dd className="inline">{item.service}</dd></div>}
-              {item.wantedOn && <div><dt className="inline font-semibold">Day: </dt><dd className="inline">{wanted(item.wantedOn)}</dd></div>}
+              {item.wantedOn && <div><dt className="inline font-semibold">Day: </dt><dd className="inline">{wanted(item.wantedOn)}{item.wantedTime ? ` at ${item.wantedTime}` : ""}</dd></div>}
               {item.details && <div><dt className="inline font-semibold">Message: </dt><dd className="inline whitespace-pre-line">{item.details}</dd></div>}
               {item.email && <div><dt className="inline font-semibold">Email: </dt><dd className="inline break-all">{item.email}</dd></div>}
             </dl>

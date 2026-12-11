@@ -5,6 +5,7 @@ import { Anchor } from "./anchor/Anchor";
 import { Feast } from "./feast/Feast";
 import { Muse } from "./muse/Muse";
 import { Studio } from "./studio/Studio";
+import { Salon } from "./salon/Salon";
 import { Grace } from "./grace/Grace";
 import { Shiloh } from "./shiloh/Shiloh";
 import { Volt } from "./volt/Volt";
@@ -43,6 +44,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Lens site={site} page={page} />;
     case "studio":
       return <Studio site={site} page={page} />;
+    case "salon":
+      return <Salon site={site} page={page} />;
     case "feast":
       return <Feast site={site} page={page} />;
     case "muse":
