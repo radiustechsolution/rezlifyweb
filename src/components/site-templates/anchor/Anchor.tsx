@@ -16,7 +16,7 @@ import { Groups } from "./Groups";
 import { OrderLookup } from "./OrderLookup";
 import { ProductPage } from "./Product";
 import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars, youtubeId } from "./helpers";
-import { SiteButton } from "../shared/btn";
+import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 
 // Archivo with a width axis, so headlines can be tall and narrow. Kept in the project (no Google Fonts at build).
 // Licence: SIL Open Font License (src/app/fonts/Archivo-OFL.txt).
@@ -235,7 +235,10 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} total={isAll ? site.productTotal : undefined} />
+            <>
+              <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} total={isAll && !hasSeeAll(c) ? site.productTotal : undefined} />
+              <SeeAll site={site} c={c} />
+            </>
           )}
         </>,
         "shop",

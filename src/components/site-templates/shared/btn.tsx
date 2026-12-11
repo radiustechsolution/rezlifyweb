@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
-import { linkFor, text } from "../anchor/helpers";
+import { linkFor, shopLink, text } from "../anchor/helpers";
 import { Icon, isIconKey } from "./icons";
 
 /**
@@ -70,5 +70,18 @@ export function SiteButton({ site, c, labelKey, fallbackLabel, fallbackHref, def
       {text(c, labelKey, fallbackLabel)}
       {arrow && !isIconKey(icon) && look !== "plain" ? " →" : null}
     </a>
+  );
+}
+
+/** Whether the owner gave the button that goes under a list of products. */
+export const hasSeeAll = (c: Record<string, unknown>): boolean => typeof c.seeAllLabel === "string" && c.seeAllLabel.trim() !== "";
+
+/** The button under a list of products, like "See all products". It only shows when the owner has given it words. */
+export function SeeAll({ site, c }: { site: PublishedSite; c: Record<string, unknown> }) {
+  if (!hasSeeAll(c)) return null;
+  return (
+    <div className="mt-8 text-center">
+      <SiteButton site={site} c={c} labelKey="seeAllLabel" fallbackLabel="" fallbackHref={shopLink(site)} defaultLook="outline" arrow={false} className="min-h-12 rounded-full px-8 text-[15px] font-bold" outline={{ borderColor: "currentColor" }} />
+    </div>
   );
 }

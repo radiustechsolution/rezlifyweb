@@ -5,7 +5,7 @@ import { SiteMark } from "../shared/SiteMark";
 import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
-import { SiteButton } from "../shared/btn";
+import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import "../anchor/anchor.css";
 import "./fashion.css";
 import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf, headerContent } from "../anchor/helpers";
@@ -121,7 +121,10 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <ShopGrid total={isAll ? site.productTotal : undefined} urlFilters={isAll} site={site} products={all} limit={limit} filters={!plain} tabs={!plain} prices={!plain} cols="md:grid-cols-4" />
+            <>
+              <ShopGrid total={isAll && !hasSeeAll(c) ? site.productTotal : undefined} urlFilters={isAll} site={site} products={all} limit={limit} filters={!plain} tabs={!plain} prices={!plain} cols="md:grid-cols-4" />
+              <SeeAll site={site} c={c} />
+            </>
           )}
         </>,
         "shop",

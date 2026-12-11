@@ -77,6 +77,7 @@ export function SectionEditor({ section, template, busy, pages, home, onChange, 
       {section.type === "products" && (
         <Group title="Which products" icon="products" defaultOpen>
           <ProductPicker content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+          <HowMany content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}
       {slots.length > 0 && (
@@ -211,7 +212,7 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
 
 /** Every plain piece of text in a section (headline, intro, button label…) as a box to type in. */
 function TextFields({ content, busy, hide = [], onSave }: { content: Record<string, unknown>; busy: boolean; hide?: string[]; onSave: (content: Record<string, unknown>) => Promise<void> }) {
-  const keys = Object.keys(content).filter((k) => (typeof content[k] === "string" || content[k] === null) && k !== "photo" && k !== "iconColor" && !/^(primary|secondary|button|header)(Link|Icon|Style)$/.test(k) && !hide.includes(k));
+  const keys = Object.keys(content).filter((k) => (typeof content[k] === "string" || content[k] === null) && k !== "photo" && k !== "iconColor" && !/^(primary|secondary|button|header|seeAll)(Link|Icon|Style)$/.test(k) && !hide.includes(k));
   const [draft, setDraft] = useState<Record<string, string>>({});
   if (keys.length === 0) return <p className="m-0 text-[13px] text-muted">This section has no words to change.</p>;
 
@@ -238,5 +239,23 @@ function TextFields({ content, busy, hide = [], onSave }: { content: Record<stri
         );
       })}
     </div>
+  );
+}
+
+const COUNTS = [4, 6, 8, 12, 16, 24, 36, 48, 60];
+
+/** How many products the section shows. The rest load with "Show more", or sit behind the button the owner adds. */
+function HowMany({ content, busy, onSave }: { content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+  const now = Number(content.count) || 0;
+  const options = now && !COUNTS.includes(now) ? [...COUNTS, now].sort((a, b) => a - b) : COUNTS;
+  return (
+    <label className="mt-3 block">
+      <span className="text-[13px] font-semibold">How many to show</span>
+      <select className={cn(fieldClass, "mt-1")} value={now || ""} disabled={busy} onChange={(e) => void onSave({ ...content, count: Number(e.target.value) })}>
+        {!now && <option value="">Usual for this design</option>}
+        {options.map((n) => <option key={n} value={n}>{n} products</option>)}
+      </select>
+      <span className="mt-1 block text-[12px] text-muted">Some designs show up to 24 at most.</span>
+    </label>
   );
 }

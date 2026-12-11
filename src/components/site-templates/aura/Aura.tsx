@@ -10,7 +10,7 @@ import "../anchor/anchor.css";
 import "../grace/grace.css";
 import "./aura.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
-import { SiteButton } from "../shared/btn";
+import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -354,7 +354,10 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} total={isAll ? site.productTotal : undefined} />
+            <>
+              <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} total={isAll && !hasSeeAll(c) ? site.productTotal : undefined} />
+              <SeeAll site={site} c={c} />
+            </>
           )}
         </>,
         "shop",
