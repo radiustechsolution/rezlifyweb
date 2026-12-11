@@ -11,6 +11,7 @@ import "./fashion.css";
 import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor, categoryHref, categoriesOf, headerContent } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
 import { slidesFrom } from "../shared/slides";
+import { Icon, isIconKey } from "../shared/icons";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -210,7 +211,7 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
 
 /** Two big category panels side by side, like Women and Men. The panels are the first two rows of the hero's list. */
 function HeroDuo({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const rows = items<{ title?: string; label?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 2);
+  const rows = items<{ title?: string; label?: string; btnIcon?: string; link?: string; photo?: string }>(c).filter((r) => r.title).slice(0, 2);
   const panels = rows.length > 0 ? rows : [{ title: "Women", label: "Shop women", link: "", photo: "" }, { title: "Men", label: "Shop men", link: "", photo: "" }];
   return (
     <div className="flex flex-col gap-5 md:gap-8">
@@ -226,7 +227,7 @@ function HeroDuo({ c, site }: { c: Record<string, unknown>; site: PublishedSite 
             <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(20,16,12,.7) 0%, rgba(20,16,12,0) 55%)" }} />
             <div className="relative flex w-full flex-col items-start gap-3 p-5 text-white md:p-8">
               <div className="an-big text-[clamp(28px,4vw,52px)] leading-[1]">{p.title}</div>
-              <span className="an-btn inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold" style={{ background: "#fff", color: "#1C1917" }}>{p.label || "Shop now"} →</span>
+              <span className="an-btn inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold" style={{ background: "#fff", color: "#1C1917" }}>{isIconKey(p.btnIcon) && <Icon name={p.btnIcon} size={18} />}{p.label || "Shop now"}{isIconKey(p.btnIcon) ? null : " →"}</span>
             </div>
           </a>
         ))}

@@ -17,6 +17,7 @@ import { ShopGrid, StoreStrip } from "../shared/shop";
 import { Brands, Categories, FlashSale, Promos } from "../shared/store-blocks";
 import { HeroSlider } from "../shared/HeroSlider";
 import { showcaseProducts, slidesFrom } from "../shared/slides";
+import { Icon, isIconKey } from "../shared/icons";
 import { priceOf } from "../anchor/Product";
 import { mallVars } from "./theme";
 
@@ -210,7 +211,7 @@ function Banner({ c, site, className }: { c: Record<string, unknown>; site: Publ
 
 /** A big banner with two smaller offers stacked beside it (the first two rows of the hero's list). */
 function HeroTiles({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
-  const tiles = items<{ tag?: string; title?: string; text?: string; label?: string; link?: string }>(c).filter((t) => t.title).slice(0, 2);
+  const tiles = items<{ tag?: string; title?: string; text?: string; label?: string; btnIcon?: string; link?: string }>(c).filter((t) => t.title).slice(0, 2);
   const fallback = [{ tag: "New in", title: "Fresh arrivals", label: "See all" }, { tag: "Free delivery", title: "On orders over ₦50,000", label: "Details" }];
   const shown = tiles.length > 0 ? tiles : fallback;
   return (
@@ -224,8 +225,9 @@ function HeroTiles({ c, site }: { c: Record<string, unknown>; site: PublishedSit
               <div className="an-big mt-1 text-[clamp(20px,2.2vw,28px)] leading-[1.1]">{t.title}</div>
               {"text" in t && t.text && <p className="m-0 mt-1.5 text-[14px] leading-[1.5] opacity-80">{t.text}</p>}
             </div>
-            <a href={linkFor(site, "link" in t ? t.link : "")} className="an-btn inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold no-underline" style={i === 0 ? accentBg : { background: "#fff", color: "#26211B" }}>
-              {t.label || "Shop now"} →
+            <a href={linkFor(site, "link" in t ? t.link : "")} {...(/^https?:\/\//i.test(linkFor(site, "link" in t ? t.link : "")) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="an-btn inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold no-underline" style={i === 0 ? accentBg : { background: "#fff", color: "#26211B" }}>
+              {"btnIcon" in t && isIconKey(t.btnIcon) && <Icon name={t.btnIcon} size={18} />}
+              {t.label || "Shop now"}{"btnIcon" in t && isIconKey(t.btnIcon) ? null : " →"}
             </a>
           </div>
         ))}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Slide } from "./slides";
+import { Icon, isIconKey } from "./icons";
 
 /**
  * The slider hero, shared by the shop designs: each slide has its own photo, words and button. They change by themselves unless the owner
@@ -47,8 +48,9 @@ export function HeroSlider({ slides, auto, minHeight = "clamp(380px, 46vw, 500px
             {s.tag && <span className="rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>{s.tag}</span>}
             <h2 className="an-big m-0 text-[clamp(30px,5vw,62px)] leading-[1.02]">{s.title}</h2>
             {s.text && <p className="m-0 max-w-[480px] text-base leading-[1.55] opacity-90 md:text-lg">{s.text}</p>}
-            <a href={s.href} className="an-btn mt-1 inline-flex min-h-12 items-center rounded-full px-6 font-bold no-underline md:min-h-[54px] md:px-8" style={{ background: "#fff", color: "#0B1730" }}>
-              {s.label || "Shop now"} →
+            <a href={s.href} {...(/^https?:\/\//i.test(s.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="an-btn mt-1 inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-bold no-underline md:min-h-[54px] md:px-8" style={{ background: "#fff", color: "#0B1730" }}>
+              {isIconKey(s.icon) && <Icon name={s.icon} size={18} />}
+              {s.label || "Shop now"}{isIconKey(s.icon) ? null : " →"}
             </a>
           </div>
         </div>
