@@ -287,7 +287,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
             <h2 className="an-big m-0 text-[36px] leading-[.95] md:text-[56px]">{text(c, "title", "What customers say")}</h2>
             {text(c, "intro") && <p className="m-0 text-[15px] leading-[1.55] opacity-75">{text(c, "intro")}</p>}
           </div>
-          <Reviews list={list} />
+          <Reviews list={list} starColor={typeof c.iconColor === "string" && /^#[0-9a-fA-F]{6}$/.test(c.iconColor) ? c.iconColor : undefined} />
         </div>,
         "reviews",
       );

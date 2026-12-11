@@ -82,8 +82,8 @@ export function SectionEditor({ section, template, busy, pages, onChange, onUnli
           <ListEditor kind={list} content={section.content} busy={busy} pages={pages} onSave={(content) => onChange({ content })} />
         </Group>
       )}
-      {list?.fields.some((f) => f.icon) && (
-        <Group title="Icon colour" icon="sparkle">
+      {(list?.fields.some((f) => f.icon) || section.type === "reviews") && (
+        <Group title={section.type === "reviews" ? "Star colour" : "Icon colour"} icon="sparkle">
           <IconColor content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}

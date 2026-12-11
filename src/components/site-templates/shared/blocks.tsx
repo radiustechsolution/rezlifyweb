@@ -93,7 +93,7 @@ export function Steps({ c, variant, badge, fallback }: { c: Content; variant: st
 
 type Review = { name?: string; text?: string; role?: string };
 
-const Stars = () => <span aria-hidden="true" className="text-lg tracking-widest" style={{ color: "var(--an-act)" }}>★★★★★</span>;
+const Stars = ({ color }: { color?: string }) => <span aria-hidden="true" className="text-lg tracking-widest" style={{ color: color ?? "var(--an-act)" }}>★★★★★</span>;
 
 export function Reviews({ c, variant, fallback }: { c: Content; variant: string; fallback: string }) {
   const list = items<Review>(c);
@@ -105,7 +105,7 @@ export function Reviews({ c, variant, fallback }: { c: Content; variant: string;
       <>
         {head}
         <figure className="an-rv m-0 flex flex-col gap-5 rounded-[24px] border p-6 md:p-10" style={cardStyle}>
-          <Stars />
+          <Stars color={iconTone(c)} />
           <blockquote className="an-big m-0 text-[clamp(22px,3.4vw,38px)] leading-[1.2]">{first.text}</blockquote>
           <figcaption className="text-[15px]">
             <strong>{first.name}</strong>
@@ -135,7 +135,7 @@ export function Reviews({ c, variant, fallback }: { c: Content; variant: string;
       <div className="grid gap-3 md:grid-cols-3 md:gap-5">
         {list.map((r, i) => (
           <figure key={i} className="an-rv m-0 flex flex-col gap-4 rounded-[18px] border p-5 md:p-6" style={cardStyle}>
-            <Stars />
+            <Stars color={iconTone(c)} />
             <blockquote className="m-0 text-[16px] leading-[1.6]">{r.text}</blockquote>
             <figcaption className="mt-auto text-[14px]">
               <strong>{r.name}</strong>
