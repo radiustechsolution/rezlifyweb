@@ -154,6 +154,7 @@ export function OrderManager() {
                 {o.email && <a className="underline" href={`mailto:${o.email}`}>{o.email}</a>}
               </p>
               {o.neededOn && <p className="mt-1 font-bold">Needed on {new Date(`${o.neededOn}T00:00:00`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</p>}
+              {o.deliverySlotLabel && <p className="mt-1 font-bold">Delivery time: {o.deliverySlotLabel}</p>}
               <p className="mt-1 text-muted">{o.deliveryMethod === "delivery" ? `Deliver to: ${o.address ?? "no address"}${o.deliveryArea ? ` (${o.deliveryArea})` : ""}` : "Will pick up"}</p>
               {o.deliveryMethod === "delivery" && o.deliveryFee > 0 && (
                 <p className="mt-1 text-muted">{o.deliveryFeeOnline ? `Delivery fee ${naira(o.deliveryFee)} is in the total.` : `The customer pays the rider ${naira(o.payRider)}.`}</p>

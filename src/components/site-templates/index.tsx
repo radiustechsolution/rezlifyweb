@@ -18,6 +18,7 @@ import { Fashion } from "./fashion/Fashion";
 import { Hush } from "./hush/Hush";
 import { Swift } from "./swift/Swift";
 import { Bakery } from "./bakery/Bakery";
+import { Market } from "./market/Market";
 
 /**
  * Draws one page of a published website in its design. A design is added here when it is built in code.
@@ -59,6 +60,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Swift site={site} page={page} />;
     case "bakery":
       return <Bakery site={site} page={page} />;
+    case "market":
+      return <Market site={site} page={page} />;
     default:
       return <Plain site={site} page={page} />;
   }
@@ -94,6 +97,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
   if (site.templateKey === "hush") return <Hush site={site} page={shop} product={product} />;
   if (site.templateKey === "swift") return <Swift site={site} page={shop} product={product} />;
   if (site.templateKey === "bakery") return <Bakery site={site} page={shop} product={product} />;
+  if (site.templateKey === "market") return <Market site={site} page={shop} product={product} />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">{product.name}</h1>
@@ -131,6 +135,7 @@ export function renderOrderLookup(site: PublishedSite): ReactNode {
   if (site.templateKey === "hush") return <Hush site={site} page={shop} lookup />;
   if (site.templateKey === "swift") return <Swift site={site} page={shop} lookup />;
   if (site.templateKey === "bakery") return <Bakery site={site} page={shop} lookup />;
+  if (site.templateKey === "market") return <Market site={site} page={shop} lookup />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">Your order</h1>

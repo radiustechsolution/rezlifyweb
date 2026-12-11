@@ -35,7 +35,7 @@ const input = "min-h-12 w-full rounded-[14px] border-[1.5px] bg-transparent px-4
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Holds the visitor's basket for the whole page, and the sliding panel to look at it and check out. */
-export function BasketProvider({ site, enabled, children }: { site: string; enabled: boolean; children: ReactNode }) {
+export function BasketProvider({ site, enabled, slots, children }: { site: string; enabled: boolean; slots?: boolean; children: ReactNode }) {
   const [basket, setBasket] = useState<Basket>(EMPTY_BASKET);
   const [panel, setPanel] = useState(false);
 
@@ -68,7 +68,7 @@ export function BasketProvider({ site, enabled, children }: { site: string; enab
         </div>
       )}
       {children}
-      {enabled && panel && <Panel site={site} basket={basket} setBasket={setBasket} onClose={() => setPanel(false)} />}
+      {enabled && panel && <Panel site={site} slots={slots} basket={basket} setBasket={setBasket} onClose={() => setPanel(false)} />}
     </BasketContext.Provider>
   );
 }
@@ -250,7 +250,7 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
 
 /* ---------------------------------- panel ---------------------------------- */
 
-function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Basket; setBasket: (b: Basket) => void; onClose: () => void }) {
+function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slots?: boolean; basket: Basket; setBasket: (b: Basket) => void; onClose: () => void }) {
   const [view, setView] = useState<View>("basket");
   const [placed, setPlaced] = useState<{ order: PlacedOrder | null; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -341,6 +341,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
             online={!!basket.onlinePayment}
             delivery={basket.delivery}
             earliestOn={basket.earliestOn ?? null}
+            slots={slots}
             onBack={() => setView("basket")}
             onPlace={async (data) => {
               const result = await placeOrder(site, data);
@@ -372,6 +373,7 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
                   ))}
                 </ul>
                 {placed.order.neededOn && <div className="flex justify-between text-[15px]"><span style={muted}>Needed on</span><strong>{dayText(placed.order.neededOn)}</strong></div>}
+                {placed.order.deliverySlotLabel && <div className="flex justify-between text-[15px]"><span style={muted}>Delivery time</span><strong>{placed.order.deliverySlotLabel}</strong></div>}
                 {(placed.order.deliveryFee ?? 0) > 0 && <div className="flex justify-between text-[15px]"><span style={muted}>Delivery</span><span>{money(placed.order.deliveryFee ?? 0)}</span></div>}
                 <div className="flex justify-between text-lg"><span style={muted}>Total</span><strong>{money(placed.order.total ?? placed.order.subtotal)}</strong></div>
                 {(placed.order.payRider ?? 0) > 0 && <p className="m-0 text-[14px] font-semibold">Please have {money(placed.order.payRider ?? 0)} ready for the rider.</p>}
@@ -386,8 +388,15 @@ function Panel({ site, basket, setBasket, onClose }: { site: string; basket: Bas
   );
 }
 
-function CheckoutForm({ total, online, delivery, earliestOn, onBack, onPlace }: { total: number; online: boolean; delivery?: DeliveryRules | null; earliestOn?: string | null; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
-  const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", delivery_area: "", note: "", needed_on: "", website: "" });
+/** The times of day a customer can choose for a delivery. The keys match the API. */
+const DELIVERY_SLOTS = [
+  { key: "morning", label: "Morning", hours: "8am to 12pm" },
+  { key: "afternoon", label: "Afternoon", hours: "12pm to 4pm" },
+  { key: "evening", label: "Evening", hours: "4pm to 8pm" },
+];
+
+function CheckoutForm({ total, online, delivery, earliestOn, slots, onBack, onPlace }: { total: number; online: boolean; delivery?: DeliveryRules | null; earliestOn?: string | null; slots?: boolean; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
+  const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", delivery_area: "", note: "", needed_on: "", delivery_slot: "", website: "" });
   const rules: DeliveryRules = delivery ?? { enabled: true, flatFee: null, areas: [], feePay: "online", eta: "" };
   const hasAreas = rules.areas.length > 0;
   // null: the customer still has to choose an area before the fee is known.
@@ -405,6 +414,7 @@ function CheckoutForm({ total, online, delivery, earliestOn, onBack, onPlace }: 
     if (online && !form.email.trim()) return setError("Enter your email. Your payment receipt is sent there.");
     if (form.delivery_method === "delivery" && hasAreas && !form.delivery_area) return setError("Choose where we are delivering to.");
     if (form.delivery_method === "delivery" && !form.address.trim()) return setError("Tell us where to deliver it.");
+    if (slots && form.delivery_method === "delivery" && !form.delivery_slot) return setError("Choose a delivery time.");
     if (earliestOn && !form.needed_on) return setError("Choose the date you need it.");
     if (earliestOn && form.needed_on < earliestOn) return setError(`The earliest date is ${dayText(earliestOn)}.`);
     setError("");
@@ -419,6 +429,7 @@ function CheckoutForm({ total, online, delivery, earliestOn, onBack, onPlace }: 
         delivery_area: form.delivery_method === "delivery" && hasAreas ? form.delivery_area : undefined,
         note: form.note.trim() || undefined,
         needed_on: earliestOn ? form.needed_on : undefined,
+        delivery_slot: slots && form.delivery_method === "delivery" ? form.delivery_slot : undefined,
         website: form.website,
       });
     } catch (err) {
@@ -459,6 +470,19 @@ function CheckoutForm({ total, online, delivery, earliestOn, onBack, onPlace }: 
             </label>
           )}
           <label className="block"><span className="mb-1 block text-[13px] font-semibold">Delivery address</span><textarea className={cn(input, "min-h-20 py-3")} style={border} value={form.address} maxLength={300} onChange={set("address")} /></label>
+          {slots && (
+            <fieldset className="m-0 border-0 p-0">
+              <legend className="mb-1.5 text-[13px] font-semibold">Delivery time</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {DELIVERY_SLOTS.map((s) => (
+                  <button key={s.key} type="button" aria-pressed={form.delivery_slot === s.key} onClick={() => setForm({ ...form, delivery_slot: s.key })} className="flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-[14px] border-[1.5px] px-1 text-[14px] font-semibold" style={form.delivery_slot === s.key ? { background: "var(--an-btn)", color: "var(--an-btnt)", borderColor: "var(--an-btn)" } : { borderColor: "var(--an-line)" }}>
+                    {s.label}
+                    <span className="text-[11px] font-normal opacity-80">{s.hours}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {rules.eta && <p className="m-0 text-[13px]" style={muted}>Delivery usually takes: {rules.eta}.</p>}
         </>
       )}

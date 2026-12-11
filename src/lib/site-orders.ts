@@ -24,6 +24,8 @@ export type SiteOrder = {
   deliveryEta: string | null;
   /** The date the customer needs it, as YYYY-MM-DD. */
   neededOn?: string | null;
+  /** "Morning", "Afternoon" or "Evening", when the customer chose a delivery time. */
+  deliverySlotLabel?: string | null;
   dispatchedAt: string | null;
   riderName: string | null;
   riderPhone: string | null;
