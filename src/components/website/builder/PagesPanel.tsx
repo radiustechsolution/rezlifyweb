@@ -23,6 +23,7 @@ type Props = {
   onMoveSection: (index: number, by: -1 | 1) => void;
   onReorderSections: (from: number, to: number) => void;
   onToggleSection: (section: SiteSection) => void;
+  onRemoveSection: (section: SiteSection) => void;
   onAddSection: (type: string, variant: string) => Promise<void>;
 };
 
@@ -125,6 +126,7 @@ export function PagesPanel(p: Props) {
                   <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === 0} onClick={() => p.onMoveSection(i, -1)} aria-label="Move section up">↑</button>
                   <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === p.page.sections.length - 1} onClick={() => p.onMoveSection(i, 1)} aria-label="Move section down">↓</button>
                   <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy} onClick={() => p.onToggleSection(s)}>{s.isVisible ? "Hide" : "Show"}</button>
+                  {!s.isVisible && <button type="button" className={cn(smallButton, "px-2 text-red-600")} disabled={p.busy} onClick={() => p.onRemoveSection(s)} aria-label={`Delete this ${sectionLabel(s.type)} section`}>Delete</button>}
                 </span>
               </li>
             );

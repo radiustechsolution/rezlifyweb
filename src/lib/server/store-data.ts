@@ -30,10 +30,34 @@ export const publishedSource = (name: string): SliceSource => async (params) => 
   }
 };
 
-/** The owner's own preview: their products as they are now, never cached. */
+/**
+ * The owner's own preview: their products as they are now, never cached. If the slice address is not there (an older
+ * server), their product list is read instead and sliced here, which is fine for a preview.
+ */
 export const draftSource = (headers: Record<string, string>): SliceSource => async (params) => {
   try {
-    return await read(await fetch(`${API_URL}/me/site/store-products${toQuery(params)}`, { headers, cache: "no-store" }));
+    const res = await fetch(`${API_URL}/me/site/store-products${toQuery(params)}`, { headers, cache: "no-store" });
+    if (res.ok) return await read(res);
+    if (res.status !== 404 && res.status !== 405) return null;
+
+    const list = await fetch(`${API_URL}/me/site/products?per_page=100&status=visible`, { headers, cache: "no-store" });
+    const body = list.ok ? await list.json().catch(() => null) : null;
+    if (!Array.isArray(body?.data)) return null;
+    const all = camelKeys<PublishedProduct[]>(body.data);
+    let rows = all;
+    if (params.slug) rows = rows.filter((p) => p.slug === params.slug);
+    if (params.category) rows = rows.filter((p) => p.category === params.category);
+    if (params.categories?.length) rows = rows.filter((p) => !!p.category && params.categories!.includes(p.category));
+    if (params.ids?.length) rows = params.ids.map((id) => rows.find((p) => p.id === id)).filter((p): p is PublishedProduct => !!p);
+    if (params.exclude) rows = rows.filter((p) => p.id !== params.exclude);
+    const counts = new Map<string, number>();
+    for (const p of all) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    return {
+      data: rows.slice(params.offset ?? 0, (params.offset ?? 0) + (params.limit ?? 60)),
+      total: rows.length,
+      all: body.meta?.total ?? all.length,
+      categories: [...counts.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([name, count]) => ({ name, count })),
+    };
   } catch {
     return null;
   }
