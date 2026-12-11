@@ -275,7 +275,6 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
 };
 
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
-  if (type === "products") return [{ key: "seeAllLabel", title: "Button under the products, like See all products (shows once you add words)", usual: "my shop page", look: "outline" }];
   if (type === "cta" && CTA_BUTTON_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "this design's usual place", look: "filled" }];
   if (type === "sale" && STORE_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "the product, or my shop", look: "filled" }];
   if (type === "hero" && STORE_DESIGNS.includes(template) && !["slider", "grid", "tiles", "duo"].includes(variant)) {
