@@ -177,7 +177,9 @@ function SearchChips({ site }: { site: PublishedSite }) {
   const names = [...new Set((site.products ?? []).map((p) => p.category).filter((x): x is string => !!x))].sort();
   const fallback: string[] = [];
   for (const pg of site.pages) for (const sec of pg.sections) if (sec.type === "categories" && Array.isArray(sec.content.items)) for (const it of sec.content.items as { name?: unknown }[]) if (typeof it?.name === "string" && it.name) fallback.push(it.name);
-  const chips = (names.length > 0 ? names : fallback).slice(0, 8);
+  // Unfilled "[Category 1]" rows are hidden once any real name exists, so the chips follow what the owner has written.
+  const real = fallback.filter((n) => !n.trim().startsWith("["));
+  const chips = [...new Set(names.length > 0 ? names : real.length > 0 ? real : fallback)].slice(0, 8);
   const base = shopLink(site).replace(/#shop$/, "");
 
   return (
