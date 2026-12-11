@@ -15,8 +15,19 @@ const lineBorder = { borderColor: "var(--an-line)" } as const;
 /** What a visitor sees for the starting price: "From ₦x" when choices cost different amounts. */
 export function priceOf(product: PublishedProduct): { text: string; from: boolean; kobo: number } {
   const prices = product.variants.map((v) => v.price).filter((n) => Number.isFinite(n));
-  const low = prices.length ? Math.min(...prices) : product.price;
-  return { text: money(low), from: prices.length > 0 && Math.max(...prices) !== low, kobo: low };
+  let low = prices.length ? Math.min(...prices) : product.price;
+  let from = prices.length > 0 && Math.max(...prices) !== low;
+
+  // What must be picked decides the lowest price: the cheapest protein, the smallest size…
+  for (const group of product.choiceGroups ?? []) {
+    if (group.min < 1) continue;
+    const deltas = group.choices.filter((c) => c.available).map((c) => c.priceDelta).sort((a, b) => a - b);
+    if (deltas.length === 0) continue;
+    low += deltas.slice(0, group.min).reduce((s, d) => s + d, 0);
+    if (deltas[0] !== deltas[deltas.length - 1]) from = true;
+  }
+  low = Math.max(0, low);
+  return { text: money(low), from, kobo: low };
 }
 
 export function ProductImage({ product, className }: { product: PublishedProduct; className?: string }) {

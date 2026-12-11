@@ -28,7 +28,7 @@ const isOnSale = (p: PublishedProduct) => !!p.compareAtPrice && p.compareAtPrice
  * `tabs` adds All / New / On sale / Featured above the grid (a tab with nothing in it is left out),
  * `prices` adds a from–to price range (in naira) to the filter bar.
  */
-export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = "md:grid-cols-4" }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; filters?: boolean; tabs?: boolean; prices?: boolean; cols?: string }) {
+export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = "md:grid-cols-4", ratio }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; ratio?: string; filters?: boolean; tabs?: boolean; prices?: boolean; cols?: string }) {
   const [tab, setTab] = useState<Tab>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -148,7 +148,7 @@ export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = 
         </div>
       ) : (
         <div className={cn("grid grid-cols-2 gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-9", cols)}>
-          {shown.map((p) => <ShopCard key={p.id} site={site} product={p} />)}
+          {shown.map((p) => <ShopCard key={p.id} site={site} product={p} ratio={ratio} />)}
         </div>
       )}
     </div>
@@ -156,7 +156,7 @@ export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = 
 }
 
 /** One product: the picture (a second one shows on hover), a sale or sold-out tag, the price, and a way to buy right here. */
-export function ShopCard({ site, product }: { site: PublishedSite; product: PublishedProduct }) {
+export function ShopCard({ site, product, ratio = "aspect-[4/5]" }: { site: PublishedSite; product: PublishedProduct; ratio?: string }) {
   const price = priceOf(product);
   const first = safeUrl(product.photos[0]?.url);
   const second = safeUrl(product.photos[1]?.url);
@@ -166,7 +166,7 @@ export function ShopCard({ site, product }: { site: PublishedSite; product: Publ
   return (
     <div className="an-rv group flex flex-col">
       <a href={href} className="relative block overflow-hidden rounded-[16px] no-underline md:rounded-[22px]" aria-label={product.name}>
-        <div className="an-ph aspect-[4/5] w-full" role={first ? undefined : "img"} aria-label={first ? undefined : `Photo placeholder: ${product.name}`}>
+        <div className={cn("an-ph w-full", ratio)} role={first ? undefined : "img"} aria-label={first ? undefined : `Photo placeholder: ${product.name}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {first ? <img src={first} alt={product.name} loading="lazy" className="transition-transform duration-700 group-hover:scale-[1.04]" /> : <span>Photo</span>}
         </div>
