@@ -32,6 +32,9 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
   const [shown, setShown] = useState<Record<Part, boolean>>({ tagline: f.show?.tagline !== false, menu: f.show?.menu !== false, contact: f.show?.contact !== false, social: f.show?.social !== false });
   const [tagline, setTagline] = useState(f.tagline ?? "");
   const [copyright, setCopyright] = useState(f.copyright ?? "");
+  const [hideBadge, setHideBadge] = useState(f.badge?.hide === true);
+  const [badgeText, setBadgeText] = useState(f.badge?.text ?? "");
+  const [badgeUrl, setBadgeUrl] = useState(f.badge?.url ?? "");
   const [links, setLinks] = useState<{ label: string; url: string }[]>(f.links ?? []);
 
   const setLink = (i: number, patch: Partial<{ label: string; url: string }>) => setLinks(links.map((l, k) => (k === i ? { ...l, ...patch } : l)));
@@ -48,6 +51,7 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
             tagline: tagline.trim() || undefined,
             copyright: copyright.trim() || undefined,
             show,
+            badge: hideBadge ? { hide: true } : badgeText.trim() || badgeUrl.trim() ? { text: badgeText.trim() || undefined, url: badgeUrl.trim() || undefined } : undefined,
             links: links.filter((l) => l.label.trim() && l.url.trim()).map((l) => ({ label: l.label.trim(), url: l.url.trim() })),
           },
         });
@@ -115,8 +119,22 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
       <label className="block">
         <span className="text-[13px] font-semibold">Copyright line</span>
         <input className={cn(fieldClass, "mt-1")} value={copyright} maxLength={120} placeholder={`© ${site.title}`} onChange={(e) => setCopyright(e.target.value)} />
-        <span className="mt-1 block text-[12px] text-muted">“Website by Rezlify” always stays in the footer.</span>
       </label>
+
+      <div>
+        <p className="m-0 text-sm font-semibold">Small credit line</p>
+        <p className="m-0 text-[13px] text-muted">The line at the bottom that says “Website by Rezlify”. Change the words, point it at your own link, or turn it off. It costs nothing either way.</p>
+        <label className="mt-2 flex cursor-pointer items-center gap-3 rounded-[10px] px-1 py-1.5 hover:bg-brand-500/10">
+          <input type="checkbox" checked={!hideBadge} onChange={(e) => setHideBadge(!e.target.checked)} className="size-[18px] accent-brand-500" />
+          <span className="text-[14px] font-medium">Show the credit line</span>
+        </label>
+        {!hideBadge && (
+          <div className="mt-2 space-y-2">
+            <input className={cn(fieldClass, "w-full")} aria-label="Credit line words" value={badgeText} maxLength={40} placeholder="Website by Rezlify" onChange={(e) => setBadgeText(e.target.value)} />
+            <input className={cn(fieldClass, "w-full")} aria-label="Credit line link" value={badgeUrl} placeholder="https://rezlify.com" onChange={(e) => setBadgeUrl(e.target.value)} />
+          </div>
+        )}
+      </div>
 
       <button type="submit" disabled={busy} className="inline-flex h-10 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
         {busy ? "Saving…" : "Save footer"}

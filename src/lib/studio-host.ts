@@ -31,6 +31,7 @@ const ROUTES: readonly (readonly [string, string])[] = [
   ["/enquiries", "/account/website/enquiries"],
   ["/earnings", "/account/website/earnings"],
   ["/products", "/account/website/products"],
+  ["/publish", "/account/website/publish"],
 ];
 
 const trim = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);

@@ -76,6 +76,8 @@ export function footerOf(site: PublishedSite) {
     links: f.links ?? [],
     copyright: f.copyright || `© ${site.title}`,
     customCopyright: f.copyright || null,
+    /** The small "Website by Rezlify" line: the owner's own words and link, or nothing when they turned it off. */
+    credit: f.badge?.hide ? null : { text: f.badge?.text?.trim() || "Website by Rezlify", url: f.badge?.url?.trim() || "https://rezlify.com" },
     cols,
     /** For the usual three columns: pages, follow, contact. */
     grid: cols(Number(showMenu) + Number(showSocial) + Number(showContact)),

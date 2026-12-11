@@ -471,7 +471,7 @@ function Footer({ site }: { site: PublishedSite }) {
       {ft.links.length > 0 && <FooterLinks links={ft.links} />}
       <div className="an-wrap flex flex-wrap justify-between gap-2 border-t py-6 text-sm" style={{ ...lineBorder, ...muted }}>
         <span>{ft.copyright}</span>
-        <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
+        {ft.credit && <a href={ft.credit.url} className="no-underline">{ft.credit.text}</a>}
       </div>
     </footer>
   );

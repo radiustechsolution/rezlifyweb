@@ -24,12 +24,14 @@ import {
   savePage,
   switchDesign,
   undoDesign,
+  SiteError,
   type MySite,
 } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { AiFillPanel } from "./AiFillPanel";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { PagesPanel } from "./builder/PagesPanel";
+import { PublishDialog } from "./PublishDialog";
 import { SharePreview } from "./SharePreview";
 import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
 import { Ico } from "./builder/icons";
@@ -74,6 +76,7 @@ export function WebsiteBuilder() {
   const [view, setView] = useState<View>("preview");
   const [version, setVersion] = useState(0);
   const [aiOpen, setAiOpen] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [theme, setTheme] = useState<Theme>(startTheme);
   const succeeded = useRef(false);
   const latest = useRef<MySite | null>(null);
@@ -198,7 +201,15 @@ export function WebsiteBuilder() {
 
   function publish() {
     if (progress.placeholders > 0 && !window.confirm(`${progress.placeholders} ${progress.placeholders === 1 ? "piece of text still has" : "pieces of text still have"} [brackets] in it, and visitors would see them. Publish anyway?`)) return;
-    void run(publishSite);
+    void run(async () => {
+      try {
+        return await publishSite();
+      } catch (e) {
+        // 402: this website has to be paid for first. Open the payment window instead of showing an error.
+        if (e instanceof SiteError && e.status === 402) setPaying(true);
+        throw e instanceof SiteError && e.status === 402 ? new Error("This website needs payment before it goes live.") : e;
+      }
+    });
   }
 
   return (
@@ -264,6 +275,19 @@ export function WebsiteBuilder() {
           </button>
         </div>
       </div>
+
+      {paying && (
+        <PublishDialog
+          siteId={site.id}
+          address={site.name}
+          title={site.title}
+          onClose={() => setPaying(false)}
+          onPaid={() => {
+            setPaying(false);
+            void run(publishSite, "Paid. Your website is live.");
+          }}
+        />
+      )}
 
       {aiOpen && aiFill && (
         <div className="max-h-[45dvh] shrink-0 overflow-y-auto">

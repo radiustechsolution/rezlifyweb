@@ -8,6 +8,7 @@ import { BuilderLoading } from "./builder/BuilderLoading";
 import { useSessionStatus } from "@/lib/session";
 import { deleteMySite, fetchMySites, type MySiteList, type MySiteSummary } from "@/lib/site-builder";
 import { getCurrentSite, setCurrentSite } from "@/lib/site-current";
+import { fetchPublishing, stateLabel, type Publishing } from "@/lib/site-publishing";
 
 const small = "inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/40 disabled:opacity-50";
 const primary = "inline-flex h-10 items-center justify-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50";
@@ -34,6 +35,7 @@ function Mark({ site }: { site: MySiteSummary }) {
 export function WebsitesList() {
   const session = useSessionStatus();
   const [list, setList] = useState<MySiteList | null>(null);
+  const [pub, setPub] = useState<Publishing | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [askingId, setAskingId] = useState<string | null>(null);
@@ -42,6 +44,8 @@ export function WebsitesList() {
   const load = useCallback(async () => {
     try {
       setList(await fetchMySites());
+      // Payment details are extra: the list still works if they can't load.
+      fetchPublishing().then(setPub).catch(() => setPub(null));
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't load your websites.");
@@ -75,6 +79,8 @@ export function WebsitesList() {
   if (!list) return <BuilderLoading label="Loading your websites…" />;
 
   const full = !list.canCreate;
+  const payStates = !pub || pub.free ? new Map<string, ReturnType<typeof stateLabel> & { state: string }>() : new Map(pub.sites.map((p) => [p.id, { ...stateLabel(p), state: p.state }]));
+  const needRenewal = [...payStates.values()].filter((v) => v.state === "ending" || v.state === "grace" || v.state === "paused" || v.state === "unpaid").length;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -94,6 +100,15 @@ export function WebsitesList() {
         )}
       </div>
       {full ? <p className="mt-2 text-[13px] text-muted">You have the most websites you can have. Delete one to make another.</p> : null}
+
+      {needRenewal > 0 ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+          <p className="m-0 text-sm font-semibold">
+            {needRenewal === 1 ? "1 website needs renewing." : `${needRenewal} websites need renewing.`} Paused websites can&rsquo;t be seen by visitors until they are renewed.
+          </p>
+          <Link href={studioHref("/account/website/publish")} className={primary}>Renew now</Link>
+        </div>
+      ) : null}
 
       {notice ? (
         <p role="status" className="mt-4 rounded-[12px] bg-sand px-4 py-3 text-sm font-semibold">{notice}</p>
@@ -119,7 +134,10 @@ export function WebsitesList() {
                   <div className="mt-3 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="m-0 truncate text-[17px] font-extrabold">{site.title}</h2>
-                      <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.style)}>{st.label}</span>
+                      {payStates.get(site.id)?.state !== "paused" && <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.style)}>{st.label}</span>}
+                      {payStates.get(site.id) && ["ending", "grace", "paused", "unpaid"].includes(payStates.get(site.id)!.state) ? (
+                        <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[12px] font-semibold text-red-900">{payStates.get(site.id)!.label}</span>
+                      ) : null}
                       {site.newEnquiries > 0 ? <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[12px] font-semibold text-blue-900">{site.newEnquiries} new {site.newEnquiries === 1 ? "enquiry" : "enquiries"}</span> : null}
                     </div>
                     <p className="m-0 truncate text-[13px] text-muted">{site.name ? `${site.name}.rezlify.com` : "No address yet"}</p>

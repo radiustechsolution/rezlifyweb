@@ -64,6 +64,8 @@ export type SiteFooter = {
   /** Only what is switched off is listed. */
   show?: Partial<Record<"tagline" | "menu" | "social" | "contact", boolean>>;
   links?: { label: string; url: string }[];
+  /** The small "Made with Rezlify" line at the very bottom: own words and link, or hidden. */
+  badge?: { hide?: boolean; text?: string; url?: string };
 };
 
 export type PublishedSite = {
@@ -93,7 +95,7 @@ export type PublishedSite = {
   sectionProducts?: Record<string, PublishedProduct[]>;
 };
 
-export type SiteLookup = { kind: "site"; site: PublishedSite } | { kind: "missing" } | { kind: "down" };
+export type SiteLookup = { kind: "site"; site: PublishedSite } | { kind: "missing" } | { kind: "down" } | { kind: "paused"; title: string };
 
 /** Fetches a published website by its address name. Cached for a minute, so a busy site is cheap. */
 export async function getPublishedSite(name: string): Promise<SiteLookup> {
@@ -106,6 +108,11 @@ export async function getPublishedSite(name: string): Promise<SiteLookup> {
     return { kind: "down" };
   }
   if (res.status === 404) return { kind: "missing" };
+  // 410: the website's time ran out and it is paused. The owner can bring it back by renewing.
+  if (res.status === 410) {
+    const gone = await res.json().catch(() => null);
+    return { kind: "paused", title: typeof gone?.title === "string" ? gone.title : name };
+  }
   if (!res.ok) return { kind: "down" };
 
   const body = await res.json().catch(() => null);

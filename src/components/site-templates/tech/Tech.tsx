@@ -323,7 +323,7 @@ function Footer({ site }: { site: PublishedSite }) {
       {ft.links.length > 0 && <FooterLinks links={ft.links} />}
       <div className="an-wrap mt-8 flex justify-between pb-8 text-[13px] opacity-70">
         <span>{ft.copyright}</span>
-        <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
+        {ft.credit && <a href={ft.credit.url} className="no-underline">{ft.credit.text}</a>}
       </div>
     </footer>
   );

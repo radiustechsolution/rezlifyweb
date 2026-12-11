@@ -525,7 +525,7 @@ function Footer({ site }: { site: PublishedSite }) {
         {ft.links.length > 0 && <FooterLinks links={ft.links} wrap={false} />}
         <div className="flex flex-wrap justify-between gap-4 text-sm font-medium">
           <span>{ft.copyright}</span>
-          <a href="https://rezlify.com" className="no-underline">Website by Rezlify</a>
+          {ft.credit && <a href={ft.credit.url} className="no-underline">{ft.credit.text}</a>}
         </div>
         <div aria-hidden="true" className="an-big mb-[-14px] select-none whitespace-nowrap text-center text-[clamp(110px,28vw,360px)] leading-[.72] md:mb-[-40px]" style={{ letterSpacing: "-0.07em" }}>
           {site.title.split(" ")[0].toLowerCase()}

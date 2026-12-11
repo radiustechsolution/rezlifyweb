@@ -548,7 +548,7 @@ function Footer({ site }: { site: PublishedSite }) {
           <div className="col-span-2 flex flex-col gap-3 text-sm md:col-span-1 md:col-start-4 md:items-end md:text-right" style={dim}>
             {ft.links.map((l) => <a key={`${l.label}${l.url}`} href={l.url} target="_blank" rel="noopener noreferrer" className="text-inherit no-underline">{l.label}</a>)}
             <span>{ft.customCopyright ?? `© ${new Date().getFullYear()} ${site.title}`}</span>
-            <a href="https://rezlify.com" className="text-inherit no-underline">Website by Rezlify</a>
+            {ft.credit && <a href={ft.credit.url} className="text-inherit no-underline">{ft.credit.text}</a>}
           </div>
         </div>
       </div>

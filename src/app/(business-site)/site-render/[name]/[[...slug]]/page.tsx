@@ -15,7 +15,7 @@ type Props = { params: Promise<{ name: string; slug?: string[] }> };
 async function pageMetadata({ params }: Props): Promise<Metadata> {
   const { name, slug } = await params;
   const found = await getPublishedSite(name);
-  if (found.kind !== "site") return { title: { absolute: "Rezlify" }, robots: { index: false } };
+  if (found.kind !== "site") return { title: { absolute: found.kind === "paused" ? found.title : "Rezlify" }, robots: { index: false } };
 
   const parts = slug ?? [];
   if (parts.length === 2 && parts[0] === "shop" && parts[1] === "order") return { title: { absolute: `Your order · ${found.site.title}` }, robots: { index: false } };
@@ -68,6 +68,18 @@ export default async function BusinessSite({ params }: Props) {
   const found = await getPublishedSite(name);
 
   if (found.kind === "missing") notFound();
+  if (found.kind === "paused") {
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-6 text-center">
+        <div className="max-w-sm">
+          <p className="text-xl font-extrabold">{found.title}</p>
+          <p className="mt-2 text-base font-semibold">This website is paused</p>
+          <p className="mt-1 text-sm text-muted">It isn&apos;t available right now. Please check back later.</p>
+          <a href="https://studio.rezlify.com/login" className="mt-6 inline-block text-[13px] text-muted underline">Is this your website? Sign in</a>
+        </div>
+      </main>
+    );
+  }
   if (found.kind === "down") {
     return (
       <main className="flex min-h-dvh items-center justify-center px-6 text-center">
