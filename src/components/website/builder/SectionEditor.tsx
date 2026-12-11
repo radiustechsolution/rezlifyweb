@@ -28,7 +28,7 @@ export function sectionSummary(section: SiteSection): string {
 }
 
 /** Everything about the chosen section, grouped: its words, photos, rows, and how it looks and moves. */
-export function SectionEditor({ section, template, busy, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
+export function SectionEditor({ section, template, busy, pages, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; pages?: { slug: string; title: string }[]; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
   const variants = variantsFor(section.type, template);
   const tiedSale = section.type === "sale" && Object.prototype.hasOwnProperty.call(section.content, "filter");
   const slots = tiedSale ? [] : photoSlotsFor(section.type, section.variant);
@@ -78,7 +78,7 @@ export function SectionEditor({ section, template, busy, onChange, onUnlink, onR
       )}
       {list && (
         <Group title={noun} icon="steps" defaultOpen>
-          <ListEditor kind={list} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+          <ListEditor kind={list} content={section.content} busy={busy} pages={pages} onSave={(content) => onChange({ content })} />
         </Group>
       )}
       <Group title="Style and movement" icon="sparkle">

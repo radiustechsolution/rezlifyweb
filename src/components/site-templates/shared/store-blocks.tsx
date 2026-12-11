@@ -85,9 +85,13 @@ export function Categories({ c, site, variant }: { c: Content; site: PublishedSi
 
 /* -------------------------------- promo banners ------------------------------- */
 
-export function Promos({ c, site }: { c: Content; site: PublishedSite }) {
-  const banners = items<{ title?: string; text?: string; label?: string; link?: string; photo?: string }>(c).filter((b) => b.title);
+type Banner = { title?: string; text?: string; label?: string; link?: string; photo?: string };
+
+export function Promos({ c, site, variant }: { c: Content; site: PublishedSite; variant?: string }) {
+  const banners = items<Banner>(c).filter((b) => b.title);
   if (banners.length === 0) return null;
+  if (variant === "photo") return <PromoPhotos banners={banners} site={site} />;
+  if (variant === "wide") return <PromoWide banners={banners} site={site} />;
 
   return (
     <div className={cn("grid gap-3 md:gap-5", banners.length > 1 && "md:grid-cols-2")}>
@@ -108,6 +112,64 @@ export function Promos({ c, site }: { c: Content; site: PublishedSite }) {
             ) : (
               <div className="an-ph absolute inset-y-0 right-0 w-[40%] opacity-60" aria-hidden="true" />
             )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const lightButton = { background: "#fff", color: "#1c1b19" } as const;
+
+/** Tall photo cards with the words laid over the bottom of the picture, up to three across. */
+function PromoPhotos({ banners, site }: { banners: Banner[]; site: PublishedSite }) {
+  return (
+    <div className={cn("grid gap-3 md:gap-5", banners.length === 2 ? "md:grid-cols-2" : banners.length > 2 && "md:grid-cols-3")}>
+      {banners.map((b, i) => (
+        <div key={i} className="an-rv relative flex aspect-[4/5] items-end overflow-hidden rounded-[18px] md:aspect-[3/4] md:rounded-[26px]" style={{ background: "var(--an-card2)", color: "#fff" }}>
+          {safeUrl(b.photo) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={safeUrl(b.photo) as string} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <div className="an-ph absolute inset-0" aria-hidden="true" />
+          )}
+          <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(14,14,12,.78) 0%, rgba(14,14,12,.25) 45%, rgba(14,14,12,0) 70%)" }} />
+          <div className="relative z-[1] flex w-full flex-col items-start gap-2 p-5 md:gap-3 md:p-7">
+            <h3 className="an-big m-0 text-[clamp(22px,2.6vw,34px)] leading-[1.05]">{b.title}</h3>
+            {b.text && <p className="m-0 text-[14px] leading-[1.45] opacity-90">{b.text}</p>}
+            <a href={linkFor(site, b.link)} className="an-btn mt-1 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold no-underline" style={lightButton}>
+              {b.label || "Shop now"} →
+            </a>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Full-width banners, one under another. The picture switches sides, and every second one is dark. */
+function PromoWide({ banners, site }: { banners: Banner[]; site: PublishedSite }) {
+  return (
+    <div className="flex flex-col gap-3 md:gap-5">
+      {banners.map((b, i) => {
+        const solid = i % 2 === 1;
+        return (
+          <div key={i} className="an-rv grid overflow-hidden rounded-[18px] md:min-h-[300px] md:grid-cols-2 md:rounded-[26px]" style={solid ? accentBg : { background: "var(--an-card2)", color: "var(--an-tx)" }}>
+            <div className={cn("flex flex-col items-start justify-center gap-3 p-6 md:gap-4 md:p-12", solid && "md:order-2")}>
+              <h3 className="an-big m-0 text-[clamp(26px,4vw,52px)] leading-[1.04]">{b.title}</h3>
+              {b.text && <p className="m-0 max-w-[460px] text-[15px] leading-[1.55] opacity-85 md:text-lg">{b.text}</p>}
+              <a href={linkFor(site, b.link)} className="an-btn mt-1 inline-flex min-h-12 items-center rounded-full px-6 font-bold no-underline" style={solid ? { background: "var(--an-bg)", color: "var(--an-tx)" } : accentBg}>
+                {b.label || "Shop now"} →
+              </a>
+            </div>
+            <div className="relative min-h-[200px]">
+              {safeUrl(b.photo) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={safeUrl(b.photo) as string} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <div className="an-ph absolute inset-0 opacity-60" aria-hidden="true" />
+              )}
+            </div>
           </div>
         );
       })}

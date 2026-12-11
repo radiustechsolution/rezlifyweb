@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MAX_LIST_ITEMS, uploadSitePhoto, type ListKind } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ICONS, ICON_KEYS, Icon, isIconKey } from "../site-templates/shared/icons";
+import { LinkChooser, type PageChoice } from "./LinkChooser";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -27,7 +28,7 @@ function Box({ label, long, value, busy, onCommit }: { label: string; long?: boo
 }
 
 /** Add, change, reorder and remove the rows inside a section. */
-export function ListEditor({ kind, content, busy, onSave }: { kind: ListKind; content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
+export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: ListKind; content: Record<string, unknown>; busy: boolean; pages?: PageChoice[]; onSave: (content: Record<string, unknown>) => Promise<void> }) {
   const rows: Row[] = Array.isArray(content.items) ? (content.items as unknown[]).filter((r): r is Row => !!r && typeof r === "object") : [];
   const [sending, setSending] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -72,7 +73,9 @@ export function ListEditor({ kind, content, busy, onSave }: { kind: ListKind; co
               </span>
             </div>
             {kind.fields.map((f) =>
-              f.icon ? (
+              f.key === "link" ? (
+                <LinkChooser key={`${f.key}-${String(row[f.key] ?? "")}`} label={f.label.replace(/ \(leave empty[^)]*\)/, "")} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} pages={pages} onPick={(v) => void change(i, f.key, v)} />
+              ) : f.icon ? (
                 <IconPicker key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onPick={(v) => void change(i, f.key, v)} />
               ) : f.photo ? (
                 <div key={f.key} className="flex items-center gap-2.5">
