@@ -5,13 +5,14 @@ import { COLOUR_FIELDS, SOCIAL_PLATFORMS, uploadSitePhoto, type MySite, type sav
 import { cn } from "@/lib/utils";
 import { DesignSwitcher } from "../DesignSwitcher";
 import { FooterGroup } from "./FooterGroup";
+import type { LogoSpec } from "@/lib/logo";
 import { LogoBuilder } from "./LogoBuilder";
 import { fieldClass, Group, Panel } from "./Group";
 
 type Save = Parameters<typeof saveSite>[0];
 
 /** What applies to the whole website: its look, the business details and the social links. Shown when no section is chosen. */
-export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo, onLogo, onFavicon }: { site: MySite; busy: boolean; onFavicon: (url: string | null) => Promise<void>; onSave: (input: Save, done?: string) => Promise<void>; onLogo: (url: string | null) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
+export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo, onLogo, onFavicon }: { site: MySite; busy: boolean; onFavicon: (url: string | null) => Promise<void>; onSave: (input: Save, done?: string) => Promise<void>; onLogo: (url: string | null, spec?: LogoSpec | null, favicon?: string) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
   return (
     <Panel>
       <div className="border-b border-line bg-brand-50 px-4 py-3.5">
@@ -40,7 +41,7 @@ export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUnd
   );
 }
 
-function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo: (url: string | null) => Promise<void> }) {
+function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo: (url: string | null, spec?: LogoSpec | null, favicon?: string) => Promise<void> }) {
   const [open, setOpen] = useState<"make" | "upload" | null>(null);
   const logo = site.logoPath;
   return (
@@ -51,11 +52,11 @@ function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo
           <img src={logo} alt="Your logo" className="max-h-16 w-auto max-w-full" />
         </div>
       ) : (
-        <p className="m-0 text-[13px] text-muted">No logo yet, so your website shows its name. Make one in a minute: pick an icon, colours and letters.</p>
+        <p className="m-0 text-[13px] text-muted">No logo yet, so your website shows its name. Make one in a minute: pick an icon or a letter, a shape and colours.</p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button type="button" disabled={busy} onClick={() => setOpen("make")} className="inline-flex h-10 items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
-          {logo ? "Remake" : "Make my logo"}
+          {logo ? (site.logoSpec ? "Edit logo" : "Remake") : "Make my logo"}
         </button>
         <button type="button" disabled={busy} onClick={() => setOpen("upload")} className="inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong text-sm font-semibold hover:border-ink/40 disabled:opacity-50">
           Upload my own
@@ -66,7 +67,7 @@ function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo
           Remove my logo
         </button>
       )}
-      {open && <LogoBuilder title={site.title} hasLogo={!!logo} start={open} onSave={(url) => onLogo(url)} onRemove={() => onLogo(null)} onClose={() => setOpen(null)} />}
+      {open && <LogoBuilder title={site.title} logoUrl={logo} savedSpec={site.logoSpec} faviconSet={!!site.faviconPath} start={open} onSave={(url, spec, favicon) => onLogo(url, spec, favicon)} onRemove={() => onLogo(null)} onClose={() => setOpen(null)} />}
     </div>
   );
 }

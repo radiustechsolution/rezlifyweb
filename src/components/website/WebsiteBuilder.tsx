@@ -341,7 +341,7 @@ export function WebsiteBuilder() {
               site={site}
               busy={busy}
               onSave={(input, done) => run(() => saveSite(input), done)}
-              onLogo={(url) => run(() => saveSite({ logo_path: url }), url ? "Logo saved." : "Logo removed.")}
+              onLogo={(url, spec, favicon) => run(() => saveSite({ logo_path: url, logo_spec: url ? spec ?? null : null, ...(favicon ? { favicon_path: favicon } : {}) }), url ? "Logo saved." : "Logo removed.")}
               onFavicon={(url) => run(() => saveSite({ favicon_path: url }), url ? "Browser icon saved." : "Your logo is the browser icon again.")}
               onSaveSocial={(links) => run(() => saveSocial(links), "Saved.")}
               onSwitch={async (key) => {
