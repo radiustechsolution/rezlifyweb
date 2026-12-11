@@ -204,14 +204,14 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
 
 /** Every plain piece of text in a section (headline, intro, button label…) as a box to type in. */
 function TextFields({ content, busy, hide = [], onSave }: { content: Record<string, unknown>; busy: boolean; hide?: string[]; onSave: (content: Record<string, unknown>) => Promise<void> }) {
-  const keys = Object.keys(content).filter((k) => typeof content[k] === "string" && k !== "photo" && k !== "iconColor" && !hide.includes(k));
+  const keys = Object.keys(content).filter((k) => (typeof content[k] === "string" || content[k] === null) && k !== "photo" && k !== "iconColor" && !hide.includes(k));
   const [draft, setDraft] = useState<Record<string, string>>({});
   if (keys.length === 0) return <p className="m-0 text-[13px] text-muted">This section has no words to change.</p>;
 
   return (
     <div className="space-y-2.5">
       {keys.map((key) => {
-        const value = draft[key] ?? (content[key] as string);
+        const value = draft[key] ?? ((content[key] as string | null) ?? "");
         const long = value.length > 70 || value.includes("\n");
         const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
         const commit = () => {
