@@ -46,6 +46,8 @@ export type MySite = {
   title: string;
   tagline: string | null;
   logoPath: string | null;
+  /** The small square icon for the browser tab. Empty means the logo is used. */
+  faviconPath: string | null;
   contact: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string };
   footer: SiteFooter | null;
   name: string | null;
@@ -136,7 +138,7 @@ export const startSite = (input: { template_key: string; mode: "light" | "dark";
     return site(r);
   });
 
-export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; footer: SiteFooter | null; name: string | null; logo_path: string | null }>) =>
+export const saveSite = (input: Partial<{ mode: "light" | "dark"; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; footer: SiteFooter | null; name: string | null; logo_path: string | null; favicon_path: string | null }>) =>
   call<{ data: MySite }>("/api/me/site", json("PATCH", input)).then(site);
 
 export const saveSocial = (links: Record<string, string>) => call<{ data: MySite }>("/api/me/site/social", json("PUT", { links })).then(site);

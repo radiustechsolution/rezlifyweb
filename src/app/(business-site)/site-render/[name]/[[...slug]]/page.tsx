@@ -53,13 +53,13 @@ async function pageMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** Every page of a website: its own metadata, and the website's logo as the little icon in the browser tab (until it has a logo, the Rezlify icon from the root layout shows). */
+/** Every page of a website: its own metadata, and the little icon in the browser tab: the icon the owner chose, else the website's logo (until it has either, the Rezlify icon from the root layout shows). */
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const meta = await pageMetadata(props);
   const { name } = await props.params;
   const found = await getPublishedSite(name);
-  if (found.kind !== "site" || !found.site.logoPath) return meta;
-  const logo = found.site.logoPath;
+  const logo = found.kind === "site" ? found.site.faviconPath || found.site.logoPath : null;
+  if (!logo) return meta;
   return { ...meta, icons: { icon: [{ url: logo }], shortcut: [{ url: logo }], apple: [{ url: logo }] } };
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { COLOUR_FIELDS, SOCIAL_PLATFORMS, type MySite, type saveSite } from "@/lib/site-builder";
+import { COLOUR_FIELDS, SOCIAL_PLATFORMS, uploadSitePhoto, type MySite, type saveSite } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { DesignSwitcher } from "../DesignSwitcher";
 import { FooterGroup } from "./FooterGroup";
@@ -11,7 +11,7 @@ import { fieldClass, Group, Panel } from "./Group";
 type Save = Parameters<typeof saveSite>[0];
 
 /** What applies to the whole website: its look, the business details and the social links. Shown when no section is chosen. */
-export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo, onLogo }: { site: MySite; busy: boolean; onSave: (input: Save, done?: string) => Promise<void>; onLogo: (url: string | null) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
+export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo, onLogo, onFavicon }: { site: MySite; busy: boolean; onFavicon: (url: string | null) => Promise<void>; onSave: (input: Save, done?: string) => Promise<void>; onLogo: (url: string | null) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
   return (
     <Panel>
       <div className="border-b border-line bg-brand-50 px-4 py-3.5">
@@ -20,6 +20,9 @@ export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUnd
       </div>
       <Group title="Logo" icon="sparkle" hint={site.logoPath ? "Your logo is set" : "Make a logo for your website"} defaultOpen>
         <LogoGroup site={site} busy={busy} onLogo={onLogo} />
+      </Group>
+      <Group title="Browser icon" icon="sparkle" hint={site.faviconPath ? "Your own icon is set" : "Uses your logo"}>
+        <FaviconGroup site={site} busy={busy} onFavicon={onFavicon} />
       </Group>
       <Group title="Look" icon="palette" hint="Design, light or dark, colours" defaultOpen>
         <LookGroup site={site} busy={busy} onSave={(input) => onSave(input)} onSwitch={onSwitch} onUndo={onUndo} />
@@ -64,6 +67,51 @@ function LogoGroup({ site, busy, onLogo }: { site: MySite; busy: boolean; onLogo
         </button>
       )}
       {open && <LogoBuilder title={site.title} hasLogo={!!logo} start={open} onSave={(url) => onLogo(url)} onRemove={() => onLogo(null)} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+/** The little square icon in the browser tab. It is the logo until the owner picks a separate one. */
+function FaviconGroup({ site, busy, onFavicon }: { site: MySite; busy: boolean; onFavicon: (url: string | null) => Promise<void> }) {
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const shown = site.faviconPath || site.logoPath;
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setWorking(true);
+    try {
+      await onFavicon(await uploadSitePhoto(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The icon could not be saved. Please try again.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 rounded-[12px] border border-line bg-white p-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={shown || "/icon.svg"} alt="" className="size-10 shrink-0 rounded-[8px] border border-line object-contain" />
+        <p className="m-0 text-[13px] text-muted">
+          {site.faviconPath ? "Visitors see this icon in their browser tab and on their phone's home screen." : site.logoPath ? "Your logo shows in the browser tab. A wide logo looks small there, so a square icon is better." : "Until you add a logo or an icon, the Rezlify icon shows."}
+        </p>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <label className={cn("inline-flex h-10 cursor-pointer items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3", (busy || working) && "pointer-events-none opacity-50")}>
+          {working ? "Saving…" : site.faviconPath ? "Change icon" : "Upload an icon"}
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" disabled={busy || working} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        {site.faviconPath && (
+          <button type="button" disabled={busy || working} onClick={() => void onFavicon(null)} className="inline-flex h-10 items-center justify-center rounded-[10px] border border-line-strong text-sm font-semibold hover:border-ink/40 disabled:opacity-50">
+            Use my logo
+          </button>
+        )}
+      </div>
+      {error && <p className="m-0 mt-2 text-[13px] text-red-600" role="alert">{error}</p>}
+      <p className="m-0 mt-2 text-[12px] text-muted">Use a square picture, at least 192 by 192 pixels.</p>
     </div>
   );
 }

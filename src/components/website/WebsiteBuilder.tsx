@@ -342,6 +342,7 @@ export function WebsiteBuilder() {
               busy={busy}
               onSave={(input, done) => run(() => saveSite(input), done)}
               onLogo={(url) => run(() => saveSite({ logo_path: url }), url ? "Logo saved." : "Logo removed.")}
+              onFavicon={(url) => run(() => saveSite({ favicon_path: url }), url ? "Browser icon saved." : "Your logo is the browser icon again.")}
               onSaveSocial={(links) => run(() => saveSocial(links), "Saved.")}
               onSwitch={async (key) => {
                 // Their words come with them; if starter [brackets] remain in the new design, offer AI to write those.

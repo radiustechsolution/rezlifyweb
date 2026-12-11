@@ -74,6 +74,7 @@ export type PublishedSite = {
   title: string;
   tagline: string | null;
   logoPath: string | null;
+  faviconPath?: string | null;
   contact: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string };
   social: { platform: string; url: string }[];
   footer?: SiteFooter | null;
