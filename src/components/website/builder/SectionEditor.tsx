@@ -4,6 +4,7 @@ import { useState } from "react";
 import { listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
+import { ProductPicker } from "./ProductPicker";
 import { Ico } from "./icons";
 import { fieldClass, Group, Panel } from "./Group";
 
@@ -58,6 +59,11 @@ export function SectionEditor({ section, template, busy, onChange, onUnlink, onR
       <Group title="Words" icon="text" defaultOpen>
         <TextFields content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
       </Group>
+      {section.type === "products" && (
+        <Group title="Which products" icon="products" defaultOpen>
+          <ProductPicker content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
       {slots.length > 0 && (
         <Group title="Photos" icon="hero" defaultOpen>
           <PhotoSlots slots={slots} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />

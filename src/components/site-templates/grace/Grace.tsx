@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { ProductGrid } from "../shared/ProductGrid";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import Link from "next/link";
@@ -7,10 +8,10 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./grace.css";
-import { isOn, items, pageHref, safeUrl, slugHref, text } from "../anchor/helpers";
+import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor } from "../anchor/helpers";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
-import { ProductCard, ProductPage } from "../anchor/Product";
+import { ProductPage } from "../anchor/Product";
 import { MapBox } from "../shared/MapBox";
 import { SiteMark } from "../shared/SiteMark";
 import { PrayerForm } from "./PrayerForm";
@@ -319,7 +320,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
     }
 
     case "products": {
-      const all = site.products ?? [];
+      const { list: all, all: isAll } = productsFor(site, c);
       const limit = Math.max(1, Math.min(Number(c.count) || 12, 24));
       return wrap(
         <>
@@ -327,9 +328,7 @@ function Section({ section, site, page, times, first }: { section: PublishedSect
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-5">
-              {all.slice(0, limit).map((p) => <ProductCard key={p.id} site={site} product={p} />)}
-            </div>
+            <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} />
           )}
         </>,
         "shop",

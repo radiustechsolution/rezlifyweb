@@ -1,4 +1,5 @@
 import { MapBox } from "../shared/MapBox";
+import { ProductGrid } from "../shared/ProductGrid";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { SiteMark } from "../shared/SiteMark";
@@ -7,11 +8,11 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./feast.css";
-import { isOn, pageHref, slugHref, text } from "../anchor/helpers";
+import { isOn, pageHref, slugHref, text, productsFor } from "../anchor/helpers";
 import { BookingForm } from "../studio/BookingForm";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
-import { ProductCard, ProductPage } from "../anchor/Product";
+import { ProductPage } from "../anchor/Product";
 import { Cta, Faq, Gallery, Heading, Photo, Menu, Reviews, Stats, Steps } from "../shared/blocks";
 import { feastVars } from "./theme";
 
@@ -140,7 +141,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Statement c={{ before: text(c, "text") }} />);
 
     case "products": {
-      const all = site.products ?? [];
+      const { list: all, all: isAll } = productsFor(site, c);
       const limit = Math.max(1, Math.min(Number(c.count) || 8, 24));
       return wrap(
         <>
@@ -148,9 +149,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
-              {all.slice(0, limit).map((p) => <ProductCard key={p.id} site={site} product={p} />)}
-            </div>
+            <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} />
           )}
         </>,
         "shop",

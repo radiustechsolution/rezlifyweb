@@ -123,3 +123,24 @@ export function dayText(iso: string): string {
   if (!y || !m || !d) return iso;
   return new Date(y, m - 1, d).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
 }
+
+/**
+ * Which products a products section shows. By default every product; the owner can limit it to some categories,
+ * or to products picked one by one. `all` says whether this is the full list, which is the one that follows a
+ * visitor's chosen category (?cat=…).
+ */
+export function productsFor(site: { products?: import("@/lib/server/sites").PublishedProduct[] }, content: Record<string, unknown>): { list: import("@/lib/server/sites").PublishedProduct[]; all: boolean } {
+  const every = site.products ?? [];
+  const f = content.filter as { by?: unknown; categories?: unknown; picked?: unknown } | undefined;
+  if (!f || typeof f !== "object") return { list: every, all: true };
+
+  if (f.by === "categories") {
+    const names = (Array.isArray(f.categories) ? f.categories : []).filter((n): n is string => typeof n === "string");
+    return { list: every.filter((p) => !!p.category && names.includes(p.category)), all: false };
+  }
+  if (f.by === "picked") {
+    const ids = (Array.isArray(f.picked) ? f.picked : []).filter((n): n is number => typeof n === "number");
+    return { list: ids.map((id) => every.find((p) => p.id === id)).filter((p): p is import("@/lib/server/sites").PublishedProduct => !!p), all: false };
+  }
+  return { list: every, all: true };
+}

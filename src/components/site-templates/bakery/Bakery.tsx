@@ -7,7 +7,7 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./bakery.css";
-import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text } from "../anchor/helpers";
+import { chatHref, isOn, items, linkFor, safeUrl, shopLink, slugHref, text, productsFor } from "../anchor/helpers";
 import { HeroSlider } from "../shared/HeroSlider";
 import { slidesFrom } from "../shared/slides";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -118,7 +118,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Brands c={c} />);
 
     case "products": {
-      const all = site.products ?? [];
+      const { list: all, all: isAll } = productsFor(site, c);
       const limit = Math.max(1, Math.min(Number(c.count) || 24, 60));
       const plain = section.variant === "plain";
       return wrap(
@@ -127,7 +127,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>The menu will show here.</p>
           ) : (
-            <ShopGrid site={site} products={all} limit={limit} filters={!plain} cols="md:grid-cols-4" ratio="aspect-square" />
+            <ShopGrid urlFilters={isAll} site={site} products={all} limit={limit} filters={!plain} cols="md:grid-cols-4" ratio="aspect-square" />
           )}
         </>,
         "shop",

@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { useBasket } from "../anchor/Basket";
 import { money, perUnit, safeUrl } from "../anchor/helpers";
 import { priceOf } from "../anchor/Product";
+import { CartButton } from "./cart-button";
+import { CategoryBar } from "./category";
 
 /**
  * The shop window every Store design shares: a grid of products with, on the shop page, a search box,
@@ -28,22 +30,27 @@ const isOnSale = (p: PublishedProduct) => !!p.compareAtPrice && p.compareAtPrice
  * `tabs` adds All / New / On sale / Featured above the grid (a tab with nothing in it is left out),
  * `prices` adds a from–to price range (in naira) to the filter bar.
  */
-export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = "md:grid-cols-4", ratio }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; ratio?: string; filters?: boolean; tabs?: boolean; prices?: boolean; cols?: string }) {
+export function ShopGrid({ urlFilters = true, site, products, limit, filters, tabs, prices, cols = "md:grid-cols-4", ratio }: { urlFilters?: boolean; site: PublishedSite; products: PublishedProduct[]; limit?: number; ratio?: string; filters?: boolean; tabs?: boolean; prices?: boolean; cols?: string }) {
   const [tab, setTab] = useState<Tab>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("arranged");
+  const [fromUrl, setFromUrl] = useState(false);
 
   // A search or an aisle chosen elsewhere on the site arrives in the address: ?q=… or ?cat=…
   useEffect(() => {
+    if (!urlFilters) return;
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q");
     const cat = params.get("cat");
     if (q) setQuery(q.slice(0, 80));
-    if (cat) setCategory(cat.slice(0, 40));
-  }, []);
+    if (cat) {
+      setCategory(cat.slice(0, 40));
+      setFromUrl(true);
+    }
+  }, [urlFilters]);
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -139,6 +146,10 @@ export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = 
         </div>
       )}
 
+      {category && fromUrl && (
+        <CategoryBar name={category} count={shown.length} onBack={() => { setCategory(null); setFromUrl(false); const u = new URL(window.location.href); u.searchParams.delete("cat"); window.history.replaceState(null, "", u.pathname + u.search + "#shop"); }} />
+      )}
+
       {shown.length === 0 ? (
         <div className="rounded-[20px] border px-6 py-12 text-center" style={lineBorder}>
           <p className="m-0 text-base" style={muted}>{products.length === 0 ? "Products will show here." : "Nothing matches that."}</p>
@@ -147,7 +158,7 @@ export function ShopGrid({ site, products, limit, filters, tabs, prices, cols = 
           )}
         </div>
       ) : (
-        <div className={cn("grid grid-cols-2 gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-9", cols)}>
+        <div className={cn("grid grid-cols-2 items-stretch gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-9", cols)}>
           {shown.map((p) => <ShopCard key={p.id} site={site} product={p} ratio={ratio} />)}
         </div>
       )}
@@ -180,14 +191,14 @@ export function ShopCard({ site, product, ratio = "aspect-[4/5]" }: { site: Publ
         </div>
       </a>
       <div className="mt-3 flex flex-1 flex-col gap-1">
-        {product.category && <span className="text-[11px] font-semibold uppercase tracking-[.14em]" style={muted}>{product.category}</span>}
-        <a href={href} className="an-big text-[20px] leading-[1.1] no-underline md:text-[24px]">{product.name}</a>
-        <div className="flex flex-wrap items-baseline gap-x-2 text-[15px]">
-          <strong>{price.from ? "From " : ""}{price.text}{perUnit(product.unit)}</strong>
-          {product.compareAtPrice ? <s style={muted}>{money(product.compareAtPrice)}</s> : null}
-        </div>
-        <div className="mt-2">
-          <QuickAdd site={site} product={product} href={href} />
+        <span className="block h-4 truncate text-[11px] font-semibold uppercase leading-4 tracking-[.14em]" style={muted}>{product.category ?? ""}</span>
+        <a href={href} title={product.name} className="an-big line-clamp-2 min-h-[2.2em] text-[17px] leading-[1.1] no-underline md:text-[21px]">{product.name}</a>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
+          <div className="flex min-w-0 flex-col text-[15px]">
+            <strong className="truncate">{price.from ? "From " : ""}{price.text}{perUnit(product.unit)}</strong>
+            <s className="block h-4 truncate text-[12px] leading-4" style={muted}>{product.compareAtPrice ? money(product.compareAtPrice) : ""}</s>
+          </div>
+          <CartButton site={site} product={product} href={href} />
         </div>
       </div>
     </div>

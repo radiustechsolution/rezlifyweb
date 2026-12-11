@@ -313,7 +313,7 @@ export function WebsiteBuilder() {
             onMoveSection={moveSection}
             onReorderSections={reorderSections}
             onToggleSection={(s) => void run(() => saveSection(s.id, { is_visible: !s.isVisible }))}
-            onAddSection={(type, variant) => run(() => addSection(page.id, { type, variant, content: NEW_SECTION_CONTENT[type] }))}
+            onAddSection={(type, variant) => run(() => addSection(page.id, { type, variant, content: type === "products" && page.sections.some((x) => x.type === "products") ? { ...NEW_SECTION_CONTENT[type], filter: { by: "picked", categories: [], picked: [] } } : NEW_SECTION_CONTENT[type] }))}
           />
         </div>
 

@@ -1,4 +1,6 @@
 import { MapBox } from "../shared/MapBox";
+import { ProductGrid } from "../shared/ProductGrid";
+import { productsFor } from "../anchor/helpers";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { SiteMark } from "../shared/SiteMark";
@@ -12,7 +14,7 @@ import "./anchor.css";
 import { BasketButton, BasketProvider } from "./Basket";
 import { Groups } from "./Groups";
 import { OrderLookup } from "./OrderLookup";
-import { ProductCard, ProductPage } from "./Product";
+import { ProductPage } from "./Product";
 import { isOn, items, pageHref, slugHref, safeUrl, text, themeVars, youtubeId } from "./helpers";
 
 // Archivo with a width axis, so headlines can be tall and narrow. Kept in the project (no Google Fonts at build).
@@ -230,7 +232,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       );
 
     case "products": {
-      const all = site.products ?? [];
+      const { list: all, all: isAll } = productsFor(site, c);
       const limit = Math.max(1, Math.min(Number(c.count) || 12, 24));
       return wrap(
         <>
@@ -238,9 +240,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-5">
-              {all.slice(0, limit).map((p) => <ProductCard key={p.id} site={site} product={p} />)}
-            </div>
+            <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} />
           )}
         </>,
         "shop",

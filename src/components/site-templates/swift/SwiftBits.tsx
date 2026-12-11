@@ -31,17 +31,18 @@ export function BasketBar() {
  * The menu: a search box, category chips that stay at the top while you scroll, and the dishes in rows grouped by
  * category, each with a small picture, what it is, the price, and a button to add it or to choose protein, size and extras.
  */
-export function SwiftMenu({ site, products, limit, plain }: { site: PublishedSite; products: PublishedProduct[]; limit?: number; plain?: boolean }) {
+export function SwiftMenu({ urlFilters = true, site, products, limit, plain }: { urlFilters?: boolean; site: PublishedSite; products: PublishedProduct[]; limit?: number; plain?: boolean }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!urlFilters) return;
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q");
     const cat = params.get("cat");
     if (q) setQuery(q.slice(0, 80));
     if (cat) setCategory(cat.slice(0, 40));
-  }, []);
+  }, [urlFilters]);
 
   const categories = useMemo(() => {
     const seen: string[] = [];
