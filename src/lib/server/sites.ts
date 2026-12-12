@@ -15,6 +15,7 @@ export type PublishedPage = {
   slug: string;
   title: string;
   showInMenu: boolean;
+  menuParent?: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
   sections: PublishedSection[];

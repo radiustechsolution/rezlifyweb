@@ -14,6 +14,15 @@
 .hr-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; border: 1px solid var(--hr-btnline); color: var(--hr-ink2); }
 .hr-nav a { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hr-ink2); text-decoration: none; }
 .hr-nav a:hover { color: var(--an-tx); }
+/* A menu item with pages under it. */
+.hr-dd { position: relative; display: inline-flex; align-items: center; gap: 2px; }
+.hr-dd-btn { background: none; border: 0; padding: 6px 4px; cursor: pointer; color: var(--hr-ink2); line-height: 0; }
+.hr-dd:hover .hr-dd-btn, .hr-dd-btn:focus-visible { color: var(--an-tx); }
+.hr-dd-panel { position: absolute; left: -14px; top: 100%; z-index: 40; min-width: 210px; padding-top: 10px; }
+.hr-dd-panel > div { background: var(--an-card); border: 1px solid var(--an-line); border-radius: 12px; padding: 6px; box-shadow: 0 14px 34px rgba(0, 0, 0, .16); }
+.hr-dd-panel a { display: block; padding: 9px 12px; border-radius: 8px; color: var(--an-tx) !important; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.hr-dd-panel a:hover, .hr-dd-panel a[aria-current] { background: color-mix(in srgb, var(--an-tx) 8%, transparent); }
+.bc-skin .bc-head .hr-dd-btn { color: #fff; }
 /* Text that sits on a photo stays light in both modes. */
 .hr-onp { color: #eceef2; }
 .hr-onp .hr-btn { color: #eceef2; border-color: rgba(255,255,255,.5); }

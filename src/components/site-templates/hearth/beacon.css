@@ -18,6 +18,7 @@
 .bc-skin .bc-head header { padding-top: 18px; padding-bottom: 18px; }
 .bc-skin .bc-head .hr-nav a { color: #fff; font-size: 11px; letter-spacing: .16em; opacity: .92; }
 .bc-skin .bc-head .hr-nav a:hover { opacity: 1; }
+.bc-skin .bc-head .hr-nav .hr-dd-panel a { font-size: 13px; letter-spacing: 0; opacity: 1; }
 .bc-skin .bc-head a.hr-btn { background: #fff !important; color: #0d0c1d !important; border-color: #fff !important; }
 
 /* The welcome. */

@@ -37,6 +37,8 @@ import { LumenHero } from "./LumenHero";
 import { LumenFooter } from "./LumenFooter";
 import { EventsFloat, InvolvedIcons, type Team as LumenTeam } from "./LumenParts";
 import "./beacon.css";
+import { menuTree } from "./menuTree";
+import { NavDropdown } from "./NavDropdown";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
 
@@ -106,15 +108,20 @@ function Logo({ site }: { site: PublishedSite }) {
 }
 
 function Header({ site, page, cs, lu, bc }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean }) {
-  const menu = site.pages.filter((p) => p.showInMenu);
+  const tree = menuTree(site.pages);
+  const menu = tree.flatMap((m) => [m.page, ...m.children]);
   return (
     <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head")}>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 md:py-5">
         <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>
         <nav aria-label="Pages" className="hr-nav hidden gap-7 md:flex">
-          {menu.map((p) => (
-            <a key={p.key} href={slugHref(site, p.slug)} aria-current={p.key === page.key ? "page" : undefined} style={p.key === page.key ? { color: "var(--an-tx)" } : undefined}>{p.title}</a>
-          ))}
+          {tree.map(({ page: p, children }) =>
+            children.length > 0 ? (
+              <NavDropdown key={p.key} title={p.title} href={slugHref(site, p.slug)} current={p.key === page.key} active={children.some((c) => c.key === page.key)} items={children.map((c) => ({ key: c.key, href: slugHref(site, c.slug), title: c.title, current: c.key === page.key }))} />
+            ) : (
+              <a key={p.key} href={slugHref(site, p.slug)} aria-current={p.key === page.key ? "page" : undefined} style={p.key === page.key ? { color: "var(--an-tx)" } : undefined}>{p.title}</a>
+            ),
+          )}
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />

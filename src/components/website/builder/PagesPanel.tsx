@@ -17,7 +17,7 @@ type Props = {
   onPage: (id: number) => void;
   onSelect: (id: number) => void;
   onMovePage: (index: number, by: -1 | 1) => void;
-  onPageChange: (id: number, input: { title?: string; is_visible?: boolean; show_in_menu?: boolean }, done?: string) => void;
+  onPageChange: (id: number, input: { title?: string; is_visible?: boolean; show_in_menu?: boolean; menu_parent?: string | null }, done?: string) => void;
   onRemovePage: (page: SitePage) => void;
   onAddPage: (title: string) => Promise<void>;
   onMoveSection: (index: number, by: -1 | 1) => void;
@@ -26,6 +26,25 @@ type Props = {
   onRemoveSection: (section: SiteSection) => void;
   onAddSection: (type: string, variant: string) => Promise<void>;
 };
+
+/** Puts a page under another in the menu, so a visitor sees it in a dropdown. One level only. */
+function UnderPage({ page, pages, busy, onChange }: { page: SitePage; pages: SitePage[]; busy: boolean; onChange: (parent: string | null) => void }) {
+  const hasChildren = pages.some((x) => x.menuParent === page.key);
+  const options = pages.filter((x) => x.key !== "home" && x.key !== page.key && x.showInMenu && !x.menuParent);
+  const value = page.menuParent && options.some((x) => x.key === page.menuParent) ? page.menuParent : "";
+  if (hasChildren) return <p className="m-0 text-[12px] text-subtle">Other pages are shown under this one in the menu.</p>;
+  if (options.length === 0) return null;
+
+  return (
+    <label className="block text-[12px] font-semibold text-muted">
+      Show in the menu
+      <select className={cn(fieldClass, "mt-1")} value={value} disabled={busy} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">On its own</option>
+        {options.map((x) => <option key={x.key} value={x.key}>Under {x.title}</option>)}
+      </select>
+    </label>
+  );
+}
 
 /** The left column: what is on the website. Pages first, then the sections of the chosen page. */
 export function PagesPanel(p: Props) {
@@ -80,6 +99,9 @@ export function PagesPanel(p: Props) {
                       </>
                     )}
                   </div>
+                  {pg.key !== "home" && pg.showInMenu && (
+                    <UnderPage page={pg} pages={p.pages} busy={p.busy} onChange={(menu_parent) => p.onPageChange(pg.id, { menu_parent }, menu_parent ? "Page moved under it." : "Page back in the main menu.")} />
+                  )}
                 </div>
               )}
             </li>

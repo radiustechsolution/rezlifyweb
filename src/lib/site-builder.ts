@@ -34,6 +34,7 @@ export type SitePage = {
   position: number;
   isVisible: boolean;
   showInMenu: boolean;
+  menuParent?: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
   sections: SiteSection[];
@@ -171,7 +172,7 @@ export const stopPreviewLink = () => call<unknown>("/api/me/site/preview-link", 
 
 export const addPage = (title: string) => call<{ data: MySite; created: number }>("/api/me/site/pages", json("POST", { title }));
 
-export const savePage = (id: number, input: Partial<{ title: string; slug: string; is_visible: boolean; show_in_menu: boolean; seo_title: string | null; seo_description: string | null }>) =>
+export const savePage = (id: number, input: Partial<{ title: string; slug: string; is_visible: boolean; show_in_menu: boolean; menu_parent: string | null; seo_title: string | null; seo_description: string | null }>) =>
   call<{ data: MySite }>(`/api/me/site/pages/${id}`, json("PATCH", input)).then(site);
 
 export const deletePage = (id: number) => call<{ data: MySite }>(`/api/me/site/pages/${id}`, json("DELETE")).then(site);
