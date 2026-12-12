@@ -1,0 +1,67 @@
+/* Cornerstone: Hearth's sections in a quieter, more traditional look. It all hangs off .cs-skin, so Hearth itself is untouched. */
+.cs-skin { --cs-dk: #232322; --cs-pill: #ffffff; }
+.cs-skin.hr-dark { --cs-dk: #0c0c0d; --cs-pill: #1e1e20; }
+.cs-skin .hr-h { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; font-weight: 600; letter-spacing: -0.012em; }
+.cs-skin .hr-card { border-radius: 2px; box-shadow: none; }
+.cs-skin [class*="rounded-["] { border-radius: 4px !important; }
+.cs-skin .hr-input { border-radius: 3px; }
+.cs-skin .hr-pic { border-radius: 0 !important; }
+.cs-skin .hr-btn { border-radius: 3px; font-weight: 600; letter-spacing: .01em; }
+.cs-skin .hr-chip, .cs-skin .hr-badge { border-radius: 2px; }
+.cs-skin .hr-ann { background: var(--cs-dk); color: #f2f2f0; border-color: transparent; }
+.cs-skin .hr-root a.hr-ann-link, .cs-skin a.hr-ann-link { color: #f2f2f0; text-decoration: underline; }
+
+/* The header is a pill. Over the tabbed welcome it floats on top of the photo. */
+.cs-top { position: relative; }
+.cs-float { position: absolute; left: 0; right: 0; top: 0; z-index: 30; }
+.cs-pillhead header { background: var(--cs-pill); border: 1px solid var(--an-line); border-radius: 6px; margin-top: 14px; padding: 10px 18px !important; }
+.cs-pillhead > nav { background: var(--cs-pill); border-radius: 6px; margin-top: 6px !important; padding: 8px 14px; }
+
+/* The tabbed welcome. */
+.cs-hero { min-height: clamp(560px, 84vh, 740px); background: var(--cs-dk); color: #fff; }
+.cs-hero-bg { background-color: #2b2b2a; background-image: radial-gradient(rgba(255,255,255,.05) 1.2px, transparent 1.2px); background-size: 14px 14px; }
+.cs-hero-shade { background: linear-gradient(rgba(0,0,0,.38), rgba(0,0,0,.6)); }
+.cs-hero .hr-btn { color: #fff; border-color: rgba(255,255,255,.55); }
+.cs-hero .hr-btn:hover { background: rgba(255,255,255,.14); }
+.cs-hero .hr-btn-fill { background: #fff; color: #232322; border-color: #fff; }
+.cs-hero .hr-btn-fill:hover { background: #fff; filter: brightness(.94); }
+.cs-skin .cs-hero a.hr-btn-fill, .cs-skin .cs-dark a.hr-btn-fill { background: #fff; color: #232322; border-color: #fff; }
+.cs-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+.cs-tab { flex: 1; position: relative; background: none; border: 0; border-bottom: 1.5px solid rgba(255,255,255,.22); color: rgba(255,255,255,.62); padding: 18px 0; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.cs-tab[data-on="1"] { color: #fff; }
+.cs-bar { position: absolute; left: 0; right: 0; bottom: -1.5px; height: 2px; background: #fff; transform-origin: left center; animation-name: cs-prog; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes cs-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.cs-swap { animation: cs-in .5s ease both; }
+@keyframes cs-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Messages that pile up while scrolling. Each card sticks a little lower than the one before. */
+.cs-stack-card { position: sticky; top: calc(20px + var(--i) * 14px); display: grid; grid-template-columns: 1fr; margin: 0 auto 24px; max-width: 1000px; overflow: hidden; background: var(--an-card); border: 1px solid var(--an-line); border-radius: 2px; transform-origin: 50% 0; will-change: transform; }
+.cs-stack-text { display: flex; flex-direction: column; justify-content: center; padding: 24px; }
+.cs-stack-pic { min-height: 190px; }
+.cs-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+@media (min-width: 768px) {
+  .cs-stack-card { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); min-height: 300px; }
+  .cs-stack-text { padding: 36px; }
+}
+@media (max-width: 767px) { .cs-stack-card { top: calc(12px + var(--i) * 10px); } }
+.cs-flat .cs-stack-card { position: static; will-change: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .cs-stack-card { position: static; transform: none !important; will-change: auto; }
+  .cs-swap { animation: none; }
+  .cs-bar { animation: none; transform: scaleX(1); }
+}
+
+/* Beliefs that slide sideways. */
+.cs-rail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.cs-rail::-webkit-scrollbar { display: none; }
+.cs-belief { flex: 0 0 min(86%, 360px); scroll-snap-align: start; padding: 24px; }
+.cs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--an-line); display: inline-block; }
+.cs-dot[data-on="1"] { background: var(--an-tx); }
+.cs-arrow { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hr-btnline); background: transparent; color: var(--an-tx); font-size: 22px; line-height: 1; cursor: pointer; }
+.cs-arrow:hover { background: var(--hr-hover); }
+
+/* The dark closing band and the dark footer. */
+.cs-dark .hr-card { background: var(--cs-dk); color: #f2f2f0; border-color: transparent; --an-mu: rgba(255,255,255,.75); --hr-acc2: #c9d6ea; }
+.cs-dark .hr-btn { color: #fff; border-color: rgba(255,255,255,.5); }
+.cs-dark .hr-btn-fill { background: #fff; color: #232322; border-color: #fff; }
+.cs-skin footer { background: var(--cs-dk) !important; color: #f2f2f0; --an-tx: #f2f2f0; --an-mu: rgba(255,255,255,.72); --an-line: rgba(255,255,255,.18); }

@@ -29,6 +29,9 @@ import { Books, type Book } from "./Books";
 import { Messages, type Message } from "./Messages";
 import { PrayerForm } from "./PrayerForm";
 import { hearthVars } from "./theme";
+import { HeroTabs, SermonStack, BeliefsCarousel } from "./CornerstoneLayouts";
+import { EventsFeature } from "./CornerstoneEvents";
+import "./cornerstone.css";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -39,18 +42,27 @@ const fill = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
 export function Hearth({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
   const still = page.sections.some((s) => !isOn(s, "animations"));
   const dark = site.mode !== "light";
+  const cs = site.templateKey === "cornerstone";
+  const first = page.sections[0];
+  const floating = cs && !lookup && !product && first?.type === "hero" && first.variant === "tabs";
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still")} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin")} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} />
-        <Header site={site} page={page} />
+        {floating ? null : <Header site={site} page={page} cs={cs} />}
         {lookup ? (
           <div className="an-wrap"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
         ) : product ? (
           <div className="an-wrap"><ProductPage site={site} product={product} /></div>
         ) : (
-          page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)
+          page.sections.map((section, i) =>
+            floating && i === 0 ? (
+              <div key={section.id} className="cs-top"><div className="cs-float"><Header site={site} page={page} cs /></div><Section section={section} site={site} first /></div>
+            ) : (
+              <Section key={section.id} section={section} site={site} first={i === 0} />
+            ),
+          )
         )}
         <Footer site={site} />
       </BasketProvider>
@@ -83,10 +95,10 @@ function Logo({ site }: { site: PublishedSite }) {
   );
 }
 
-function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+function Header({ site, page, cs }: { site: PublishedSite; page: PublishedPage; cs?: boolean }) {
   const menu = site.pages.filter((p) => p.showInMenu);
   return (
-    <div className="an-wrap">
+    <div className={cn("an-wrap", cs && "cs-pillhead")}>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 md:py-5">
         <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>
         <nav aria-label="Pages" className="hr-nav hidden gap-7 md:flex">
@@ -134,6 +146,7 @@ function Heading({ title, intro, right }: { title: string; intro?: string; right
 
 function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
   const c = section.content;
+  const cs = site.templateKey === "cornerstone";
   const give = pageHref(site, "give", "#give");
   const visit = pageHref(site, "visit", "#visit");
   const wrap = (children: ReactNode, id?: string) => (
@@ -144,7 +157,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
+      return section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
@@ -199,7 +212,14 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Messages")} intro={text(c, "intro", "Watch or listen, wherever you are.")} />
-          <Messages list={list} layout={section.variant ?? "featured"} allHref={pageHref(site, "messages", "#watch")} />
+          {section.variant === "stack" ? (
+            <>
+              <SermonStack list={list} moving={isOn(section, "animations")} />
+              <div className="mt-4 text-center"><a href={pageHref(site, "messages", "#watch")} className="hr-btn">All messages</a></div>
+            </>
+          ) : (
+            <Messages list={list} layout={section.variant ?? "featured"} allHref={pageHref(site, "messages", "#watch")} />
+          )}
         </>,
         "watch",
       );
@@ -230,7 +250,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Upcoming events")} intro={text(c, "intro")} />
-          {["three", "rows", "slide"].includes(section.variant) ? <EventsLayout events={events} layout={section.variant} visit={visit} rail={isOn(section, "rail")} /> : <div className="grid gap-5">
+          {section.variant === "feature" ? <EventsFeature events={events} visit={visit} /> : ["three", "rows", "slide"].includes(section.variant) ? <EventsLayout events={events} layout={section.variant} visit={visit} rail={isOn(section, "rail")} /> : <div className="grid gap-5">
             {events.map((e, i) => (
               <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
                 <div className="flex-[1_1_380px] p-7 md:p-9">
@@ -359,6 +379,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "faq": {
       const faqs = items<{ q?: string; a?: string }>(c);
+      if (section.variant === "carousel") return wrap(<><Heading title={text(c, "title", "What we believe")} intro={text(c, "intro")} /><BeliefsCarousel beliefs={faqs} /></>, "beliefs");
       if (section.variant === "beliefs") return wrap(<BeliefsLayout title={text(c, "title", "What we believe")} beliefs={faqs} />);
       return wrap(
         <div className="md:grid md:grid-cols-[5fr_7fr] md:gap-14">
@@ -417,7 +438,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "cta":
-      return wrap(<CtaBanner c={c} site={site} />, "join");
+      return wrap(<div className={cs ? "cs-dark" : undefined}><CtaBanner c={c} site={site} /></div>, "join");
 
     case "social":
       return wrap(<SocialLinks c={c} site={site} />, "follow");
@@ -478,6 +499,37 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
         </div>
       </div>
     </section>
+  );
+}
+
+/** Cornerstone's welcome: one photo behind the words, with Welcome, Latest and Upcoming tabs. The latest message and next event come from the site's own sections. */
+function CsHero({ section, site }: { section: PublishedSection; site: PublishedSite }) {
+  const c = section.content;
+  const all = site.pages.flatMap((p) => p.sections);
+  const msg = items<Message>(all.find((s) => s.type === "sermons")?.content ?? {})[0];
+  const ev = items<{ day?: string; month?: string; name?: string; time?: string; place?: string; text?: string }>(all.find((s) => s.type === "events")?.content ?? {})[0];
+  const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];
+  const visit = pageHref(site, "visit", "#visit");
+  const white = { background: "#FFFFFF", color: "#232322", borderColor: "#FFFFFF" } as const;
+
+  return (
+    <HeroTabs
+      eyebrow={text(c, "eyebrow")}
+      title={[text(c, "headlineStart", "Built on Christ,"), text(c, "headlineEnd", "open to everyone.")].filter(Boolean).join("\n")}
+      intro={text(c, "intro")}
+      buttons={
+        <>
+          <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Plan your visit" fallbackHref={visit} className="hr-btn" filled={white} arrow={false} />
+          <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Watch a message" fallbackHref={pageHref(site, "messages", "#watch")} defaultLook="outline" className="hr-btn" outline={{ borderColor: "rgba(255,255,255,.55)", color: "#FFFFFF" }} arrow={false} />
+        </>
+      }
+      photo={safeUrl(photos[0] ?? c.photo)}
+      latest={msg?.title ? { title: msg.title, speaker: msg.speaker, date: msg.date, videoUrl: msg.videoUrl } : null}
+      upcoming={ev?.name ? { name: ev.name, when: [[ev.day, ev.month].filter(Boolean).join(" "), ev.time].filter(Boolean).join(" · "), place: ev.place, text: ev.text } : null}
+      watchHref={pageHref(site, "messages", "#watch")}
+      eventsHref={pageHref(site, "events", "#events")}
+      moving={isOn(section, "animations")}
+    />
   );
 }
 
