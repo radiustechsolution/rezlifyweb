@@ -5,6 +5,8 @@
 .cs-skin .hr-card { border-radius: 2px; box-shadow: none; }
 .cs-skin [class*="rounded-["] { border-radius: 4px !important; }
 .cs-skin .hr-input { border-radius: 3px; }
+.cs-skin form .an-btn { border-radius: 3px !important; }
+.cs-dark .hr-pic { color: #8a8a86; }
 .cs-skin .hr-pic { border-radius: 0 !important; }
 .cs-skin .hr-btn { border-radius: 3px; font-weight: 600; letter-spacing: .01em; }
 .cs-skin .hr-chip, .cs-skin .hr-badge { border-radius: 2px; }

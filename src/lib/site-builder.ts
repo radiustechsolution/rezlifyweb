@@ -409,9 +409,22 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "quad", label: "Two across, words over photos" },
       { key: "rows", label: "A simple list" },
     ],
-    cta: [{ key: "banner", label: "Banner card" }],
-    social: [{ key: "pills", label: "Round-ended links" }],
-    signup: [{ key: "simple", label: "Name and email" }],
+    cta: [
+      { key: "banner", label: "Banner card" },
+      { key: "split", label: "Words beside a photo" },
+      { key: "photo", label: "Words over a big photo" },
+      { key: "strip", label: "A slim bar with a button" },
+    ],
+    social: [
+      { key: "pills", label: "Round-ended links" },
+      { key: "tiles", label: "Tiles in a grid" },
+      { key: "line", label: "One line of links" },
+    ],
+    signup: [
+      { key: "simple", label: "Card with name and email" },
+      { key: "split", label: "Words beside the form" },
+      { key: "bar", label: "A slim bar" },
+    ],
     reviews: [
       { key: "cards", label: "Three cards" },
       { key: "quote", label: "One big quote with arrows" },
@@ -1146,6 +1159,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
       return [{ key: "photo", label: "Group photo", many: false }];
     case "gallery":
       return variant === "work" || variant === "strip" ? [] : [{ key: "photos", label: "Photos", many: true }];
+    case "cta":
+      return variant === "split" || variant === "photo" ? [{ key: "photo", label: variant === "photo" ? "Photo behind the words" : "Photo beside the words", many: false }] : [];
     case "sale":
       return [{ key: "photo", label: "Picture beside the sale", many: false }];
     default:

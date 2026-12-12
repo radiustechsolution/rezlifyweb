@@ -1,5 +1,5 @@
 import type { PublishedSite } from "@/lib/server/sites";
-import { pageHref, slugHref, text } from "../anchor/helpers";
+import { pageHref, safeUrl, slugHref, text } from "../anchor/helpers";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { SiteButton } from "../shared/btn";
 import { SiteMark } from "../shared/SiteMark";
@@ -9,8 +9,57 @@ const lineBorder = { borderColor: "var(--an-line)" } as const;
 const fill = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
 const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
 
-/** A banner with one invitation and a button. */
-export function CtaBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+/** A banner with one invitation and a button. Four looks: a card, words beside a photo, words over a photo, and a slim bar. */
+export function CtaBanner({ c, site, variant }: { c: Record<string, unknown>; site: PublishedSite; variant?: string }) {
+  const photo = safeUrl(c.photo);
+  const button = text(c, "buttonLabel") ? <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Plan your visit" fallbackHref={pageHref(site, "visit", "#visit")} className="hr-btn" filled={fill} arrow={false} /> : null;
+
+  if (variant === "strip") {
+    return (
+      <div className="hr-card an-rv flex flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
+        <div>
+          {text(c, "eyebrow") && <div className="text-xs font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow")}</div>}
+          <div className="hr-h text-[clamp(22px,3vw,28px)] !leading-[1.2]">{text(c, "title", "Your seat is waiting this Sunday.")}</div>
+          {text(c, "text") && <p className="mb-0 mt-1 text-[15px]" style={muted}>{text(c, "text")}</p>}
+        </div>
+        {button}
+      </div>
+    );
+  }
+
+  if (variant === "split") {
+    return (
+      <div className="hr-card an-rv grid overflow-hidden md:grid-cols-2">
+        <div className="flex flex-col items-start justify-center gap-3 px-6 py-10 md:px-10 md:py-14">
+          {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow")}</div>}
+          <div className="hr-h text-[clamp(26px,3.6vw,38px)] !leading-[1.15]">{text(c, "title", "Your seat is waiting this Sunday.")}</div>
+          {text(c, "text") && <p className="m-0 text-base leading-[1.6]" style={muted}>{text(c, "text")}</p>}
+          {button && <div className="mt-3">{button}</div>}
+        </div>
+        <div className="hr-pic min-h-[240px]" role={photo ? undefined : "img"} aria-label={photo ? undefined : "Photo placeholder: your church"}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {photo ? <img src={photo} alt="" loading="lazy" className="hr-img" /> : <span>Photo</span>}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "photo") {
+    return (
+      <div className="hr-pic an-rv min-h-[340px] !justify-center" style={{ color: "#eceef2" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {photo && <img src={photo} alt="" loading="lazy" className="hr-img" />}
+        <div aria-hidden="true" className="absolute inset-0" style={{ background: photo ? "rgba(10,10,12,.55)" : "rgba(30,30,32,.9)" }} />
+        <div className="relative flex flex-col items-center gap-3 px-6 py-14 text-center">
+          {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]">{text(c, "eyebrow")}</div>}
+          <div className="hr-h max-w-[700px] text-[clamp(28px,4.4vw,44px)] !leading-[1.15]">{text(c, "title", "Your seat is waiting this Sunday.")}</div>
+          {text(c, "text") && <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90">{text(c, "text")}</p>}
+          {button && <div className="mt-3">{button}</div>}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="hr-card an-rv px-6 py-12 text-center md:px-10 md:py-16">
       {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow")}</div>}
@@ -26,7 +75,37 @@ export function CtaBanner({ c, site }: { c: Record<string, unknown>; site: Publi
 }
 
 /** The church's social links as round-ended buttons. */
-export function SocialLinks({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+export function SocialLinks({ c, site, layout }: { c: Record<string, unknown>; site: PublishedSite; layout?: string }) {
+  if (layout === "tiles") {
+    return (
+      <div className="an-rv">
+        <h2 className="hr-h m-0 text-center text-[clamp(30px,4.4vw,40px)]">{text(c, "title", "Follow along")}</h2>
+        {text(c, "intro") && <p className="mx-auto mb-0 mt-2 max-w-[520px] text-center text-base md:text-[17px]" style={muted}>{text(c, "intro")}</p>}
+        <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {site.social.length === 0 && <span className="col-span-full text-center text-sm" style={muted}>Add your social links in your website settings and they show here.</span>}
+          {site.social.map((s) => (
+            <a key={s.platform} href={s.url} target="_blank" rel="noopener noreferrer" className="hr-card hr-lift flex items-center justify-between gap-2 px-5 py-4 text-inherit no-underline">
+              <span className="text-[17px] font-bold">{label(s.platform)}</span>
+              <span aria-hidden="true" style={muted}>›</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (layout === "line") {
+    return (
+      <div className="an-rv flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center">
+        <span className="hr-h text-[22px]">{text(c, "title", "Follow along")}</span>
+        {site.social.length === 0 && <span className="text-sm" style={muted}>Add your social links in your website settings and they show here.</span>}
+        {site.social.map((s) => (
+          <a key={s.platform} href={s.url} target="_blank" rel="noopener noreferrer" className="text-[15px] font-semibold underline underline-offset-4">{label(s.platform)}</a>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="an-rv text-center">
       <h2 className="hr-h m-0 text-[clamp(30px,4.4vw,40px)]">{text(c, "title", "Follow along")}</h2>

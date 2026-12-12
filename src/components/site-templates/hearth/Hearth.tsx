@@ -438,20 +438,47 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "cta":
-      return wrap(<div className={cs ? "cs-dark" : undefined}><CtaBanner c={c} site={site} /></div>, "join");
+      return wrap(<div className={cs ? "cs-dark" : undefined}><CtaBanner c={c} site={site} variant={section.variant} /></div>, "join");
 
     case "social":
-      return wrap(<SocialLinks c={c} site={site} />, "follow");
+      return wrap(<SocialLinks c={c} site={site} layout={section.variant} />, "follow");
 
-    case "signup":
+    case "signup": {
+      const signupTitle = text(c, "title", "Stay in the loop");
+      const form = (compact: boolean) => <SignupForm site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel", "Sign up")} thanks={text(c, "thanks", "Thank you. You are on the list.")} note={text(c, "note")} compact={compact} />;
+      if (section.variant === "split") {
+        return wrap(
+          <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
+            <div className="an-rv flex flex-col gap-3">
+              <h2 className="hr-h m-0 text-[clamp(28px,4vw,38px)]">{signupTitle}</h2>
+              {text(c, "intro") && <p className="m-0 max-w-[440px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+            </div>
+            {form(false)}
+          </div>,
+          "signup",
+        );
+      }
+      if (section.variant === "bar") {
+        return wrap(
+          <div className="hr-card an-rv flex flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:gap-8 md:px-8">
+            <div className="md:max-w-[300px]">
+              <div className="hr-h text-[22px] !leading-[1.2]">{signupTitle}</div>
+              {text(c, "intro") && <p className="mb-0 mt-1 text-[14px] leading-[1.5]" style={muted}>{text(c, "intro")}</p>}
+            </div>
+            <div className="flex-1">{form(true)}</div>
+          </div>,
+          "signup",
+        );
+      }
       return wrap(
         <div className="hr-card an-rv flex flex-col items-center gap-3 px-6 py-12 text-center md:px-10 md:py-14">
           <h2 className="hr-h m-0 text-[clamp(28px,4vw,38px)]">{text(c, "title", "Stay in the loop")}</h2>
           {text(c, "intro") && <p className="m-0 mb-3 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
-          <SignupForm site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel", "Sign up")} thanks={text(c, "thanks", "Thank you. You are on the list.")} note={text(c, "note")} />
+          {form(false)}
         </div>,
         "signup",
       );
+    }
 
     case "text":
       return wrap(<p className="hr-h an-rv m-0 max-w-[1000px] text-[clamp(26px,4vw,44px)]">{text(c, "text")}</p>);
