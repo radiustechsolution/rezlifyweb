@@ -253,6 +253,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "books", label: "Sermon books" },
   { type: "albums", label: "Photo albums" },
   { type: "social", label: "Follow us" },
+  { type: "signup", label: "Email signup" },
 ];
 
 /** Sections only some designs have. Each lists itself here, and only those offer them. */
@@ -350,7 +351,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
+  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -406,6 +407,16 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     ],
     cta: [{ key: "banner", label: "Banner card" }],
     social: [{ key: "pills", label: "Round-ended links" }],
+    signup: [{ key: "simple", label: "Name and email" }],
+    reviews: [
+      { key: "cards", label: "Three cards" },
+      { key: "quote", label: "One big quote with arrows" },
+      { key: "wall", label: "A wall of cards" },
+    ],
+    faq: [
+      { key: "list", label: "Questions that open" },
+      { key: "beliefs", label: "Numbered, like What we believe" },
+    ],
     events: [
       { key: "list", label: "Stacked cards with a photo" },
       { key: "three", label: "Three across, photo on top" },
@@ -1069,6 +1080,7 @@ export const variantsFor = (type: string, template?: string) =>
 const HEARTH_NEW_CONTENT: Record<string, Record<string, unknown>> = {
   cta: { eyebrow: "Join us", title: "Your seat is waiting this Sunday.", text: "Come as you are. We would love to meet you.", buttonLabel: "Plan your visit" },
   social: { title: "Follow along", intro: "See what is happening between Sundays." },
+  signup: { title: "Stay in the loop", intro: "Sunday times, events and encouragement, straight to your inbox.", buttonLabel: "Sign up", thanks: "Thank you. You are on the list.", note: "We only use your email to share church news." },
 };
 
 /** The words a new section starts with in this design. */

@@ -8,6 +8,7 @@ export type Enquiry = {
   id: number;
   service: string | null;
   name: string;
+  /** Empty for an email signup. */
   phone: string;
   email: string | null;
   wantedOn: string | null;

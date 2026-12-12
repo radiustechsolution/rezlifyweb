@@ -17,6 +17,8 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
 import { Albums } from "./Albums";
+import { BeliefsLayout, StoriesLayout } from "./WordsLayouts";
+import { SignupForm } from "./SignupForm";
 import { CtaBanner, FooterAlt, SocialLinks } from "./ClosingLayouts";
 import { InvolvedLayout } from "./InvolvedLayouts";
 import { EventsLayout } from "./EventsLayouts";
@@ -339,7 +341,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Their stories")} />
-          <div className="grid gap-5 md:grid-cols-3">
+          {section.variant === "quote" || section.variant === "wall" ? <StoriesLayout stories={stories} layout={section.variant} /> : <div className="grid gap-5 md:grid-cols-3">
             {stories.map((s, i) => (
               <figure key={i} className="hr-card an-rv m-0 flex flex-col gap-3.5 p-7">
                 <span className="font-serif text-[48px] leading-[.6]" style={{ color: "var(--hr-acc)" }} aria-hidden="true">“</span>
@@ -350,13 +352,14 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                 </figcaption>
               </figure>
             ))}
-          </div>
+          </div>}
         </>,
       );
     }
 
     case "faq": {
       const faqs = items<{ q?: string; a?: string }>(c);
+      if (section.variant === "beliefs") return wrap(<BeliefsLayout title={text(c, "title", "What we believe")} beliefs={faqs} />);
       return wrap(
         <div className="md:grid md:grid-cols-[5fr_7fr] md:gap-14">
           <h2 className="hr-h an-rv mb-6 mt-0 text-[clamp(30px,4.4vw,40px)] md:mb-0">{text(c, "title", "New here?")}</h2>
@@ -418,6 +421,16 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "social":
       return wrap(<SocialLinks c={c} site={site} />, "follow");
+
+    case "signup":
+      return wrap(
+        <div className="hr-card an-rv flex flex-col items-center gap-3 px-6 py-12 text-center md:px-10 md:py-14">
+          <h2 className="hr-h m-0 text-[clamp(28px,4vw,38px)]">{text(c, "title", "Stay in the loop")}</h2>
+          {text(c, "intro") && <p className="m-0 mb-3 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+          <SignupForm site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel", "Sign up")} thanks={text(c, "thanks", "Thank you. You are on the list.")} note={text(c, "note")} />
+        </div>,
+        "signup",
+      );
 
     case "text":
       return wrap(<p className="hr-h an-rv m-0 max-w-[1000px] text-[clamp(26px,4vw,44px)]">{text(c, "text")}</p>);

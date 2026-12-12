@@ -125,8 +125,14 @@ export function EnquiriesPanel() {
             </dl>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <a href={`tel:${item.phone}`} onClick={() => item.isNew && void updateEnquiry(item.id, { read: true })} className={cn(small, "bg-ink text-white hover:bg-ink-3")}>Call {item.phone}</a>
-              <a href={waLink(item.phone)} target="_blank" rel="noopener noreferrer" onClick={() => item.isNew && void updateEnquiry(item.id, { read: true })} className={small}>WhatsApp</a>
+              {item.phone ? (
+                <>
+                  <a href={`tel:${item.phone}`} onClick={() => item.isNew && void updateEnquiry(item.id, { read: true })} className={cn(small, "bg-ink text-white hover:bg-ink-3")}>Call {item.phone}</a>
+                  <a href={waLink(item.phone)} target="_blank" rel="noopener noreferrer" onClick={() => item.isNew && void updateEnquiry(item.id, { read: true })} className={small}>WhatsApp</a>
+                </>
+              ) : item.email ? (
+                <a href={`mailto:${item.email}`} onClick={() => item.isNew && void updateEnquiry(item.id, { read: true })} className={cn(small, "bg-ink text-white hover:bg-ink-3")}>Email {item.email}</a>
+              ) : null}
               {item.isNew && <button type="button" className={small} disabled={busyId === item.id} onClick={() => void change(item, { read: true })}>Mark as seen</button>}
             </div>
 
