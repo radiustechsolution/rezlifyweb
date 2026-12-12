@@ -25,11 +25,6 @@ import { Hearth } from "./hearth/Hearth";
  */
 export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactNode {
   switch (site.templateKey) {
-    case "anchor":
-    case "grace":
-    case "shiloh":
-    case "haven":
-      return <Hearth site={site} page={page} />;
     case "volt":
       return <Volt site={site} page={page} />;
     case "aura":
@@ -86,7 +81,6 @@ function Plain({ site, page }: { site: PublishedSite; page: PublishedPage }) {
 /** One product's own page, inside the website's design. */
 export function renderProduct(site: PublishedSite, product: PublishedProduct): ReactNode {
   const shop: PublishedPage = { key: "shop", slug: "shop", title: product.name ?? "Shop", showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
-  if (["anchor", "grace", "shiloh", "haven"].includes(site.templateKey)) return <Hearth site={site} page={shop} product={product} />;
   if (site.templateKey === "volt") return <Volt site={site} page={shop} product={product} />;
   if (site.templateKey === "aura") return <Aura site={site} page={shop} product={product} />;
   if (site.templateKey === "lens") return <Lens site={site} page={shop} product={product} />;
@@ -123,7 +117,6 @@ export function renderCategory(site: PublishedSite, nameOrSlug: string, total?: 
 /** Where a customer checks on an order. */
 export function renderOrderLookup(site: PublishedSite): ReactNode {
   const shop: PublishedPage = { key: "shop", slug: "shop", title: "Your order", showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
-  if (["anchor", "grace", "shiloh", "haven"].includes(site.templateKey)) return <Hearth site={site} page={shop} lookup />;
   if (site.templateKey === "volt") return <Volt site={site} page={shop} lookup />;
   if (site.templateKey === "aura") return <Aura site={site} page={shop} lookup />;
   if (site.templateKey === "lens") return <Lens site={site} page={shop} lookup />;

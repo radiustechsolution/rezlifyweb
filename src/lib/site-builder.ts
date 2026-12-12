@@ -270,7 +270,7 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor", "hearth", "cornerstone", "lumen", "beacon"];
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "lens", "aura", "volt", "hearth", "cornerstone", "lumen", "beacon"];
 const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
@@ -301,10 +301,10 @@ export function buttonsFor(type: string, variant: string, template: string, home
 
 /** The button in each design's header: its usual words and where it goes. Its settings are kept in the home page's hero. */
 const HEADER_BUTTON: Record<string, [string, string]> = {
-  anchor: ["Visit", "your visit section"], aura: ["Get a free quote", "your quote section"], bakery: ["Order now", "my shop"], fashion: ["Chat on Rezlify", "Chat on Rezlify"],
-  feast: ["Reserve a table", "your booking section"], grace: ["Join live", "your watch section"], haven: ["Give", "your giving section"], home: ["Chat on Rezlify", "Chat on Rezlify"],
+  aura: ["Get a free quote", "your quote section"], bakery: ["Order now", "my shop"], fashion: ["Chat on Rezlify", "Chat on Rezlify"],
+  feast: ["Reserve a table", "your booking section"], home: ["Chat on Rezlify", "Chat on Rezlify"],
   hush: ["Order now", "my shop"], lens: ["Book a shoot", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
-  muse: ["Book now", "your booking section"], shiloh: ["Give", "your giving section"], studio: ["Book now", "your booking section"], salon: ["Book now", "your booking section"], swift: ["Order now", "my shop"],
+  muse: ["Book now", "your booking section"], studio: ["Book now", "your booking section"], salon: ["Book now", "your booking section"], swift: ["Order now", "my shop"],
   tech: ["Chat on Rezlify", "Chat on Rezlify"], volt: ["Get a quote", "your quote section"],
   hearth: ["Give", "your giving section"],
   cornerstone: ["Give", "your giving section"],
@@ -323,8 +323,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     ];
   }
   const HERO_BUTTONS: Record<string, [string, string]> = {
-    anchor: ["Plan your visit", "Watch online"],
-    haven: ["Plan your visit", "Watch a sermon"],
+    
     muse: ["Book now", "See the lookbook"],
     feast: ["Reserve a table", "See the menu"],
     studio: ["Book now", "See our prices"],
@@ -343,11 +342,9 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
       { key: "secondaryLabel", title: "Second button", usual: HERO_BUTTONS[template][1], look: "outline" },
     ];
   }
-  if (type === "give" && ["anchor", "grace", "haven", "hearth", "cornerstone", "lumen", "beacon"].includes(template)) {
-    const two = template === "anchor";
+  if (type === "give" && ["hearth", "cornerstone", "lumen", "beacon"].includes(template)) {
     return [
-      { key: "primaryLabel", title: two ? "Main button" : "Button", usual: "the giving page", look: "filled" },
-      ...(two ? [{ key: "secondaryLabel", title: "Second button", usual: "the giving page", look: "outline" as const }] : []),
+      { key: "primaryLabel", title: "Button", usual: "the giving page", look: "filled" },
     ];
   }
   if (type === "about" && HEARTH_FAMILY.includes(template)) return [{ key: "buttonLabel", title: "Button under the mission (shows once you add words)", usual: "your about page", look: "outline" }];
@@ -390,16 +387,6 @@ export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> 
 
 /** Looks that belong to one design. They replace the general list for that kind of section. */
 export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; label: string }[]>> = {
-  anchor: {
-    hero: [
-      { key: "photo-pill", label: "Big headline with sliding photos" },
-      { key: "photo-overlay", label: "Words over one big photo" },
-    ],
-    about: [
-      { key: "statement", label: "Big statement" },
-      { key: "quote", label: "Photo and quote" },
-    ],
-  },
   hearth: {
     hero: [
       { key: "tilted", label: "Headline beside two tilted photos" },
@@ -473,10 +460,6 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "mosaic", label: "One big album and the rest around it" },
     ],
   },
-  grace: {
-    hero: [{ key: "welcome", label: "Words over one big photo" }],
-    about: [{ key: "welcome", label: "Pastor's photo and welcome" }],
-  },
   lens: {
     hero: [{ key: "reel", label: "Full-screen photos in a viewfinder" }],
     about: [
@@ -497,17 +480,6 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     hero: [{ key: "aurora", label: "Headline, photo and problem picker" }],
     about: [{ key: "statement", label: "Big statement and numbers" }],
     gallery: [{ key: "work", label: "Work photos with captions" }],
-  },
-  haven: {
-    hero: [{ key: "welcome", label: "Headline beside an arched photo" }],
-    about: [{ key: "welcome", label: "Pastor's photo and welcome" }],
-  },
-  shiloh: {
-    hero: [{ key: "live", label: "Headline, countdown and live picture" }],
-    faq: [
-      { key: "numbered", label: "Numbered beliefs" },
-      { key: "list", label: "Heading beside the questions" },
-    ],
   },
   volt: {
     hero: [{ key: "glow", label: "Big headline, photo and floating notes" }],
@@ -1238,15 +1210,6 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
   tech: {
     "hero:slider": { noun: "slide", fields: [{ key: "tag", label: "Small tag, like New arrival" }, { key: "title", label: "Big words, like iPhone 15 is here." }, { key: "text", label: "A line under it", long: true }, { key: "label", label: "Button words, like Shop phones" }, { key: "btnIcon", label: "Icon before the words", icon: true }, { key: "link", label: "Where the button goes (leave empty for your shop)" }, { key: "photo", label: "Photo for this slide", photo: true }] },
   },
-  anchor: {
-    ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo of this group", photo: true }] },
-  },
-  haven: {
-    about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
-    ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
-    give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
-    reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
-  },
   hearth: {
     books: { noun: "book", fields: [{ key: "title", label: "Book title" }, { key: "series", label: "Series, like Prayer" }, { key: "text", label: "What the book is about", long: true }, { key: "photo", label: "Cover picture (we make one if you leave this)", photo: true }, { key: "price", label: "Price, like ₦2,000 (write Free for a free book)" }, { key: "pages", label: "Size, like 64 pages" }, { key: "readUrl", label: "Link to read it online" }, { key: "pdfUrl", label: "Link to the PDF (free books)" }, { key: "buyUrl", label: "Link to buy it (priced books)" }] },
     ministries: { noun: "team", fields: [{ key: "name", label: "Team name" }, { key: "text", label: "One line about it", long: true }, { key: "photo", label: "Photo", photo: true }] },
@@ -1255,20 +1218,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
     reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
   },
-  grace: {
-    about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
-    ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
-    give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
-    reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
-  },
   volt: {
     text: { noun: "word", fields: [{ key: "word", label: "Word or short phrase" }] },
     gallery: { noun: "job", fields: [{ key: "title", label: "What you did" }, { key: "place", label: "Where" }, { key: "photo", label: "Photo", photo: true }] },
-  },
-  shiloh: {
-    services: { noun: "program", fields: [{ key: "day", label: "Day, like Sunday" }, { key: "name", label: "Meeting name" }, { key: "time", label: "Time" }, { key: "text", label: "What happens", long: true }, { key: "photo", label: "Photo", photo: true }] },
-    reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
-    sermons: { noun: "series", fields: [{ key: "title", label: "Series title" }, { key: "count", label: "How many, like 6 messages" }, { key: "link", label: "Link to watch" }, { key: "photo", label: "Cover picture", photo: true }] },
   },
 };
 
