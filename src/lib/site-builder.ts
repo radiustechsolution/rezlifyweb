@@ -258,7 +258,7 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor"];
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor", "hearth"];
 const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
@@ -291,6 +291,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
   hush: ["Order now", "my shop"], lens: ["Book a shoot", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
   muse: ["Book now", "your booking section"], shiloh: ["Give", "your giving section"], studio: ["Book now", "your booking section"], salon: ["Book now", "your booking section"], swift: ["Order now", "my shop"],
   tech: ["Chat on Rezlify", "Chat on Rezlify"], volt: ["Get a quote", "your quote section"],
+  hearth: ["Give", "your giving section"],
 };
 
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
@@ -313,6 +314,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     lens: ["Book a shoot", "See the work"],
     aura: ["Get a free quote", "Message us"],
     volt: ["Get a free quote", "Message us"],
+    hearth: ["Plan your visit", "Watch a message"],
   };
   if (type === "hero" && HERO_BUTTONS[template]) {
     return [
@@ -320,13 +322,14 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
       { key: "secondaryLabel", title: "Second button", usual: HERO_BUTTONS[template][1], look: "outline" },
     ];
   }
-  if (type === "give" && ["anchor", "grace", "haven"].includes(template)) {
+  if (type === "give" && ["anchor", "grace", "haven", "hearth"].includes(template)) {
     const two = template === "anchor";
     return [
       { key: "primaryLabel", title: two ? "Main button" : "Button", usual: "the giving page", look: "filled" },
       ...(two ? [{ key: "secondaryLabel", title: "Second button", usual: "the giving page", look: "outline" as const }] : []),
     ];
   }
+  if (type === "about" && template === "hearth") return [{ key: "buttonLabel", title: "Button under the mission (shows once you add words)", usual: "your about page", look: "outline" }];
   if (type === "contact" && (variant === "default" || !variant) && CONTACT_BUTTON_DESIGNS.includes(template)) {
     return [{ key: "buttonLabel", title: "Button", usual: "chat, directions or WhatsApp", look: "filled" }];
   }
@@ -375,6 +378,11 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "statement", label: "Big statement" },
       { key: "quote", label: "Photo and quote" },
     ],
+  },
+  hearth: {
+    hero: [{ key: "tilted", label: "Headline beside two tilted photos" }],
+    about: [{ key: "mission", label: "Mission statement card" }],
+    sermons: [{ key: "featured", label: "One large message and the rest below" }],
   },
   grace: {
     hero: [{ key: "welcome", label: "Words over one big photo" }],
@@ -1025,7 +1033,9 @@ export type PhotoSlot = { key: string; label: string; many: boolean; main?: bool
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
     case "hero":
-      return variant === "photo-pill"
+      return variant === "tilted"
+        ? [{ key: "photos", label: "Two photos (the first is the larger one)", many: true }]
+        : variant === "photo-pill"
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
           ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
@@ -1060,7 +1070,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
+const ICON_DESIGNS = ["hearth", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
@@ -1121,6 +1131,13 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
   haven: {
     about: { noun: "value", fields: [{ key: "title", label: "Word, like Faith" }, { key: "text", label: "One line", long: true }] },
     ministries: { noun: "group", fields: [{ key: "name", label: "Group name" }, { key: "text", label: "About this group", long: true }, { key: "photo", label: "Photo", photo: true }] },
+    give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
+    reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
+  },
+  hearth: {
+    ministries: { noun: "team", fields: [{ key: "name", label: "Team name" }, { key: "text", label: "One line about it", long: true }, { key: "photo", label: "Photo", photo: true }] },
+    events: { noun: "event", fields: [{ key: "name", label: "Event name" }, { key: "day", label: "Day, like 14" }, { key: "month", label: "Month, like NOV" }, { key: "time", label: "Time" }, { key: "place", label: "Place" }, { key: "text", label: "A few words about it", long: true }, { key: "photo", label: "Photo", photo: true }] },
+    sermons: { noun: "message", fields: [{ key: "title", label: "Title" }, { key: "speaker", label: "Speaker" }, { key: "date", label: "Date" }, { key: "length", label: "Length, like 48 min" }, { key: "text", label: "A few words about it (shown on the first message)", long: true }, { key: "photo", label: "Thumbnail (a YouTube video shows its own picture when you leave this empty)", photo: true }, { key: "videoUrl", label: "Video link (YouTube plays on the page)" }, { key: "audioUrl", label: "Audio link (plays on the page)" }] },
     give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
     reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
   },

@@ -1,0 +1,41 @@
+/* Hearth: a calm, modern church website in light or dark. Colours come from variables set on .hr-root (named like Anchor's, so the shared pieces work). */
+.hr-root { position: relative; isolation: isolate; }
+/* The film grain lives behind everything: content, photos and cards all draw on top of it. */
+.hr-root::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-size: 220px 220px; opacity: var(--hr-grain, 0); }
+.hr-dark::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.hr-light::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+.hr-h { font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; }
+.hr-card { background: var(--an-card); border: 1px solid var(--an-line); border-radius: 22px; }
+.hr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 24px; border-radius: 999px; font-size: 15px; font-weight: 700; text-decoration: none; border: 1px solid var(--hr-btnline); transition: background .2s, transform .2s; }
+.hr-btn:hover { background: var(--hr-hover); transform: translateY(-1px); }
+.hr-btn-fill { background: var(--an-btn); color: var(--an-btnt); border-color: var(--an-btn); }
+.hr-btn-fill:hover { background: var(--an-btn); filter: brightness(1.08); }
+.hr-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; border: 1px solid var(--hr-btnline); color: var(--hr-ink2); }
+.hr-nav a { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hr-ink2); text-decoration: none; }
+.hr-nav a:hover { color: var(--an-tx); }
+/* Text that sits on a photo stays light in both modes. */
+.hr-onp { color: #eceef2; }
+.hr-onp .hr-btn { color: #eceef2; border-color: rgba(255,255,255,.5); }
+.hr-onp .hr-btn:hover { background: rgba(255,255,255,.14); }
+.hr-badge { position: absolute; padding: 4px 10px; border-radius: 999px; background: rgba(20,20,22,.66); color: #eceef2; font-size: 12px; font-weight: 700; }
+.hr-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--hr-acc); color: var(--hr-onacc); border: 0; cursor: pointer; transition: transform .2s; }
+.hr-play:hover { transform: translate(-50%, -50%) scale(1.07); }
+.hr-pic { position: relative; overflow: hidden; background-color: var(--an-ph-bg); background-image: radial-gradient(var(--an-ph-dot) 1.2px, transparent 1.2px); background-size: 14px 14px; color: var(--an-mu); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.hr-pic > img.hr-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hr-input { width: 100%; min-height: 54px; border-radius: 14px; border: 1px solid var(--an-line); background: var(--an-bg); color: var(--an-tx); padding: 0 16px; font: inherit; font-size: 16px; }
+textarea.hr-input { min-height: 130px; padding: 14px 16px; resize: vertical; }
+.hr-input:focus { outline: 2px solid var(--hr-acc); outline-offset: 1px; }
+
+/* Soft glows and a few specks behind the welcome. */
+.hr-glow { position: absolute; border-radius: 50%; pointer-events: none; }
+.hr-specks { position: absolute; left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: transparent; pointer-events: none; opacity: var(--hr-speck);
+  box-shadow: 90px 70px 4px 1px var(--hr-acc), 210px 310px 3px 0 var(--hr-acc2), 330px 120px 5px 1px var(--hr-acc), 470px 430px 3px 0 var(--hr-acc), 560px 60px 4px 1px var(--hr-acc2), 700px 220px 3px 0 var(--hr-acc), 780px 500px 5px 1px var(--hr-acc2), 880px 140px 3px 0 var(--hr-acc), 960px 360px 4px 1px var(--hr-acc), 1060px 90px 3px 0 var(--hr-acc2), 1150px 260px 5px 1px var(--hr-acc), 1240px 470px 3px 0 var(--hr-acc2), 1330px 150px 4px 1px var(--hr-acc), 150px 520px 3px 0 var(--hr-acc2), 420px 250px 2px 0 var(--hr-acc), 640px 380px 2px 0 var(--hr-acc2); }
+@media (max-width: 767px) { .hr-specks { display: none; } }
+.hr-faq summary { list-style: none; cursor: pointer; }
+.hr-faq summary::-webkit-details-marker { display: none; }
+.hr-faq[open] .hr-plus { transform: rotate(45deg); }
+.hr-plus { transition: transform .25s; }
+.hr-lift { transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.hr-lift:hover { transform: translateY(-5px); }
+@media (prefers-reduced-motion: reduce) { .hr-btn, .hr-lift, .hr-play { transition: none; } }

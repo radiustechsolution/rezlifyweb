@@ -1,0 +1,71 @@
+import type { PublishedSite } from "@/lib/server/sites";
+
+/** Hearth's colours for light or dark, with the owner's choices over them. Named like Anchor's (--an-*) so the shared pieces work. */
+const THEMES = {
+  dark: {
+    bg: "#141416", tx: "#ECEEF2", mu: "#B9BEC8", ink2: "#C5C9D2", card: "rgba(255,255,255,.05)", card2: "#1C1C1F", line: "rgba(255,255,255,.10)", btnline: "rgba(255,255,255,.28)",
+    hover: "rgba(255,255,255,.08)", phBg: "#2A2C33", phDot: "rgba(255,255,255,.07)", shadow: "0 24px 60px rgba(0,0,0,.45)", accent: "#8FB3E0", onAcc: "#141416", glow: ".22", glow2: ".26", speck: ".9", grain: ".1",
+  },
+  light: {
+    bg: "#F7F6F3", tx: "#17181C", mu: "#5B606B", ink2: "#3B3F48", card: "#FFFFFF", card2: "#EFEDE8", line: "rgba(20,20,22,.10)", btnline: "rgba(20,20,22,.30)",
+    hover: "rgba(20,20,22,.06)", phBg: "#E4E2DC", phDot: "rgba(20,20,22,.08)", shadow: "0 24px 60px rgba(20,20,22,.14)", accent: "#8FB3E0", onAcc: "#FFFFFF", glow: ".16", glow2: ".18", speck: ".55", grain: ".08",
+  },
+} as const;
+
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+const hex = (c: number[]) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
+const luminance = (h: string) => { const [r, g, b] = rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+const dim = (h: string, k: number) => hex(rgb(h).map((v) => v * k));
+
+/** The same colour turned round the wheel, for the second glow and the second accent word. */
+function shifted(h: string, degrees: number): string {
+  const [r, g, b] = rgb(h).map((v) => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  let hue = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hue *= 60;
+  }
+  hue = (hue + degrees + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((hue / 60) % 2) - 1)), m = l - c / 2;
+  const [r1, g1, b1] = hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x] : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x];
+  return hex([(r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255]);
+}
+
+export function hearthVars(site: PublishedSite): Record<string, string> {
+  const mode = site.mode === "light" ? "light" : "dark";
+  const t = THEMES[mode];
+  const c = site.colors ?? {};
+  const pick = (key: string, fallback: string) => (HEX.test(c[key] ?? "") ? c[key] : fallback);
+  const chosen = pick("accent", t.accent);
+  // A pale accent would be hard to read on a light page, so it is darkened there.
+  const act = mode === "light" && luminance(chosen) > 0.45 ? dim(chosen, 0.5) : chosen;
+  const act2 = shifted(act, mode === "light" ? 35 : 50);
+  const btn = pick("button", act);
+  return {
+    "--an-bg": pick("background", t.bg),
+    "--an-tx": pick("text", t.tx),
+    "--an-mu": t.mu,
+    "--an-card": t.card,
+    "--an-card2": t.card2,
+    "--an-line": t.line,
+    "--an-ph-bg": t.phBg,
+    "--an-ph-dot": t.phDot,
+    "--an-shadow": t.shadow,
+    "--an-act": act,
+    "--an-btn": btn,
+    "--an-btnt": pick("button_text", luminance(btn) > 0.55 ? "#141416" : "#FFFFFF"),
+    "--hr-acc": act,
+    "--hr-acc2": act2,
+    "--hr-onacc": luminance(act) > 0.55 ? "#141416" : "#FFFFFF",
+    "--hr-ink2": t.ink2,
+    "--hr-btnline": t.btnline,
+    "--hr-hover": t.hover,
+    "--hr-glow": t.glow,
+    "--hr-glow2": t.glow2,
+    "--hr-speck": t.speck,
+    "--hr-grain": t.grain,
+  };
+}
