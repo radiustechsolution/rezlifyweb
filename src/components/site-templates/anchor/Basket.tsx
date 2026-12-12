@@ -1,5 +1,6 @@
 "use client";
 
+import { cardFeeOn } from "@/lib/card-fee";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   addToBasket,
@@ -339,6 +340,7 @@ function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slot
           <CheckoutForm
             total={basket.subtotal}
             online={!!basket.onlinePayment}
+            cardFeePayer={basket.cardFeePayer}
             delivery={basket.delivery}
             earliestOn={basket.earliestOn ?? null}
             slots={slots}
@@ -395,14 +397,17 @@ const DELIVERY_SLOTS = [
   { key: "evening", label: "Evening", hours: "4pm to 8pm" },
 ];
 
-function CheckoutForm({ total, online, delivery, earliestOn, slots, onBack, onPlace }: { total: number; online: boolean; delivery?: DeliveryRules | null; earliestOn?: string | null; slots?: boolean; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
+function CheckoutForm({ total, online, cardFeePayer, delivery, earliestOn, slots, onBack, onPlace }: { total: number; online: boolean; cardFeePayer?: "business" | "customer"; delivery?: DeliveryRules | null; earliestOn?: string | null; slots?: boolean; onBack: () => void; onPlace: (data: Parameters<typeof placeOrder>[1]) => Promise<void> }) {
   const [form, setForm] = useState({ customer_name: "", phone: "", email: "", delivery_method: "pickup" as "pickup" | "delivery", address: "", delivery_area: "", note: "", needed_on: "", delivery_slot: "", website: "" });
   const rules: DeliveryRules = delivery ?? { enabled: true, flatFee: null, areas: [], feePay: "online", eta: "" };
   const hasAreas = rules.areas.length > 0;
   // null: the customer still has to choose an area before the fee is known.
   const fee: number | null = form.delivery_method !== "delivery" ? 0 : hasAreas ? (form.delivery_area === "other" ? rules.flatFee : (rules.areas.find((a) => a.name === form.delivery_area)?.fee ?? null)) : (rules.flatFee ?? 0);
   const feeOnline = rules.feePay === "online" && (fee ?? 0) > 0;
-  const payNow = total + (feeOnline ? (fee ?? 0) : 0);
+  const goods = total + (feeOnline ? (fee ?? 0) : 0);
+  // Paying online, the customer covers Paystack's charge when the business asked for that.
+  const cardFee = online && cardFeePayer === "customer" ? cardFeeOn(goods) : 0;
+  const payNow = goods + cardFee;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
@@ -507,6 +512,12 @@ function CheckoutForm({ total, online, delivery, earliestOn, slots, onBack, onPl
           <div className="flex items-center justify-between text-[15px]">
             <span style={muted}>Delivery{fee !== null && fee > 0 && !feeOnline ? " (you pay the rider)" : ""}</span>
             <span>{fee === null ? "Choose an area" : fee > 0 ? money(fee) : "Free"}</span>
+          </div>
+        )}
+        {cardFee > 0 && (
+          <div className="flex items-center justify-between text-[15px]">
+            <span style={muted}>Card fee</span>
+            <span>{money(cardFee)}</span>
           </div>
         )}
         <div className="flex items-center justify-between text-lg"><span style={muted}>{form.delivery_method === "delivery" && fee !== null && fee > 0 && !feeOnline ? "Total now" : "Total"}</span><strong>{money(payNow)}</strong></div>

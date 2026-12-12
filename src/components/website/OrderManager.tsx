@@ -6,6 +6,7 @@ import { useSessionStatus } from "@/lib/session";
 import { dispatchOrder, fetchOrders, moveOrder, STATUS_LABELS, type OrderPage, type OrderStatus, type SiteOrder } from "@/lib/site-orders";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
+import { CardFeeSettings } from "./CardFeeSettings";
 import { DeliverySettings } from "./DeliverySettings";
 import { KitchenSettings } from "./KitchenSettings";
 
@@ -113,6 +114,7 @@ export function OrderManager() {
 
       <KitchenSettings />
       <DeliverySettings />
+      <CardFeeSettings />
 
       {notice && <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">{notice}</p>}
 

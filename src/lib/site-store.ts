@@ -24,7 +24,7 @@ export type BasketLine = {
 export type DeliveryRules = { enabled: boolean; flatFee: number | null; areas: { name: string; fee: number }[]; feePay: "online" | "rider"; eta: string };
 
 export type KitchenNow = { open: boolean; reason: "paused" | "hours" | null; message: string | null; opens: string | null; minimum: number | null };
-export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean; delivery?: DeliveryRules | null; kitchen?: KitchenNow | null; leadDays?: number; earliestOn?: string | null };
+export type Basket = { lines: BasketLine[]; count: number; subtotal: number; onlinePayment?: boolean; cardFeePayer?: "business" | "customer"; delivery?: DeliveryRules | null; kitchen?: KitchenNow | null; leadDays?: number; earliestOn?: string | null };
 export const EMPTY_BASKET: Basket = { lines: [], count: 0, subtotal: 0 };
 
 export type PlacedOrder = { code: string; status: string; subtotal: number; total?: number; deliveryFee?: number; payRider?: number; deliveryEta?: string | null; neededOn?: string | null; deliverySlotLabel?: string | null; deliveryMethod: "pickup" | "delivery"; items: { name: string; variant: string | null; choices?: { group: string; name: string; delta: number }[]; note?: string | null; quantityLabel: string; lineTotal: number }[] };
