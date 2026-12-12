@@ -17,6 +17,7 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
 import { Albums } from "./Albums";
+import { InvolvedLayout } from "./InvolvedLayouts";
 import { EventsLayout } from "./EventsLayouts";
 import { MissionLayout } from "./MissionLayouts";
 import { StartLayout } from "./StartLayouts";
@@ -255,7 +256,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Get involved")} intro={text(c, "intro", "There is a place for you to serve.")} />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {["tabs", "quad", "rows"].includes(section.variant) ? <InvolvedLayout teams={groups} layout={section.variant} visit={visit} /> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map((g, i) => (
               <a key={i} href={visit} className="hr-card hr-lift an-rv overflow-hidden no-underline">
                 <Pic src={g.photo} label={g.name ?? "group"} className="h-[170px]" />
@@ -265,7 +266,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                 </div>
               </a>
             ))}
-          </div>
+          </div>}
         </>,
         "groups",
       );

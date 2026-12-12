@@ -396,6 +396,12 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "slides", label: "Sliding photos with the words over them" },
       { key: "strip", label: "Big words with a row of photos below" },
     ],
+    ministries: [
+      { key: "tiles", label: "Cards with photos" },
+      { key: "tabs", label: "Tabs with one big photo" },
+      { key: "quad", label: "Two across, words over photos" },
+      { key: "rows", label: "A simple list" },
+    ],
     events: [
       { key: "list", label: "Stacked cards with a photo" },
       { key: "three", label: "Three across, photo on top" },
