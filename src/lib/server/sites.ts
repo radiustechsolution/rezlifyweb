@@ -72,6 +72,8 @@ export type PublishedSite = {
   name: string;
   templateKey: string;
   mode: "light" | "dark";
+  /** The film grain behind a design that has one. Empty means the design's own default. */
+  grain?: "off" | "subtle" | "film" | null;
   colors: Record<string, string>;
   title: string;
   tagline: string | null;

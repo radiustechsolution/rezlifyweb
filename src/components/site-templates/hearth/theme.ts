@@ -66,6 +66,6 @@ export function hearthVars(site: PublishedSite): Record<string, string> {
     "--hr-glow": t.glow,
     "--hr-glow2": t.glow2,
     "--hr-speck": t.speck,
-    "--hr-grain": t.grain,
+    "--hr-grain": String(Number(t.grain) * (site.grain === "off" ? 0 : site.grain === "film" ? 2 : 1)),
   };
 }

@@ -133,6 +133,20 @@ function LookGroup({ site, busy, onSave, onSwitch, onUndo }: { site: MySite; bus
         </div>
       </div>
 
+      {site.templateKey === "hearth" && (
+        <div>
+          <p className="m-0 text-sm font-semibold">Film grain</p>
+          <p className="m-0 text-[13px] text-muted">A fine texture behind the whole page. It never covers your words or photos.</p>
+          <div className="mt-1.5 inline-flex rounded-[12px] border border-line-strong p-1">
+            {([["off", "Off"], ["subtle", "Subtle"], ["film", "Film"]] as const).map(([value, label]) => (
+              <button key={value} type="button" disabled={busy} aria-pressed={(site.grain ?? "subtle") === value} onClick={() => void onSave({ grain: value })} className={cn("h-9 rounded-[9px] px-4 text-sm font-semibold", (site.grain ?? "subtle") === value ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div>
         <p className="m-0 text-sm font-semibold">Colours</p>
         <p className="m-0 text-[13px] text-muted">Leave a colour alone to keep the design&apos;s own.</p>
