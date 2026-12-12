@@ -352,6 +352,7 @@ export function WebsiteBuilder() {
               key={selected.id}
               section={selected}
               template={site.templateKey}
+              siteId={site.id}
               busy={busy}
               pages={site.pages.map((p) => ({ slug: p.slug, title: p.title }))}
               home={page.key === "home"}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { buttonsFor, hasWidthChoice, listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
+import { AlbumPicker } from "./AlbumPicker";
 import { ProductPicker } from "./ProductPicker";
 import { SaleProductPicker } from "./SaleProductPicker";
 import { IconColor } from "./IconColor";
@@ -30,7 +31,7 @@ export function sectionSummary(section: SiteSection): string {
 }
 
 /** Everything about the chosen section, grouped: its words, photos, rows, and how it looks and moves. */
-export function SectionEditor({ section, template, busy, pages, home, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; busy: boolean; pages?: { slug: string; title: string }[]; home?: boolean; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
+export function SectionEditor({ section, template, siteId, busy, pages, home, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; siteId?: string; busy: boolean; pages?: { slug: string; title: string }[]; home?: boolean; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
   const variants = variantsFor(section.type, template);
   const tiedSale = section.type === "sale" && Object.prototype.hasOwnProperty.call(section.content, "filter");
   const buttons = buttonsFor(section.type, section.variant, template, home);
@@ -83,6 +84,11 @@ export function SectionEditor({ section, template, busy, pages, home, onChange, 
         <Group title="Which products" icon="products" defaultOpen>
           <ProductPicker content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
           <HowMany content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
+      {section.type === "albums" && siteId && (
+        <Group title="Which albums" icon="gallery" defaultOpen>
+          <AlbumPicker siteId={siteId} busy={busy} />
         </Group>
       )}
       {slots.length > 0 && (

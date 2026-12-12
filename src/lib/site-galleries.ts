@@ -45,6 +45,8 @@ export type Gallery = {
   /** The free size, which a project goes back to when a pack ends. */
   freePhotos: number;
   cover: string | null;
+  /** The website this project is shown on, when its owner switched "Show on my website" on. */
+  showcaseSiteId: string | null;
   photos: GalleryPhoto[];
 };
 
@@ -56,6 +58,7 @@ export type GalleryInput = Partial<{
   allow_favourites: boolean;
   pin: string | null;
   expires_at: string | null;
+  showcase_site_id: string | null;
 }>;
 
 /** What the upload answers with: the new picture, and how many the project now holds. */

@@ -251,10 +251,12 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "sale", label: "Flash sale" },
   { type: "logos", label: "Brands" },
   { type: "books", label: "Sermon books" },
+  { type: "albums", label: "Photo albums" },
 ];
 
 /** Sections only some designs have. Each lists itself here, and only those offer them. */
 export const BOOK_DESIGNS: string[] = ["hearth"];
+export const ALBUM_DESIGNS: string[] = ["hearth"];
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
@@ -343,7 +345,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
+  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -397,6 +399,11 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "shelf", label: "A shelf of covers" },
       { key: "featured", label: "One large book and the rest below" },
       { key: "list", label: "A list with the story of each book" },
+    ],
+    albums: [
+      { key: "cards", label: "Album cards" },
+      { key: "strip", label: "A sliding strip" },
+      { key: "mosaic", label: "One big album and the rest around it" },
     ],
   },
   grace: {
@@ -1039,6 +1046,7 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   promos: { items: [{ title: "Up to 40% off", text: "On selected items this week.", label: "Shop now", link: "", photo: "" }, { title: "New arrivals", text: "Fresh stock just landed.", label: "See what is new", link: "", photo: "" }] },
   sale: { title: "Flash sale!", endsAt: "", buttonLabel: "Shop the sale", filter: { by: "picked", categories: [], picked: [] } },
   logos: { title: "Brands we sell", items: [{ name: "Brand name", photo: "" }] },
+  albums: { title: "Photos", intro: "Moments from our services and events." },
   books: { title: "Sermon books", intro: "Messages you can read, keep and share.", items: [{ title: "Book title", series: "", text: "What the book is about.", photo: "", price: "Free", pages: "", readUrl: "", pdfUrl: "", buyUrl: "" }] },
 };
 

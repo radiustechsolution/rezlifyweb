@@ -16,6 +16,7 @@ import { Icon, isIconKey } from "../shared/icons";
 import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
+import { Albums } from "./Albums";
 import { Books, type Book } from "./Books";
 import { Messages, type Message } from "./Messages";
 import { PrayerForm } from "./PrayerForm";
@@ -178,6 +179,15 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
         "watch",
       );
     }
+
+    case "albums":
+      return (
+        <Albums
+          site={site}
+          layout={section.variant ?? "cards"}
+          render={(body) => wrap(<><Heading title={text(c, "title", "Photos")} intro={text(c, "intro", "Moments from our services and events.")} />{body}</>, "photos")}
+        />
+      );
 
     case "books": {
       const list = items<Book>(c);

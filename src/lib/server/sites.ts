@@ -139,3 +139,29 @@ export async function getPublishedProduct(name: string, slug: string): Promise<P
     return null;
   }
 }
+
+/** One album the owner chose to show on the website. A locked one has no cover or pictures here. */
+export type SiteAlbum = {
+  title: string;
+  token: string;
+  eventDate: string | null;
+  count: number;
+  cover: string | null;
+  locked: boolean;
+  /** Its own page on the website, with the PIN, downloads and favourites. */
+  url: string;
+  photos: { url: string; width: number | null; height: number | null }[];
+};
+
+/** The albums switched on for this website. Live data, so a minute old at most; nothing if the call fails. */
+export async function getSiteAlbums(name: string): Promise<SiteAlbum[]> {
+  if (!/^[a-z0-9-]{3,30}$/.test(name)) return [];
+  try {
+    const res = await fetch(`${API_URL}/sites/${name}/albums`, { headers: { Accept: "application/json" }, next: { revalidate: 30, tags: [`site:${name}`] } });
+    if (!res.ok) return [];
+    const body = await res.json().catch(() => null);
+    return Array.isArray(body?.data) ? body.data.map((a: unknown) => camelKeys<SiteAlbum>(a)) : [];
+  } catch {
+    return [];
+  }
+}
