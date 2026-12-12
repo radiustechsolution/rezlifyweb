@@ -387,7 +387,12 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     ],
   },
   hearth: {
-    hero: [{ key: "tilted", label: "Headline beside two tilted photos" }],
+    hero: [
+      { key: "tilted", label: "Headline beside two tilted photos" },
+      { key: "over", label: "Words in the middle of one big photo" },
+      { key: "slides", label: "Sliding photos with the words over them" },
+      { key: "strip", label: "Big words with a row of photos below" },
+    ],
     about: [{ key: "mission", label: "Mission statement card" }],
     sermons: [
       { key: "featured", label: "One large message and the rest below" },
@@ -1059,6 +1064,10 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
     case "hero":
       return variant === "tilted"
         ? [{ key: "photos", label: "Two photos (the first is the larger one)", many: true }]
+        : variant === "slides"
+        ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
+        : variant === "strip"
+        ? [{ key: "photos", label: "Four photos in a row (the first four show)", many: true }]
         : variant === "photo-pill"
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
@@ -1243,7 +1252,7 @@ export const MAX_LIST_ITEMS = 30;
 
 /** Moving parts the owner can switch off. Each applies to the sections that have it. */
 export const MOVING_PARTS: { key: string; label: string; hint: string; when?: (type: string, variant: string) => boolean }[] = [
-  { key: "slides", label: "Sliding photos", hint: "Photos or slides take turns by themselves. Off keeps the first one showing.", when: (type, variant) => type === "hero" && (variant === "banner" || variant === "slider") },
+  { key: "slides", label: "Sliding photos", hint: "Photos or slides take turns by themselves. Off keeps the first one showing.", when: (type, variant) => type === "hero" && (variant === "banner" || variant === "slider" || variant === "slides") },
   { key: "marquee", label: "Moving strips", hint: "Logos and photos that slide by themselves." },
   { key: "animations", label: "Animations", hint: "Things rising and fading in as you scroll." },
   { key: "rail", label: "Sideways scrolling", hint: "Rows you swipe left and right. Off shows them stacked." },

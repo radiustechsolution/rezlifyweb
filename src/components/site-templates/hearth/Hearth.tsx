@@ -17,6 +17,7 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
 import { Albums } from "./Albums";
+import { HeroOver, HeroSlideshow, HeroStrip } from "./HeroLayouts";
 import { Books, type Book } from "./Books";
 import { Messages, type Message } from "./Messages";
 import { PrayerForm } from "./PrayerForm";
@@ -120,7 +121,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return <Hero section={section} site={site} />;
+      return section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
