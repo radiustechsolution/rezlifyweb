@@ -17,6 +17,7 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
 import { Albums } from "./Albums";
+import { MissionLayout } from "./MissionLayouts";
 import { StartLayout } from "./StartLayouts";
 import { HeroOver, HeroSlideshow, HeroStrip } from "./HeroLayouts";
 import { Books, type Book } from "./Books";
@@ -176,6 +177,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "about": {
+      if (["split", "band", "photoquote"].includes(section.variant)) return wrap(<MissionLayout c={c} site={site} layout={section.variant} />, "about");
       return wrap(
         <div className="hr-card an-rv px-6 py-12 text-center md:px-10 md:py-14">
           <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow", "Our mission")}</div>

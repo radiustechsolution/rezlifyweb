@@ -396,7 +396,12 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "slides", label: "Sliding photos with the words over them" },
       { key: "strip", label: "Big words with a row of photos below" },
     ],
-    about: [{ key: "mission", label: "Mission statement card" }],
+    about: [
+      { key: "mission", label: "Mission statement card" },
+      { key: "split", label: "Words beside a photo" },
+      { key: "band", label: "One big statement" },
+      { key: "photoquote", label: "Words over a photo" },
+    ],
     steps: [
       { key: "default", label: "Icon cards" },
       { key: "compact", label: "Small cards, two or three across" },
@@ -1091,7 +1096,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
+      return variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
       return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : [];
     case "ministries":
