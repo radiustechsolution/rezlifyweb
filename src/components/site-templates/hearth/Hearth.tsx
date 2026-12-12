@@ -17,6 +17,7 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
 import { Albums } from "./Albums";
+import { EventsLayout } from "./EventsLayouts";
 import { MissionLayout } from "./MissionLayouts";
 import { StartLayout } from "./StartLayouts";
 import { HeroOver, HeroSlideshow, HeroStrip } from "./HeroLayouts";
@@ -225,7 +226,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Upcoming events")} intro={text(c, "intro")} />
-          <div className="grid gap-5">
+          {["three", "rows", "slide"].includes(section.variant) ? <EventsLayout events={events} layout={section.variant} visit={visit} rail={isOn(section, "rail")} /> : <div className="grid gap-5">
             {events.map((e, i) => (
               <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
                 <div className="flex-[1_1_380px] p-7 md:p-9">
@@ -243,7 +244,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                 <Pic src={e.photo} label={e.name ?? "event"} className="min-h-[220px] flex-[1_1_380px]" />
               </div>
             ))}
-          </div>
+          </div>}
         </>,
         "events",
       );
