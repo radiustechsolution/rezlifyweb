@@ -1,0 +1,123 @@
+import type { CSSProperties } from "react";
+import { safeUrl } from "../anchor/helpers";
+
+export type Book = { title?: string; series?: string; text?: string; photo?: string; price?: string; pages?: string; readUrl?: string; pdfUrl?: string; buyUrl?: string };
+
+/** A book with no price, or the word Free, is free. */
+const isFree = (b: Book) => {
+  const p = (b.price ?? "").trim().toLowerCase();
+  return p === "" || p === "free" || p === "0";
+};
+
+const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+/** The cover: the owner's picture, or a plain cover made from the book's title in the design's colours. */
+function Cover({ b, i, className }: { b: Book; i: number; className?: string }) {
+  const src = safeUrl(b.photo);
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <div className={`hr-cover ${className ?? ""}`}><img src={src} alt={b.title ?? "Book cover"} loading="lazy" /></div>;
+  }
+  const tilt: CSSProperties = { filter: `hue-rotate(${(i % 4) * 7}deg) saturate(.85)` };
+  return (
+    <div className={`hr-cover ${className ?? ""}`} role="img" aria-label={b.title ?? "Book cover"}>
+      <span className="hr-cover-bg" style={tilt} />
+      <span className="hr-cover-spine" />
+      <span className="hr-cover-text">
+        {b.series && <span className="hr-cover-series">{b.series}</span>}
+        <span className="hr-cover-title">{b.title}</span>
+      </span>
+    </div>
+  );
+}
+
+/** What the book costs, and the buttons that fit it: free books download and read, priced ones are bought. */
+function Actions({ b }: { b: Book }) {
+  const read = safeUrl(b.readUrl);
+  const pdf = safeUrl(b.pdfUrl);
+  const buy = safeUrl(b.buyUrl);
+  const free = isFree(b);
+  const primary = free ? (pdf ? { href: pdf, label: "Download PDF" } : null) : buy ? { href: buy, label: "Buy" } : null;
+  const secondary = read ? { href: read, label: free ? "Read online" : "Read a sample" } : null;
+  if (!primary && !secondary) return null;
+  return (
+    <div className="mt-3.5 flex flex-wrap gap-2">
+      {primary && <a href={primary.href} {...ext} className="hr-btn hr-btn-fill">{primary.label}</a>}
+      {secondary && <a href={secondary.href} {...ext} className="hr-btn">{secondary.label}</a>}
+    </div>
+  );
+}
+
+const Tag = ({ b }: { b: Book }) => (
+  <span className="text-[13px] font-bold" style={{ color: isFree(b) ? "var(--hr-acc)" : "inherit" }}>{isFree(b) ? "Free" : b.price}</span>
+);
+
+const meta = (b: Book) => [b.series, b.pages].filter(Boolean).join(" · ");
+
+/** The books made from the church's messages: a shelf of covers, one large book with the rest beside it, or a list. */
+export function Books({ list, layout = "shelf" }: { list: Book[]; layout?: string }) {
+  if (list.length === 0) return null;
+
+  if (layout === "list") {
+    return (
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {list.map((b, i) => (
+          <li key={i} className="hr-card an-rv flex flex-wrap items-center gap-5 p-4">
+            <Cover b={b} i={i} className="hr-cover-s" />
+            <div className="min-w-0 flex-[1_1_240px]">
+              <div className="text-[19px] font-bold leading-tight">{b.title}</div>
+              <div className="mt-1 text-[13px]" style={{ color: "var(--an-mu)" }}>{meta(b)}</div>
+              {b.text && <p className="mb-0 mt-2 text-[15px] leading-[1.55]" style={{ color: "var(--an-mu)" }}>{b.text}</p>}
+            </div>
+            <div className="flex-none"><Tag b={b} /><Actions b={b} /></div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (layout === "featured") {
+    const [first, ...rest] = list;
+    return (
+      <div>
+        <div className="hr-card an-rv flex flex-wrap items-center gap-8 p-6 md:p-10">
+          <Cover b={first} i={0} className="hr-cover-l" />
+          <div className="min-w-0 flex-[1_1_320px]">
+            <div className="text-sm font-bold" style={{ color: "var(--hr-acc)" }}>{meta(first) || "New book"}</div>
+            <div className="hr-h mt-2 text-[28px] md:text-[34px]">{first.title}</div>
+            {first.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}>{first.text}</p>}
+            <div className="mt-4"><Tag b={first} /></div>
+            <Actions b={first} />
+          </div>
+        </div>
+        {rest.length > 0 && (
+          <div className="mt-7 grid grid-cols-2 gap-6 md:grid-cols-4">
+            {rest.slice(0, 4).map((b, i) => (
+              <div key={i} className="an-rv">
+                <Cover b={b} i={i + 1} />
+                <div className="mt-3 text-[16px] font-bold leading-tight">{b.title}</div>
+                <div className="mt-0.5 text-[12.5px]" style={{ color: "var(--an-mu)" }}>{meta(b)}</div>
+                <div className="mt-1"><Tag b={b} /></div>
+                <Actions b={b} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-x-6 gap-y-9 md:grid-cols-4">
+      {list.map((b, i) => (
+        <div key={i} className="an-rv">
+          <Cover b={b} i={i} />
+          <div className="mt-3.5 text-[17px] font-bold leading-tight">{b.title}</div>
+          <div className="mt-0.5 text-[13px]" style={{ color: "var(--an-mu)" }}>{meta(b)}</div>
+          <div className="mt-1.5"><Tag b={b} /></div>
+          <Actions b={b} />
+        </div>
+      ))}
+    </div>
+  );
+}

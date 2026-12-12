@@ -250,7 +250,11 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "promos", label: "Promo banners" },
   { type: "sale", label: "Flash sale" },
   { type: "logos", label: "Brands" },
+  { type: "books", label: "Sermon books" },
 ];
+
+/** Sections only some designs have. Each lists itself here, and only those offer them. */
+export const BOOK_DESIGNS: string[] = ["hearth"];
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
@@ -339,7 +343,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => !STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template)));
+  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -388,6 +392,11 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "grid", label: "Cards in a grid" },
       { key: "list", label: "A list with Watch and Listen" },
       { key: "player", label: "A player with a playlist" },
+    ],
+    books: [
+      { key: "shelf", label: "A shelf of covers" },
+      { key: "featured", label: "One large book and the rest below" },
+      { key: "list", label: "A list with the story of each book" },
     ],
   },
   grace: {
@@ -1030,6 +1039,7 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   promos: { items: [{ title: "Up to 40% off", text: "On selected items this week.", label: "Shop now", link: "", photo: "" }, { title: "New arrivals", text: "Fresh stock just landed.", label: "See what is new", link: "", photo: "" }] },
   sale: { title: "Flash sale!", endsAt: "", buttonLabel: "Shop the sale", filter: { by: "picked", categories: [], picked: [] } },
   logos: { title: "Brands we sell", items: [{ name: "Brand name", photo: "" }] },
+  books: { title: "Sermon books", intro: "Messages you can read, keep and share.", items: [{ title: "Book title", series: "", text: "What the book is about.", photo: "", price: "Free", pages: "", readUrl: "", pdfUrl: "", buyUrl: "" }] },
 };
 
 /** Where a section shows the owner's photos. "many" is a list; otherwise one picture. */
@@ -1141,6 +1151,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
   },
   hearth: {
+    books: { noun: "book", fields: [{ key: "title", label: "Book title" }, { key: "series", label: "Series, like Prayer" }, { key: "text", label: "What the book is about", long: true }, { key: "photo", label: "Cover picture (we make one if you leave this)", photo: true }, { key: "price", label: "Price, like ₦2,000 (write Free for a free book)" }, { key: "pages", label: "Size, like 64 pages" }, { key: "readUrl", label: "Link to read it online" }, { key: "pdfUrl", label: "Link to the PDF (free books)" }, { key: "buyUrl", label: "Link to buy it (priced books)" }] },
     ministries: { noun: "team", fields: [{ key: "name", label: "Team name" }, { key: "text", label: "One line about it", long: true }, { key: "photo", label: "Photo", photo: true }] },
     events: { noun: "event", fields: [{ key: "name", label: "Event name" }, { key: "day", label: "Day, like 14" }, { key: "month", label: "Month, like NOV" }, { key: "time", label: "Time" }, { key: "place", label: "Place" }, { key: "text", label: "A few words about it", long: true }, { key: "photo", label: "Photo", photo: true }] },
     sermons: { noun: "message", fields: [{ key: "title", label: "Title" }, { key: "speaker", label: "Speaker" }, { key: "date", label: "Date" }, { key: "length", label: "Length, like 48 min" }, { key: "text", label: "A few words about it (shown on the first message)", long: true }, { key: "photo", label: "Thumbnail (a YouTube video shows its own picture when you leave this empty)", photo: true }, { key: "videoUrl", label: "Video link (YouTube plays on the page)" }, { key: "audioUrl", label: "Audio link (plays on the page)" }] },

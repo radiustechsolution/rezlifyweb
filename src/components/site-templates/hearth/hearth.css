@@ -39,3 +39,18 @@ textarea.hr-input { min-height: 130px; padding: 14px 16px; resize: vertical; }
 .hr-lift { transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .hr-lift:hover { transform: translateY(-5px); }
 @media (prefers-reduced-motion: reduce) { .hr-btn, .hr-lift, .hr-play { transition: none; } }
+
+/* Book covers: the owner's picture, or a cover made from the title in the design's colours. */
+.hr-cover { position: relative; aspect-ratio: 3 / 4; width: 100%; overflow: hidden; border-radius: 6px 12px 12px 6px; box-shadow: 0 14px 30px -14px rgba(0,0,0,.55); background: var(--an-card2); }
+.hr-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hr-cover-bg { position: absolute; inset: 0; background: linear-gradient(155deg, var(--hr-acc), var(--hr-acc2)); }
+.hr-cover-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 7%; background: rgba(0,0,0,.18); }
+.hr-cover-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 14% 12% 12% 16%; color: var(--hr-onacc); }
+.hr-cover-series { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.hr-cover-title { font-size: clamp(16px, 2.2vw, 22px); font-weight: 800; line-height: 1.12; }
+.hr-cover-s { width: 84px; }
+.hr-cover-l { width: min(100%, 260px); }
+.hr-root a.hr-btn-fill { color: var(--an-btnt); }
+.hr-cover-s .hr-cover-series { display: none; }
+.hr-cover-s .hr-cover-text { padding: 10% 8% 9% 17%; }
+.hr-cover-s .hr-cover-title { font-size: 10.5px; line-height: 1.15; }

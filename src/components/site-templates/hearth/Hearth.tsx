@@ -16,6 +16,7 @@ import { Icon, isIconKey } from "../shared/icons";
 import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
+import { Books, type Book } from "./Books";
 import { Messages, type Message } from "./Messages";
 import { PrayerForm } from "./PrayerForm";
 import { hearthVars } from "./theme";
@@ -175,6 +176,17 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           <Messages list={list} layout={section.variant ?? "featured"} allHref={pageHref(site, "messages", "#watch")} />
         </>,
         "watch",
+      );
+    }
+
+    case "books": {
+      const list = items<Book>(c);
+      return wrap(
+        <>
+          <Heading title={text(c, "title", "Sermon books")} intro={text(c, "intro", "Messages you can read, keep and share.")} />
+          <Books list={list} layout={section.variant ?? "shelf"} />
+        </>,
+        "books",
       );
     }
 
