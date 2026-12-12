@@ -201,24 +201,27 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "events": {
-      const events = items<{ day?: string; month?: string; name?: string; time?: string; place?: string; text?: string; photo?: string }>(c);
+      const events = items<{ day?: string; month?: string; name?: string; time?: string; place?: string; text?: string; photo?: string; photosUrl?: string }>(c);
       return wrap(
         <>
           <Heading title={text(c, "title", "Upcoming events")} intro={text(c, "intro")} />
           <div className="grid gap-5">
             {events.map((e, i) => (
-              <a key={i} href={visit} className="hr-card an-rv flex flex-wrap overflow-hidden no-underline">
+              <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
                 <div className="flex-[1_1_380px] p-7 md:p-9">
-                  <div className="hr-h text-2xl">{e.name}</div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {e.place && <span className="hr-chip" style={{ borderColor: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)", color: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)" }}>{e.place}</span>}
-                    {(e.day || e.month) && <span className="hr-chip">{[e.day, e.month].filter(Boolean).join(" ")}</span>}
-                    {e.time && <span className="hr-chip">{e.time}</span>}
-                  </div>
-                  {e.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={muted}>{e.text}</p>}
+                  <a href={visit} className="block text-inherit no-underline">
+                    <div className="hr-h text-2xl">{e.name}</div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {e.place && <span className="hr-chip" style={{ borderColor: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)", color: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)" }}>{e.place}</span>}
+                      {(e.day || e.month) && <span className="hr-chip">{[e.day, e.month].filter(Boolean).join(" ")}</span>}
+                      {e.time && <span className="hr-chip">{e.time}</span>}
+                    </div>
+                    {e.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={muted}>{e.text}</p>}
+                  </a>
+                  {safeUrl(e.photosUrl) && <a href={safeUrl(e.photosUrl) ?? undefined} className="hr-btn mt-5">See photos</a>}
                 </div>
                 <Pic src={e.photo} label={e.name ?? "event"} className="min-h-[220px] flex-[1_1_380px]" />
-              </a>
+              </div>
             ))}
           </div>
         </>,
@@ -471,6 +474,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 function Footer({ site }: { site: PublishedSite }) {
   const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);
+  const photoPage = site.pages.find((p) => p.sections.some((s) => s.type === "albums"));
   const { phone, email, address, hours } = site.contact;
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
   const head = "text-sm font-extrabold";
@@ -487,6 +491,7 @@ function Footer({ site }: { site: PublishedSite }) {
           <div className="flex flex-col gap-2.5 text-sm" style={muted}>
             <strong className={head} style={{ color: "var(--an-tx)" }}>Explore</strong>
             {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="no-underline">{p.title}</a>)}
+            {photoPage && <a href={`${slugHref(site, photoPage.slug)}#photos`} className="no-underline">Photos</a>}
             {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="no-underline">Check an order</a>}
           </div>
         )}
