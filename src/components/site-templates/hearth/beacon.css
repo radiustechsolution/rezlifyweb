@@ -1,0 +1,54 @@
+/* Beacon: Hearth's sections in a bold, square-cornered look with a dark welcome. It all hangs off .bc-skin, so Hearth itself is untouched. */
+.bc-skin { --bc-dk: #0d0c1d; }
+.bc-skin.hr-dark { --bc-dk: #07071a; }
+.bc-skin .hr-h { font-weight: 700; letter-spacing: -0.02em; }
+.bc-skin .hr-card { border-radius: 8px; box-shadow: none; }
+.bc-skin [class*="rounded-["] { border-radius: 8px !important; }
+.bc-skin .hr-pic { border-radius: 6px; }
+.bc-skin .hr-btn { border-radius: 6px; font-weight: 600; letter-spacing: .01em; }
+.bc-skin .hr-chip, .bc-skin .hr-badge { border-radius: 4px; }
+.bc-skin .hr-input { border-radius: 4px; }
+.bc-skin form .an-btn { border-radius: 4px; }
+.bc-skin .hr-ann { background: var(--bc-dk); color: #f2f2f8; border-color: transparent; }
+.bc-skin .hr-root a.hr-ann-link, .bc-skin a.hr-ann-link { color: #f2f2f8; text-decoration: underline; }
+
+/* The header floats over the dark welcome, in white. */
+.bc-skin .cs-float { z-index: 30; }
+.bc-skin .bc-head { color: #fff; }
+.bc-skin .bc-head header { padding-top: 18px; padding-bottom: 18px; }
+.bc-skin .bc-head .hr-nav a { color: #fff; font-size: 11px; letter-spacing: .16em; opacity: .92; }
+.bc-skin .bc-head .hr-nav a:hover { opacity: 1; }
+.bc-skin .bc-head a.hr-btn { background: #fff !important; color: #0d0c1d !important; border-color: #fff !important; }
+
+/* The welcome. */
+.bc-hero { position: relative; overflow: hidden; background: var(--bc-dk); color: #fff; min-height: clamp(520px, 84vh, 740px); padding-top: 96px; display: flex; flex-direction: column; }
+.bc-hero > .an-wrap { flex: 1; }
+.bc-notice { width: 100%; max-width: 410px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 18px 20px; }
+.bc-info { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; background: var(--hr-acc); color: var(--hr-onacc); font-size: 13px; font-weight: 800; font-style: italic; }
+.bc-x { background: none; border: 0; color: rgba(255,255,255,.7); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+.bc-x:hover { color: #fff; }
+
+/* Our mission: very large sliding words. Only transform moves, so it stays smooth on a phone. */
+.bc-mission { padding-top: 40px; }
+.bc-mq { position: relative; overflow: hidden; white-space: nowrap; padding: 10px 0 0; }
+.bc-ring { position: absolute; left: 28%; top: 40%; width: clamp(220px, 30vw, 440px); aspect-ratio: 1; border-radius: 50%; background: var(--an-card); }
+.bc-track { position: relative; display: inline-block; font-size: clamp(64px, 12vw, 168px); font-weight: 700; letter-spacing: -.035em; line-height: 1.1; animation: bc-slide 38s linear infinite; will-change: transform; }
+.bc-track span { display: inline-block; padding-right: .3em; }
+.bc-track span::after { content: ""; display: inline-block; width: .55em; height: 4px; background: var(--an-tx); vertical-align: middle; margin-left: .3em; }
+@keyframes bc-slide { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
+.bc-still .bc-track { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bc-track { animation: none; } }
+@media (max-width: 767px) { .bc-ring { display: none; } }
+
+/* The latest sermon card and the ministry tiles. */
+.bc-sermon { min-height: clamp(340px, 52vh, 500px); display: flex; align-items: flex-end; justify-content: flex-start; background-color: var(--bc-dk); border-radius: 8px; }
+.bc-pill { display: inline-block; border-radius: 99px; background: rgba(255,255,255,.16); padding: 6px 14px; font-size: 13px; font-weight: 600; }
+.bc-skin .bc-sermon a.hr-btn, .bc-skin .bc-sermon button.hr-btn { color: inherit; }
+.bc-tile { position: relative; display: flex; align-items: center; justify-content: center; min-height: clamp(150px, 22vw, 240px); overflow: hidden; border-radius: 6px; color: #fff; font-size: clamp(22px, 3.2vw, 36px); font-weight: 700; text-align: center; text-decoration: none; background: var(--bc-dk); }
+.bc-tile:hover > span:last-child { text-decoration: underline; text-underline-offset: 6px; }
+
+/* The dark closing band. */
+.bc-skin .bc-dark .hr-card { background: var(--bc-dk); color: #f2f2f8; border-color: transparent; --an-mu: rgba(255,255,255,.75); --hr-acc2: #c9ceff; }
+.bc-skin .bc-dark .hr-btn { color: #fff; border-color: rgba(255,255,255,.5); }
+.bc-skin .bc-dark a.hr-btn-fill { background: #fff; color: #0d0c1d; border-color: #fff; }
+.bc-skin .bc-dark .hr-pic { color: #8e90a8; }

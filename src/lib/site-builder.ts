@@ -258,10 +258,10 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 
 /** Sections only some designs have. Each lists itself here, and only those offer them. */
 /** Hearth and the designs built on its sections. */
-export const HEARTH_FAMILY: string[] = ["hearth", "cornerstone", "lumen"];
-export const BOOK_DESIGNS: string[] = ["hearth", "cornerstone", "lumen"];
-export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone", "lumen"];
-export const SOCIAL_DESIGNS: string[] = ["hearth", "cornerstone", "lumen"];
+export const HEARTH_FAMILY: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
+export const BOOK_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
+export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
+export const SOCIAL_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
@@ -270,8 +270,8 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor", "hearth", "cornerstone", "lumen"];
-const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "lumen", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor", "hearth", "cornerstone", "lumen", "beacon"];
+const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
@@ -309,6 +309,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
   hearth: ["Give", "your giving section"],
   cornerstone: ["Give", "your giving section"],
   lumen: ["Visit", "your visit section"],
+  beacon: ["Watch", "your messages page"],
 };
 
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
@@ -334,6 +335,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     hearth: ["Plan your visit", "Watch a message"],
     cornerstone: ["Plan your visit", "Watch a message"],
     lumen: ["Watch now", "More sermons"],
+    beacon: ["I’m new", "Watch"],
   };
   if (type === "hero" && HERO_BUTTONS[template]) {
     return [
@@ -341,7 +343,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
       { key: "secondaryLabel", title: "Second button", usual: HERO_BUTTONS[template][1], look: "outline" },
     ];
   }
-  if (type === "give" && ["anchor", "grace", "haven", "hearth", "cornerstone", "lumen"].includes(template)) {
+  if (type === "give" && ["anchor", "grace", "haven", "hearth", "cornerstone", "lumen", "beacon"].includes(template)) {
     const two = template === "anchor";
     return [
       { key: "primaryLabel", title: two ? "Main button" : "Button", usual: "the giving page", look: "filled" },
@@ -1142,6 +1144,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photos", label: "Four photos in a row (the first four show)", many: true }]
         : variant === "message"
         ? [{ key: "photo", label: "Photo behind the latest message (leave empty to use the message's own picture)", many: false }]
+        : variant === "night"
+        ? [{ key: "photo", label: "Photo behind the welcome (optional, it sits under a dark shade)", many: false }]
         : variant === "photo-pill"
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
@@ -1156,9 +1160,9 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
+      return variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
-      return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : [];
+      return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : variant === "latest" ? [{ key: "photo", label: "Photo on the latest sermon card (leave empty to use the message's own picture)", many: false }] : [];
     case "ministries":
       return [{ key: "photo", label: "Group photo", many: false }];
     case "gallery":
@@ -1179,7 +1183,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["hearth", "cornerstone", "lumen", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
+const ICON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
@@ -1382,4 +1386,19 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = 
     ...DESIGN_LISTS.hearth,
     ministries: { noun: "team", fields: [{ key: "name", label: "Team name" }, { key: "icon", label: "Icon", icon: true }, { key: "text", label: "A few words about it", long: true }, { key: "linkLabel", label: "Link words, like Find a small group" }, { key: "link", label: "Link (a web address, or leave empty for your visit page)" }, { key: "photo", label: "Photo", photo: true }] },
   };
+}
+
+/** Beacon has every Hearth section and row, plus its own layouts. */
+{
+  const h = TEMPLATE_VARIANTS.hearth;
+  TEMPLATE_VARIANTS.beacon = {
+    ...h,
+    hero: [{ key: "night", label: "Dark welcome with big words and a notice card" }, ...h.hero],
+    about: [{ key: "marquee", label: "Big sliding words, then the statement beside a photo" }, ...h.about],
+    sermons: [{ key: "latest", label: "The latest sermon in one large photo card" }, ...h.sermons],
+    ministries: [{ key: "names", label: "Two by two photo tiles with the name in the middle" }, ...h.ministries],
+    team: [{ key: "split", label: "A big photo beside the words" }, { key: "cards", label: "A photo and words in one card" }],
+    faq: [...h.faq, { key: "carousel", label: "Cards that slide sideways, like What we believe" }],
+  };
+  DESIGN_LISTS.beacon = DESIGN_LISTS.hearth;
 }

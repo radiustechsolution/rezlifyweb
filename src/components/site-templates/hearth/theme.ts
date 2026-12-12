@@ -36,6 +36,18 @@ const LU = {
   },
 } as const;
 
+/** Beacon: near-white or deep navy, square corners, an indigo accent. Same keys as Hearth's, so every shared piece works. */
+const BC = {
+  dark: {
+    bg: "#0D0C1D", tx: "#EEEEF6", mu: "#9C9DB2", ink2: "#CFCFE0", card: "#15152B", card2: "#12112A", line: "rgba(255,255,255,.12)", btnline: "rgba(255,255,255,.3)",
+    hover: "rgba(255,255,255,.07)", phBg: "#22223A", phDot: "rgba(255,255,255,.05)", shadow: "none", accent: "#6B77FF", onAcc: "#FFFFFF", glow: "0", glow2: "0", speck: "0", grain: ".02",
+  },
+  light: {
+    bg: "#F7F7FA", tx: "#0D0C1D", mu: "#5F6070", ink2: "#2A2A3A", card: "#FFFFFF", card2: "#EEEEF4", line: "rgba(13,12,29,.12)", btnline: "rgba(13,12,29,.35)",
+    hover: "rgba(13,12,29,.05)", phBg: "#DCDCE6", phDot: "rgba(13,12,29,.06)", shadow: "none", accent: "#4B57F0", onAcc: "#FFFFFF", glow: "0", glow2: "0", speck: "0", grain: ".02",
+  },
+} as const;
+
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const hex = (c: number[]) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
@@ -62,13 +74,14 @@ export function hearthVars(site: PublishedSite): Record<string, string> {
   const mode = site.mode === "light" ? "light" : "dark";
   const cs = site.templateKey === "cornerstone";
   const lu = site.templateKey === "lumen";
-  const t = (cs ? CS : lu ? LU : THEMES)[mode];
+  const bc = site.templateKey === "beacon";
+  const t = (cs ? CS : lu ? LU : bc ? BC : THEMES)[mode];
   const c = site.colors ?? {};
   const pick = (key: string, fallback: string) => (HEX.test(c[key] ?? "") ? c[key] : fallback);
   const chosen = pick("accent", t.accent);
   // A pale accent would be hard to read on a light page, so it is darkened there.
   const act = mode === "light" && luminance(chosen) > 0.45 ? dim(chosen, 0.5) : chosen;
-  const act2 = shifted(act, cs ? 15 : lu ? 8 : mode === "light" ? 35 : 50);
+  const act2 = shifted(act, cs ? 15 : lu ? 8 : bc ? 10 : mode === "light" ? 35 : 50);
   const btn = pick("button", cs ? (mode === "light" ? "#232322" : "#ECECEA") : act);
   return {
     "--an-bg": pick("background", t.bg),

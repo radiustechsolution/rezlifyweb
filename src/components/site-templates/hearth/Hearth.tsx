@@ -36,6 +36,9 @@ import "./lumen.css";
 import { LumenHero } from "./LumenHero";
 import { LumenFooter } from "./LumenFooter";
 import { EventsFloat, InvolvedIcons, type Team as LumenTeam } from "./LumenParts";
+import "./beacon.css";
+import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
+import { BeaconFooter } from "./BeaconFooter";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -48,14 +51,15 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const dark = site.mode !== "light";
   const cs = site.templateKey === "cornerstone";
   const lu = site.templateKey === "lumen";
+  const bc = site.templateKey === "beacon";
   const first = page.sections[0];
-  const floating = cs && !lookup && !product && first?.type === "hero" && first.variant === "tabs";
+  const floating = !lookup && !product && first?.type === "hero" && ((cs && first.variant === "tabs") || (bc && first.variant === "night"));
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin")} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin")} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
-        <Announcement site={site} />
-        {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} />}
+        <Announcement site={site} hide={bc && floating} />
+        {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} />}
         {lookup ? (
           <div className="an-wrap"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
         ) : product ? (
@@ -63,7 +67,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
         ) : (
           page.sections.map((section, i) =>
             floating && i === 0 ? (
-              <div key={section.id} className="cs-top"><div className="cs-float"><Header site={site} page={page} cs /></div><Section section={section} site={site} first /></div>
+              <div key={section.id} className="cs-top"><div className="cs-float"><Header site={site} page={page} cs={cs} bc={bc} /></div><Section section={section} site={site} first /></div>
             ) : (
               <Section key={section.id} section={section} site={site} first={i === 0} />
             ),
@@ -78,7 +82,8 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
 /* --------------------------------- pieces --------------------------------- */
 
 /** A thin bar above everything with one short message and a link. It shows when the home page's welcome has words for it. */
-function Announcement({ site }: { site: PublishedSite }) {
+function Announcement({ site, hide }: { site: PublishedSite; hide?: boolean }) {
+  if (hide) return null;
   const c = headerContent(site);
   const words = text(c, "announcement").trim();
   if (!words) return null;
@@ -100,10 +105,10 @@ function Logo({ site }: { site: PublishedSite }) {
   );
 }
 
-function Header({ site, page, cs, lu }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean }) {
+function Header({ site, page, cs, lu, bc }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean }) {
   const menu = site.pages.filter((p) => p.showInMenu);
   return (
-    <div className={cn("an-wrap", cs && "cs-pillhead")}>
+    <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head")}>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 md:py-5">
         <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>
         <nav aria-label="Pages" className="hr-nav hidden gap-7 md:flex">
@@ -113,7 +118,7 @@ function Header({ site, page, cs, lu }: { site: PublishedSite; page: PublishedPa
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />
-          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
+          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
         </div>
       </header>
       {menu.length > 1 && (
@@ -153,6 +158,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
   const c = section.content;
   const cs = site.templateKey === "cornerstone";
   const lu = site.templateKey === "lumen";
+  const bc = site.templateKey === "beacon";
   const give = pageHref(site, "give", "#give");
   const visit = pageHref(site, "visit", "#visit");
   const wrap = (children: ReactNode, id?: string) => (
@@ -163,7 +169,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
+      return section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
@@ -201,6 +207,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "about": {
+      if (section.variant === "marquee") return <section id="about" className={first ? "pt-2" : pad}><MissionMarquee c={c} site={site} moving={isOn(section, "animations")} /></section>;
       if (["split", "band", "photoquote"].includes(section.variant)) return wrap(<MissionLayout c={c} site={site} layout={section.variant} />, "about");
       return wrap(
         <div className="hr-card an-rv px-6 py-12 text-center md:px-10 md:py-14">
@@ -217,8 +224,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const list = items<Message>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Messages")} intro={text(c, "intro", "Watch or listen, wherever you are.")} />
-          {section.variant === "stack" ? (
+          {section.variant === "latest" ? null : <Heading title={text(c, "title", "Messages")} intro={text(c, "intro", "Watch or listen, wherever you are.")} />}
+          {section.variant === "latest" ? <LatestSermon list={list} c={c} site={site} /> : section.variant === "stack" ? (
             <>
               <SermonStack list={list} moving={isOn(section, "animations")} />
               <div className="mt-4 text-center"><a href={pageHref(site, "messages", "#watch")} className="hr-btn">All messages</a></div>
@@ -285,7 +292,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Get involved")} intro={text(c, "intro", "There is a place for you to serve.")} />
-          {section.variant === "icons" ? <InvolvedIcons teams={groups as LumenTeam[]} visit={visit} /> : ["tabs", "quad", "rows"].includes(section.variant) ? <InvolvedLayout teams={groups} layout={section.variant} visit={visit} /> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {section.variant === "names" ? <MinistryNames teams={groups} visit={visit} /> : section.variant === "icons" ? <InvolvedIcons teams={groups as LumenTeam[]} visit={visit} /> : ["tabs", "quad", "rows"].includes(section.variant) ? <InvolvedLayout teams={groups} layout={section.variant} visit={visit} /> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map((g, i) => (
               <a key={i} href={visit} className="hr-card hr-lift an-rv overflow-hidden no-underline">
                 <Pic src={g.photo} label={g.name ?? "group"} className="h-[170px]" />
@@ -457,7 +464,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "cta":
-      return wrap(<div className={cs ? "cs-dark" : lu ? "lu-dark" : undefined}><CtaBanner c={c} site={site} variant={section.variant} /></div>, "join");
+      return wrap(<div className={cs ? "cs-dark" : lu ? "lu-dark" : bc ? "bc-dark" : undefined}><CtaBanner c={c} site={site} variant={section.variant} /></div>, "join");
 
     case "social":
       return wrap(<SocialLinks c={c} site={site} layout={section.variant} />, "follow");
@@ -613,6 +620,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 
 function Footer({ site }: { site: PublishedSite }) {
   const layout = site.footer?.layout;
+  if (site.templateKey === "beacon" && layout !== "centered" && layout !== "big") return <BeaconFooter site={site} logo={<Logo site={site} />} />;
   if (site.templateKey === "lumen" && layout !== "centered" && layout !== "big") return <LumenFooter site={site} logo={<Logo site={site} />} />;
   if (layout === "centered" || layout === "big") return <FooterAlt site={site} layout={layout} />;
   const ft = footerOf(site);
