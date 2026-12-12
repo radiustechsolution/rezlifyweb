@@ -17,6 +17,7 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
 import { Albums } from "./Albums";
+import { StartLayout } from "./StartLayouts";
 import { HeroOver, HeroSlideshow, HeroStrip } from "./HeroLayouts";
 import { Books, type Book } from "./Books";
 import { Messages, type Message } from "./Messages";
@@ -128,7 +129,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Start here")} intro={text(c, "intro", "Not sure where to begin? These are good first steps.")} />
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {["compact", "row", "list"].includes(section.variant) ? <StartLayout steps={steps} layout={section.variant} rail={isOn(section, "rail")} /> : <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {steps.map((s, i) => (
               <div key={i} className="hr-card hr-lift an-rv p-7 text-center">
                 <span className="mx-auto flex size-12 items-center justify-center rounded-full" style={{ background: "var(--an-card2)", color: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)" }}>
@@ -138,7 +139,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                 <div className="mt-1.5 text-[15px] leading-[1.5]" style={muted}>{s.text}</div>
               </div>
             ))}
-          </div>
+          </div>}
         </>,
         "new",
       );

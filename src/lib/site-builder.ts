@@ -394,6 +394,12 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "strip", label: "Big words with a row of photos below" },
     ],
     about: [{ key: "mission", label: "Mission statement card" }],
+    steps: [
+      { key: "default", label: "Icon cards" },
+      { key: "compact", label: "Small cards, two or three across" },
+      { key: "row", label: "A row that slides sideways" },
+      { key: "list", label: "A numbered list" },
+    ],
     sermons: [
       { key: "featured", label: "One large message and the rest below" },
       { key: "grid", label: "Cards in a grid" },
