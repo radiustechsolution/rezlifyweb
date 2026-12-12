@@ -29,6 +29,7 @@ type Part = (typeof PARTS)[number]["key"];
 export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
   const f = site.footer ?? {};
   const [bg, setBg] = useState<string>(f.bg ?? "");
+  const [layout, setLayout] = useState<"columns" | "centered" | "big">(f.layout ?? "columns");
   const [shown, setShown] = useState<Record<Part, boolean>>({ tagline: f.show?.tagline !== false, menu: f.show?.menu !== false, contact: f.show?.contact !== false, social: f.show?.social !== false });
   const [tagline, setTagline] = useState(f.tagline ?? "");
   const [copyright, setCopyright] = useState(f.copyright ?? "");
@@ -48,6 +49,7 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
         void onSave({
           footer: {
             bg: bg || undefined,
+            layout: site.templateKey === "hearth" ? layout : undefined,
             tagline: tagline.trim() || undefined,
             copyright: copyright.trim() || undefined,
             show,
@@ -57,6 +59,19 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
         });
       }}
     >
+      {site.templateKey === "hearth" && (
+        <div>
+          <p className="m-0 text-sm font-semibold">Footer style</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {([["columns", "Columns"], ["centered", "Centred and quiet"], ["big", "Big name and columns"]] as const).map(([key, name]) => (
+              <button key={key} type="button" aria-pressed={layout === key} onClick={() => setLayout(key)} className={cn("rounded-full border px-4 py-2 text-[13px] font-semibold", layout === key ? "border-brand-500 bg-brand-500/10 text-ink" : "border-line-strong text-muted hover:text-ink")}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div>
         <p className="m-0 text-sm font-semibold">Background colour</p>
         <p className="m-0 text-[13px] text-muted">The words turn light or dark by themselves so they stay easy to read.</p>

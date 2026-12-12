@@ -61,6 +61,8 @@ export type SiteFooter = {
   bg?: string;
   tagline?: string;
   copyright?: string;
+  /** The footer style: the design's usual columns when missing. */
+  layout?: "columns" | "centered" | "big";
   /** Only what is switched off is listed. */
   show?: Partial<Record<"tagline" | "menu" | "social" | "contact", boolean>>;
   links?: { label: string; url: string }[];

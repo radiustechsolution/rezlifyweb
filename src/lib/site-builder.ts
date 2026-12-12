@@ -252,11 +252,13 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "logos", label: "Brands" },
   { type: "books", label: "Sermon books" },
   { type: "albums", label: "Photo albums" },
+  { type: "social", label: "Follow us" },
 ];
 
 /** Sections only some designs have. Each lists itself here, and only those offer them. */
 export const BOOK_DESIGNS: string[] = ["hearth"];
 export const ALBUM_DESIGNS: string[] = ["hearth"];
+export const SOCIAL_DESIGNS: string[] = ["hearth"];
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
@@ -266,7 +268,7 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
 const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor", "hearth"];
-const CTA_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
+const CTA_BUTTON_DESIGNS = ["hearth", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
@@ -348,7 +350,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
+  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -402,6 +404,8 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "quad", label: "Two across, words over photos" },
       { key: "rows", label: "A simple list" },
     ],
+    cta: [{ key: "banner", label: "Banner card" }],
+    social: [{ key: "pills", label: "Round-ended links" }],
     events: [
       { key: "list", label: "Stacked cards with a photo" },
       { key: "three", label: "Three across, photo on top" },
@@ -1061,6 +1065,17 @@ export const variantsFor = (type: string, template?: string) =>
   (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
 
 /** What a new section starts with, so its words can be edited straight away. */
+/** Words a new section starts with in Hearth, where a church needs different ones from a shop. */
+const HEARTH_NEW_CONTENT: Record<string, Record<string, unknown>> = {
+  cta: { eyebrow: "Join us", title: "Your seat is waiting this Sunday.", text: "Come as you are. We would love to meet you.", buttonLabel: "Plan your visit" },
+  social: { title: "Follow along", intro: "See what is happening between Sundays." },
+};
+
+/** The words a new section starts with in this design. */
+export function newContentFor(type: string, template: string | undefined): Record<string, unknown> | undefined {
+  return (template === "hearth" ? HEARTH_NEW_CONTENT[type] : undefined) ?? NEW_SECTION_CONTENT[type];
+}
+
 export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   products: { title: "Shop", intro: "Take a look at what we have." },
   gallery: { title: "Gallery", intro: "" },

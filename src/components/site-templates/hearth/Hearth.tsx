@@ -17,6 +17,7 @@ import { MapBox } from "../shared/MapBox";
 import { ProductGrid } from "../shared/ProductGrid";
 import { SiteMark } from "../shared/SiteMark";
 import { Albums } from "./Albums";
+import { CtaBanner, FooterAlt, SocialLinks } from "./ClosingLayouts";
 import { InvolvedLayout } from "./InvolvedLayouts";
 import { EventsLayout } from "./EventsLayouts";
 import { MissionLayout } from "./MissionLayouts";
@@ -412,6 +413,12 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       );
     }
 
+    case "cta":
+      return wrap(<CtaBanner c={c} site={site} />, "join");
+
+    case "social":
+      return wrap(<SocialLinks c={c} site={site} />, "follow");
+
     case "text":
       return wrap(<p className="hr-h an-rv m-0 max-w-[1000px] text-[clamp(26px,4vw,44px)]">{text(c, "text")}</p>);
 
@@ -494,6 +501,8 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 /* --------------------------------- footer --------------------------------- */
 
 function Footer({ site }: { site: PublishedSite }) {
+  const layout = site.footer?.layout;
+  if (layout === "centered" || layout === "big") return <FooterAlt site={site} layout={layout} />;
   const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);
   const photoPage = site.pages.find((p) => p.sections.some((s) => s.type === "albums"));

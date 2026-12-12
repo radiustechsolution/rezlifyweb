@@ -14,6 +14,7 @@ import {
   deleteSection,
   fetchMySite,
   NEW_SECTION_CONTENT,
+  newContentFor,
   orderPages,
   orderSections,
   publishSite,
@@ -338,7 +339,7 @@ export function WebsiteBuilder() {
             onReorderSections={reorderSections}
             onToggleSection={(s) => void run(() => saveSection(s.id, { is_visible: !s.isVisible }))}
             onRemoveSection={(s) => window.confirm("Delete this section for good? Its words and photos go with it.") && void run(() => deleteSection(s.id).then((r) => { if (selectedId === s.id) setSelectedId(null); return r; }), "Section deleted.")}
-            onAddSection={(type, variant) => run(() => addSection(page.id, { type, variant, content: type === "products" && page.sections.some((x) => x.type === "products") ? { ...NEW_SECTION_CONTENT[type], filter: { by: "picked", categories: [], picked: [] } } : NEW_SECTION_CONTENT[type] }))}
+            onAddSection={(type, variant) => run(() => addSection(page.id, { type, variant, content: type === "products" && page.sections.some((x) => x.type === "products") ? { ...NEW_SECTION_CONTENT[type], filter: { by: "picked", categories: [], picked: [] } } : newContentFor(type, site.templateKey) }))}
           />
         </div>
 
