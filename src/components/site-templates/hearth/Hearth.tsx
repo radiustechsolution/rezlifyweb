@@ -37,6 +37,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   return (
     <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still")} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
+        <Announcement site={site} />
         <Header site={site} page={page} />
         {lookup ? (
           <div className="an-wrap"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
@@ -52,6 +53,21 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
 }
 
 /* --------------------------------- pieces --------------------------------- */
+
+/** A thin bar above everything with one short message and a link. It shows when the home page's welcome has words for it. */
+function Announcement({ site }: { site: PublishedSite }) {
+  const c = headerContent(site);
+  const words = text(c, "announcement").trim();
+  if (!words) return null;
+  return (
+    <div className="hr-ann border-b" style={lineBorder}>
+      <div className="an-wrap flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2.5 text-center text-[13px] font-semibold">
+        <span>{words}</span>
+        {text(c, "announcementLabel").trim() && <SiteButton site={site} c={c} labelKey="announcementLabel" fallbackLabel="" fallbackHref={pageHref(site, "visit", "#visit")} defaultLook="plain" className="hr-ann-link" arrow={false} />}
+      </div>
+    </div>
+  );
+}
 
 function Logo({ site }: { site: PublishedSite }) {
   return (

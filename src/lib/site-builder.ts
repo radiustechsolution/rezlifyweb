@@ -288,6 +288,9 @@ export function buttonsFor(type: string, variant: string, template: string, home
   if (type === "hero" && home && HEADER_BUTTON[template]) {
     own.push({ key: "headerLabel", title: "Button at the top of every page", usual: HEADER_BUTTON[template][1], look: "filled" });
   }
+  if (type === "hero" && home && template === "hearth") {
+    own.push({ key: "announcementLabel", title: "Link in the thin bar at the very top (the bar shows when it has words)", usual: "your visit section", look: "plain" });
+  }
   return own;
 }
 

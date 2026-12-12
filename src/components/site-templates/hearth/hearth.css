@@ -54,3 +54,7 @@ textarea.hr-input { min-height: 130px; padding: 14px 16px; resize: vertical; }
 .hr-cover-s .hr-cover-series { display: none; }
 .hr-cover-s .hr-cover-text { padding: 10% 8% 9% 17%; }
 .hr-cover-s .hr-cover-title { font-size: 10.5px; line-height: 1.15; }
+
+/* The thin message bar above the header. */
+.hr-ann { background: var(--an-card2); color: var(--an-tx); }
+.hr-root a.hr-ann-link { color: var(--hr-acc); font-weight: 700; }
