@@ -133,7 +133,7 @@ function LookGroup({ site, busy, onSave, onSwitch, onUndo }: { site: MySite; bus
         </div>
       </div>
 
-      {(site.templateKey === "hearth" || site.templateKey === "cornerstone") && (
+      {(site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen") && (
         <div>
           <p className="m-0 text-sm font-semibold">Film grain</p>
           <p className="m-0 text-[13px] text-muted">A fine texture behind the whole page. It never covers your words or photos.</p>

@@ -32,6 +32,10 @@ import { hearthVars } from "./theme";
 import { HeroTabs, SermonStack, BeliefsCarousel } from "./CornerstoneLayouts";
 import { EventsFeature } from "./CornerstoneEvents";
 import "./cornerstone.css";
+import "./lumen.css";
+import { LumenHero } from "./LumenHero";
+import { LumenFooter } from "./LumenFooter";
+import { EventsFloat, InvolvedIcons, type Team as LumenTeam } from "./LumenParts";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -43,14 +47,15 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const still = page.sections.some((s) => !isOn(s, "animations"));
   const dark = site.mode !== "light";
   const cs = site.templateKey === "cornerstone";
+  const lu = site.templateKey === "lumen";
   const first = page.sections[0];
   const floating = cs && !lookup && !product && first?.type === "hero" && first.variant === "tabs";
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin")} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin")} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} />
-        {floating ? null : <Header site={site} page={page} cs={cs} />}
+        {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} />}
         {lookup ? (
           <div className="an-wrap"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
         ) : product ? (
@@ -95,7 +100,7 @@ function Logo({ site }: { site: PublishedSite }) {
   );
 }
 
-function Header({ site, page, cs }: { site: PublishedSite; page: PublishedPage; cs?: boolean }) {
+function Header({ site, page, cs, lu }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean }) {
   const menu = site.pages.filter((p) => p.showInMenu);
   return (
     <div className={cn("an-wrap", cs && "cs-pillhead")}>
@@ -108,7 +113,7 @@ function Header({ site, page, cs }: { site: PublishedSite; page: PublishedPage; 
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />
-          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Give" fallbackHref={pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
+          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
         </div>
       </header>
       {menu.length > 1 && (
@@ -147,6 +152,7 @@ function Heading({ title, intro, right }: { title: string; intro?: string; right
 function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
   const c = section.content;
   const cs = site.templateKey === "cornerstone";
+  const lu = site.templateKey === "lumen";
   const give = pageHref(site, "give", "#give");
   const visit = pageHref(site, "visit", "#visit");
   const wrap = (children: ReactNode, id?: string) => (
@@ -157,7 +163,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
+      return section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
@@ -249,8 +255,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const events = items<{ day?: string; month?: string; name?: string; time?: string; place?: string; text?: string; photo?: string; photosUrl?: string }>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Upcoming events")} intro={text(c, "intro")} />
-          {section.variant === "feature" ? <EventsFeature events={events} visit={visit} /> : ["three", "rows", "slide"].includes(section.variant) ? <EventsLayout events={events} layout={section.variant} visit={visit} rail={isOn(section, "rail")} /> : <div className="grid gap-5">
+          <Heading title={text(c, "title", "Upcoming events")} intro={text(c, "intro")} right={section.variant === "float" ? <a href={pageHref(site, "events", "#events")} className="hr-btn hr-btn-fill">All events</a> : undefined} />
+          {section.variant === "float" ? <EventsFloat events={events} visit={visit} rail={isOn(section, "rail")} /> : section.variant === "feature" ? <EventsFeature events={events} visit={visit} /> : ["three", "rows", "slide"].includes(section.variant) ? <EventsLayout events={events} layout={section.variant} visit={visit} rail={isOn(section, "rail")} /> : <div className="grid gap-5">
             {events.map((e, i) => (
               <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
                 <div className="flex-[1_1_380px] p-7 md:p-9">
@@ -279,7 +285,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Get involved")} intro={text(c, "intro", "There is a place for you to serve.")} />
-          {["tabs", "quad", "rows"].includes(section.variant) ? <InvolvedLayout teams={groups} layout={section.variant} visit={visit} /> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {section.variant === "icons" ? <InvolvedIcons teams={groups as LumenTeam[]} visit={visit} /> : ["tabs", "quad", "rows"].includes(section.variant) ? <InvolvedLayout teams={groups} layout={section.variant} visit={visit} /> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map((g, i) => (
               <a key={i} href={visit} className="hr-card hr-lift an-rv overflow-hidden no-underline">
                 <Pic src={g.photo} label={g.name ?? "group"} className="h-[170px]" />
@@ -300,7 +306,20 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Our pastors")} intro={text(c, "intro")} />
-          <div className="grid gap-5">
+          {section.variant === "split" ? (
+            <div className="grid gap-6 md:gap-8">
+              {people.map((p, i) => (
+                <div key={i} className="an-rv grid items-stretch gap-5 md:grid-cols-[1fr_1.15fr] md:gap-8">
+                  <Pic src={p.photo} label={p.name ?? "pastor"} className="min-h-[300px] md:min-h-[440px] !rounded-[26px]" />
+                  <div className="hr-card flex flex-col justify-center p-7 md:p-10">
+                    <div className="text-xs font-extrabold tracking-[.12em]" style={{ color: "var(--hr-acc)" }}>{String(p.role ?? "").toUpperCase()}</div>
+                    <div className="hr-h mt-2 text-[clamp(26px,3.4vw,34px)]">{p.name}</div>
+                    {String(p.text ?? "").split(/\n{2,}/).filter(Boolean).map((para, j) => <p key={j} className="mb-0 mt-4 text-base leading-[1.7]" style={muted}>{para}</p>)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : <div className="grid gap-5">
             {people.map((p, i) => (
               <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
                 <Pic src={p.photo} label={p.name ?? "pastor"} className="min-h-[260px] flex-[1_1_320px]" />
@@ -311,7 +330,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
         </>,
         "team",
       );
@@ -438,7 +457,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "cta":
-      return wrap(<div className={cs ? "cs-dark" : undefined}><CtaBanner c={c} site={site} variant={section.variant} /></div>, "join");
+      return wrap(<div className={cs ? "cs-dark" : lu ? "lu-dark" : undefined}><CtaBanner c={c} site={site} variant={section.variant} /></div>, "join");
 
     case "social":
       return wrap(<SocialLinks c={c} site={site} layout={section.variant} />, "follow");
@@ -594,6 +613,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 
 function Footer({ site }: { site: PublishedSite }) {
   const layout = site.footer?.layout;
+  if (site.templateKey === "lumen" && layout !== "centered" && layout !== "big") return <LumenFooter site={site} logo={<Logo site={site} />} />;
   if (layout === "centered" || layout === "big") return <FooterAlt site={site} layout={layout} />;
   const ft = footerOf(site);
   const menu = site.pages.filter((p) => p.showInMenu);

@@ -24,6 +24,18 @@ const CS = {
   },
 } as const;
 
+/** Lumen: white or near-black, soft shadows, a cool slate-teal accent. Same keys as Hearth's, so every shared piece works. */
+const LU = {
+  dark: {
+    bg: "#0F1113", tx: "#F0F1F3", mu: "#9BA0A8", ink2: "#CDD0D5", card: "#171A1E", card2: "#14171A", line: "rgba(255,255,255,.10)", btnline: "rgba(255,255,255,.3)",
+    hover: "rgba(255,255,255,.07)", phBg: "#22262B", phDot: "rgba(255,255,255,.05)", shadow: "0 8px 28px rgba(0,0,0,.35)", accent: "#7FB8D4", onAcc: "#0F1113", glow: "0", glow2: "0", speck: "0", grain: ".03",
+  },
+  light: {
+    bg: "#FFFFFF", tx: "#14161A", mu: "#5E636C", ink2: "#2E3238", card: "#FFFFFF", card2: "#F5F6F8", line: "rgba(20,22,26,.10)", btnline: "rgba(20,22,26,.35)",
+    hover: "rgba(20,22,26,.05)", phBg: "#E4E7EB", phDot: "rgba(20,22,26,.06)", shadow: "0 8px 28px rgba(20,22,26,.07)", accent: "#2F6F8F", onAcc: "#FFFFFF", glow: "0", glow2: "0", speck: "0", grain: ".03",
+  },
+} as const;
+
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const hex = (c: number[]) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
@@ -49,13 +61,14 @@ function shifted(h: string, degrees: number): string {
 export function hearthVars(site: PublishedSite): Record<string, string> {
   const mode = site.mode === "light" ? "light" : "dark";
   const cs = site.templateKey === "cornerstone";
-  const t = (cs ? CS : THEMES)[mode];
+  const lu = site.templateKey === "lumen";
+  const t = (cs ? CS : lu ? LU : THEMES)[mode];
   const c = site.colors ?? {};
   const pick = (key: string, fallback: string) => (HEX.test(c[key] ?? "") ? c[key] : fallback);
   const chosen = pick("accent", t.accent);
   // A pale accent would be hard to read on a light page, so it is darkened there.
   const act = mode === "light" && luminance(chosen) > 0.45 ? dim(chosen, 0.5) : chosen;
-  const act2 = shifted(act, cs ? 15 : mode === "light" ? 35 : 50);
+  const act2 = shifted(act, cs ? 15 : lu ? 8 : mode === "light" ? 35 : 50);
   const btn = pick("button", cs ? (mode === "light" ? "#232322" : "#ECECEA") : act);
   return {
     "--an-bg": pick("background", t.bg),

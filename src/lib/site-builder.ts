@@ -258,10 +258,10 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 
 /** Sections only some designs have. Each lists itself here, and only those offer them. */
 /** Hearth and the designs built on its sections. */
-export const HEARTH_FAMILY: string[] = ["hearth", "cornerstone"];
-export const BOOK_DESIGNS: string[] = ["hearth", "cornerstone"];
-export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone"];
-export const SOCIAL_DESIGNS: string[] = ["hearth", "cornerstone"];
+export const HEARTH_FAMILY: string[] = ["hearth", "cornerstone", "lumen"];
+export const BOOK_DESIGNS: string[] = ["hearth", "cornerstone", "lumen"];
+export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone", "lumen"];
+export const SOCIAL_DESIGNS: string[] = ["hearth", "cornerstone", "lumen"];
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
@@ -270,8 +270,8 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor", "hearth", "cornerstone"];
-const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "haven", "grace", "shiloh", "lens", "aura", "volt", "anchor", "hearth", "cornerstone", "lumen"];
+const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "lumen", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
@@ -308,6 +308,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
   tech: ["Chat on Rezlify", "Chat on Rezlify"], volt: ["Get a quote", "your quote section"],
   hearth: ["Give", "your giving section"],
   cornerstone: ["Give", "your giving section"],
+  lumen: ["Visit", "your visit section"],
 };
 
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
@@ -332,6 +333,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     volt: ["Get a free quote", "Message us"],
     hearth: ["Plan your visit", "Watch a message"],
     cornerstone: ["Plan your visit", "Watch a message"],
+    lumen: ["Watch now", "More sermons"],
   };
   if (type === "hero" && HERO_BUTTONS[template]) {
     return [
@@ -339,7 +341,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
       { key: "secondaryLabel", title: "Second button", usual: HERO_BUTTONS[template][1], look: "outline" },
     ];
   }
-  if (type === "give" && ["anchor", "grace", "haven", "hearth", "cornerstone"].includes(template)) {
+  if (type === "give" && ["anchor", "grace", "haven", "hearth", "cornerstone", "lumen"].includes(template)) {
     const two = template === "anchor";
     return [
       { key: "primaryLabel", title: two ? "Main button" : "Button", usual: "the giving page", look: "filled" },
@@ -1138,6 +1140,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
         : variant === "strip"
         ? [{ key: "photos", label: "Four photos in a row (the first four show)", many: true }]
+        : variant === "message"
+        ? [{ key: "photo", label: "Photo behind the latest message (leave empty to use the message's own picture)", many: false }]
         : variant === "photo-pill"
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
@@ -1175,7 +1179,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["hearth", "cornerstone", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
+const ICON_DESIGNS = ["hearth", "cornerstone", "lumen", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
@@ -1361,4 +1365,21 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = 
     faq: [...h.faq, { key: "carousel", label: "Cards that slide sideways, like What we believe" }],
   };
   DESIGN_LISTS.cornerstone = DESIGN_LISTS.hearth;
+}
+
+/** Lumen has every Hearth section and row, plus its own layouts and a few more boxes on each team. */
+{
+  const h = TEMPLATE_VARIANTS.hearth;
+  TEMPLATE_VARIANTS.lumen = {
+    ...h,
+    hero: [{ key: "message", label: "The latest message in one big photo" }, ...h.hero],
+    ministries: [{ key: "icons", label: "Tabs with icons and one card" }, ...h.ministries],
+    events: [{ key: "float", label: "A row that slides, with arrows over its edges" }, ...h.events],
+    team: [{ key: "split", label: "A big photo beside the words" }, { key: "cards", label: "A photo and words in one card" }],
+    faq: [...h.faq, { key: "carousel", label: "Cards that slide sideways, like What we believe" }],
+  };
+  DESIGN_LISTS.lumen = {
+    ...DESIGN_LISTS.hearth,
+    ministries: { noun: "team", fields: [{ key: "name", label: "Team name" }, { key: "icon", label: "Icon", icon: true }, { key: "text", label: "A few words about it", long: true }, { key: "linkLabel", label: "Link words, like Find a small group" }, { key: "link", label: "Link (a web address, or leave empty for your visit page)" }, { key: "photo", label: "Photo", photo: true }] },
+  };
 }

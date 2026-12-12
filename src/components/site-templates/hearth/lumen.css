@@ -1,0 +1,44 @@
+/* Lumen: Hearth's sections in an open, friendly look: big rounded photos, soft shadows, bold headings. It all hangs off .lu-skin, so Hearth itself is untouched. */
+.lu-skin { --lu-dk: #1b1d21; }
+.lu-skin .hr-h { font-weight: 700; letter-spacing: -0.02em; }
+.lu-skin .hr-card { border-radius: 22px; box-shadow: var(--an-shadow); }
+.lu-skin .hr-pic { border-radius: 22px; }
+.lu-skin .hr-btn { font-weight: 600; }
+.lu-skin .hr-ann { background: var(--lu-dk); color: #f2f3f5; border-color: transparent; }
+.lu-skin .hr-root a.hr-ann-link, .lu-skin a.hr-ann-link { color: #f2f3f5; text-decoration: underline; }
+.lu-skin header { padding-top: 14px; }
+
+/* The welcome: the latest message in one big rounded photo. */
+.lu-hero { min-height: clamp(380px, 62vh, 560px); border-radius: 28px; align-items: flex-end; justify-content: flex-start; background-color: var(--lu-dk); }
+.lu-skin .lu-hero a.hr-btn-fill { background: #fff; color: #17191c; border-color: #fff; }
+.lu-hero .hr-btn { border-color: rgba(255,255,255,.7); }
+.lu-hero .hr-btn:hover { background: rgba(255,255,255,.16); }
+.lu-hero-in > div, .lu-hero-in > img { animation: lu-in .7s ease both; }
+@keyframes lu-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Get involved: icon tabs. */
+.lu-tab { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; min-height: 56px; padding: 0 18px; border-radius: 16px; border: 1px solid var(--an-line); background: var(--an-card); color: var(--an-tx); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: var(--an-shadow); transition: border-color .2s; }
+.lu-tab[data-on="1"] { border-color: var(--hr-acc); color: var(--hr-acc); }
+.lu-tab-ico { display: inline-flex; color: var(--hr-acc); }
+
+/* Events: a row that slides, with round arrows floating over its edges. */
+.lu-rail { scrollbar-width: none; }
+.lu-rail::-webkit-scrollbar { display: none; }
+.lu-arrow { position: absolute; top: 40%; z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--an-line); background: var(--an-card); color: var(--an-tx); font-size: 20px; line-height: 1; cursor: pointer; box-shadow: var(--an-shadow); display: none; }
+.lu-arrow:hover { border-color: var(--hr-acc); color: var(--hr-acc); }
+.lu-arrow-l { left: -10px; }
+.lu-arrow-r { right: -10px; }
+@media (min-width: 768px) { .lu-arrow { display: block; } }
+.lu-event { transition: transform .3s cubic-bezier(.2,.7,.2,1); }
+.lu-event:hover { transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) {
+  .lu-hero-in > div, .lu-hero-in > img { animation: none; }
+  .lu-event, .lu-tab { transition: none; }
+  .lu-event:hover { transform: none; }
+}
+
+/* The dark closing band. */
+.lu-skin .lu-dark .hr-card { background: var(--lu-dk); color: #f2f3f5; border-color: transparent; box-shadow: none; --an-mu: rgba(255,255,255,.75); --hr-acc2: #bfe0ef; }
+.lu-skin .lu-dark .hr-btn { color: #fff; border-color: rgba(255,255,255,.5); }
+.lu-skin .lu-dark a.hr-btn-fill { background: #fff; color: #17191c; border-color: #fff; }
+.lu-skin .lu-dark .hr-pic { color: #8d929a; }

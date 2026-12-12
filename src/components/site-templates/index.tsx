@@ -64,6 +64,7 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Glow site={site} page={page} />;
     case "hearth":
     case "cornerstone":
+    case "lumen":
       return <Hearth site={site} page={page} />;
     default:
       return <Plain site={site} page={page} />;
@@ -99,7 +100,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
   if (site.templateKey === "bakery") return <Bakery site={site} page={shop} product={product} />;
   if (site.templateKey === "market") return <Market site={site} page={shop} product={product} />;
   if (site.templateKey === "glow") return <Glow site={site} page={shop} product={product} />;
-  if (site.templateKey === "hearth" || site.templateKey === "cornerstone") return <Hearth site={site} page={shop} product={product} />;
+  if (site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen") return <Hearth site={site} page={shop} product={product} />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">{product.name}</h1>
@@ -136,7 +137,7 @@ export function renderOrderLookup(site: PublishedSite): ReactNode {
   if (site.templateKey === "bakery") return <Bakery site={site} page={shop} lookup />;
   if (site.templateKey === "market") return <Market site={site} page={shop} lookup />;
   if (site.templateKey === "glow") return <Glow site={site} page={shop} lookup />;
-  if (site.templateKey === "hearth" || site.templateKey === "cornerstone") return <Hearth site={site} page={shop} lookup />;
+  if (site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen") return <Hearth site={site} page={shop} lookup />;
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-3xl font-extrabold">Your order</h1>
