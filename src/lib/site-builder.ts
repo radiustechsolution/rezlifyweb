@@ -383,7 +383,12 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
   hearth: {
     hero: [{ key: "tilted", label: "Headline beside two tilted photos" }],
     about: [{ key: "mission", label: "Mission statement card" }],
-    sermons: [{ key: "featured", label: "One large message and the rest below" }],
+    sermons: [
+      { key: "featured", label: "One large message and the rest below" },
+      { key: "grid", label: "Cards in a grid" },
+      { key: "list", label: "A list with Watch and Listen" },
+      { key: "player", label: "A player with a playlist" },
+    ],
   },
   grace: {
     hero: [{ key: "welcome", label: "Words over one big photo" }],

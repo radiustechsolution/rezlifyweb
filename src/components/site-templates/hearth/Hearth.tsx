@@ -172,7 +172,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading title={text(c, "title", "Messages")} intro={text(c, "intro", "Watch or listen, wherever you are.")} />
-          <Messages list={list} allHref={pageHref(site, "messages", "#watch")} />
+          <Messages list={list} layout={section.variant ?? "featured"} allHref={pageHref(site, "messages", "#watch")} />
         </>,
         "watch",
       );

@@ -60,12 +60,101 @@ function Card({ m, sound, setSound, i }: { m: Message; sound: number | null; set
   );
 }
 
+/** Opens a message's video: a YouTube link plays on the page by the caller, any other link in a new tab. */
+const open = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
+
+/** One message as a row: a small picture, the title, who spoke and when, and Watch and Listen. */
+function Row({ m, sound, setSound, i }: { m: Message; sound: number | null; setSound: (n: number | null) => void; i: number }) {
+  const audio = safeUrl(m.audioUrl);
+  const video = safeUrl(m.videoUrl);
+  const [watching, setWatching] = useState(false);
+  const id = youtubeId(video);
+  return (
+    <li className="hr-card p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="hr-pic hr-onp h-[88px] w-[140px] flex-none rounded-[12px] sm:h-[96px] sm:w-[170px]">
+          <Cover m={m} />
+          {m.length && <span className="hr-badge bottom-1.5 right-1.5">{m.length}</span>}
+          {watching && id && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setWatching(false)}>
+              <div className="relative aspect-video w-full max-w-[900px]" onClick={(e) => e.stopPropagation()}>
+                <iframe src={frame(id)} title={m.title ?? "Message"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="size-full rounded-[14px] border-0" />
+                <button type="button" onClick={() => setWatching(false)} aria-label="Close video" className="absolute -top-11 right-0 cursor-pointer rounded-full border-0 bg-white/15 px-3 py-1.5 text-sm font-bold text-white">Close</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-[1_1_220px]">
+          <div className="text-[18px] font-bold leading-tight">{m.title}</div>
+          <div className="mt-1 text-[13px]" style={{ color: "var(--an-mu)" }}>{[m.speaker, m.date, kindOf(m)].filter(Boolean).join(" · ")}</div>
+        </div>
+        <div className="flex flex-none gap-2">
+          {video && <button type="button" className="hr-btn hr-btn-fill cursor-pointer" style={{ font: "inherit", fontWeight: 700 }} onClick={() => (id ? setWatching(true) : open(video))}>Watch</button>}
+          {audio && <button type="button" className="hr-btn cursor-pointer bg-transparent" style={{ color: "inherit", font: "inherit", fontWeight: 700 }} onClick={() => setSound(sound === i ? null : i)}>Listen</button>}
+        </div>
+      </div>
+      {audio && sound === i && <div className="mt-3"><AudioBar url={audio} label={m.title ?? "message"} onClose={() => setSound(null)} /></div>}
+    </li>
+  );
+}
+
+/** A player with a playlist beside it: pick a message on the right and it opens on the left. */
+function Player({ list, sel, setSel }: { list: Message[]; sel: number; setSel: (n: number) => void }) {
+  const m = list[sel];
+  const video = safeUrl(m.videoUrl);
+  const audio = safeUrl(m.audioUrl);
+  const id = youtubeId(video);
+  const [playing, setPlaying] = useState<"video" | "audio" | null>(null);
+  const choose = (n: number) => { setPlaying(null); setSel(n); };
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="hr-card overflow-hidden">
+        <div className="hr-pic hr-onp aspect-video w-full">
+          <Cover m={m} />
+          <span className="hr-badge left-3.5 top-3.5">{kindOf(m)}</span>
+          {m.length && <span className="hr-badge bottom-3.5 right-3.5">{m.length}</span>}
+          {video ? (
+            <button type="button" className="hr-play size-[72px]" aria-label={`Play ${m.title ?? "message"}`} onClick={() => (id ? setPlaying("video") : open(video))}><Triangle size={28} /></button>
+          ) : audio ? (
+            <button type="button" className="hr-play size-[72px]" aria-label={`Listen to ${m.title ?? "message"}`} onClick={() => setPlaying("audio")}><Triangle size={28} /></button>
+          ) : null}
+          {playing === "video" && id && (
+            <div className="absolute inset-0 z-10 bg-black"><iframe src={frame(id)} title={m.title ?? "Message"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="size-full border-0" /></div>
+          )}
+        </div>
+        <div className="p-6 md:p-7">
+          <div className="text-sm font-bold" style={{ color: "var(--hr-acc)" }}>{m.date}</div>
+          <div className="hr-h mt-1.5 text-[24px] md:text-[28px]">{m.title}</div>
+          <div className="mt-1 text-sm" style={{ color: "var(--an-mu)" }}>{m.speaker}</div>
+          {m.text && <p className="mb-0 mt-3 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}>{m.text}</p>}
+          {audio && (video ? <div className="mt-4"><button type="button" className="hr-btn cursor-pointer bg-transparent" style={{ color: "inherit", font: "inherit", fontWeight: 700 }} onClick={() => setPlaying(playing === "audio" ? null : "audio")}>Listen instead</button></div> : null)}
+          {audio && playing === "audio" && <div className="mt-4"><AudioBar url={audio} label={m.title ?? "message"} onClose={() => setPlaying(null)} /></div>}
+        </div>
+      </div>
+      <ul className="m-0 flex max-h-[560px] list-none flex-col gap-2 overflow-y-auto p-0">
+        {list.map((x, n) => (
+          <li key={n}>
+            <button type="button" onClick={() => choose(n)} aria-current={n === sel} className="hr-card flex w-full cursor-pointer items-center gap-3 p-2.5 text-left" style={{ font: "inherit", color: "inherit", ...(n === sel ? { borderColor: "var(--hr-acc)" } : {}) }}>
+              <span className="hr-pic hr-onp block h-[60px] w-[96px] flex-none rounded-[10px]"><Cover m={x} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold leading-tight">{x.title}</span>
+                <span className="mt-0.5 block text-[12.5px]" style={{ color: "var(--an-mu)" }}>{[x.speaker, kindOf(x), x.length].filter(Boolean).join(" · ")}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The messages: the first one large, with Watch and Listen, and the rest as cards. Audio plays in a bar; video plays over its picture. */
-export function Messages({ list, allHref, filterLabels = ["All", "Video", "Audio"] }: { list: Message[]; allHref: string; filterLabels?: string[] }) {
+export function Messages({ list, allHref, layout = "featured", filterLabels = ["All", "Video", "Audio"] }: { list: Message[]; allHref: string; layout?: string; filterLabels?: string[] }) {
   const [filter, setFilter] = useState(0);
   const [sound, setSound] = useState<number | null>(null);
   const [watching, setWatching] = useState(false);
   const shown = list.filter((m) => filter === 0 || (filter === 1 ? kindOf(m) !== "Audio" : Boolean(safeUrl(m.audioUrl))));
+  const [sel, setSel] = useState(0);
   const [first, ...rest] = shown;
   const fv = first ? safeUrl(first.videoUrl) : null;
   const fa = first ? safeUrl(first.audioUrl) : null;
@@ -73,11 +162,13 @@ export function Messages({ list, allHref, filterLabels = ["All", "Video", "Audio
   /** A YouTube link plays right here; any other link opens in a new tab. */
   const startWatching = () => { if (fid) setWatching(true); else if (fv) window.open(fv, "_blank", "noopener,noreferrer"); };
 
+  const pick = (n: number) => { setFilter(n); setSound(null); setSel(0); setWatching(false); };
+
   return (
     <div>
       <div className="mb-7 flex flex-wrap gap-2" role="group" aria-label="Show messages">
         {filterLabels.map((l, i) => (
-          <button key={l} type="button" aria-pressed={filter === i} onClick={() => { setFilter(i); setSound(null); }}
+          <button key={l} type="button" aria-pressed={filter === i} onClick={() => pick(i)}
             className="cursor-pointer rounded-full border px-4 py-1.5 text-sm font-bold"
             style={filter === i ? { background: "var(--hr-acc)", color: "var(--hr-onacc)", borderColor: "var(--hr-acc)" } : { background: "transparent", color: "var(--hr-ink2)", borderColor: "var(--hr-btnline)", font: "inherit", fontWeight: 700, fontSize: 14 }}>
             {l}
@@ -85,7 +176,23 @@ export function Messages({ list, allHref, filterLabels = ["All", "Video", "Audio
         ))}
       </div>
 
-      {first && (
+      {shown.length === 0 && <p className="m-0 text-base" style={{ color: "var(--an-mu)" }}>No messages here yet.</p>}
+
+      {layout === "grid" && shown.length > 0 && (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((m, i) => <Card key={i} m={m} i={i} sound={sound} setSound={setSound} />)}
+        </div>
+      )}
+
+      {layout === "list" && shown.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {shown.map((m, i) => <Row key={i} m={m} i={i} sound={sound} setSound={setSound} />)}
+        </ul>
+      )}
+
+      {layout === "player" && shown.length > 0 && <Player list={shown} sel={Math.min(sel, shown.length - 1)} setSel={(n) => { setSel(n); setSound(null); }} />}
+
+      {(layout === "featured" || !["grid", "list", "player"].includes(layout)) && first && (
         <div className="hr-card flex flex-wrap overflow-hidden">
           <div className="hr-pic hr-onp min-h-[280px] flex-[1_1_440px] md:min-h-[340px]">
             <Cover m={first} />
@@ -113,7 +220,7 @@ export function Messages({ list, allHref, filterLabels = ["All", "Video", "Audio
         </div>
       )}
 
-      {rest.length > 0 && (
+      {(layout === "featured" || !["grid", "list", "player"].includes(layout)) && rest.length > 0 && (
         <div className="mt-7 grid gap-6 md:grid-cols-3">
           {rest.slice(0, 3).map((m, i) => <Card key={i} m={m} i={i} sound={sound} setSound={setSound} />)}
         </div>
