@@ -471,6 +471,7 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "cards", label: "Album cards" },
       { key: "strip", label: "A sliding strip" },
       { key: "mosaic", label: "One big album and the rest around it" },
+      { key: "masonry", label: "Staggered, like a pinboard" },
     ],
   },
   lens: {

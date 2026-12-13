@@ -73,7 +73,10 @@ function Viewer({ a, start, onClose }: { a: SiteAlbum; start: number; onClose: (
   );
 }
 
-/** The albums as cards, a sliding strip, or one big tile with the rest around it. */
+/** Heights for the staggered layout, repeated down the page (phone, then wider screens). */
+const MASONRY_HEIGHTS = ["h-[170px] md:h-[250px]", "h-[130px] md:h-[190px]", "h-[150px] md:h-[220px]", "h-[190px] md:h-[270px]", "h-[120px] md:h-[180px]"];
+
+/** The albums as cards, a sliding strip, one big tile with the rest around it, or a staggered pinboard. */
 export function AlbumView({ albums, layout, sample }: { albums: SiteAlbum[]; layout: string; sample?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
   const close = useCallback(() => setOpen(null), []);
@@ -86,6 +89,10 @@ export function AlbumView({ albums, layout, sample }: { albums: SiteAlbum[]; lay
       {layout === "strip" ? (
         <div className="-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-3">
           {albums.map((a, k) => <div key={k} className="w-[270px] flex-none snap-start md:w-[320px]">{tile(a, k, "h-[200px] md:h-[240px]")}</div>)}
+        </div>
+      ) : layout === "masonry" ? (
+        <div className="columns-2 gap-3 md:columns-3 md:gap-4">
+          {albums.map((a, k) => <div key={k} className="mb-3 break-inside-avoid md:mb-4">{tile(a, k, MASONRY_HEIGHTS[k % MASONRY_HEIGHTS.length])}</div>)}
         </div>
       ) : layout === "mosaic" ? (
         <div className="grid auto-rows-[150px] grid-cols-2 gap-3 md:auto-rows-[200px] md:grid-cols-4">
