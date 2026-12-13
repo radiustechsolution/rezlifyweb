@@ -6,7 +6,7 @@ import { normalizeCover, type CoverSpec, type Placed } from "./book-cover";
 
 export type BackLayoutKey = "auto" | "classic" | "centred" | "quote" | "photo" | "band" | "split";
 
-export type BookBack = { blurb: string; bio: string; church: string; link: string; layout?: BackLayoutKey; quote?: string; quoteBy?: string; isbn?: string; price?: string };
+export type BookBack = { blurb: string; bio: string; church: string; link: string; layout?: BackLayoutKey; quote?: string; quoteBy?: string; isbn?: string; price?: string; bg?: string | null; ink?: string | null; accent?: string | null; light?: string | null; size?: number | null; aboutLabel?: string | null };
 
 /** One sermon book, as the API sends it. */
 /** The share link of a published book, as its owner sees it. */

@@ -83,7 +83,11 @@ export function BackCover({ spec, back: given, className }: { spec: CoverSpec; b
   // A back cover saved with only some of its parts (for example just the blurb) still draws.
   const back = { blurb: given?.blurb ?? "", bio: given?.bio ?? "", church: given?.church ?? "", link: given?.link ?? "", quote: given?.quote ?? "", quoteBy: given?.quoteBy ?? "", isbn: given?.isbn ?? "", price: given?.price ?? "", layout: given?.layout };
   const uid = `bp${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const c = coverColours(spec);
+  const front = coverColours(spec);
+  const pick = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
+  const c = { ...front, bg: pick(given?.bg, front.bg), ink: pick(given?.ink, front.ink), accent: pick(given?.accent, front.accent), light: pick(given?.light, front.light) };
+  const sc = Math.min(125, Math.max(80, Number(given?.size) || 100)) / 100;
+  const aboutLabel = (given?.aboutLabel ?? "").trim().toUpperCase() || "ABOUT THE AUTHOR";
   const { blurb: tf, bio: bf } = backFonts(spec);
   const layout = backLayoutOf(spec, back);
   const blurb = back.blurb.trim();
@@ -112,7 +116,7 @@ export function BackCover({ spec, back: given, className }: { spec: CoverSpec; b
   const footH = (churchFit ? height(churchFit) : 0) + (linkFit ? height(linkFit) + 4 : 0);
   const footTop = footBottom - footH;
 
-  const fit = (v: string, width: number, size: number, lines: number, f: CoverFont, lh = 1.5) => (v ? fitText(v, f, { width, maxLines: lines, maxSize: size, minSize: size, lineHeight: lh }) : null);
+  const fit = (v: string, width: number, size: number, lines: number, f: CoverFont, lh = 1.5) => (v ? fitText(v, f, { width, maxLines: lines, maxSize: size * sc, minSize: size * sc, lineHeight: lh }) : null);
 
   let body: ReactNode = null;
   if (layout === "classic" || layout === "centred") {
@@ -127,7 +131,7 @@ export function BackCover({ spec, back: given, className }: { spec: CoverSpec; b
         {bFit ? <Lines fit={bFit} x={ax} y={by} font={tf} fill={c.ink} weight={tf.weight >= 700 ? 600 : tf.weight} anchor={anchor} /> : <text x={ax} y={by} textAnchor={anchor} fontFamily={bf.family} fontSize={14} fill={c.ink} opacity={0.5}>The words about this book go here.</text>}
         {gFit && (
           <>
-            <text x={ax} y={gy} textAnchor={anchor} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={c.accent}>ABOUT THE AUTHOR</text>
+            <text x={ax} y={gy} textAnchor={anchor} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={c.accent}>{aboutLabel}</text>
             <Lines fit={gFit} x={ax} y={gy + 28} font={bf} fill={c.ink} weight={400} opacity={0.92} anchor={anchor} />
           </>
         )}
@@ -166,7 +170,7 @@ export function BackCover({ spec, back: given, className }: { spec: CoverSpec; b
         <clipPath id={uid}><circle cx={cx} cy={cy} r={r} /></clipPath>
         <circle cx={cx} cy={cy} r={r} fill={c.light} opacity={0.92} />
         {spec.photo && pl ? <image href={spec.photo.src} x={cx - r + pl.x} y={cy - r + pl.y} width={pl.w} height={pl.h} preserveAspectRatio="none" clipPath={`url(#${uid})`} /> : <text x={cx} y={cy + 16} textAnchor="middle" fontFamily={tf.family} fontWeight={tf.weight} fontSize={48} fill={c.bg} opacity={0.6}>{initials}</text>}
-        <text x={cx + r + 28} y={cy - r + 18} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={c.accent}>ABOUT THE AUTHOR</text>
+        <text x={cx + r + 28} y={cy - r + 18} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={c.accent}>{aboutLabel}</text>
         {gFit && <Lines fit={gFit} x={cx + r + 28} y={cy - r + 46} font={bf} fill={c.ink} weight={400} opacity={0.92} />}
         <rect x={X} y={by - 44} width={44} height={3} fill={c.accent} />
         {bFit ? <Lines fit={bFit} x={X} y={by} font={tf} fill={c.ink} weight={tf.weight >= 700 ? 600 : tf.weight} /> : <text x={X} y={by} fontFamily={bf.family} fontSize={14} fill={c.ink} opacity={0.5}>The words about this book go here.</text>}
@@ -187,7 +191,7 @@ export function BackCover({ spec, back: given, className }: { spec: CoverSpec; b
         {bFit ? <Lines fit={bFit} x={X} y={by} font={tf} fill={c.ink} weight={tf.weight >= 700 ? 600 : tf.weight} /> : <text x={X} y={by} fontFamily={bf.family} fontSize={14} fill={c.ink} opacity={0.5}>The words about this book go here.</text>}
         {gFit && (
           <>
-            <text x={X} y={gy} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={c.accent}>ABOUT THE AUTHOR</text>
+            <text x={X} y={gy} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={c.accent}>{aboutLabel}</text>
             <Lines fit={gFit} x={X} y={gy + 28} font={bf} fill={c.ink} weight={400} opacity={0.92} />
           </>
         )}
@@ -204,7 +208,7 @@ export function BackCover({ spec, back: given, className }: { spec: CoverSpec; b
         {bFit ? <Lines fit={bFit} x={X} y={by} font={tf} fill={c.ink} weight={tf.weight >= 700 ? 600 : tf.weight} /> : <text x={X} y={by} fontFamily={bf.family} fontSize={14} fill={c.ink} opacity={0.5}>The words about this book go here.</text>}
         {gFit && (
           <>
-            <text x={X} y={splitY + 58} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={dark ? c.bg : c.accent}>ABOUT THE AUTHOR</text>
+            <text x={X} y={splitY + 58} fontFamily={bf.family} fontWeight={700} fontSize={11} letterSpacing="0.22em" fill={dark ? c.bg : c.accent}>{aboutLabel}</text>
             <Lines fit={gFit} x={X} y={splitY + 86} font={bf} fill={lowInk} weight={400} opacity={0.9} />
           </>
         )}

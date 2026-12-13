@@ -13,6 +13,7 @@ import { BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview
 import { PrintPictures } from "./PrintPictures";
 import { ShareBox } from "./ShareBox";
 import { TidyReview } from "./TidyReview";
+import { BackLook } from "./BackLook";
 import { BackLayoutPicker } from "./BackLayouts";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
 
@@ -574,6 +575,7 @@ export function BookEditor({ id }: { id: number }) {
             <div className="grid gap-6 md:grid-cols-[1fr_300px]">
               <div className="space-y-3">
                 <BackLayoutPicker cover={cover} back={book.back} onPick={(layout) => edit({ back: { ...book.back, layout } })} />
+                <BackLook cover={cover} back={book.back} onChange={(patch) => edit({ back: { ...book.back, ...patch } })} />
                 <BackField label="About this book" hint="Two or three sentences that make someone want to read it." value={book.back.blurb} max={700} area onChange={(v) => edit({ back: { ...book.back, blurb: v } })} />
                 <BackField label="About the author" hint="A short bio." value={book.back.bio} max={700} area onChange={(v) => edit({ back: { ...book.back, bio: v } })} />
                 <BackField label={book.settings.kind === "sermon" ? "Church or ministry" : "Publisher or organisation (optional)"} value={book.back.church} max={120} onChange={(v) => edit({ back: { ...book.back, church: v } })} />
