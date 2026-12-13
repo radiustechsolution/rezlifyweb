@@ -17,6 +17,7 @@ export function PrintPictures({ bookId, title, cover, back, already, paid, befor
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<Made | null>(null);
   const [error, setError] = useState("");
+  const fileName = title.replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 60) || "Book";
 
   async function make(thenDownload = false) {
     const f = front.current?.querySelector("svg");
@@ -55,10 +56,13 @@ export function PrintPictures({ bookId, title, cover, back, already, paid, befor
       {error && <p role="alert" className="m-0 text-[13px] font-semibold">{error}</p>}
       {made && (
         <>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-4">
             {[made.front, made.back].map((src, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={i} src={src} alt={i === 0 ? "Print front cover" : "Print back cover"} className="h-48 w-auto rounded-[4px] border border-line-strong" />
+              <div key={i} className="space-y-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={i === 0 ? "Print front cover" : "Print back cover"} className="h-48 w-auto rounded-[4px] border border-line-strong" />
+                <a href={src} download={`${fileName} ${i === 0 ? "front cover" : "back cover"}.jpg`} className={`${smallButton} no-underline`}>{i === 0 ? "Download front cover" : "Download back cover"}</a>
+              </div>
             ))}
           </div>
           <p className="m-0 text-[13px] text-muted">Saved for the PDF.{!made.fonts && " The cover's special letter styles could not be copied in, so plain letters were used. Check your connection and make them again."}</p>
