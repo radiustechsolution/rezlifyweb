@@ -7,6 +7,9 @@ import { normalizeCover, type CoverSpec, type Placed } from "./book-cover";
 export type BookBack = { blurb: string; bio: string; church: string; link: string };
 
 /** One sermon book, as the API sends it. */
+/** The share link of a published book, as its owner sees it. */
+export type BookShare = { enabled: boolean; token: string | null; hasPin: boolean; allowPdf: boolean };
+
 export type SermonBook = {
   id: number;
   title: string;
@@ -25,6 +28,8 @@ export type SermonBook = {
   paid: boolean;
   /** What publishing costs, in naira. */
   price: number;
+  /** Null until the book is published. */
+  share: BookShare | null;
   updatedAt: string;
 };
 
@@ -118,3 +123,7 @@ export async function downloadBookPdf(id: number, name: string): Promise<void> {
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+
+/** Changes how a published book is shared. pin: 4 digits to set one, "" to remove it. */
+export const saveShare = (id: number, change: { enabled?: boolean; allowPdf?: boolean; pin?: string; newLink?: boolean }) =>
+  call<{ data: SermonBook }>(`/api/me/books/${id}/share`, json("PUT", { enabled: change.enabled, allow_pdf: change.allowPdf, pin: change.pin, new_link: change.newLink })).then((r) => r.data);

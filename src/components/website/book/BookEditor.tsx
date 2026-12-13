@@ -11,6 +11,7 @@ import { CoverEditor } from "./CoverEditor";
 import { BackCover } from "./BackCover";
 import { BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview";
 import { PrintPictures } from "./PrintPictures";
+import { ShareBox } from "./ShareBox";
 import { BookFrame, fieldClass, smallButton } from "./BookFrame";
 
 type Tab = "write" | "pages" | "cover" | "back" | "preview";
@@ -250,7 +251,7 @@ export function BookEditor({ id }: { id: number }) {
       {offer && !book.paid && (
         <div className="shrink-0 space-y-3 rounded-[14px] border border-line bg-card p-4 shadow-card">
           <h2 className="m-0 text-[15px] font-extrabold">Publish this book for ₦{book.price.toLocaleString()}</h2>
-          <p className="m-0 text-[13px] text-muted">You pay once, for this book, on Paystack. Publishing unlocks the print-ready PDF with your cover, and you can keep editing the book afterwards. The PDF always shows your latest version. A share link, a reader and a Books section for your church website are planned next.</p>
+          <p className="m-0 text-[13px] text-muted">You pay once, for this book, on Paystack. Publishing unlocks the print-ready PDF with your cover, and you can keep editing the book afterwards. The PDF always shows your latest version. It also gives you a share link that opens a reader on any phone, with an optional PIN. A Books section for your church website is planned next.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void pay()} disabled={paying || book.words < 1} className="inline-flex h-10 items-center justify-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">{paying ? "Opening Paystack…" : `Pay ₦${book.price.toLocaleString()} with Paystack`}</button>
             <button type="button" onClick={() => setOffer(false)} className={smallButton}>Not now</button>
@@ -348,6 +349,7 @@ export function BookEditor({ id }: { id: number }) {
             <div className="space-y-4">
               <p className="m-0 text-[13px] text-muted">This is how the book looks, page by page. Page breaks in the final PDF can move by a line or two. The PDF download unlocks when you publish the book.</p>
               <PrintPictures bookId={book.id} title={book.title} cover={cover} back={book.back} already={book.hasPrint} paid={book.paid} beforeDownload={settle} onDone={() => setBook((b) => (b ? { ...b, hasPrint: true } : b))} />
+              {book.paid && <ShareBox book={book} onChange={(share) => setBook((b) => (b ? { ...b, share } : b))} />}
               <BookPreview book={book} cover={cover} />
             </div>
           )}

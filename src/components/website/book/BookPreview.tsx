@@ -54,7 +54,7 @@ function Words({ html, design, settings }: { html: string; design: DesignKey; se
   );
 }
 
-function PageView({ html, folio, opening, design, settings, title, scale }: { html: string; folio?: number; opening?: boolean; design: DesignKey; settings: BookSettings; title: string; scale: number }) {
+export function PageView({ html, folio, opening, design, settings, title, scale }: { html: string; folio?: number; opening?: boolean; design: DesignKey; settings: BookSettings; title: string; scale: number }) {
   const a = settings.accent;
   const tb = textBox(design);
   const fam = fontFamily(design, settings);
@@ -81,7 +81,7 @@ function PageView({ html, folio, opening, design, settings, title, scale }: { ht
   );
 }
 
-function TitlePage({ facts, design, settings, scale }: { facts: BookFacts; design: DesignKey; settings: BookSettings; scale: number }) {
+export function TitlePage({ facts, design, settings, scale }: { facts: BookFacts; design: DesignKey; settings: BookSettings; scale: number }) {
   const fam = fontFamily(design, settings);
   const left = design === "modern" || design === "study" || design === "bold";
   return (
