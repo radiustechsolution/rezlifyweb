@@ -52,6 +52,11 @@ export type LogoSpec = {
   twoTone: boolean;
   textColor2: string;
   gap: number; // space between the mark and the name
+  /** An optional coloured plate behind the whole logo. */
+  plate: boolean;
+  plateColor: string;
+  plateRound: number; // corner roundness, px
+  platePad: number; // room between the logo and the plate's edge, px
   fav: boolean; // the browser icon follows this mark
 };
 
@@ -157,6 +162,10 @@ export const DEFAULT_LOGO: LogoSpec = {
   twoTone: false,
   textColor2: "#0B7A4B",
   gap: 32,
+  plate: false,
+  plateColor: "#FFFFFF",
+  plateRound: 24,
+  platePad: 28,
   fav: true,
 };
 
@@ -197,6 +206,8 @@ export function normalizeSpec(raw: unknown, title: string): LogoSpec {
   if (!LOGO_FONTS.some((f) => f.key === out.font)) out.font = base.font;
   if (!LOGO_FONTS.some((f) => f.key === out.tagFont)) out.tagFont = base.tagFont;
   out.tagSize = Math.min(220, Math.max(50, Number(out.tagSize) || 100));
+  out.plateRound = Math.min(120, Math.max(0, Number(out.plateRound) || 0));
+  out.platePad = Math.min(80, Math.max(0, Number(out.platePad) || 0));
   out.tagSpace = Math.min(14, Math.max(0, Number(out.tagSpace) || 0));
   if (!["solid", "gradient", "outline"].includes(out.fill as string)) out.fill = base.fill;
   if (out.mark !== "letter" && out.mark !== "picture") out.mark = "icon";
@@ -291,7 +302,7 @@ export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec, art?: Canvas
   const textPx = Math.round((stacked ? 84 : 104) * (spec.textSize / 100));
   const tagPx = Math.max(10, Math.round(textPx * 0.36 * (spec.tagSize / 100)));
   const gap = spec.gap;
-  const pad = spec.shadow ? 44 : 24;
+  const pad = (spec.shadow ? 44 : 24) + (spec.plate ? spec.platePad : 0);
 
   ctx.font = font.css(textPx);
   const nameW = showName ? Math.ceil(measure(ctx, text, spec.spacing)) : 0;
@@ -322,6 +333,12 @@ export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec, art?: Canvas
   canvas.height = Math.ceil(h);
 
   ctx.clearRect(0, 0, w, h);
+  if (spec.plate) {
+    ctx.fillStyle = spec.plateColor;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, canvas.width, canvas.height, Math.min(spec.plateRound, canvas.height / 2));
+    ctx.fill();
+  }
   ctx.textBaseline = "middle";
   /** The name and tagline, from the top of their block. */
   const lines = (left: number, width: number, top: number, centre: boolean) => {
@@ -700,4 +717,31 @@ export function logoFile(canvas: HTMLCanvasElement, name = "logo.png"): Promise<
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(new File([blob], name, { type: "image/png" })) : reject(new Error("The logo could not be made."))), "image/png");
   });
+}
+
+/** A copy of a logo on a flat colour (for places that cannot show see-through pictures). */
+export function logoOnColour(canvas: HTMLCanvasElement, colour: string): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = canvas.width;
+  c.height = canvas.height;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(canvas, 0, 0);
+  }
+  return c;
+}
+
+/** Saves a canvas to the owner's computer as a PNG. */
+export async function downloadCanvas(canvas: HTMLCanvasElement, name: string): Promise<void> {
+  const file = await logoFile(canvas, name);
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }

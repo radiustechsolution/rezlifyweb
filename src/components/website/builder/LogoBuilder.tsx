@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  dominantColour, drawLogo, drawMarkSquare, hasMark, loadLogoFonts, LOGO_FONTS, LOGO_ICON_GROUPS, LOGO_ICONS, LOGO_PALETTES, LOGO_SHAPES, LOGO_STYLES, logoFile, normalizeSpec, pictureFromUrl, prepPicture, readPicture,
+  dominantColour, downloadCanvas, drawLogo, logoOnColour, drawMarkSquare, hasMark, loadLogoFonts, LOGO_FONTS, LOGO_ICON_GROUPS, LOGO_ICONS, LOGO_PALETTES, LOGO_SHAPES, LOGO_STYLES, logoFile, normalizeSpec, pictureFromUrl, prepPicture, readPicture,
   type LogoLayout, type LogoSpec,
 } from "@/lib/logo";
 import { uploadSitePhoto } from "@/lib/site-builder";
@@ -114,7 +114,53 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
   const tabIcon = useRef<HTMLCanvasElement>(null);
   const phone = useRef<HTMLCanvasElement>(null);
   const head = useRef<HTMLCanvasElement>(null);
-  const set = (patch: Partial<LogoSpec>) => setSpec((s) => ({ ...s, ...patch }));
+  // Undo and redo. A slider being dragged counts as one change.
+  const past = useRef<LogoSpec[]>([]);
+  const future = useRef<LogoSpec[]>([]);
+  const lastEdit = useRef({ key: "", at: 0 });
+  const [, setHistoryTick] = useState(0);
+  const set = (patch: Partial<LogoSpec>) => {
+    const key = Object.keys(patch).join(",");
+    const now = Date.now();
+    if (!(key === lastEdit.current.key && now - lastEdit.current.at < 800)) {
+      past.current = [...past.current.slice(-49), spec];
+      future.current = [];
+      setHistoryTick((n) => n + 1);
+    }
+    lastEdit.current = { key, at: now };
+    setSpec((s) => ({ ...s, ...patch }));
+  };
+  const undo = () => {
+    const back = past.current[past.current.length - 1];
+    if (!back) return;
+    past.current = past.current.slice(0, -1);
+    future.current = [...future.current, spec];
+    lastEdit.current = { key: "", at: 0 };
+    setSpec(back);
+    setHistoryTick((n) => n + 1);
+  };
+  const redo = () => {
+    const next = future.current[future.current.length - 1];
+    if (!next) return;
+    future.current = future.current.slice(0, -1);
+    past.current = [...past.current, spec];
+    lastEdit.current = { key: "", at: 0 };
+    setSpec(next);
+    setHistoryTick((n) => n + 1);
+  };
+  const fileBase = (spec.text.trim() || "logo").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "logo";
+  async function download(kind: "clear" | "light" | "dark" | "mark") {
+    await loadLogoFonts();
+    if (kind === "mark") {
+      const square = document.createElement("canvas");
+      drawMarkSquare(square, eff, 512, art);
+      return downloadCanvas(square, `${fileBase}-icon.png`);
+    }
+    const c = document.createElement("canvas");
+    drawLogo(c, eff, art);
+    if (kind === "clear") return downloadCanvas(c, `${fileBase}-logo.png`);
+    return downloadCanvas(logoOnColour(c, kind === "light" ? "#FFFFFF" : "#111827"), `${fileBase}-logo-on-${kind === "light" ? "white" : "dark"}.png`);
+  }
   const reopened = !!savedSpec && typeof savedSpec === "object";
 
   // A letter mark with no letter typed uses the first letter of the name.
@@ -263,6 +309,21 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
                 ))}
               </span>
             </div>
+            {mode === "make" && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                <span className="inline-flex gap-1.5">
+                  <button type="button" onClick={undo} disabled={!past.current.length} className="h-8 rounded-[8px] border border-line-strong px-3 font-semibold hover:border-ink/40 disabled:opacity-40">Undo</button>
+                  <button type="button" onClick={redo} disabled={!future.current.length} className="h-8 rounded-[8px] border border-line-strong px-3 font-semibold hover:border-ink/40 disabled:opacity-40">Redo</button>
+                </span>
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span className="text-muted">Download</span>
+                  <button type="button" onClick={() => void download("clear")} className="h-8 rounded-[8px] border border-line-strong px-2.5 font-semibold hover:border-ink/40">Transparent</button>
+                  <button type="button" onClick={() => void download("light")} className="h-8 rounded-[8px] border border-line-strong px-2.5 font-semibold hover:border-ink/40">On white</button>
+                  <button type="button" onClick={() => void download("dark")} className="h-8 rounded-[8px] border border-line-strong px-2.5 font-semibold hover:border-ink/40">On dark</button>
+                  {marked && <button type="button" onClick={() => void download("mark")} className="h-8 rounded-[8px] border border-line-strong px-2.5 font-semibold hover:border-ink/40">Mark only</button>}
+                </span>
+              </div>
+            )}
             {mode === "make" && (
               <div className="grid grid-cols-3 gap-2">
                 <div className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-[12px] border border-line bg-white text-[11px] text-muted">
@@ -517,6 +578,17 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
                       ))}
                     </div>
                     {(spec.layout === "side" || spec.layout === "right" || spec.layout === "stacked") && <Slider name="Space between mark and name" value={spec.gap} min={8} max={80} onChange={(n) => set({ gap: n })} />}
+                    <div className="border-t border-line pt-4">
+                      <Toggle on={spec.plate} onChange={(v) => set({ plate: v })}>Put the logo on a coloured plate</Toggle>
+                      {spec.plate && (
+                        <div className="mt-3 space-y-3">
+                          <ColourInput name="Plate colour" value={spec.plateColor} onChange={(c) => set({ plateColor: c })} />
+                          <Slider name="Rounded corners" value={spec.plateRound} min={0} max={120} onChange={(n) => set({ plateRound: n })} />
+                          <Slider name="Room around the logo" value={spec.platePad} min={0} max={80} onChange={(n) => set({ platePad: n })} />
+                          <p className="m-0 text-[12px] text-muted">A plate keeps the logo readable on any photo or colour. Pick a colour that suits your name colour.</p>
+                        </div>
+                      )}
+                    </div>
                   </>
                 )}
               </div>
