@@ -12,7 +12,7 @@ export const PAGE_W = 420;
 export const PAGE_H = 630;
 
 export const BOOK_DESIGNS: { key: DesignKey; label: string; note: string }[] = [
-  { key: "classic", label: "Classic", note: "Centred headings, drop cap, justified text" },
+  { key: "classic", label: "Classic", note: "Centred headings, raised first letter, justified text" },
   { key: "modern", label: "Modern", note: "Clean sans-serif with a colour bar" },
   { key: "study", label: "Study guide", note: "Text with a ruled notes column" },
   { key: "devotional", label: "Devotional", note: "Warm paper, centred, gentle" },
@@ -76,8 +76,7 @@ function pHtml(st: Style, text: string, first = false): string {
   const a = st.s.accent;
   let inner = esc(text);
   if (first && c.dropcap && text.length > 1) {
-    const big = st.size * 3.1;
-    inner = `<span style="float:left;font-size:${big}px;line-height:${big * 0.82}px;padding:${st.size * 0.12}px ${st.size * 0.3}px 0 0;color:${a}">${esc(text[0])}</span>${esc(text.slice(1))}`;
+    inner = `<span style="font-size:1.7em;line-height:0;color:${a}">${esc(text[0])}</span>${esc(text.slice(1))}`;
   }
   const indent = c.indent && !first ? `text-indent:${st.size * 1.2}px;` : "";
   return `<p style="margin:0 0 ${st.lh * c.gap}px;${indent}text-align:${c.justify ? "justify" : "left"};hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word">${inner}</p>`;
