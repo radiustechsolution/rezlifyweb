@@ -381,6 +381,7 @@ export function BookEditor({ id }: { id: number }) {
   }
 
   const chapters = book.chapters;
+  const wordTotal = chapters.reduce((n, c) => n + words(c.body), 0);
   const marks = chapters.reduce((n, c) => n + (c.body.match(/⟦[^⟧]*⟧/gu)?.length ?? 0), 0);
   const cur = chapters[Math.min(active, Math.max(0, chapters.length - 1))];
   const curIndex = cur ? chapters.indexOf(cur) : -1;
@@ -437,10 +438,10 @@ export function BookEditor({ id }: { id: number }) {
           <h2 className="m-0 text-[15px] font-extrabold">Publish this book for ₦{book.price.toLocaleString()}</h2>
           <p className="m-0 text-[13px] text-muted">You pay once, for this book, on Paystack. Publishing unlocks the print-ready PDF with your cover, and you can keep editing the book afterwards. The PDF always shows your latest version. It also gives you a share link that opens a reader on any phone, with an optional PIN. A Books section for your church website is planned next.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void pay()} disabled={paying || book.words < 1} className="inline-flex h-10 items-center justify-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">{paying ? "Opening Paystack…" : `Pay ₦${book.price.toLocaleString()} with Paystack`}</button>
+            <button type="button" onClick={() => void pay()} disabled={paying || wordTotal < 1} className="inline-flex h-10 items-center justify-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">{paying ? "Opening Paystack…" : `Pay ₦${book.price.toLocaleString()} with Paystack`}</button>
             <button type="button" onClick={() => setOffer(false)} className={smallButton}>Not now</button>
           </div>
-          {book.words < 1 && <p className="m-0 text-[13px] font-semibold">Add your sermon text first.</p>}
+          {wordTotal < 1 && <p className="m-0 text-[13px] font-semibold">Add your sermon text first.</p>}
           {marks > 0 && <p className="m-0 text-[13px] font-semibold">{marks === 1 ? "One place in your text is" : `${marks} places in your text are`} still marked ⟦ ⟧ for you to check. They would print with the marks.</p>}
         </div>
       )}
@@ -540,7 +541,7 @@ export function BookEditor({ id }: { id: number }) {
                     <div className="flex flex-wrap gap-1.5">
                       <button type="button" onClick={() => { setChapters([...chapters, newChapter()]); setActive(chapters.length); }} className={smallButton}>Add chapter</button>
                       <button type="button" onClick={() => setPasting(true)} className={smallButton}>Paste text</button>
-                      {book.words >= 150 && <button type="button" onClick={() => setTidyOpen((o) => !o)} aria-expanded={tidyOpen} className={smallButton}>Tidy with AI</button>}
+                      {wordTotal >= 150 && <button type="button" onClick={() => setTidyOpen((o) => !o)} aria-expanded={tidyOpen} className={smallButton}>Tidy with AI</button>}
                     </div>
                   </div>
 
@@ -555,7 +556,7 @@ export function BookEditor({ id }: { id: number }) {
                         <button type="button" className={smallButton} onClick={() => { if (window.confirm(`Delete "${cur.title || "this chapter"}"?`)) { setChapters(chapters.filter((c) => c !== cur)); setActive(Math.max(0, curIndex - 1)); } }}>Delete</button>
                       </div>
                       <textarea aria-label="Chapter text" value={cur.body} onChange={(e) => patchChapter({ body: e.target.value })} onBlur={() => patchChapter({ body: tidyText(cur.body) })} rows={18} placeholder="Write or paste this chapter. A blank line starts a new paragraph." className="min-h-[50vh] w-full rounded-[10px] border border-line-strong bg-card p-3 text-[15px] leading-relaxed focus:border-ink/40 focus:outline-none" />
-                      <p className="m-0 text-[12px] text-muted">{words(cur.body).toLocaleString()} words in this chapter · {book.words.toLocaleString()} in the book</p>
+                      <p className="m-0 text-[12px] text-muted">{words(cur.body).toLocaleString()} words in this chapter · {wordTotal.toLocaleString()} in the book</p>
                     </div>
                   ) : (
                     <div className="rounded-[14px] border border-dashed border-line-strong p-8 text-center text-sm text-muted">No chapters yet. Paste your sermon or add a chapter.</div>
