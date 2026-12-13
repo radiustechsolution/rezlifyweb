@@ -1,0 +1,352 @@
+"use client";
+
+import { useId, useMemo } from "react";
+import { COVER_H, COVER_W, coverColours, fitText, fontOf, placeIn, seeded, type CoverFont, type CoverSpec, type FittedText, type Placed } from "@/lib/book-cover";
+
+const lum = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+};
+const mix = (hex: string, other: string, t: number) => {
+  const a = parseInt(hex.slice(1), 16);
+  const b = parseInt(other.slice(1), 16);
+  const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join("")}`;
+};
+
+type TextProps = { fit: FittedText; x: number; y: number; font: CoverFont; fill: string; anchor?: "start" | "middle"; tracking?: number; italic?: boolean; opacity?: number; clip?: string; lastFill?: string };
+
+/** Lines of text; y is the baseline of the first line. */
+function Lines({ fit, x, y, font, fill, anchor = "middle", tracking = 0, italic, opacity, clip, lastFill }: TextProps) {
+  return (
+    <text x={x} y={y} textAnchor={anchor} fontFamily={font.family} fontWeight={font.weight} fontSize={fit.size} letterSpacing={(tracking / 1000) * fit.size} fontStyle={italic ? "italic" : "normal"} fill={fill} opacity={opacity} clipPath={clip ? `url(#${clip})` : undefined}>
+      {fit.lines.map((l, i) => (
+        <tspan key={i} x={x} dy={i === 0 ? 0 : fit.size * fit.lineHeight} fill={lastFill && i === fit.lines.length - 1 && fit.lines.length > 1 ? lastFill : undefined}>{l}</tspan>
+      ))}
+    </text>
+  );
+}
+
+const bottomOf = (fit: FittedText, y: number) => y + (Math.max(1, fit.lines.length) - 1) * fit.size * fit.lineHeight;
+
+function small(value: string, font: CoverFont, size: number, width: number, maxLines: number, caps = false, track = 0): FittedText {
+  const fit = fitText(value, font, { width, maxLines: 99, maxSize: size, minSize: size, caps, lineHeight: 1.35, tracking: (track / 1000) * size });
+  if (fit.lines.length > maxLines) {
+    const lines = fit.lines.slice(0, maxLines);
+    lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[\s.,;:]+$/, "")}…`;
+    return { ...fit, lines };
+  }
+  return fit;
+}
+
+function Silhouette({ x, y, w, h, tone }: { x: number; y: number; w: number; h: number; tone: string }) {
+  const cx = x + w / 2;
+  const r = Math.min(w, h) * 0.17;
+  return (
+    <g fill={tone} data-placeholder="photo">
+      <circle cx={cx} cy={y + h * 0.42} r={r} />
+      <path d={`M${cx - w * 0.36} ${y + h}c0-${h * 0.3} ${w * 0.14}-${h * 0.42} ${w * 0.36}-${h * 0.42}s${w * 0.36} ${h * 0.12} ${w * 0.36} ${h * 0.42}z`} />
+    </g>
+  );
+}
+
+/** One picture drawn inside a frame. The frame's shape comes from the clip path. */
+function Pic({ p, x, y, w, h, clip }: { p: Placed; x: number; y: number; w: number; h: number; clip: string }) {
+  const pl = placeIn(p, w, h);
+  return (
+    <g clipPath={`url(#${clip})`}>
+      <image href={p.src} x={x + pl.x} y={y + pl.y} width={pl.w} height={pl.h} preserveAspectRatio="none" />
+    </g>
+  );
+}
+
+function Effects({ spec, ink, accent, uid }: { spec: CoverSpec; ink: string; accent: string; uid: string }) {
+  const e = spec.effects;
+  const s = (k: keyof typeof e) => e[k] / 100;
+  const bokeh = useMemo(() => {
+    const r = seeded(11);
+    return Array.from({ length: 26 }, () => ({ x: r() * COVER_W, y: r() * COVER_H, r: 18 + r() * 60, o: 0.12 + r() * 0.32 }));
+  }, []);
+  return (
+    <g data-effects>
+      {e.rays > 0 && (
+        <g fill="#fff" opacity={s("rays")}>
+          <polygon points="300,-60 20,720 170,720" opacity=".14" />
+          <polygon points="300,-60 250,720 360,720" opacity=".2" />
+          <polygon points="300,-60 430,720 590,720" opacity=".12" />
+          <polygon points="300,-60 -80,420 -20,500" opacity=".1" />
+        </g>
+      )}
+      {e.bokeh > 0 && <g fill={ink} opacity={s("bokeh") * 0.75}>{bokeh.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} opacity={b.o * 0.5} />)}</g>}
+      {e.waves > 0 && (
+        <g opacity={s("waves")}>
+          <path d={`M0 210C150 90 270 330 420 210S560 120 ${COVER_W} 180V0H0z`} fill={accent} opacity=".22" />
+          <path d={`M0 360C180 210 330 480 ${COVER_W} 300V210C450 320 300 60 0 300z`} fill={accent} opacity=".16" />
+          <path d={`M0 520C210 370 390 600 ${COVER_W} 450V330C420 450 240 240 0 450z`} fill={ink} opacity=".08" />
+        </g>
+      )}
+      {e.lines > 0 && (
+        <g opacity={s("lines")} fill="none" stroke={accent}>
+          <g strokeWidth="1.2" opacity=".7">{[0, 1, 2, 3, 4, 5].map((i) => <line key={i} x1="0" y1={120 + i * 110} x2={COVER_W} y2={i * 110 - 20} />)}</g>
+          <circle cx="470" cy="190" r="104" strokeWidth="1.6" />
+          <circle cx="470" cy="190" r="66" strokeWidth="1" />
+        </g>
+      )}
+      {e.smoke > 0 && (
+        <g opacity={s("smoke")}>
+          <path d={`M-30 180C120 60 210 270 360 150S570 90 ${COVER_W + 30} 210V0H-30z`} fill="#fff" opacity=".07" />
+          <path d={`M-30 480C150 300 270 570 450 360S600 330 ${COVER_W + 30} 390V180C510 300 360 120 180 300S0 270-30 300z`} fill="#fff" opacity=".08" />
+          <g fill="none" stroke={ink} strokeWidth="1.4" opacity=".5"><path d="M0 90C120 180 180 60 330 210S510 180 600 300" /><path d="M60 0C150 150 90 270 240 390S420 360 480 510" /><path d="M600 60C480 120 450 270 330 300" /></g>
+        </g>
+      )}
+      {e.grain > 0 && (
+        <>
+          <filter id={`${uid}g`} x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="5" />
+            <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0" />
+          </filter>
+          <rect width={COVER_W} height={COVER_H} filter={`url(#${uid}g)`} opacity={s("grain") * 0.55} />
+        </>
+      )}
+    </g>
+  );
+}
+
+/** The cover, drawn from its description. `preview` shows a grey stand-in where a photo has not been added yet. */
+export function BookCover({ spec, preview = false, className }: { spec: CoverSpec; preview?: boolean; className?: string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const c = coverColours(spec);
+  const tf = fontOf(spec.titleFont);
+  const bf = fontOf(spec.bodyFont);
+  const caps = !!tf.caps;
+  const photo = spec.showPhoto ? spec.photo : null;
+  const wantsFrame = (photo !== null || preview) && spec.layout !== "abstract" && spec.showPhoto;
+  const darkBg = lum(c.bg) < 0.5;
+  const text = lum(c.bg) < lum(c.ink) ? c.bg : c.ink;
+  const deepAccent = mix(c.accent, "#000000", lum(c.accent) > 0.45 ? 0.45 : 0.12);
+  const paper = c.light;
+  const tone = darkBg ? "#7d8791" : "#9aa3ab";
+
+  const kicker = spec.kicker.trim() ? small(spec.kicker, bf, 15, 480, 1, true, 250) : null;
+  const sub = (w: number, size = 19, lines = 2) => (spec.subtitle.trim() ? small(spec.subtitle, bf, size, w, lines) : null);
+  const author = spec.author.trim() ? small(spec.author, bf, 21, 480, 1, true, 300) : null;
+
+  const content = (() => {
+    switch (spec.layout) {
+      case "goldblack": {
+        const fit = fitText(spec.title, tf, { width: 500, maxLines: 3, maxSize: 96, minSize: 40, tracking: 4, caps: true, maxHeight: 280 });
+        const y = 130 + fit.size;
+        const end = bottomOf(fit, y);
+        const sb = sub(440, 19, 2);
+        return (
+          <>
+            {wantsFrame && (
+              <>
+                <clipPath id={`${uid}p`}><rect x="0" y="540" width="600" height="360" /></clipPath>
+                <rect x="0" y="540" width="600" height="360" fill={mix(c.bg, "#808890", 0.25)} />
+                {photo ? <Pic p={photo} x={0} y={540} w={600} h={360} clip={`${uid}p`} /> : <Silhouette x={150} y={560} w={300} h={340} tone={tone} />}
+                <rect x="0" y="800" width="600" height="100" fill={c.bg} opacity=".78" />
+              </>
+            )}
+            {kicker && <Lines fit={kicker} x={300} y={84} font={bf} fill={c.accent} tracking={300} />}
+            <rect x="230" y="104" width="140" height="1.5" fill={c.accent} />
+            <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} tracking={40} lastFill={c.accent} />
+            {sb && <Lines fit={sb} x={300} y={end + 50} font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={author} x={300} y={wantsFrame ? 862 : 830} font={bf} fill={c.ink} tracking={350} />}
+          </>
+        );
+      }
+      case "cream": {
+        const words = spec.title.trim().split(/\s+/);
+        const head = words.length > 1 ? words.slice(0, -1).join(" ") : "";
+        const last = words[words.length - 1] ?? "";
+        const hf = head ? fitText(head, tf, { width: 480, maxLines: 2, maxSize: 66, minSize: 32, caps }) : null;
+        const lf = fitText(last, tf, { width: 480, maxLines: 1, maxSize: 150, minSize: 54, caps });
+        const hy = 160 + (hf?.size ?? 0);
+        const ly = (hf ? bottomOf(hf, hy) : 150) + lf.size * 0.95;
+        const sb = sub(480, 20, 3);
+        return (
+          <>
+            {kicker && <Lines fit={kicker} x={60} y={92} anchor="start" font={bf} fill={text} tracking={250} opacity={0.75} />}
+            {hf && <Lines fit={hf} x={60} y={hy} anchor="start" font={tf} fill={text} />}
+            <Lines fit={lf} x={60} y={ly} anchor="start" font={tf} fill={deepAccent} />
+            <rect x="60" y={ly + 26} width="480" height="1.2" fill={text} opacity=".7" />
+            {sb && <Lines fit={sb} x={60} y={ly + 64} anchor="start" font={bf} fill={text} opacity={0.85} />}
+            {wantsFrame && (
+              <>
+                <clipPath id={`${uid}p`}><rect x="330" y="530" width="210" height="270" /></clipPath>
+                <rect x="330" y="530" width="210" height="270" fill={mix(paper, "#6f7780", 0.55)} />
+                {photo ? <Pic p={photo} x={330} y={530} w={210} h={270} clip={`${uid}p`} /> : <Silhouette x={330} y={530} w={210} h={270} tone="#c9ced3" />}
+              </>
+            )}
+            {author && (
+              <>
+                <rect x="60" y="748" width="240" height="52" fill="none" stroke={text} strokeWidth="1.4" />
+                <Lines fit={{ ...author, size: Math.min(author.size, 20) }} x={180} y={781} font={bf} fill={text} tracking={150} />
+              </>
+            )}
+          </>
+        );
+      }
+      case "block": {
+        const fit = fitText(spec.title, tf, { width: 488, maxLines: 4, maxSize: 96, minSize: 40, caps, maxHeight: 260 });
+        const y = 120 + fit.size;
+        const sb = sub(488, 18, 2);
+        const w = author ? Math.min(520, author.lines[0].length * 15 + 56) : 0;
+        return (
+          <>
+            {wantsFrame && (
+              <>
+                <clipPath id={`${uid}p`}><rect x="0" y="470" width="600" height="430" /></clipPath>
+                <rect x="0" y="470" width="600" height="430" fill={mix(c.bg, "#808890", 0.35)} />
+                {photo ? <Pic p={photo} x={0} y={470} w={600} h={430} clip={`${uid}p`} /> : <Silhouette x={150} y={490} w={300} h={410} tone={tone} />}
+              </>
+            )}
+            {kicker && <Lines fit={kicker} x={56} y={84} anchor="start" font={bf} fill={c.accent} tracking={250} />}
+            <Lines fit={fit} x={56} y={y} anchor="start" font={tf} fill={c.ink} lastFill={c.accent} />
+            {sb && <Lines fit={sb} x={56} y={Math.min(bottomOf(fit, y) + 44, 436)} anchor="start" font={bf} fill={c.ink} opacity={0.85} />}
+            {author && (
+              <>
+                <rect x="0" y="826" width={w} height="48" fill={c.ink} />
+                <Lines fit={{ ...author, size: Math.min(author.size, 19) }} x={28} y={857} anchor="start" font={bf} fill={c.bg} tracking={150} />
+              </>
+            )}
+          </>
+        );
+      }
+      case "minimal": {
+        const fit = fitText(spec.title, tf, { width: 500, maxLines: 3, maxSize: 124, minSize: 52, caps: true, maxHeight: 300 });
+        const y = 140 + fit.size;
+        const sb = sub(440, 17, 2);
+        return (
+          <>
+            {author && <Lines fit={{ ...author, size: 16 }} x={300} y={80} font={bf} fill={text} tracking={350} opacity={0.8} />}
+            <Lines fit={fit} x={300} y={y} font={tf} fill={text} lastFill={deepAccent} />
+            <rect x="270" y={bottomOf(fit, y) + 28} width="60" height="1.6" fill={text} />
+            {wantsFrame && (
+              <>
+                <clipPath id={`${uid}p`}><circle cx="300" cy="676" r="140" /></clipPath>
+                <circle cx="300" cy="676" r="140" fill={mix(paper, "#6f7780", 0.45)} />
+                {photo ? <Pic p={photo} x={160} y={536} w={280} h={280} clip={`${uid}p`} /> : <Silhouette x={160} y={560} w={280} h={256} tone="#c9ced3" />}
+              </>
+            )}
+            {sb && <Lines fit={sb} x={300} y={wantsFrame ? 866 : 700} font={bf} fill={text} opacity={0.8} />}
+          </>
+        );
+      }
+      case "split": {
+        const fit = fitText(spec.title, tf, { width: 520, maxLines: 4, maxSize: 100, minSize: 42, caps, maxHeight: 330 });
+        const y = 110 + fit.size;
+        const a = author ? { ...author, size: 18 } : null;
+        const sb = sub(460, 16, 1);
+        const left = text === c.bg ? c.bg : c.bg;
+        return (
+          <>
+            <clipPath id={`${uid}l`}><rect x="0" y="0" width="300" height="900" /></clipPath>
+            <clipPath id={`${uid}r`}><rect x="300" y="0" width="300" height="900" /></clipPath>
+            <Lines fit={fit} x={300} y={y} font={tf} fill={left} clip={`${uid}l`} lastFill={deepAccent} />
+            <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} clip={`${uid}r`} lastFill={c.accent} />
+            {wantsFrame && (
+              <>
+                <clipPath id={`${uid}p`}><path d="M180 790V560a120 120 0 01240 0v230z" /></clipPath>
+                <path d="M180 790V560a120 120 0 01240 0v230z" fill={mix(c.bg, "#808890", 0.4)} />
+                {photo ? <Pic p={photo} x={180} y={440} w={240} h={350} clip={`${uid}p`} /> : <Silhouette x={180} y={470} w={240} h={320} tone={tone} />}
+              </>
+            )}
+            {a && <><Lines fit={a} x={300} y={846} font={bf} fill={left} tracking={300} clip={`${uid}l`} /><Lines fit={a} x={300} y={846} font={bf} fill={c.ink} tracking={300} clip={`${uid}r`} /></>}
+            {sb && <><Lines fit={sb} x={300} y={874} font={bf} fill={left} opacity={0.8} clip={`${uid}l`} /><Lines fit={sb} x={300} y={874} font={bf} fill={c.ink} opacity={0.8} clip={`${uid}r`} /></>}
+          </>
+        );
+      }
+      case "editorial": {
+        const italic = tf.kind === "serif" && !caps;
+        const fit = fitText(spec.title, tf, { width: 488, maxLines: 4, maxSize: 112, minSize: 48, italic, caps, maxHeight: 340 });
+        const y = 150 + fit.size;
+        const end = bottomOf(fit, y);
+        const sb = sub(300, 19, 4);
+        return (
+          <>
+            {kicker && <Lines fit={kicker} x={56} y={90} anchor="start" font={bf} fill={c.accent} tracking={250} />}
+            <Lines fit={fit} x={56} y={y} anchor="start" font={tf} fill={c.ink} italic={italic} lastFill={c.accent} />
+            <rect x="56" y={end + 30} width="64" height="2" fill={c.accent} />
+            {sb && <Lines fit={sb} x={56} y={end + 66} anchor="start" font={bf} fill={c.ink} opacity={0.8} />}
+            {wantsFrame && (
+              <>
+                <rect x="352" y="570" width="196" height="268" fill="none" stroke={c.accent} strokeWidth="1.4" />
+                <clipPath id={`${uid}p`}><rect x="340" y="582" width="196" height="268" /></clipPath>
+                <rect x="340" y="582" width="196" height="268" fill={mix(c.bg, "#808890", 0.4)} />
+                {photo ? <Pic p={photo} x={340} y={582} w={196} h={268} clip={`${uid}p`} /> : <Silhouette x={340} y={582} w={196} h={268} tone={tone} />}
+              </>
+            )}
+            {author && <Lines fit={{ ...author, size: 19 }} x={56} y={858} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+          </>
+        );
+      }
+      case "arch": {
+        const fit = fitText(spec.title, tf, { width: 480, maxLines: 3, maxSize: 76, minSize: 36, caps, maxHeight: 190 });
+        const y = 104 + fit.size;
+        const sb = sub(440, 17, 1);
+        const arch = "M110 790V520a190 190 0 01380 0v270z";
+        return (
+          <>
+            {kicker && <Lines fit={kicker} x={300} y={62} font={bf} fill={c.accent} tracking={300} />}
+            <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} lastFill={c.accent} />
+            <clipPath id={`${uid}p`}><path d={arch} /></clipPath>
+            <path d={arch} fill={wantsFrame ? mix(c.bg, "#808890", 0.4) : c.accent} opacity={wantsFrame ? 1 : 0.28} />
+            {wantsFrame ? (photo ? <Pic p={photo} x={110} y={330} w={380} h={460} clip={`${uid}p`} /> : <Silhouette x={110} y={340} w={380} h={450} tone={tone} />) : <circle cx="300" cy="500" r="74" fill={c.accent} />}
+            <path d="M92 790h416" stroke={c.accent} strokeWidth="2.4" />
+            {sb && <Lines fit={sb} x={300} y={826} font={bf} fill={c.ink} opacity={0.8} />}
+            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={866} font={bf} fill={c.ink} tracking={350} />}
+          </>
+        );
+      }
+      case "abstract":
+      default: {
+        const fit = fitText(spec.title, tf, { width: 488, maxLines: 4, maxSize: 124, minSize: 52, caps, maxHeight: 360 });
+        const y = 360 + fit.size;
+        const end = bottomOf(fit, y);
+        const sb = sub(488, 19, 3);
+        return (
+          <>
+            <circle cx="470" cy="190" r="240" fill={c.accent} opacity=".2" />
+            <circle cx="80" cy="780" r="270" fill={c.ink} opacity=".06" />
+            <circle cx="450" cy="700" r="92" fill={c.accent} opacity=".95" />
+            {kicker && <Lines fit={kicker} x={56} y={330} anchor="start" font={bf} fill={c.accent} tracking={250} />}
+            <Lines fit={fit} x={56} y={y} anchor="start" font={tf} fill={c.ink} lastFill={c.accent} />
+            {sb && <Lines fit={sb} x={56} y={end + 48} anchor="start" font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={{ ...author, size: 20 }} x={56} y={860} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+          </>
+        );
+      }
+    }
+  })();
+
+  const paperLayout = spec.layout === "cream" || spec.layout === "minimal";
+  const bg = spec.background;
+  const bgPlace = bg ? placeIn(bg, COVER_W, COVER_H) : null;
+  const showBg = bg !== null;
+  const halves = spec.layout === "split" && !bg;
+
+  return (
+    <svg viewBox={`0 0 ${COVER_W} ${COVER_H}`} className={className} role="img" aria-label={`Cover of ${spec.title}`} style={{ display: "block" }} data-layout={spec.layout}>
+      <clipPath id={`${uid}c`}><rect width={COVER_W} height={COVER_H} /></clipPath>
+      <g clipPath={`url(#${uid}c)`}>
+        <rect width={COVER_W} height={COVER_H} fill={paperLayout ? paper : c.bg} />
+        {showBg && bg && bgPlace && (
+          <>
+            <image href={bg.src} x={bgPlace.x} y={bgPlace.y} width={bgPlace.w} height={bgPlace.h} preserveAspectRatio="none" />
+            <rect width={COVER_W} height={COVER_H} fill={bg.dim >= 0 ? "#000" : "#fff"} opacity={Math.abs(bg.dim) / 100} />
+          </>
+        )}
+        {halves && (
+          <>
+            <rect width="300" height="900" fill={paper} />
+            <rect x="300" width="300" height="900" fill={c.bg} />
+          </>
+        )}
+        <Effects spec={spec} ink={paperLayout ? text : c.ink} accent={paperLayout ? deepAccent : c.accent} uid={uid} />
+        {content}
+      </g>
+    </svg>
+  );
+}
