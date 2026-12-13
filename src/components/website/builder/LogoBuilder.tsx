@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  drawLogo, drawMarkSquare, hasMark, LOGO_FONTS, LOGO_ICON_GROUPS, LOGO_ICONS, LOGO_PALETTES, LOGO_SHAPES, LOGO_STYLES, logoFile, normalizeSpec,
+  drawLogo, drawMarkSquare, hasMark, LOGO_FONTS, LOGO_ICON_GROUPS, LOGO_ICONS, LOGO_PALETTES, LOGO_SHAPES, LOGO_STYLES, logoFile, normalizeSpec, pictureFromUrl, prepPicture, readPicture,
   type LogoLayout, type LogoSpec,
 } from "@/lib/logo";
 import { uploadSitePhoto } from "@/lib/site-builder";
@@ -63,13 +63,13 @@ function Toggle({ on, onChange, children }: { on: boolean; onChange: (v: boolean
 }
 
 /** A small drawing of a style, with the owner's own letter or icon. */
-function Thumb({ spec, active, onPick, name }: { spec: LogoSpec; active: boolean; onPick: () => void; name: string }) {
+function Thumb({ spec, art, active, onPick, name }: { spec: LogoSpec; art: HTMLCanvasElement | null; active: boolean; onPick: () => void; name: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const draw = () => ref.current && drawMarkSquare(ref.current, spec, 96);
+    const draw = () => ref.current && drawMarkSquare(ref.current, spec, 96, art);
     draw();
     void document.fonts?.ready.then(draw);
-  }, [spec]);
+  }, [spec, art]);
   return (
     <button type="button" onClick={onPick} aria-pressed={active} className={cn("flex flex-col items-center gap-1.5 rounded-[12px] border p-2.5", active ? "border-brand-500 bg-brand-500/10" : "border-line-strong hover:border-ink/40")}>
       <span className="flex size-14 items-center justify-center rounded-[10px] bg-white"><canvas ref={ref} className="size-12" aria-hidden="true" /></span>
@@ -102,6 +102,10 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<string>("All");
   const [file, setFile] = useState<File | null>(null);
+  // The owner's own picture for the mark, as they gave it (the tidying is done on a copy), and a word when it cannot be opened.
+  const [source, setSource] = useState<HTMLCanvasElement | null>(null);
+  const [pictureNote, setPictureNote] = useState("");
+  const [newPicture, setNewPicture] = useState(false);
   const [fileUrl, setFileUrl] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
@@ -114,19 +118,33 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
 
   // A letter mark with no letter typed uses the first letter of the name.
   const eff = useMemo<LogoSpec>(() => ({ ...spec, letter: spec.letter.trim() || spec.text.trim().charAt(0) }), [spec]);
-  const marked = hasMark(eff);
+  const art = useMemo(() => (source && spec.mark === "picture" ? prepPicture(source, spec) : null), [source, spec.mark, spec.picClean, spec.picTol, spec.picMono, spec.picMono ? spec.iconColor : ""]); // eslint-disable-line react-hooks/exhaustive-deps
+  const marked = hasMark(eff, art);
 
   useEffect(() => {
     const draw = () => {
-      if (big.current) drawLogo(big.current, eff);
-      if (head.current) drawLogo(head.current, eff);
-      if (tabIcon.current) drawMarkSquare(tabIcon.current, eff, 64);
-      if (phone.current) drawMarkSquare(phone.current, eff, 128);
+      if (big.current) drawLogo(big.current, eff, art);
+      if (head.current) drawLogo(head.current, eff, art);
+      if (tabIcon.current) drawMarkSquare(tabIcon.current, eff, 64, art);
+      if (phone.current) drawMarkSquare(phone.current, eff, 128, art);
     };
     draw();
     // Fonts may still be arriving the first time.
     void document.fonts?.ready.then(draw);
-  }, [eff, mode]);
+  }, [eff, mode, art]);
+
+  // A logo made with a picture opens with that picture again.
+  useEffect(() => {
+    const saved = normalizeSpec(savedSpec, title);
+    if (saved.mark !== "picture" || !saved.picture) return;
+    let live = true;
+    void pictureFromUrl(saved.picture).then((c) => {
+      if (!live) return;
+      if (c) setSource(c);
+      else setPictureNote("Your picture could not be opened for changes here. Choose it again to change it; the logo you have stays as it is until you press Use this logo.");
+    });
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !working && onClose();
@@ -151,19 +169,45 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
     setFileUrl(URL.createObjectURL(picked));
   }
 
+  async function choosePicture(picked: File | undefined) {
+    if (!picked) return;
+    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(picked.type)) return setError("Use a PNG, JPG, WebP or SVG picture.");
+    if (picked.size > 8 * 1024 * 1024) return setError("A picture can be up to 8 MB.");
+    setError("");
+    try {
+      const c = await readPicture(picked);
+      setSource(c);
+      setNewPicture(true);
+      setPictureNote("");
+      set({ mark: "picture", picture: "pending" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That picture could not be opened.");
+    }
+  }
+
+  /** A ready-made look changes the colours and shape, but keeps the owner's picture if that is the mark. */
+  const lookOf = (patch: Partial<LogoSpec>): Partial<LogoSpec> => {
+    if (spec.mark !== "picture") return patch;
+    const { mark: _m, icon: _i, letter: _l, letterFont: _lf, letterSize: _ls, iconSize: _is, iconWeight: _iw, ...rest } = patch;
+    return rest;
+  };
+
   async function save() {
     if (mode === "upload" ? !file : !big.current) return;
     setWorking(true);
     setError("");
     try {
+      // The picture itself is kept too, so the logo can be opened again and changed.
+      let picture = spec.mark === "picture" && spec.picture !== "pending" ? spec.picture : "";
+      if (mode === "make" && spec.mark === "picture" && source && (newPicture || spec.picture === "pending")) picture = await uploadSitePhoto(await logoFile(source, "picture.png"));
       const url = await uploadSitePhoto(mode === "upload" ? file! : await logoFile(big.current!));
       let favicon: string | undefined;
       if (mode === "make" && marked && spec.fav) {
         const square = document.createElement("canvas");
-        drawMarkSquare(square, eff, 256);
+        drawMarkSquare(square, eff, 256, art);
         favicon = await uploadSitePhoto(await logoFile(square, "icon.png"));
       }
-      await onSave(url, mode === "make" ? eff : null, favicon);
+      await onSave(url, mode === "make" ? { ...eff, picture } : null, favicon);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The logo could not be saved.");
@@ -256,8 +300,8 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
                     <p className="m-0 mb-2 text-[13px] text-muted">Pick a look, then change anything you like in the other tabs.</p>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {LOGO_STYLES.map((s) => {
-                        const look = { ...eff, ...s.patch };
-                        return <Thumb key={s.label} name={s.label} spec={look} active={false} onPick={() => set(s.patch)} />;
+                        const look = { ...eff, ...lookOf(s.patch) };
+                        return <Thumb key={s.label} name={s.label} spec={look} art={art} active={false} onPick={() => set(lookOf(s.patch))} />;
                       })}
                     </div>
                   </div>
@@ -270,10 +314,42 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         <button type="button" aria-pressed={spec.mark === "icon"} onClick={() => set({ mark: "icon" })} className={chip(spec.mark === "icon")}>Icon</button>
                         <button type="button" aria-pressed={spec.mark === "letter"} onClick={() => set({ mark: "letter" })} className={chip(spec.mark === "letter")}>Letter</button>
+                        <button type="button" aria-pressed={spec.mark === "picture"} onClick={() => set({ mark: "picture", picture: spec.picture || (source ? "pending" : "") })} className={chip(spec.mark === "picture")}>My picture</button>
                       </div>
                     </div>
 
-                    {spec.mark === "icon" ? (
+                    {spec.mark === "picture" ? (
+                      <>
+                        <label className="relative flex cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border-2 border-dashed border-line-strong px-4 py-6 text-center hover:border-ink/40">
+                          <span className="text-[14px] font-bold">{source ? "Choose a different picture" : "Choose your icon or picture"}</span>
+                          <span className="text-[12px] text-muted">PNG, JPG, WebP or SVG, up to 8 MB. Your name goes beside it.</span>
+                          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(e) => { void choosePicture(e.target.files?.[0]); e.target.value = ""; }} />
+                        </label>
+                        {pictureNote && <p className="m-0 text-[12px] leading-[1.45] text-muted">{pictureNote}</p>}
+                        {source && (
+                          <>
+                            <div>
+                              <p className={cn(label, "m-0")}>Where it sits</p>
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                <button type="button" aria-pressed={spec.picFit === "free"} onClick={() => set({ picFit: "free" })} className={chip(spec.picFit === "free")}>As it is</button>
+                                <button type="button" aria-pressed={spec.picFit === "shape"} onClick={() => set({ picFit: "shape", ...(spec.shape === "none" ? { shape: "circle" as const } : {}), picSize: Math.max(spec.picSize, 100) })} className={chip(spec.picFit === "shape")}>Inside a shape</button>
+                              </div>
+                              {spec.picFit === "shape" && <p className="m-0 mt-1.5 text-[12px] text-muted">Choose the shape and its colour in the Shape tab.</p>}
+                            </div>
+                            <Slider name="Size" value={spec.picSize} min={spec.picFit === "shape" ? 60 : 40} max={spec.picFit === "shape" ? 160 : 140} step={5} onChange={(n) => set({ picSize: n })} shown={`${spec.picSize}%`} />
+                            <Toggle on={spec.picClean} onChange={(v) => set({ picClean: v })}>Take off the plain background</Toggle>
+                            {spec.picClean && <Slider name="How much counts as background" value={spec.picTol} min={5} max={80} onChange={(n) => set({ picTol: n })} />}
+                            <Toggle on={spec.picMono} onChange={(v) => set({ picMono: v })}>Make it one colour</Toggle>
+                            {spec.picMono && (
+                              <>
+                                <ColourInput name="Colour of the picture" value={spec.iconColor} onChange={(c) => set({ iconColor: c })} />
+                                <p className="m-0 text-[12px] text-muted">Best for a plain dark icon. A picture with a plain background becomes a mark in this colour.</p>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </>
+                    ) : spec.mark === "icon" ? (
                       <>
                         <div>
                           <input className={fieldClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${LOGO_ICONS.length} icons: food, shop, heart…`} aria-label="Search icons" />
@@ -314,8 +390,8 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
                         <Slider name="Letter size" value={spec.letterSize} min={30} max={80} onChange={(n) => set({ letterSize: n })} shown={`${spec.letterSize}%`} />
                       </>
                     )}
-                    {!bare && !outline && <ColourInput name={spec.mark === "icon" ? "Icon colour" : "Letter colour"} value={spec.iconColor} onChange={(c) => set({ iconColor: c })} />}
-                    {(bare || outline) && <p className="m-0 text-[12px] text-muted">{bare ? "With no shape, the mark uses the shape colour." : "With an outline, the mark uses the outline colour."} Change it in the Shape tab.</p>}
+                    {spec.mark !== "picture" && !bare && !outline && <ColourInput name={spec.mark === "icon" ? "Icon colour" : "Letter colour"} value={spec.iconColor} onChange={(c) => set({ iconColor: c })} />}
+                    {spec.mark !== "picture" && (bare || outline) && <p className="m-0 text-[12px] text-muted">{bare ? "With no shape, the mark uses the shape colour." : "With an outline, the mark uses the outline colour."} Change it in the Shape tab.</p>}
                   </>
                 )}
 

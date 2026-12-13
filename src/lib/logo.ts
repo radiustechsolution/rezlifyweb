@@ -5,13 +5,22 @@ export { LOGO_ICONS, LOGO_ICON_GROUPS } from "./logo-icons";
 
 export type LogoShape = "circle" | "rounded" | "square" | "leaf" | "hexagon" | "diamond" | "shield" | "none";
 export type LogoLayout = "side" | "stacked" | "icon" | "text";
-export type LogoMark = "icon" | "letter";
+export type LogoMark = "icon" | "letter" | "picture";
+/** A picture the owner uploaded: drawn as it is, or filling the shape. */
+export type LogoFit = "free" | "shape";
 export type LogoFill = "solid" | "gradient" | "outline";
 
 /** Everything that makes the logo, kept with the website so Edit can open it again. Keep keys one word (no underscores). */
 export type LogoSpec = {
   v: 2;
   mark: LogoMark;
+  /** The owner's uploaded picture (its address), used when the mark is a picture. */
+  picture: string;
+  picFit: LogoFit;
+  picSize: number; // percent
+  picClean: boolean; // take the plain background off
+  picTol: number; // how much counts as background
+  picMono: boolean; // one colour (the icon colour)
   icon: string;
   letter: string;
   letterFont: string;
@@ -74,6 +83,12 @@ export const LOGO_PALETTES: { label: string; shape: string; shape2: string; icon
 export const DEFAULT_LOGO: LogoSpec = {
   v: 2,
   mark: "icon",
+  picture: "",
+  picFit: "free",
+  picSize: 100,
+  picClean: false,
+  picTol: 30,
+  picMono: false,
   icon: "chef-hat",
   letter: "",
   letterFont: "modern",
@@ -133,7 +148,11 @@ export function normalizeSpec(raw: unknown, title: string): LogoSpec {
   if (!LOGO_SHAPES.some((s) => s.key === out.shape)) out.shape = base.shape;
   if (!["side", "stacked", "icon", "text"].includes(out.layout as string)) out.layout = base.layout;
   if (!["solid", "gradient", "outline"].includes(out.fill as string)) out.fill = base.fill;
-  if (out.mark !== "letter") out.mark = "icon";
+  if (out.mark !== "letter" && out.mark !== "picture") out.mark = "icon";
+  if (out.picFit !== "shape") out.picFit = "free";
+  out.picSize = Math.min(160, Math.max(40, Number(out.picSize) || 100));
+  out.picTol = Math.min(80, Math.max(5, Number(out.picTol) || 30));
+  if (out.mark === "picture" && !out.picture) out.mark = "icon";
   if (typeof r.text !== "string") out.text = title;
   return out as LogoSpec;
 }
@@ -154,7 +173,21 @@ const FALLBACK_FONT = LOGO_FONTS[0];
 const fontOf = (key: string) => LOGO_FONTS.find((f) => f.key === key) ?? FALLBACK_FONT;
 
 /** Whether the logo has a mark to draw (a "name only" logo does not). */
-export const hasMark = (spec: LogoSpec) => spec.layout !== "text" && (spec.mark === "icon" || spec.letter.trim().length > 0);
+export const hasMark = (spec: LogoSpec, art?: CanvasImageSource | null) =>
+  spec.layout !== "text" && (spec.mark === "icon" || (spec.mark === "picture" ? !!art : spec.letter.trim().length > 0));
+
+/** The room the mark takes: a square, except a picture drawn as it is, which keeps its own shape. */
+function markDims(spec: LogoSpec, art?: CanvasImageSource | null): { w: number; h: number } {
+  if (spec.mark !== "picture" || !art) return { w: BOX, h: BOX };
+  if (spec.picFit === "shape" && spec.shape !== "none") return { w: BOX, h: BOX };
+  const aw = (art as HTMLCanvasElement).width || BOX;
+  const ah = (art as HTMLCanvasElement).height || BOX;
+  const ratio = Math.min(3, Math.max(0.4, aw / ah));
+  let h = BOX * (spec.picSize / 100);
+  let w = h * ratio;
+  if (w > BOX * 2.4) { w = BOX * 2.4; h = w / ratio; }
+  return { w, h };
+}
 
 /** Width of a line of text, with the extra space between letters. */
 function measure(ctx: CanvasRenderingContext2D, text: string, spacing: number): number {
@@ -176,12 +209,13 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 }
 
 /** Draws the logo, sizing the canvas to fit it. */
-export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec): void {
+export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec, art?: CanvasImageSource | null): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const font = fontOf(spec.font);
   const text = spec.caps ? spec.text.trim().toUpperCase() : spec.text.trim();
-  const mark = hasMark(spec);
+  const mark = hasMark(spec, art);
+  const { w: mw, h: mh } = markDims(spec, art);
   const showText = (spec.layout !== "icon" || !mark) && text.length > 0;
   const stacked = spec.layout === "stacked" && mark;
   const textPx = Math.round((stacked ? 84 : 104) * (spec.textSize / 100));
@@ -194,17 +228,17 @@ export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec): void {
   let w: number;
   let h: number;
   if (!showText) {
-    w = BOX + pad * 2;
-    h = BOX + pad * 2;
+    w = mw + pad * 2;
+    h = mh + pad * 2;
   } else if (!mark) {
     w = textW + pad * 2;
     h = textPx * 1.3 + pad * 2;
   } else if (stacked) {
-    w = Math.max(BOX, textW) + pad * 2;
-    h = BOX + gap * 0.6 + textPx * 1.2 + pad * 2;
+    w = Math.max(mw, textW) + pad * 2;
+    h = mh + gap * 0.6 + textPx * 1.2 + pad * 2;
   } else {
-    w = BOX + gap + textW + pad * 2;
-    h = Math.max(BOX, textPx * 1.3) + pad * 2;
+    w = mw + gap + textW + pad * 2;
+    h = Math.max(mh, textPx * 1.3) + pad * 2;
   }
   canvas.width = Math.ceil(w);
   canvas.height = Math.ceil(h);
@@ -219,34 +253,35 @@ export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec): void {
     drawText(ctx, text, pad, h / 2 + textPx * 0.04, spec.spacing);
     return;
   }
-  const boxX = stacked && showText ? (w - BOX) / 2 : pad;
-  const boxY = stacked || !showText ? pad : pad + (rowH - BOX) / 2;
-  drawMark(ctx, spec, boxX, boxY, BOX);
+  const boxX = stacked && showText ? (w - mw) / 2 : pad;
+  const boxY = stacked || !showText ? pad : pad + (rowH - mh) / 2;
+  drawMark(ctx, spec, boxX, boxY, BOX, art, mw, mh);
 
   if (showText) {
     ctx.font = font.css(textPx);
     ctx.fillStyle = spec.textColor;
     if (stacked) {
-      drawText(ctx, text, (w - textW) / 2, pad + BOX + gap * 0.6 + (textPx * 1.2) / 2, spec.spacing);
+      drawText(ctx, text, (w - textW) / 2, pad + mh + gap * 0.6 + (textPx * 1.2) / 2, spec.spacing);
     } else {
-      drawText(ctx, text, pad + BOX + gap, h / 2 + textPx * 0.04, spec.spacing);
+      drawText(ctx, text, pad + mw + gap, h / 2 + textPx * 0.04, spec.spacing);
     }
   }
 }
 
 /** Just the mark, as a square of the given size: used for the browser icon and the small previews. */
-export function drawMarkSquare(canvas: HTMLCanvasElement, spec: LogoSpec, px: number): void {
+export function drawMarkSquare(canvas: HTMLCanvasElement, spec: LogoSpec, px: number, art?: CanvasImageSource | null): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   canvas.width = px;
   canvas.height = px;
   ctx.clearRect(0, 0, px, px);
   const pad = px * 0.04;
+  const { w, h } = markDims(spec, art);
+  const s = (px - pad * 2) / Math.max(w, h);
   ctx.save();
-  ctx.translate(pad, pad);
-  const s = (px - pad * 2) / BOX;
+  ctx.translate((px - w * s) / 2, (px - h * s) / 2);
   ctx.scale(s, s);
-  drawMark(ctx, { ...spec, shadow: false }, 0, 0, BOX);
+  drawMark(ctx, { ...spec, shadow: false }, 0, 0, BOX, art, w, h);
   ctx.restore();
 }
 
@@ -316,10 +351,161 @@ function shapePath(shape: LogoShape, size: number, inset: number): Path2D {
   return p;
 }
 
+/** The owner's picture: as it is (its own shape, no frame) or filling the chosen shape. */
+function drawPicture(ctx: CanvasRenderingContext2D, spec: LogoSpec, x: number, y: number, size: number, art: CanvasImageSource, w: number, h: number) {
+  const aw = (art as HTMLCanvasElement).width || size;
+  const ah = (art as HTMLCanvasElement).height || size;
+  ctx.save();
+  ctx.translate(x, y);
+  if (spec.picFit === "shape" && spec.shape !== "none") {
+    const edge = SOFT.has(spec.shape) ? 7 : 0;
+    const path = shapePath(spec.shape, size, edge + (SOFT.has(spec.shape) ? 6 : 0));
+    ctx.save();
+    if (spec.shadow) { ctx.shadowColor = "rgba(0,0,0,0.28)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 9; }
+    ctx.fillStyle = paint(ctx, spec, size);
+    ctx.fill(path);
+    if (SOFT.has(spec.shape)) { ctx.shadowColor = "transparent"; ctx.lineWidth = 12; ctx.lineJoin = "round"; ctx.strokeStyle = paint(ctx, spec, size); ctx.stroke(path); }
+    ctx.restore();
+    ctx.clip(path);
+    // Fill the shape (cover), then scale around the middle: under 100% leaves a rim of the shape colour.
+    const cover = Math.max(size / aw, size / ah) * (spec.picSize / 100);
+    const dw = aw * cover;
+    const dh = ah * cover;
+    ctx.drawImage(art, (size - dw) / 2, (size - dh) / 2, dw, dh);
+  } else {
+    if (spec.shadow) { ctx.shadowColor = "rgba(0,0,0,0.28)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 9; }
+    ctx.drawImage(art, 0, 0, w, h);
+  }
+  ctx.restore();
+}
+
+/* ------------------------------ the owner's picture ------------------------------ */
+
+const PICTURE_MAX = 800;
+
+function loadImage(src: string, cors: boolean): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (cors) img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("That picture could not be opened."));
+    img.src = src;
+  });
+}
+
+function toCanvas(img: HTMLImageElement): HTMLCanvasElement {
+  // An SVG with no size of its own reports 0: give it room to draw in.
+  const nw = img.naturalWidth || 512;
+  const nh = img.naturalHeight || 512;
+  const k = Math.min(1, PICTURE_MAX / Math.max(nw, nh)) || 1;
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(nw * k));
+  c.height = Math.max(1, Math.round(nh * k));
+  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+/** A picture from the owner's computer, as a canvas no bigger than 800 pixels, so it stays light. */
+export async function readPicture(file: File): Promise<HTMLCanvasElement> {
+  const url = URL.createObjectURL(file);
+  try {
+    return toCanvas(await loadImage(url, false));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** A picture saved earlier, opened again. Null when the address does not allow it to be edited here. */
+export async function pictureFromUrl(url: string): Promise<HTMLCanvasElement | null> {
+  try {
+    const c = toCanvas(await loadImage(url, true));
+    c.getContext("2d")?.getImageData(0, 0, 1, 1); // throws if the browser will not let this page change the picture
+    return c;
+  } catch {
+    return null;
+  }
+}
+
+const hexRgb = (hex: string): [number, number, number] => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+/** Makes the plain background around a picture see-through: whatever joins the edges and looks like the corners. */
+function removeBackdrop(d: Uint8ClampedArray, w: number, h: number, tol: number) {
+  const at = (x: number, y: number) => (y * w + x) * 4;
+  const corners = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)].filter((i) => d[i + 3] > 200);
+  if (corners.length < 2) return; // already see-through
+  const bg = [0, 1, 2].map((c) => corners.reduce((sum, i) => sum + d[i + c], 0) / corners.length);
+  const dist = (i: number) => Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]));
+  const gone = new Uint8Array(w * h);
+  const stack: number[] = [];
+  const push = (x: number, y: number) => {
+    const k = y * w + x;
+    if (gone[k] || dist(k * 4) > tol) return;
+    gone[k] = 1;
+    stack.push(k);
+  };
+  for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+  for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+  while (stack.length) {
+    const k = stack.pop() as number;
+    const x = k % w;
+    const y = (k - x) / w;
+    if (x > 0) push(x - 1, y);
+    if (x < w - 1) push(x + 1, y);
+    if (y > 0) push(x, y - 1);
+    if (y < h - 1) push(x, y + 1);
+  }
+  for (let k = 0; k < gone.length; k++) if (gone[k]) d[k * 4 + 3] = 0;
+  // A soft edge: pixels touching the removed area that are nearly background fade out instead of keeping a halo.
+  const soft = tol * 1.7;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const k = y * w + x;
+      if (gone[k] || !(gone[k - 1] || gone[k + 1] || gone[k - w] || gone[k + w])) continue;
+      const dd = dist(k * 4);
+      if (dd < soft) d[k * 4 + 3] = Math.round(255 * Math.max(0, (dd - tol) / (soft - tol)));
+    }
+  }
+}
+
+/** The picture with what the owner asked for done to it. The original is left alone. */
+export function prepPicture(src: HTMLCanvasElement, spec: LogoSpec): HTMLCanvasElement {
+  if (!spec.picClean && !spec.picMono) return src;
+  const c = document.createElement("canvas");
+  c.width = src.width;
+  c.height = src.height;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return src;
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  if (spec.picClean) removeBackdrop(d, c.width, c.height, spec.picTol);
+  if (spec.picMono) {
+    const [r, g, b] = hexRgb(spec.iconColor);
+    let clear = false;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { clear = true; break; }
+    for (let i = 0; i < d.length; i += 4) {
+      // A picture with nothing see-through is a dark mark on a light page: its darkness becomes the ink.
+      if (!clear) d[i + 3] = Math.round(255 - (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114));
+      d[i] = r;
+      d[i + 1] = g;
+      d[i + 2] = b;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
 /** Corners that are drawn with a thick round-joined edge, so the points are soft. */
 const SOFT = new Set<LogoShape>(["hexagon", "diamond", "shield"]);
 
-function drawMark(ctx: CanvasRenderingContext2D, spec: LogoSpec, x: number, y: number, size: number) {
+function drawMark(ctx: CanvasRenderingContext2D, spec: LogoSpec, x: number, y: number, size: number, art?: CanvasImageSource | null, w = size, h = size) {
+  if (spec.mark === "picture") {
+    if (art) drawPicture(ctx, spec, x, y, size, art, w, h);
+    return;
+  }
   const bare = spec.shape === "none";
   const outline = spec.fill === "outline" && !bare;
   const ink = bare || outline ? paint(ctx, { ...spec, fill: bare ? spec.fill : "solid" }, size) : spec.iconColor;
