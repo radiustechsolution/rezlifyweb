@@ -147,6 +147,11 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
           <Text label="Title" value={value.title} max={90} onChange={(v) => set({ title: v })} />
           <Text label="Subtitle" value={value.subtitle} max={120} onChange={(v) => set({ subtitle: v })} />
           <Text label="Name on the cover" value={value.author} max={60} onChange={(v) => set({ author: v })} />
+          <div className="space-y-1.5">
+            <Slider label="Name left and right" value={value.authorX} min={-300} max={300} onChange={(authorX) => set({ authorX })} />
+            <Slider label="Name up and down" value={value.authorY} min={-420} max={420} onChange={(authorY) => set({ authorY })} />
+            {(value.authorX !== 0 || value.authorY !== 0) && <button type="button" className={small} onClick={() => set({ authorX: 0, authorY: 0 })}>Put the name back</button>}
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="block">
               <span className="text-[12px] text-muted">Title font</span>

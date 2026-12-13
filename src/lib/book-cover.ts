@@ -89,6 +89,9 @@ export type CoverSpec = {
   title: string;
   subtitle: string;
   author: string;
+  /** Where the name sits, as a move from its usual place (cover units, 600 wide). */
+  authorX: number;
+  authorY: number;
   titleFont: string;
   bodyFont: string;
   background: (Placed & { dim: number }) | null;
@@ -105,6 +108,8 @@ export const DEFAULT_COVER: CoverSpec = {
   title: "Your Book Title",
   subtitle: "A short line about your book",
   author: "Your Name",
+  authorX: 0,
+  authorY: 0,
   titleFont: "cinzel",
   bodyFont: "montserrat",
   background: null,
@@ -157,6 +162,8 @@ export function normalizeCover(raw: unknown): CoverSpec {
     title: text(r.title, 90, d.title),
     subtitle: text(r.subtitle, 120, d.subtitle),
     author: text(r.author, 60, d.author),
+    authorX: clamp(r.authorX, -300, 300, 0),
+    authorY: clamp(r.authorY, -420, 420, 0),
     titleFont: COVER_FONTS.some((f) => f.key === r.titleFont) ? (r.titleFont as string) : d.titleFont,
     bodyFont: COVER_FONTS.some((f) => f.key === r.bodyFont) ? (r.bodyFont as string) : d.bodyFont,
     background: bg ? { ...bg, dim: clamp(bgRaw.dim, -80, 90, 30) } : null,

@@ -127,6 +127,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
   const paper = c.light;
   const tone = darkBg ? "#7d8791" : "#9aa3ab";
 
+  const move = `translate(${spec.authorX ?? 0} ${spec.authorY ?? 0})`;
   const kicker = spec.kicker.trim() ? small(spec.kicker, bf, 15, 480, 1, true, 250) : null;
   const sub = (w: number, size = 19, lines = 2) => (spec.subtitle.trim() ? small(spec.subtitle, bf, size, w, lines) : null);
   const author = spec.author.trim() ? small(spec.author, bf, 21, 480, 1, true, 300) : null;
@@ -152,7 +153,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             <rect x="230" y="104" width="140" height="1.5" fill={c.accent} />
             <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} tracking={40} lastFill={c.accent} />
             {sb && <Lines fit={sb} x={300} y={end + 50} font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={author} x={300} y={wantsFrame ? 862 : 830} font={bf} fill={c.ink} tracking={350} />}
+            {author && <g transform={move}><Lines fit={author} x={300} y={wantsFrame ? 862 : 830} font={bf} fill={c.ink} tracking={350} /></g>}
           </>
         );
       }
@@ -180,10 +181,10 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
               </>
             )}
             {author && (
-              <>
+              <g transform={move}>
                 <rect x="60" y="748" width="240" height="52" fill="none" stroke={text} strokeWidth="1.4" />
                 <Lines fit={{ ...author, size: Math.min(author.size, 20) }} x={180} y={781} font={bf} fill={text} tracking={150} />
-              </>
+              </g>
             )}
           </>
         );
@@ -206,10 +207,10 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             <Lines fit={fit} x={56} y={y} anchor="start" font={tf} fill={c.ink} lastFill={c.accent} />
             {sb && <Lines fit={sb} x={56} y={Math.min(bottomOf(fit, y) + 44, 436)} anchor="start" font={bf} fill={c.ink} opacity={0.85} />}
             {author && (
-              <>
+              <g transform={move}>
                 <rect x="0" y="826" width={w} height="48" fill={c.ink} />
                 <Lines fit={{ ...author, size: Math.min(author.size, 19) }} x={28} y={857} anchor="start" font={bf} fill={c.bg} tracking={150} />
-              </>
+              </g>
             )}
           </>
         );
@@ -220,7 +221,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         const sb = sub(440, 17, 2);
         return (
           <>
-            {author && <Lines fit={{ ...author, size: 16 }} x={300} y={80} font={bf} fill={text} tracking={350} opacity={0.8} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 16 }} x={300} y={80} font={bf} fill={text} tracking={350} opacity={0.8} /></g>}
             <Lines fit={fit} x={300} y={y} font={tf} fill={text} lastFill={deepAccent} />
             <rect x="270" y={bottomOf(fit, y) + 28} width="60" height="1.6" fill={text} />
             {wantsFrame && (
@@ -265,7 +266,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             <rect x="0" y="745" width="600" height="155" fill={c.bg} opacity=".9" />
             {headFit && <Lines fit={headFit} x={300} y={786 + (headFit.lines.length > 1 ? 0 : 10)} font={tf} fill={c.ink} tracking={80} />}
             {sb && <Lines fit={sb} x={300} y={834} font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={872} font={bf} fill={c.ink} tracking={300} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 19 }} x={300} y={872} font={bf} fill={c.ink} tracking={300} /></g>}
           </>
         );
       }
@@ -288,7 +289,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
                 {photo ? <Pic p={photo} x={180} y={440} w={240} h={350} clip={`${uid}p`} /> : <Silhouette x={180} y={470} w={240} h={320} tone={tone} />}
               </>
             )}
-            {a && <><Lines fit={a} x={300} y={846} font={bf} fill={left} tracking={300} clip={`${uid}l`} /><Lines fit={a} x={300} y={846} font={bf} fill={c.ink} tracking={300} clip={`${uid}r`} /></>}
+            {a && <g transform={move}><Lines fit={a} x={300} y={846} font={bf} fill={left} tracking={300} clip={`${uid}l`} /><Lines fit={a} x={300} y={846} font={bf} fill={c.ink} tracking={300} clip={`${uid}r`} /></g>}
             {sb && <><Lines fit={sb} x={300} y={874} font={bf} fill={left} opacity={0.8} clip={`${uid}l`} /><Lines fit={sb} x={300} y={874} font={bf} fill={c.ink} opacity={0.8} clip={`${uid}r`} /></>}
           </>
         );
@@ -313,7 +314,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
                 {photo ? <Pic p={photo} x={340} y={582} w={196} h={268} clip={`${uid}p`} /> : <Silhouette x={340} y={582} w={196} h={268} tone={tone} />}
               </>
             )}
-            {author && <Lines fit={{ ...author, size: 19 }} x={56} y={858} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 19 }} x={56} y={858} anchor="start" font={bf} fill={c.ink} tracking={300} /></g>}
           </>
         );
       }
@@ -331,7 +332,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             {wantsFrame ? (photo ? <Pic p={photo} x={110} y={330} w={380} h={460} clip={`${uid}p`} /> : <Silhouette x={110} y={340} w={380} h={450} tone={tone} />) : <circle cx="300" cy="500" r="74" fill={c.accent} />}
             <path d="M92 790h416" stroke={c.accent} strokeWidth="2.4" />
             {sb && <Lines fit={sb} x={300} y={826} font={bf} fill={c.ink} opacity={0.8} />}
-            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={866} font={bf} fill={c.ink} tracking={350} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 19 }} x={300} y={866} font={bf} fill={c.ink} tracking={350} /></g>}
           </>
         );
       }
@@ -346,7 +347,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             <Lines fit={fit} x={56} y={y} anchor="start" font={tf} fill={c.ink} lastFill={c.accent} />
             <rect x="56" y={end + 36} width="90" height="6" fill={c.accent} />
             {sb && <Lines fit={sb} x={56} y={end + 90} anchor="start" font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={{ ...author, size: 20 }} x={56} y={846} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 20 }} x={56} y={846} anchor="start" font={bf} fill={c.ink} tracking={300} /></g>}
           </>
         );
       }
@@ -369,7 +370,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             <rect x="60" y={top + 34} width="60" height="3" fill={c.accent} />
             <Lines fit={fit} x={60} y={y} anchor="start" font={tf} fill={c.ink} />
             {sb && <Lines fit={sb} x={60} y={end + 38} anchor="start" font={bf} fill={c.ink} opacity={0.85} />}
-            {author && <Lines fit={{ ...author, size: 18 }} x={60} y={868} anchor="start" font={bf} fill={c.accent} tracking={300} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 18 }} x={60} y={868} anchor="start" font={bf} fill={c.accent} tracking={300} /></g>}
           </>
         );
       }
@@ -389,7 +390,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             {kicker && <Lines fit={kicker} x={300} y={300} font={bf} fill={c.accent} tracking={300} />}
             <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} lastFill={c.accent} />
             {sb && <Lines fit={sb} x={300} y={end + 48} font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={760} font={bf} fill={c.ink} tracking={350} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 19 }} x={300} y={760} font={bf} fill={c.ink} tracking={350} /></g>}
           </>
         );
       }
@@ -408,7 +409,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             <path d={`M240 ${end + 38}h120`} stroke={c.accent} strokeWidth="1.5" />
             <circle cx="300" cy={end + 38} r="4" fill={c.accent} />
             {sb && <Lines fit={sb} x={300} y={end + 84} font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={{ ...author, size: 18 }} x={300} y={790} font={bf} fill={c.ink} tracking={350} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 18 }} x={300} y={790} font={bf} fill={c.ink} tracking={350} /></g>}
           </>
         );
       }
@@ -430,7 +431,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             {kicker && <Lines fit={kicker} x={300} y={520} font={bf} fill={c.accent} tracking={300} />}
             <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} />
             {sb && <Lines fit={sb} x={300} y={end + 40} font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={856} font={bf} fill={c.ink} tracking={350} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 19 }} x={300} y={856} font={bf} fill={c.ink} tracking={350} /></g>}
           </>
         );
       }
@@ -446,7 +447,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             {kicker && <Lines fit={kicker} x={118} y={170} anchor="start" font={bf} fill={c.accent} tracking={250} />}
             <Lines fit={fit} x={118} y={y} anchor="start" font={tf} fill={c.ink} />
             {sb && <Lines fit={sb} x={118} y={end + 56} anchor="start" font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={{ ...author, size: 20 }} x={118} y={846} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 20 }} x={118} y={846} anchor="start" font={bf} fill={c.ink} tracking={300} /></g>}
           </>
         );
       }
@@ -464,7 +465,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             {kicker && <Lines fit={kicker} x={56} y={330} anchor="start" font={bf} fill={c.accent} tracking={250} />}
             <Lines fit={fit} x={56} y={y} anchor="start" font={tf} fill={c.ink} lastFill={c.accent} />
             {sb && <Lines fit={sb} x={56} y={end + 48} anchor="start" font={bf} fill={c.ink} opacity={0.82} />}
-            {author && <Lines fit={{ ...author, size: 20 }} x={56} y={860} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+            {author && <g transform={move}><Lines fit={{ ...author, size: 20 }} x={56} y={860} anchor="start" font={bf} fill={c.ink} tracking={300} /></g>}
           </>
         );
       }
