@@ -8,6 +8,7 @@ import { AlbumPicker } from "./AlbumPicker";
 import { ProductPicker } from "./ProductPicker";
 import { SaleProductPicker } from "./SaleProductPicker";
 import { IconColor } from "./IconColor";
+import { StockPhotoPicker } from "./StockPhotoPicker";
 import { ButtonEditor } from "./ButtonEditor";
 import { Ico } from "./icons";
 import { fieldClass, Group, Panel } from "./Group";
@@ -148,6 +149,12 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, on
 function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; content: Record<string, unknown>; busy: boolean; onSave: (content: Record<string, unknown>) => Promise<void> }) {
   const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [stock, setStock] = useState<PhotoSlot | null>(null);
+
+  async function addFromStock(slot: PhotoSlot, url: string) {
+    const current = slot.many && Array.isArray(content[slot.key]) ? (content[slot.key] as string[]) : [];
+    await onSave({ ...content, [slot.key]: slot.many ? [...current, url].slice(0, MAX_SECTION_PHOTOS) : url });
+  }
 
   async function add(slot: PhotoSlot, files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -212,10 +219,18 @@ function PhotoSlots({ slots, content, busy, onSave }: { slots: PhotoSlot[]; cont
                   </label>
                 </li>
               )}
+              {!full && (
+                <li>
+                  <button type="button" disabled={busy || sending !== null} onClick={() => setStock(slot)} className="flex size-16 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-line-strong text-center text-[11px] font-semibold leading-tight text-muted hover:text-ink">
+                    Free photos
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         );
       })}
+      {stock && <StockPhotoPicker onPicked={(url) => addFromStock(stock, url)} onClose={() => setStock(null)} />}
       {error && <p role="alert" className="m-0 text-[13px] text-red-600">{error}</p>}
     </div>
   );
