@@ -12,6 +12,7 @@ import { BackCover } from "./BackCover";
 import { BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview";
 import { PrintPictures } from "./PrintPictures";
 import { ShareBox } from "./ShareBox";
+import { SellBox } from "./SellBox";
 import { TidyReview } from "./TidyReview";
 import { BackLook } from "./BackLook";
 import { BackLayoutPicker } from "./BackLayouts";
@@ -596,6 +597,7 @@ export function BookEditor({ id }: { id: number }) {
               <p className="m-0 text-[13px] text-muted">This is how the book looks, page by page. Page breaks in the final PDF can move by a line or two. The PDF download unlocks when you publish the book.</p>
               <PrintPictures bookId={book.id} title={book.title} cover={cover} back={book.back} already={book.hasPrint} paid={book.paid} beforeDownload={settle} onDone={() => setBook((b) => (b ? { ...b, hasPrint: true } : b))} />
               {book.paid && <ShareBox book={book} onChange={(share) => setBook((b) => (b ? { ...b, share } : b))} />}
+              {book.paid && <SellBox bookId={book.id} />}
               <BookPreview book={book} cover={cover} />
             </div>
           )}
