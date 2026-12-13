@@ -8,7 +8,9 @@ import { ACCENTS, BOOK_DESIGNS, SIZE_LABELS, newChapter, splitIntoChapters, tidy
 import { coverOf, fetchBook, persistCover, saveBook, type BookBack, type BookPatch, type SermonBook } from "@/lib/sermon-books";
 import { BuilderLoading } from "../builder/BuilderLoading";
 import { CoverEditor } from "./CoverEditor";
-import { BackCoverPage, BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview";
+import { BackCover } from "./BackCover";
+import { BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview";
+import { PrintPictures } from "./PrintPictures";
 import { BookFrame, fieldClass, smallButton } from "./BookFrame";
 
 type Tab = "write" | "pages" | "cover" | "back" | "preview";
@@ -258,6 +260,7 @@ export function BookEditor({ id }: { id: number }) {
           {tab === "preview" && (
             <div className="space-y-4">
               <p className="m-0 text-[13px] text-muted">This is how the book looks, page by page. Page breaks in the final PDF can move by a line or two. Publishing, the PDF download and sharing are coming next, so for now you can write, design and preview.</p>
+              <PrintPictures bookId={book.id} cover={cover} back={book.back} already={book.hasPrint} onDone={() => setBook((b) => (b ? { ...b, hasPrint: true } : b))} />
               <BookPreview book={book} cover={cover} />
             </div>
           )}
@@ -281,10 +284,9 @@ function BackField({ label, hint, value, max, area, onChange }: { label: string;
 }
 
 function BackPreview({ cover, back }: { cover: CoverSpec; back: BookBack }) {
-  const [ref, w] = useWidth<HTMLDivElement>();
   return (
-    <div ref={ref} className="mx-auto w-full max-w-[300px]">
-      {w > 0 && <BackCoverPage spec={cover} back={back} scale={w / 600} />}
+    <div className="mx-auto w-full max-w-[300px] overflow-hidden border border-line shadow-sm">
+      <BackCover spec={cover} back={back} className="block w-full" />
     </div>
   );
 }

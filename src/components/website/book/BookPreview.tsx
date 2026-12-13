@@ -1,8 +1,9 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { BackCover } from "./BackCover";
 import { BookCover } from "./BookCover";
-import { coverColours, fontOf, loadCoverFonts, type CoverSpec } from "@/lib/book-cover";
+import { loadCoverFonts, type CoverSpec } from "@/lib/book-cover";
 import { PAGE_H, PAGE_W, bodyCss, designHasNotes, designPaper, fontFamily, paginateBook, textBox, type BookChapter, type BookSettings, type DesignKey } from "@/lib/book-pages";
 import type { BookBack } from "@/lib/sermon-books";
 
@@ -95,35 +96,6 @@ function TitlePage({ facts, design, settings, scale }: { facts: BookFacts; desig
   );
 }
 
-export function BackCoverPage({ spec, back, scale }: { spec: CoverSpec; back: BookBack; scale: number }) {
-  const c = coverColours(spec);
-  const tf = fontOf(spec.titleFont);
-  const bf = fontOf(spec.bodyFont);
-  const has = back.blurb || back.bio || back.church || back.link;
-  return (
-    <div style={{ width: 600 * scale, height: 900 * scale }} className="relative overflow-hidden border border-line shadow-sm">
-      <div style={{ width: 600, height: 900, transform: `scale(${scale})`, transformOrigin: "top left", background: c.bg, color: c.ink, position: "absolute", left: 0, top: 0, padding: "90px 64px", fontFamily: bf.family }}>
-        {spec.background && <div style={{ position: "absolute", inset: 0, backgroundImage: `url(${spec.background.src})`, backgroundSize: "cover", backgroundPosition: "center", opacity: 0.25 }} />}
-        <div style={{ position: "relative" }}>
-          <div style={{ width: 44, height: 3, background: c.accent, marginBottom: 28 }} />
-          {back.blurb ? <p style={{ fontFamily: tf.family, fontSize: 21, lineHeight: 1.5, margin: "0 0 36px" }}>{back.blurb}</p> : <p style={{ fontSize: 14, opacity: 0.5, margin: "0 0 36px" }}>The words about this book go here.</p>}
-          {back.bio && (
-            <>
-              <div style={{ fontSize: 11, letterSpacing: ".22em", color: c.accent, marginBottom: 10 }}>ABOUT THE AUTHOR</div>
-              <p style={{ fontSize: 14, lineHeight: 1.65, margin: "0 0 30px", opacity: 0.9 }}>{back.bio}</p>
-            </>
-          )}
-          {!has && <p style={{ fontSize: 13, opacity: 0.45 }}>Add the blurb, a short bio and your church in the Back cover tab.</p>}
-        </div>
-        <div style={{ position: "absolute", left: 64, right: 64, bottom: 70, fontSize: 13, lineHeight: 1.6 }}>
-          {back.church && <div style={{ fontWeight: 600, letterSpacing: ".06em" }}>{back.church}</div>}
-          {back.link && <div style={{ opacity: 0.75 }}>{back.link}</div>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export type PreviewBook = { title: string; subtitle: string | null; author: string | null; design: DesignKey; settings: BookSettings; chapters: BookChapter[]; back: BookBack };
 
 /** The whole book laid out: cover, title page, contents, every page, back cover. */
@@ -158,7 +130,7 @@ export function BookPreview({ book, cover }: { book: PreviewBook; cover: CoverSp
           {item("Title page", <TitlePage facts={facts} design={book.design} settings={book.settings} scale={scale} />, "title")}
           {paged.contents.map((html, i) => item(i === 0 ? "Contents" : "Contents, continued", <PageView html={html} design={book.design} settings={book.settings} title={book.title} scale={scale} />, `toc${i}`))}
           {paged.pages.map((p) => item(`Page ${p.folio}`, <PageView html={p.html} folio={p.folio} opening={p.opening} design={book.design} settings={book.settings} title={book.title} scale={scale} />, `p${p.folio}`))}
-          {item("Back cover", <BackCoverPage spec={cover} back={book.back} scale={pageW / 600} />, "back")}
+          {item("Back cover", <div style={{ width: pageW, height: pageW * 1.5 }} className="overflow-hidden border border-line shadow-sm"><BackCover spec={cover} back={book.back} className="block h-full w-full" /></div>, "back")}
         </div>
       )}
       {empty && <p className="mt-6 text-center text-sm text-muted">Add your sermon text in the Write tab and its pages appear here.</p>}

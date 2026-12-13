@@ -20,6 +20,8 @@ export type SermonBook = {
   back: BookBack;
   audioId: number | null;
   words: number;
+  /** The finished cover pictures for the PDF have been made and saved. */
+  hasPrint: boolean;
   paid: boolean;
   updatedAt: string;
 };
@@ -33,7 +35,7 @@ export const createBook = (input: { title: string; author?: string; audioId?: nu
 export const saveBook = (id: number, patch: BookPatch) => call<{ data: SermonBook }>(`/api/me/books/${id}`, json("PATCH", patch)).then((r) => r.data);
 export const deleteBook = (id: number) => call<unknown>(`/api/me/books/${id}`, json("DELETE"));
 
-type Slot = "photo" | "photoalt" | "bg";
+type Slot = "photo" | "photoalt" | "bg" | "coverprint" | "backprint";
 const putImage = (id: number, slot: Slot, data: string) => call<{ data: { url: string } }>(`/api/me/books/${id}/images/${slot}`, json("PUT", { data })).then((r) => r.data.url);
 
 const isData = (s: string | undefined): s is string => typeof s === "string" && s.startsWith("data:");
@@ -78,4 +80,10 @@ export function savedAgo(iso: string): string {
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Keeps the finished front and back cover pictures the PDF is made from. */
+export async function savePrintPictures(bookId: number, front: string, back: string): Promise<void> {
+  await putImage(bookId, "coverprint", front);
+  await putImage(bookId, "backprint", back);
 }

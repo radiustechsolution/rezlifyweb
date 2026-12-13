@@ -5,7 +5,7 @@ import { forwardToLaravel } from "@/lib/server/proxy";
 
 type Ctx = { params: Promise<{ id: string; slot: string }> };
 
-const ok = (id: string, slot: string) => /^\d{1,12}$/.test(id) && ["photo", "photoalt", "bg"].includes(slot);
+const ok = (id: string, slot: string) => /^\d{1,12}$/.test(id) && ["photo", "photoalt", "bg", "coverprint", "backprint"].includes(slot);
 const missing = () => NextResponse.json({ message: "Not found." }, { status: 404 });
 
 /** PUT /api/me/books/{id}/images/{slot} : keep one cover picture (a picture up to 3 MB, sent as text). */
