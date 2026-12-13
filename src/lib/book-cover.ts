@@ -3,7 +3,7 @@
 export const COVER_W = 600;
 export const COVER_H = 900;
 
-export type LayoutKey = "goldblack" | "cream" | "block" | "minimal" | "behind" | "split" | "editorial" | "arch" | "abstract";
+export type LayoutKey = "goldblack" | "cream" | "block" | "minimal" | "behind" | "split" | "editorial" | "arch" | "abstract" | "bigtype" | "fullphoto" | "stripes" | "frame" | "circle" | "siderule";
 
 export const COVER_LAYOUTS: { key: LayoutKey; label: string; photo: boolean }[] = [
   { key: "goldblack", label: "Dark and gold", photo: true },
@@ -15,6 +15,12 @@ export const COVER_LAYOUTS: { key: LayoutKey; label: string; photo: boolean }[] 
   { key: "editorial", label: "Editorial", photo: true },
   { key: "arch", label: "Arch", photo: true },
   { key: "abstract", label: "Abstract, no photo", photo: false },
+  { key: "bigtype", label: "Big type", photo: false },
+  { key: "fullphoto", label: "Full photo", photo: true },
+  { key: "stripes", label: "Stripes", photo: false },
+  { key: "frame", label: "Frame", photo: false },
+  { key: "circle", label: "Circle", photo: true },
+  { key: "siderule", label: "Side rule", photo: false },
 ];
 
 export type Palette = { key: string; label: string; bg: string; ink: string; accent: string; light: string };

@@ -335,6 +335,121 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
           </>
         );
       }
+      case "bigtype": {
+        const fit = fitText(spec.title, tf, { width: 490, maxLines: 5, maxSize: 150, minSize: 60, caps, maxHeight: 560 });
+        const y = 150 + fit.size * 0.85;
+        const end = bottomOf(fit, y);
+        const sb = sub(480, 20, 3);
+        return (
+          <>
+            {kicker && <Lines fit={kicker} x={56} y={92} anchor="start" font={bf} fill={c.accent} tracking={250} />}
+            <Lines fit={fit} x={56} y={y} anchor="start" font={tf} fill={c.ink} lastFill={c.accent} />
+            <rect x="56" y={end + 36} width="90" height="6" fill={c.accent} />
+            {sb && <Lines fit={sb} x={56} y={end + 90} anchor="start" font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={{ ...author, size: 20 }} x={56} y={846} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+          </>
+        );
+      }
+      case "fullphoto": {
+        const fit = fitText(spec.title, tf, { width: 480, maxLines: 3, maxSize: 88, minSize: 38, caps, maxHeight: 230 });
+        const sb = sub(480, 18, 2);
+        const top = 560;
+        const y = top + 56 + fit.size;
+        const end = bottomOf(fit, y);
+        return (
+          <>
+            {wantsFrame && (
+              <>
+                <clipPath id={`${uid}p`}><rect x="0" y="0" width="600" height="900" /></clipPath>
+                <rect width="600" height="900" fill={mix(c.bg, "#808890", 0.3)} />
+                {photo ? <Pic p={photo} x={0} y={0} w={600} h={900} clip={`${uid}p`} /> : <Silhouette x={120} y={80} w={360} h={520} tone={tone} />}
+              </>
+            )}
+            <rect x="0" y={top} width="600" height={900 - top} fill={c.bg} opacity=".88" />
+            <rect x="60" y={top + 34} width="60" height="3" fill={c.accent} />
+            <Lines fit={fit} x={60} y={y} anchor="start" font={tf} fill={c.ink} />
+            {sb && <Lines fit={sb} x={60} y={end + 38} anchor="start" font={bf} fill={c.ink} opacity={0.85} />}
+            {author && <Lines fit={{ ...author, size: 18 }} x={60} y={868} anchor="start" font={bf} fill={c.accent} tracking={300} />}
+          </>
+        );
+      }
+      case "stripes": {
+        const fit = fitText(spec.title, tf, { width: 460, maxLines: 4, maxSize: 92, minSize: 40, caps, maxHeight: 300 });
+        const y = 360 + fit.size;
+        const end = bottomOf(fit, y);
+        const sb = sub(440, 19, 3);
+        return (
+          <>
+            <rect x="0" y="0" width="600" height="46" fill={c.accent} />
+            <rect x="0" y="64" width="600" height="14" fill={c.accent} opacity=".6" />
+            <rect x="0" y="92" width="600" height="6" fill={c.accent} opacity=".35" />
+            <rect x="0" y="802" width="600" height="6" fill={c.accent} opacity=".35" />
+            <rect x="0" y="822" width="600" height="14" fill={c.accent} opacity=".6" />
+            <rect x="0" y="854" width="600" height="46" fill={c.accent} />
+            {kicker && <Lines fit={kicker} x={300} y={300} font={bf} fill={c.accent} tracking={300} />}
+            <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} lastFill={c.accent} />
+            {sb && <Lines fit={sb} x={300} y={end + 48} font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={760} font={bf} fill={c.ink} tracking={350} />}
+          </>
+        );
+      }
+      case "frame": {
+        const fit = fitText(spec.title, tf, { width: 380, maxLines: 4, maxSize: 78, minSize: 34, caps, maxHeight: 280 });
+        const y = 330 + fit.size;
+        const end = bottomOf(fit, y);
+        const sb = sub(360, 18, 3);
+        return (
+          <>
+            <rect x="34" y="34" width="532" height="832" fill="none" stroke={c.accent} strokeWidth="3" />
+            <rect x="48" y="48" width="504" height="804" fill="none" stroke={c.accent} strokeWidth="1" />
+            {kicker && <Lines fit={kicker} x={300} y={250} font={bf} fill={c.accent} tracking={300} />}
+            <rect x="270" y="272" width="60" height="2" fill={c.accent} />
+            <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} />
+            <path d={`M240 ${end + 38}h120`} stroke={c.accent} strokeWidth="1.5" />
+            <circle cx="300" cy={end + 38} r="4" fill={c.accent} />
+            {sb && <Lines fit={sb} x={300} y={end + 84} font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={{ ...author, size: 18 }} x={300} y={790} font={bf} fill={c.ink} tracking={350} />}
+          </>
+        );
+      }
+      case "circle": {
+        const fit = fitText(spec.title, tf, { width: 480, maxLines: 3, maxSize: 76, minSize: 34, caps, maxHeight: 220 });
+        const y = 560 + fit.size;
+        const end = bottomOf(fit, y);
+        const sb = sub(460, 18, 2);
+        return (
+          <>
+            <circle cx="300" cy="270" r="190" fill={wantsFrame ? mix(c.bg, "#808890", 0.4) : c.accent} opacity={wantsFrame ? 1 : 0.9} />
+            {wantsFrame && (
+              <>
+                <clipPath id={`${uid}p`}><circle cx="300" cy="270" r="190" /></clipPath>
+                {photo ? <Pic p={photo} x={110} y={80} w={380} h={380} clip={`${uid}p`} /> : <Silhouette x={110} y={110} w={380} h={350} tone={tone} />}
+              </>
+            )}
+            <circle cx="300" cy="270" r="206" fill="none" stroke={c.accent} strokeWidth="2" />
+            {kicker && <Lines fit={kicker} x={300} y={520} font={bf} fill={c.accent} tracking={300} />}
+            <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} />
+            {sb && <Lines fit={sb} x={300} y={end + 40} font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={856} font={bf} fill={c.ink} tracking={350} />}
+          </>
+        );
+      }
+      case "siderule": {
+        const fit = fitText(spec.title, tf, { width: 430, maxLines: 5, maxSize: 96, minSize: 42, caps, maxHeight: 440 });
+        const y = 230 + fit.size;
+        const end = bottomOf(fit, y);
+        const sb = sub(420, 19, 3);
+        return (
+          <>
+            <rect x="56" y="0" width="10" height="900" fill={c.accent} />
+            <rect x="76" y="0" width="3" height="900" fill={c.accent} opacity=".5" />
+            {kicker && <Lines fit={kicker} x={118} y={170} anchor="start" font={bf} fill={c.accent} tracking={250} />}
+            <Lines fit={fit} x={118} y={y} anchor="start" font={tf} fill={c.ink} />
+            {sb && <Lines fit={sb} x={118} y={end + 56} anchor="start" font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={{ ...author, size: 20 }} x={118} y={846} anchor="start" font={bf} fill={c.ink} tracking={300} />}
+          </>
+        );
+      }
       case "abstract":
       default: {
         const fit = fitText(spec.title, tf, { width: 488, maxLines: 4, maxSize: 124, minSize: 52, caps, maxHeight: 360 });

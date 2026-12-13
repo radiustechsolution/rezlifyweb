@@ -17,7 +17,7 @@ export const BACK_LAYOUTS: { key: BackLayout; label: string; note: string }[] = 
 
 /** Which back suits each front cover, used while the author has not chosen one. */
 const FOR_FRONT: Record<LayoutKey, BackLayout> = {
-  goldblack: "classic", cream: "centred", block: "band", minimal: "classic", behind: "quote", split: "split", editorial: "quote", arch: "photo", abstract: "band",
+  goldblack: "classic", cream: "centred", block: "band", minimal: "classic", behind: "quote", split: "split", editorial: "quote", arch: "photo", abstract: "band", bigtype: "centred", fullphoto: "photo", stripes: "band", frame: "centred", circle: "classic", siderule: "quote",
 };
 
 export const backLayoutOf = (spec: CoverSpec, back: Partial<BookBack>): BackLayout => {
