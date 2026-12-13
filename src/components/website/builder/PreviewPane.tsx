@@ -15,11 +15,11 @@ const LABELS: Record<Device, string> = { desktop: "Desktop", tablet: "Tablet", p
  * The website as visitors will see it, always on. The page is drawn at the chosen device's real width
  * and shrunk to fit, so a desktop page looks like a desktop page even in a narrow column.
  */
-export function PreviewPane({ src, version, device, onDevice, address, selectedId = null, onSelectSection, onEditText, wordsOf }: { src: string; version: number; device: Device; onDevice: (d: Device) => void; address?: string; selectedId?: number | null; onSelectSection?: (id: number, how?: PickHow) => void; onEditText?: (id: number, key: string, value: string, runs?: Run[] | null) => void; wordsOf?: (id: number) => Record<string, string> | null }) {
+export function PreviewPane({ src, version, device, onDevice, address, selectedId = null, onSelectSection, onEditText, onBar, wordsOf }: { src: string; version: number; device: Device; onDevice: (d: Device) => void; address?: string; selectedId?: number | null; onSelectSection?: (id: number, how?: PickHow) => void; onEditText?: (id: number, key: string, value: string, runs?: Run[] | null) => void; onBar?: (which: "menu" | "footer", probe?: boolean) => boolean; wordsOf?: (id: number) => Record<string, string> | null }) {
   const box = useRef<HTMLDivElement>(null);
   // Always the latest, so the listeners inside the preview never act on an old choice.
-  const live = useRef({ selectedId, onSelectSection, onEditText, wordsOf });
-  live.current = { selectedId, onSelectSection, onEditText, wordsOf };
+  const live = useRef({ selectedId, onSelectSection, onEditText, onBar, wordsOf });
+  live.current = { selectedId, onSelectSection, onEditText, onBar, wordsOf };
   // A tap in the preview already shows the section, so only a choice made elsewhere scrolls to it.
   const tapped = useRef(false);
   const stops = useRef(new Map<Document, () => void>());
@@ -51,7 +51,7 @@ export function PreviewPane({ src, version, device, onDevice, address, selectedI
     try {
       const doc = loaded.contentDocument;
       if (!doc || stops.current.has(doc)) return;
-      stops.current.set(doc, wirePreview(doc, () => ({ select: (id, how) => { tapped.current = true; live.current.onSelectSection?.(id, how); }, edit: (id, key, value, runs) => live.current.onEditText?.(id, key, value, runs), words: (id) => live.current.wordsOf?.(id) ?? null })));
+      stops.current.set(doc, wirePreview(doc, () => ({ select: (id, how) => { tapped.current = true; live.current.onSelectSection?.(id, how); }, edit: (id, key, value, runs) => live.current.onEditText?.(id, key, value, runs), bar: (which, probe) => live.current.onBar?.(which, probe) ?? false, words: (id) => live.current.wordsOf?.(id) ?? null })));
       highlightSection(doc, live.current.selectedId);
     } catch {
       // A page we cannot read just keeps working as a plain preview.

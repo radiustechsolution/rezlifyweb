@@ -15,6 +15,7 @@ const CSS = `
 @media (hover:hover){[data-rz-section]:hover::after{box-shadow:inset 0 0 0 2px rgba(79,110,247,.5)}}
 [data-rz-section][data-rz-on]::after{box-shadow:inset 0 0 0 3px #4f6ef7;background-color:rgba(79,110,247,.06)}
 [data-rz-editing]{outline:2px solid #4f6ef7!important;outline-offset:4px;border-radius:3px;cursor:text!important;-webkit-user-select:text;user-select:text;text-transform:none}
+@media (hover:hover){html[data-rz-bars~="menu"] header:hover{box-shadow:inset 0 0 0 2px rgba(79,110,247,.5)}html[data-rz-bars~="footer"] footer:hover{box-shadow:inset 0 0 0 2px rgba(79,110,247,.5)}}
 @media (prefers-reduced-motion:reduce){[data-rz-section]::after{transition:none}}
 `;
 
@@ -23,6 +24,8 @@ type Handlers = {
   select: (id: number, how?: PickHow) => void;
   edit: (id: number, key: string, value: string, runs: Run[] | null) => void;
   words: (id: number) => Record<string, string> | null;
+  /** A tap on the top bar or the foot. With `probe` it only says whether that one can be opened. */
+  bar?: (which: "menu" | "footer", probe?: boolean) => boolean;
 };
 
 /** What the formatting bar shows. A value of "mixed" means the chosen words differ. */
@@ -463,6 +466,9 @@ export function wirePreview(doc: Document, handlers: () => Handlers): () => void
     doc.head.appendChild(style);
   }
 
+  // Which of the top bar and the foot open something here: the page outlines them when the pointer is over them.
+  doc.documentElement.setAttribute("data-rz-bars", (["menu", "footer"] as const).filter((w) => handlers().bar?.(w, true)).join(" "));
+
   const onClick = (event: MouseEvent) => {
     // Elements inside the preview belong to its own page, so instanceof against ours would always fail.
     const target = event.target as Element | null;
@@ -472,8 +478,16 @@ export function wirePreview(doc: Document, handlers: () => Handlers): () => void
       event.preventDefault();
       return;
     }
-    // The top bar and the foot are not sections: their links keep working as they do.
-    if (target.closest("header, nav, footer")) return;
+    // The top bar and the foot open their own settings. The phone menu's own buttons and the drop-down arrows keep working.
+    if (target.closest("header, nav, footer")) {
+      if (target.closest(".hr-mm, .hr-mm-toggle, .hr-mm-back, .hr-mb, .hr-dd-btn")) return;
+      const which = target.closest("footer") ? "footer" : "menu";
+      if (handlers().bar?.(which)) {
+        event.preventDefault();
+        session?.finish(true);
+      }
+      return;
+    }
     const mark = target.closest<HTMLElement>("[data-rz-section]");
     const id = Number(mark?.dataset.rzSection);
     if (!mark || !Number.isInteger(id) || id <= 0) return;

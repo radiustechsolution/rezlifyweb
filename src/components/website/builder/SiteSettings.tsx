@@ -13,7 +13,7 @@ import { fieldClass, Group, Panel } from "./Group";
 type Save = Parameters<typeof saveSite>[0];
 
 /** What applies to the whole website: its look, the business details and the social links. Shown when no section is chosen. */
-export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUndo, onLogo, onFavicon }: { site: MySite; busy: boolean; onFavicon: (url: string | null) => Promise<void>; onSave: (input: Save, done?: string) => Promise<void>; onLogo: (url: string | null, spec?: LogoSpec | null, favicon?: string) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
+export function SiteSettings({ site, busy, focus, onSave, onSaveSocial, onSwitch, onUndo, onLogo, onFavicon }: { site: MySite; busy: boolean; focus?: { key: string; n: number } | null; onFavicon: (url: string | null) => Promise<void>; onSave: (input: Save, done?: string) => Promise<void>; onLogo: (url: string | null, spec?: LogoSpec | null, favicon?: string) => Promise<void>; onSaveSocial: (links: Record<string, string>) => Promise<void>; onSwitch: (key: string) => Promise<void>; onUndo: () => Promise<void> }) {
   return (
     <Panel>
       <div className="border-b border-line bg-brand-50 px-4 py-3.5">
@@ -33,11 +33,11 @@ export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUnd
         <DetailsForm site={site} busy={busy} onSave={(input) => onSave(input, "Saved.")} />
       </Group>
       {NAV_DESIGNS.includes(site.templateKey) && (
-        <Group title="Menu" icon="pages" hint="Order, names, links, buttons">
+        <Group title="Menu" icon="pages" hint="Order, names, links, buttons" openSignal={focus?.key === "menu" ? focus.n : undefined}>
           <NavGroup site={site} busy={busy} onSave={(input) => onSave(input, "Menu saved.")} />
         </Group>
       )}
-      <Group title="Footer" icon="text" hint="Colour, what shows, links">
+      <Group title="Footer" icon="text" hint="Colour, what shows, links" openSignal={focus?.key === "footer" ? focus.n : undefined}>
         <FooterGroup site={site} busy={busy} onSave={(input) => onSave(input, "Footer saved.")} />
       </Group>
       <Group title="Social links" icon="share" hint="Only the ones you fill in show">

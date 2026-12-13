@@ -40,6 +40,7 @@ import { writeWords, type Run } from "@/lib/rich";
 import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
 import { SiteSettings } from "./builder/SiteSettings";
+import { NAV_DESIGNS } from "./builder/NavGroup";
 import { SetupChecklist } from "./SetupChecklist";
 import { StartWebsite } from "./StartWebsite";
 
@@ -77,6 +78,7 @@ export function WebsiteBuilder() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [device, setDevice] = useState<Device>("desktop");
   const [view, setView] = useState<View>("preview");
+  const [focusGroup, setFocusGroup] = useState<{ key: string; n: number } | null>(null);
   const [version, setVersion] = useState(0);
   const [aiOpen, setAiOpen] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -202,6 +204,16 @@ export function WebsiteBuilder() {
     setSelectedId(id);
     if (!how?.typing) setView("settings");
     if (how?.field) setFocusWords({ key: how.field, n: Date.now() });
+  }
+
+  /** A tap on the top bar or the foot of the preview: its settings open. `probe` only asks whether they would. */
+  function barTap(which: "menu" | "footer", probe?: boolean): boolean {
+    if (which === "menu" && !NAV_DESIGNS.includes(site!.templateKey)) return false;
+    if (probe) return true;
+    setSelectedId(null);
+    setView("settings");
+    setFocusGroup({ key: which, n: Date.now() });
+    return true;
   }
 
   function editWords(id: number, key: string, value: string, runs?: Run[] | null) {
@@ -376,7 +388,7 @@ export function WebsiteBuilder() {
         </div>
 
         <div className={cn("min-h-0 lg:block", view !== "preview" && "hidden")}>
-          <PreviewPane version={version} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} selectedId={selected?.id ?? null} onSelectSection={pick} onEditText={editWords} wordsOf={(id) => { const s = page.sections.find((x) => x.id === id); return s ? wordsOf(s.content) : null; }} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
+          <PreviewPane version={version} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} selectedId={selected?.id ?? null} onSelectSection={pick} onEditText={editWords} onBar={barTap} wordsOf={(id) => { const s = page.sections.find((x) => x.id === id); return s ? wordsOf(s.content) : null; }} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
         </div>
 
         <div ref={editorBox} className={cn("min-h-0 overflow-y-auto lg:block", view !== "settings" && "hidden")}>
@@ -397,6 +409,7 @@ export function WebsiteBuilder() {
           ) : (
             <SiteSettings
               site={site}
+              focus={focusGroup}
               busy={busy}
               onSave={(input, done) => run(() => saveSite(input), done)}
               onLogo={(url, spec, favicon) => run(() => saveSite({ logo_path: url, logo_spec: url ? spec ?? null : null, ...(favicon ? { favicon_path: favicon } : {}) }), url ? "Logo saved." : "Logo removed.")}

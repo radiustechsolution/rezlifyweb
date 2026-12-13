@@ -1,14 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Ico } from "./icons";
 
 /** One titled, collapsible part of a side panel. */
-export function Group({ title, hint, icon, defaultOpen = false, children }: { title: string; hint?: string; icon?: string; defaultOpen?: boolean; children: ReactNode }) {
+/** `openSignal` changes when something outside asks for this part to open (a tap on the top bar of the preview). */
+export function Group({ title, hint, icon, defaultOpen = false, openSignal, children }: { title: string; hint?: string; icon?: string; defaultOpen?: boolean; openSignal?: number; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!openSignal) return;
+    setOpen(true);
+    const t = window.setTimeout(() => box.current?.scrollIntoView({ block: "nearest" }), 60);
+    return () => window.clearTimeout(t);
+  }, [openSignal]);
   return (
-    <section className="border-b border-line last:border-b-0">
+    <section ref={box} className="border-b border-line last:border-b-0">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
         {icon && <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-[10px] transition-colors", open ? "bg-brand-500 text-white" : "bg-brand-50 text-brand-500")}><Ico name={icon} /></span>}
         <span className="min-w-0 flex-1">
