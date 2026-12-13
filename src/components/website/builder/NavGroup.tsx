@@ -437,7 +437,7 @@ function Choice<T extends string>({ label, value, options, onPick, busy }: { lab
   );
 }
 
-const LOOK_KEYS = ["bg", "tint", "strength", "blur", "ink", "btn", "height", "size", "caps", "edge", "sticky"] as const;
+const LOOK_KEYS = ["bg", "tint", "strength", "blur", "ink", "btn", "height", "size", "caps", "edge", "sticky", "wide"] as const;
 
 /** How the bar at the top looks: its background, the colour of the words and button, its height and size, its edge, and whether it stays put. */
 function LookPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
@@ -486,6 +486,10 @@ function LookPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSav
       <Choice label="Size of the words" value={nav.size} busy={busy} onPick={(v) => void put({ size: v })} options={[{ key: "sm", name: "Small" }, { key: undefined, name: "Normal" }, { key: "lg", name: "Large" }]} />
       <Choice label="Capital letters" value={nav.caps} busy={busy} onPick={(v) => void put({ caps: v })} options={[{ key: undefined, name: "As the design has them" }, { key: "on", name: "Capitals" }, { key: "off", name: "Normal" }]} />
       <Choice label="Edge" value={nav.edge} busy={busy} onPick={(v) => void put({ edge: v })} options={[{ key: undefined, name: "None" }, { key: "line", name: "A line" }, { key: "shadow", name: "A shadow" }]} />
+
+      <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
+        <input type="checkbox" checked={!!nav.wide} disabled={busy} onChange={(e) => void put({ wide: e.target.checked || undefined })} /> Menu runs from edge to edge of the screen
+      </label>
 
       <div className="space-y-1">
         <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold">

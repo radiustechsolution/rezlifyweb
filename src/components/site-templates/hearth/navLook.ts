@@ -45,6 +45,7 @@ export function navLook(nav?: SiteNav | null): { className: string; attrs: Recor
   if (nav.caps) attrs["data-caps"] = nav.caps;
   if (nav.edge) attrs["data-edge"] = nav.edge;
   if (nav.sticky) attrs["data-sticky"] = "1";
+  if (nav.wide) attrs["data-wide"] = "1";
 
   return { className: classes.join(" "), attrs, style: vars as CSSProperties };
 }

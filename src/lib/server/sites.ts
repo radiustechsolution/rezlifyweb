@@ -79,6 +79,8 @@ export type SiteNav = {
   edge?: "line" | "shadow";
   /** Stays at the top while the page scrolls. */
   sticky?: boolean;
+  /** Runs from edge to edge of the screen instead of the width of the page. */
+  wide?: boolean;
 };
 
 /** What the owner chose for the footer. Anything missing means the design's own. */

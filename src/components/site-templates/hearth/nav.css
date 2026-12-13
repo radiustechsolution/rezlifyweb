@@ -98,3 +98,7 @@
 .hr-bar[data-edge="shadow"]:has(.cs-pillhead) { box-shadow: none; }
 .hr-bar[data-edge="line"] .cs-pillhead header { border-color: rgba(127, 127, 127, .55) !important; }
 .hr-bar[data-edge="shadow"] .cs-pillhead header { box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+
+/* Edge to edge: the menu is no longer held to the width of the page. */
+.hr-bar[data-wide] > .an-wrap { max-width: none; }
+@media (min-width: 1024px) { .hr-bar[data-wide] > .an-wrap { padding-inline: 40px; } }
