@@ -40,7 +40,8 @@ import { LumenFooter } from "./LumenFooter";
 import { EventsFloat, InvolvedIcons, type Team as LumenTeam } from "./LumenParts";
 import "./beacon.css";
 import { automaticLinks, customNav } from "./navItems";
-import { NavButtons, NavLinks } from "./NavParts";
+import { NavButtons } from "./NavParts";
+import { NavBar, type NavLayout } from "./NavBar";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
 
@@ -57,13 +58,16 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const lu = site.templateKey === "lumen";
   const bc = site.templateKey === "beacon";
   const first = page.sections[0];
-  const floating = !lookup && !product && first?.type === "hero" && ((cs && first.variant === "tabs") || (bc && first.variant === "night"));
+  const layout: NavLayout = site.nav?.layout ?? "classic";
+  const overPhoto = !cs && !bc && layout === "floating" && ["over", "slides"].includes(first?.variant ?? "");
+  const floating = !lookup && !product && first?.type === "hero" && ((cs && first.variant === "tabs") || (bc && first.variant === "night") || overPhoto);
+  const nl: NavLayout = layout === "floating" && !overPhoto ? "classic" : layout;
 
   return (
     <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", richFontClass)} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} hide={bc && floating} />
-        {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} />}
+        {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} />}
         {lookup ? (
           <div className="an-wrap"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
         ) : product ? (
@@ -71,7 +75,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
         ) : (
           page.sections.map((section, i) =>
             floating && i === 0 ? (
-              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} bc={bc} /></div><Section section={section} site={site} first /></div>
+              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} /></div><Section section={section} site={site} first /></div>
             ) : (
               <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>
             ),
@@ -109,22 +113,23 @@ function Logo({ site }: { site: PublishedSite }) {
   );
 }
 
-function Header({ site, page, cs, lu, bc }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean }) {
+function Header({ site, page, cs, lu, bc, nl = "classic" }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean; nl?: NavLayout }) {
   const custom = customNav(site, page);
   const links = custom ? custom.links : automaticLinks(site, page);
   const menu = links.flatMap((l) => [l, ...l.children]);
   return (
-    <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head")}>
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 md:py-5">
-        <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>
-        <nav aria-label="Pages" className="hr-nav hidden gap-7 md:flex">
-          <NavLinks links={links} />
-        </nav>
-        <div className="flex items-center gap-2">
-          <BasketButton />
-          {custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />}
-        </div>
-      </header>
+    <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head", nl === "pill" && "hr-nl-pill", nl === "floating" && "hr-fl")}>
+      <NavBar
+        layout={nl}
+        logo={<Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>}
+        links={links}
+        actions={
+          <div className="flex items-center gap-2">
+            <BasketButton />
+            {custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />}
+          </div>
+        }
+      />
       {menu.length > 1 && (
         <nav aria-label="Pages" className="hr-nav -mt-1 flex gap-5 overflow-x-auto pb-3 md:hidden">
           {menu.map((p) => <a key={p.key} href={p.href} className="whitespace-nowrap" {...(p.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{p.label}</a>)}

@@ -170,7 +170,7 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
 }
 
 /** The website's menu: the pages and links in the order the owner wants, their own words, drop-downs and buttons. */
-export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
   const saved = site.nav?.items ?? null;
   const [items, setItems] = useState<NavItem[] | null>(saved);
   const [open, setOpen] = useState<string[]>([]);
@@ -253,6 +253,70 @@ export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; 
         <button type="button" disabled={busy} className={cn(smallButton, "ml-auto")} onClick={() => (saved === null ? (setItems(null), undefined) : void onSave({ nav: keep.layout || keep.mobile ? { layout: keep.layout, mobile: keep.mobile } : null }))}>Back to automatic</button>
       </div>
       {dirty && <p className="m-0 text-[12px] text-muted">You have changes that are not saved yet.</p>}
+    </div>
+  );
+}
+
+type Layout = NonNullable<NonNullable<MySite["nav"]>["layout"]>;
+
+/** A tiny drawing of where the logo, links and button sit. */
+function Sketch({ kind }: { kind: Layout }) {
+  const line = (x: number, y: number, w: number) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height="2.5" rx="1.25" fill="currentColor" opacity=".45" />;
+  const logo = (x: number, y: number) => <rect x={x} y={y} width="12" height="5" rx="1.5" fill="currentColor" />;
+  const btn = (x: number, y: number) => <rect x={x} y={y} width="11" height="5" rx="2" fill="currentColor" opacity=".85" />;
+  return (
+    <svg viewBox="0 0 72 30" width="72" height="30" aria-hidden="true" className="block">
+      {kind === "classic" && <>{logo(4, 12)}{line(26, 13.5, 8)}{line(37, 13.5, 8)}{line(48, 13.5, 8)}{btn(58, 12)}</>}
+      {kind === "centered" && <>{logo(30, 5)}{line(14, 19, 8)}{line(25, 19, 8)}{line(36, 19, 8)}{btn(47, 17.5)}</>}
+      {kind === "split" && <>{line(6, 13.5, 9)}{line(18, 13.5, 9)}{logo(30, 12)}{line(46, 13.5, 8)}{btn(57, 12)}</>}
+      {kind === "pill" && <><rect x="3" y="7" width="66" height="16" rx="8" fill="none" stroke="currentColor" opacity=".5" />{logo(9, 12.5)}{line(28, 14, 8)}{line(39, 14, 8)}{btn(54, 12.5)}</>}
+      {kind === "floating" && <><rect x="2" y="2" width="68" height="26" rx="3" fill="currentColor" opacity=".18" />{logo(7, 7)}{line(28, 8.5, 8)}{line(39, 8.5, 8)}{btn(54, 7)}</>}
+    </svg>
+  );
+}
+
+const LAYOUTS: { key: Layout; name: string }[] = [
+  { key: "classic", name: "Classic" },
+  { key: "centered", name: "Centred logo" },
+  { key: "split", name: "Split" },
+  { key: "pill", name: "Pill" },
+  { key: "floating", name: "Over the photo" },
+];
+
+/** Where the logo, links and buttons sit across the top. */
+function LayoutPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+  const current: Layout = site.nav?.layout ?? "classic";
+  const hero = site.pages.find((p) => p.key === "home")?.sections[0];
+  // The other two designs already put their menu over the top photo.
+  const own = site.templateKey === "hearth" || site.templateKey === "lumen";
+  const canFloat = own && hero?.type === "hero" && ["over", "slides"].includes(hero.variant);
+  const list = LAYOUTS.filter((l) => l.key !== "floating" || own);
+
+  return (
+    <div className="space-y-2">
+      <p className="m-0 text-sm font-semibold">Menu style</p>
+      <div className="grid grid-cols-2 gap-2">
+        {list.map((l) => {
+          const off = l.key === "floating" && !canFloat && current !== "floating";
+          return (
+            <button key={l.key} type="button" disabled={busy || off} aria-pressed={current === l.key} onClick={() => void onSave({ nav: { items: site.nav?.items, mobile: site.nav?.mobile, layout: l.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-2 py-2.5 text-ink disabled:cursor-not-allowed disabled:opacity-40", current === l.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
+              <Sketch kind={l.key} />
+              <span className="text-[13px] font-semibold">{l.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {own && !canFloat && <p className="m-0 text-[12px] text-muted">“Over the photo” needs the top of your home page to be a photo with words on it (“Photo behind words” or “Sliding photos”).</p>}
+    </div>
+  );
+}
+
+/** The website's menu: how it looks across the top, then the pages, links and buttons in it. */
+export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+  return (
+    <div className="space-y-6">
+      <LayoutPicker site={site} busy={busy} onSave={onSave} />
+      <MenuItems site={site} busy={busy} onSave={onSave} />
     </div>
   );
 }
