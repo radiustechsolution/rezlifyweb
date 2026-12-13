@@ -13,6 +13,22 @@ export type BookShare = { enabled: boolean; token: string | null; hasPin: boolea
 /** A book started from a recording: how far turning it into text has got. */
 export type BookTranscript = { status: "working" | "ready" | "failed"; progress: number; error: string | null };
 
+/** The AI tidy of a book's text: how far it has got. */
+export type BookTidy = { status: "working" | "ready" | "failed"; progress: number; error: string | null };
+
+/** The tidied version, waiting for the author to accept it. Doubtful words are wrapped in ⟦ ⟧. */
+export type TidyDraft = {
+  chapters: { id: string; title: string; body: string }[];
+  title: string;
+  blurb: string;
+  samples: { before: string; after: string }[];
+  wordsBefore: number;
+  wordsAfter: number;
+  doubts: number;
+  fallbacks: number;
+  strength: "light" | "full";
+};
+
 export type SermonBook = {
   id: number;
   title: string;
@@ -35,6 +51,8 @@ export type SermonBook = {
   share: BookShare | null;
   /** Null for a book that was not started from a recording. */
   transcript: BookTranscript | null;
+  /** Null when no tidy is running or waiting. */
+  tidy: BookTidy | null;
   updatedAt: string;
 };
 
@@ -139,3 +157,15 @@ export const startFromAudio = (input: { audioId: number; title?: string; author?
 
 /** Tries again after a recording could not be turned into text. */
 export const retryTranscript = (id: number) => call<{ data: SermonBook }>(`/api/me/books/${id}/transcript/retry`, json("POST")).then((r) => r.data);
+
+/** Starts the AI tidy. light: fillers and repeats only; full: also the calls to the audience. */
+export const startTidy = (id: number, strength: "light" | "full") => call<{ data: SermonBook }>(`/api/me/books/${id}/tidy`, json("POST", { strength })).then((r) => r.data);
+
+/** The tidied version waiting to be reviewed. */
+export const fetchTidy = (id: number) => call<{ data: TidyDraft }>(`/api/me/books/${id}/tidy`).then((r) => r.data);
+
+/** Uses the tidied version: its chapters replace the book's text. */
+export const acceptTidy = (id: number) => call<{ data: SermonBook }>(`/api/me/books/${id}/tidy/accept`, json("POST")).then((r) => r.data);
+
+/** Keeps the author's own text (also clears a failed tidy). */
+export const discardTidy = (id: number) => call<{ data: SermonBook }>(`/api/me/books/${id}/tidy/discard`, json("POST")).then((r) => r.data);

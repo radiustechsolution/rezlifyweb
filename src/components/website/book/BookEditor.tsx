@@ -5,13 +5,14 @@ import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
 import { DEFAULT_COVER, type CoverSpec } from "@/lib/book-cover";
 import { ACCENTS, BOOK_DESIGNS, SIZE_LABELS, newChapter, splitIntoChapters, tidyText, type BookChapter, type BookSettings, type DesignKey } from "@/lib/book-pages";
-import { checkBookPayment, coverOf, fetchBook, persistCover, retryTranscript, saveBook, startPublish, type BookBack, type BookPatch, type SermonBook } from "@/lib/sermon-books";
+import { acceptTidy, checkBookPayment, coverOf, discardTidy, fetchBook, fetchTidy, persistCover, retryTranscript, saveBook, startPublish, startTidy, type BookBack, type BookPatch, type SermonBook, type TidyDraft } from "@/lib/sermon-books";
 import { BuilderLoading } from "../builder/BuilderLoading";
 import { CoverEditor } from "./CoverEditor";
 import { BackCover } from "./BackCover";
 import { BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview";
 import { PrintPictures } from "./PrintPictures";
 import { ShareBox } from "./ShareBox";
+import { TidyReview } from "./TidyReview";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
 
 const FROM_RECORDING = "This text was written from your recording. Read it through and fix any names or Bible verses before you publish.";
@@ -39,6 +40,10 @@ export function BookEditor({ id }: { id: number }) {
   const [notice, setNotice] = useState("");
   const [waiting, setWaiting] = useState<string | null>(null);
   const [writeMyself, setWriteMyself] = useState(false);
+  const [tidyOpen, setTidyOpen] = useState(false);
+  const [strength, setStrength] = useState<"light" | "full">("full");
+  const [draft, setDraft] = useState<TidyDraft | null>(null);
+  const [tidyBusy, setTidyBusy] = useState(false);
   const pending = useRef<BookPatch>({});
   const coverDirty = useRef(false);
   const coverRef = useRef(cover);
@@ -206,6 +211,72 @@ export function BookEditor({ id }: { id: number }) {
     return () => { live = false; window.clearInterval(t); };
   }, [transcribing, id]);
 
+  // While the AI tidy works, ask how far it has got; when it is ready, fetch the tidied version for review.
+  const tidyStatus = book?.tidy?.status;
+  useEffect(() => {
+    if (tidyStatus !== "working") return;
+    let live = true;
+    const t = window.setInterval(() => {
+      fetchBook(id).then((b) => live && setBook(b)).catch(() => undefined);
+    }, 4000);
+    return () => { live = false; window.clearInterval(t); };
+  }, [tidyStatus, id]);
+
+  useEffect(() => {
+    if (tidyStatus !== "ready") { setDraft(null); return; }
+    let live = true;
+    fetchTidy(id).then((d) => live && setDraft(d)).catch((e) => live && setError(e instanceof Error ? e.message : "The tidied text could not be opened."));
+    return () => { live = false; };
+  }, [tidyStatus, id]);
+
+  async function beginTidy() {
+    setError("");
+    setTidyBusy(true);
+    try {
+      await settle();
+      setBook(await startTidy(id, strength));
+      setTidyOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The tidy could not be started.");
+    } finally {
+      setTidyBusy(false);
+    }
+  }
+
+  async function useTidy() {
+    setError("");
+    setTidyBusy(true);
+    try {
+      const b = await acceptTidy(id);
+      setBook(b);
+      setActive(0);
+      setPasting(false);
+      setTab("write");
+      setNotice("Your tidied text is in the book. Check the places marked ⟦ ⟧, and the names and Bible verses.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The tidied text could not be used.");
+    } finally {
+      setTidyBusy(false);
+    }
+  }
+
+  async function keepMine() {
+    setError("");
+    setTidyBusy(true);
+    try {
+      setBook(await discardTidy(id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That could not be done.");
+    } finally {
+      setTidyBusy(false);
+    }
+  }
+
+  function clearMarks() {
+    const list = book!.chapters.map((c) => ({ ...c, body: c.body.replace(/⟦([^⟧]*)⟧/gu, "$1") }));
+    edit({ chapters: list });
+  }
+
   async function tryAgain() {
     setError("");
     try {
@@ -262,7 +333,52 @@ export function BookEditor({ id }: { id: number }) {
     );
   }
 
+  if (book.tidy?.status === "working" || (book.tidy?.status === "ready" && !draft) || book.tidy?.status === "failed") {
+    const failed = book.tidy.status === "failed";
+    return (
+      <BookFrame title={book.title} sub="Tidy with AI" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>
+        <div className="mx-auto w-full max-w-lg space-y-4 rounded-[18px] border border-line bg-card p-6 text-center shadow-card">
+          {failed ? (
+            <>
+              <h2 className="m-0 text-[17px] font-extrabold">The text could not be tidied</h2>
+              <p role="alert" className="m-0 text-sm text-muted">{book.tidy.error ?? "Something went wrong."} Your own text is safe and unchanged.</p>
+              {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" disabled={tidyBusy} onClick={() => void beginTidy()} className={gradientButton}>Try again</button>
+                <button type="button" disabled={tidyBusy} onClick={() => void keepMine()} className={smallButton}>Keep my text</button>
+              </div>
+            </>
+          ) : book.tidy.status === "ready" ? (
+            <>
+              <h2 className="m-0 text-[17px] font-extrabold">Opening your tidied text</h2>
+              {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
+            </>
+          ) : (
+            <>
+              <h2 className="m-0 text-[17px] font-extrabold">Tidying your text</h2>
+              <p className="m-0 text-sm text-muted">This takes a few minutes for a long sermon. You can leave this page and come back, and it keeps going. Your own text is not touched until you choose.</p>
+              <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={book.tidy.progress} className="h-2 overflow-hidden rounded-full bg-sand">
+                <div className="h-2 rounded-full bg-brand-500 transition-all" style={{ width: `${Math.max(4, book.tidy.progress)}%` }} />
+              </div>
+              <p className="m-0 text-[13px] text-muted">{book.tidy.progress}% done</p>
+            </>
+          )}
+        </div>
+      </BookFrame>
+    );
+  }
+  if (book.tidy?.status === "ready" && draft) {
+    return (
+      <BookFrame title={book.title} sub="Tidy with AI" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>
+        <div className="min-h-0 flex-1 overflow-y-auto rounded-[18px] border border-line bg-card p-4 shadow-card sm:p-6">
+          <TidyReview draft={draft} busy={tidyBusy} error={error} onUse={() => void useTidy()} onKeep={() => void keepMine()} />
+        </div>
+      </BookFrame>
+    );
+  }
+
   const chapters = book.chapters;
+  const marks = chapters.reduce((n, c) => n + (c.body.match(/⟦[^⟧]*⟧/gu)?.length ?? 0), 0);
   const cur = chapters[Math.min(active, Math.max(0, chapters.length - 1))];
   const curIndex = cur ? chapters.indexOf(cur) : -1;
   const setChapters = (list: BookChapter[]) => edit({ chapters: list });
@@ -322,6 +438,7 @@ export function BookEditor({ id }: { id: number }) {
             <button type="button" onClick={() => setOffer(false)} className={smallButton}>Not now</button>
           </div>
           {book.words < 1 && <p className="m-0 text-[13px] font-semibold">Add your sermon text first.</p>}
+          {marks > 0 && <p className="m-0 text-[13px] font-semibold">{marks === 1 ? "One place in your text is" : `${marks} places in your text are`} still marked ⟦ ⟧ for you to check. They would print with the marks.</p>}
         </div>
       )}
 
@@ -340,6 +457,32 @@ export function BookEditor({ id }: { id: number }) {
                   <input aria-label="Book author" className={cn(fieldClass, "mt-0.5 text-ink")} value={book.author ?? ""} maxLength={100} onChange={(e) => edit({ author: e.target.value })} />
                 </label>
               </div>
+
+              {marks > 0 && (
+                <div role="status" className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-sand px-4 py-2.5 text-[13px]">
+                  <span className="min-w-0 flex-1">{marks === 1 ? "One place is" : `${marks} places are`} marked ⟦ like this ⟧ because the recording was hard to hear. Read {marks === 1 ? "it" : "them"} and fix the words. </span>
+                  <button type="button" onClick={clearMarks} className={smallButton}>Clear all marks</button>
+                </div>
+              )}
+
+              {tidyOpen && !pasting && (
+                <div className="space-y-3 rounded-[14px] border border-line p-4">
+                  <h2 className="m-0 text-[15px] font-extrabold">Tidy with AI</h2>
+                  <p className="m-0 text-[13px] text-muted">The AI removes the fillers and repeats, joins broken sentences, fixes punctuation, splits the text into chapters, and suggests a title and a back-cover blurb. It does not add anything. Nothing in your book changes until you have looked at the result and chosen to use it. The text is sent to an AI service to do this.</p>
+                  <div role="radiogroup" aria-label="How much to tidy" className="grid gap-2 sm:grid-cols-2">
+                    {([["full", "Full", "Also removes calls to the audience such as \"Are you following me?\". Best for a recording."], ["light", "Light", "Fillers and repeats only. Keeps everything the preacher asked the room."]] as const).map(([k, label, note]) => (
+                      <button key={k} type="button" role="radio" aria-checked={strength === k} onClick={() => setStrength(k)} className={cn("rounded-[12px] border-2 p-3 text-left", strength === k ? "border-brand-500 bg-brand-500/10" : "border-line hover:bg-sand")}>
+                        <span className="block text-[14px] font-bold">{label}</span>
+                        <span className="block text-[12px] text-muted">{note}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={tidyBusy} onClick={() => void beginTidy()} className={gradientButton}>{tidyBusy ? "Starting…" : "Start tidying"}</button>
+                    <button type="button" onClick={() => setTidyOpen(false)} className={smallButton}>Not now</button>
+                  </div>
+                </div>
+              )}
 
               {pasting && (
                 <div className="space-y-2.5 rounded-[14px] border border-line p-4">
@@ -370,6 +513,7 @@ export function BookEditor({ id }: { id: number }) {
                     <div className="flex flex-wrap gap-1.5">
                       <button type="button" onClick={() => { setChapters([...chapters, newChapter()]); setActive(chapters.length); }} className={smallButton}>Add chapter</button>
                       <button type="button" onClick={() => setPasting(true)} className={smallButton}>Paste text</button>
+                      {book.words >= 150 && <button type="button" onClick={() => setTidyOpen((o) => !o)} aria-expanded={tidyOpen} className={smallButton}>Tidy with AI</button>}
                     </div>
                   </div>
 
