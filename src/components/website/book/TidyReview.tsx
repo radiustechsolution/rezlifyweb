@@ -24,11 +24,12 @@ export function TidyReview({ draft, busy, error, onUse, onKeep }: { draft: TidyD
   const [open, setOpen] = useState(0);
   const chapter = draft.chapters[Math.min(open, draft.chapters.length - 1)];
   const removed = Math.max(0, draft.wordsBefore - draft.wordsAfter);
+  const isBook = (draft.strength as string) === "book";
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
       <header className="space-y-1">
-        <h2 className="m-0 text-[18px] font-extrabold">Your tidied text is ready</h2>
+        <h2 className="m-0 text-[18px] font-extrabold">{isBook ? "Your book is ready" : "Your tidied text is ready"}</h2>
         <p className="m-0 text-sm text-muted">Nothing has changed in your book yet. Look it over, then choose.</p>
       </header>
 
@@ -106,7 +107,7 @@ export function TidyReview({ draft, busy, error, onUse, onKeep }: { draft: TidyD
 
       {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={onUse} className={gradientButton}>{busy ? "Working…" : "Use the tidied text"}</button>
+        <button type="button" disabled={busy} onClick={onUse} className={gradientButton}>{busy ? "Working…" : isBook ? "Use this book" : "Use the tidied text"}</button>
         <button type="button" disabled={busy} onClick={onKeep} className={smallButton}>Keep my text</button>
       </div>
     </div>

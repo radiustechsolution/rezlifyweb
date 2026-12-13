@@ -14,6 +14,8 @@ import { PrintPictures } from "./PrintPictures";
 import { ShareBox } from "./ShareBox";
 import { SellBox } from "./SellBox";
 import { TidyReview } from "./TidyReview";
+import { WritePlan } from "./WritePlan";
+import { fetchWaiting, startWriteBook, startWritePlan, type WritePlan as WritePlanData, type WriteChoices } from "@/lib/book-writing";
 import { BackLook } from "./BackLook";
 import { BackLayoutPicker } from "./BackLayouts";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
@@ -48,6 +50,8 @@ export function BookEditor({ id }: { id: number }) {
   const [scripture, setScripture] = useState(false);
   const [quotes, setQuotes] = useState(true);
   const [draft, setDraft] = useState<TidyDraft | null>(null);
+  const [plan, setPlan] = useState<WritePlanData | null>(null);
+  const [writing, setWriting] = useState(false);
   const [tidyBusy, setTidyBusy] = useState(false);
   const pending = useRef<BookPatch>({});
   const coverDirty = useRef(false);
@@ -228,9 +232,9 @@ export function BookEditor({ id }: { id: number }) {
   }, [tidyStatus, id]);
 
   useEffect(() => {
-    if (tidyStatus !== "ready") { setDraft(null); return; }
+    if (tidyStatus !== "ready") { setDraft(null); setPlan(null); return; }
     let live = true;
-    fetchTidy(id).then((d) => live && setDraft(d)).catch((e) => live && setError(e instanceof Error ? e.message : "The tidied text could not be opened."));
+    fetchWaiting(id).then((w) => { if (!live) return; if ("plan" in w) { setPlan(w.plan); setDraft(null); } else { setPlan(null); setDraft(w.draft); } }).catch((e) => live && setError(e instanceof Error ? e.message : "The tidied text could not be opened."));
     return () => { live = false; };
   }, [tidyStatus, id]);
 
@@ -243,6 +247,36 @@ export function BookEditor({ id }: { id: number }) {
       setTidyOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The tidy could not be started.");
+    } finally {
+      setTidyBusy(false);
+    }
+  }
+
+  async function beginWrite() {
+    setError("");
+    setTidyBusy(true);
+    try {
+      await settle();
+      setWriting(true);
+      setBook(await startWritePlan(id));
+      setTidyOpen(false);
+    } catch (e) {
+      setWriting(false);
+      setError(e instanceof Error ? e.message : "The book could not be started.");
+    } finally {
+      setTidyBusy(false);
+    }
+  }
+
+  async function writeBook(choices: WriteChoices) {
+    setError("");
+    setTidyBusy(true);
+    try {
+      setWriting(true);
+      setBook(await startWriteBook(id, choices));
+      setPlan(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The book could not be written.");
     } finally {
       setTidyBusy(false);
     }
@@ -338,6 +372,15 @@ export function BookEditor({ id }: { id: number }) {
     );
   }
 
+  if (book.tidy?.status === "ready" && plan) {
+    return (
+      <BookFrame title={book.title} sub="Write it as a book" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>
+        <div className="min-h-0 flex-1 overflow-y-auto rounded-[18px] border border-line bg-card p-4 shadow-card sm:p-6">
+          <WritePlan plan={plan} busy={tidyBusy} error={error} onWrite={(c) => void writeBook(c)} onCancel={() => void keepMine()} />
+        </div>
+      </BookFrame>
+    );
+  }
   if (book.tidy?.status === "working" || (book.tidy?.status === "ready" && !draft) || book.tidy?.status === "failed") {
     const failed = book.tidy.status === "failed";
     return (
@@ -360,7 +403,7 @@ export function BookEditor({ id }: { id: number }) {
             </>
           ) : (
             <>
-              <h2 className="m-0 text-[17px] font-extrabold">Tidying your text</h2>
+              <h2 className="m-0 text-[17px] font-extrabold">{writing ? "Writing your book" : "Tidying your text"}</h2>
               <p className="m-0 text-sm text-muted">This takes a few minutes for a long recording. You can leave this page and come back, and it keeps going. Your own text is not touched until you choose.</p>
               <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={book.tidy.progress} className="h-2 overflow-hidden rounded-full bg-sand">
                 <div className="h-2 rounded-full bg-brand-500 transition-all" style={{ width: `${Math.max(4, book.tidy.progress)}%` }} />
@@ -544,6 +587,7 @@ export function BookEditor({ id }: { id: number }) {
                       <button type="button" onClick={() => { setChapters([...chapters, newChapter()]); setActive(chapters.length); }} className={smallButton}>Add chapter</button>
                       <button type="button" onClick={() => setPasting(true)} className={smallButton}>Paste text</button>
                       {wordTotal >= 150 && <button type="button" onClick={() => setTidyOpen((o) => !o)} aria-expanded={tidyOpen} className={smallButton}>Tidy with AI</button>}
+                      {wordTotal >= 150 && <button type="button" disabled={tidyBusy} onClick={() => void beginWrite()} title="The AI reads your text and writes it as a book with chapters" className={smallButton}>Write as a book</button>}
                     </div>
                   </div>
 
