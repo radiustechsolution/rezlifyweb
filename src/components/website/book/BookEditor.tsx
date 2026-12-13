@@ -42,6 +42,7 @@ export function BookEditor({ id }: { id: number }) {
   const [writeMyself, setWriteMyself] = useState(false);
   const [tidyOpen, setTidyOpen] = useState(false);
   const [strength, setStrength] = useState<"light" | "full">("full");
+  const [scripture, setScripture] = useState(false);
   const [draft, setDraft] = useState<TidyDraft | null>(null);
   const [tidyBusy, setTidyBusy] = useState(false);
   const pending = useRef<BookPatch>({});
@@ -234,7 +235,7 @@ export function BookEditor({ id }: { id: number }) {
     setTidyBusy(true);
     try {
       await settle();
-      setBook(await startTidy(id, strength));
+      setBook(await startTidy(id, strength, scripture));
       setTidyOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The tidy could not be started.");
@@ -477,6 +478,13 @@ export function BookEditor({ id }: { id: number }) {
                       </button>
                     ))}
                   </div>
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-line p-3 text-[13px]">
+                    <input type="checkbox" className="mt-0.5 size-4" checked={scripture} onChange={(e) => setScripture(e.target.checked)} />
+                    <span>
+                      <span className="block font-bold">Put in the Bible passages the preacher opens</span>
+                      <span className="block text-muted">When the preacher says "open Genesis 1:1" and reads it, the King James text goes in with its reference, and the talk around it is tightened. Their points all stay. You will see everything before it is used.</span>
+                    </span>
+                  </label>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" disabled={tidyBusy} onClick={() => void beginTidy()} className={gradientButton}>{tidyBusy ? "Starting…" : "Start tidying"}</button>
                     <button type="button" onClick={() => setTidyOpen(false)} className={smallButton}>Not now</button>

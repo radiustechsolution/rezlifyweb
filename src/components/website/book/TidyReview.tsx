@@ -39,6 +39,12 @@ export function TidyReview({ draft, busy, error, onUse, onKeep }: { draft: TidyD
         <Stat label="To check" value={String(draft.doubts)} note={draft.doubts ? "marked in yellow" : "none marked"} />
       </ul>
 
+      {(draft.scriptures ?? 0) > 0 && (
+        <p role="status" className="m-0 rounded-[12px] border border-line bg-sand px-4 py-3 text-[13px]">
+          {draft.scriptures === 1 ? "One Bible passage was" : `${draft.scriptures} Bible passages were`} put in from the King James Version, where the preacher opened {draft.scriptures === 1 ? "it" : "them"}, with the reference after each. The talk around {draft.scriptures === 1 ? "it was" : "them was"} tightened. Read it to be sure it still says what the preacher meant.
+        </p>
+      )}
+
       {draft.fallbacks > 0 && (
         <p role="status" className="m-0 rounded-[12px] border border-line bg-sand px-4 py-2.5 text-[13px]">
           {draft.fallbacks === 1 ? "One part" : `${draft.fallbacks} parts`} could not be tidied by the AI, so {draft.fallbacks === 1 ? "it was" : "they were"} only cleaned of repeats and fillers. Read {draft.fallbacks === 1 ? "it" : "them"} with care.
