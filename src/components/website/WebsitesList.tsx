@@ -126,12 +126,11 @@ export function WebsitesList() {
             const st = status(site);
             const asking = askingId === site.id;
             return (
-              <li key={site.id} className="overflow-hidden rounded-[24px] border border-line bg-card shadow-card transition-all duration-300 hover:border-brand-400/60 hover:shadow-lift">
-                <div aria-hidden="true" className="h-16 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--color-brand-400)_35%,transparent),transparent),linear-gradient(to_bottom,var(--color-brand-50),transparent)]" />
-                <div className="-mt-7 p-5 pt-0">
-                <div>
+              <li key={site.id} className="overflow-hidden rounded-[16px] border border-line bg-card transition-colors hover:border-brand-500/50">
+                <div className="p-5">
+                <div className="flex items-start gap-3">
                   <Mark site={site} />
-                  <div className="mt-3 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="m-0 truncate text-[17px] font-extrabold">{site.title}</h2>
                       {payStates.get(site.id)?.state !== "paused" && <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.style)}>{st.label}</span>}

@@ -76,7 +76,7 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className={cn("min-h-dvh bg-sand text-ink lg:flex", dark && "builder-dark")}>
+    <div className={cn("min-h-dvh bg-card text-ink lg:flex", dark && "builder-dark")}>
       <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-card px-3 py-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <Link href={studioHref("/studio")} className="mb-5 flex items-center gap-2 px-2" aria-label="Rezlify Studio home">
           <LogoMark tone={dark ? "dark" : "light"} className="size-7" title="Rezlify" />
