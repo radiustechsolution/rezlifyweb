@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { StudioHome } from "@/components/studio/StudioHome";
+import { StudioDashboard } from "@/components/studio/StudioDashboard";
 
 export const metadata: Metadata = {
   title: "Rezlify Studio",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function StudioPage() {
-  return <StudioHome />;
+  return <StudioDashboard />;
 }

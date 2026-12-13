@@ -1,4 +1,4 @@
-import { StudioShell } from "@/components/studio/StudioShell";
+import { StudioFrame } from "@/components/studio/StudioFrame";
 
 /**
  * Rezlify Studio: the home of the website builder, galleries, orders, enquiries and earnings (studio.rezlify.com).
@@ -6,5 +6,5 @@ import { StudioShell } from "@/components/studio/StudioShell";
  * of their own (see the (builder) group); the pages here sit inside this frame.
  */
 export default function StudioLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <StudioShell>{children}</StudioShell>;
+  return <StudioFrame>{children}</StudioFrame>;
 }
