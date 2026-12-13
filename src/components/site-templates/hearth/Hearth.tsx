@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./hearth.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
-import { Words } from "./Words";
+import { Words, WordsWith } from "./Words";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -191,8 +191,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                 <span className="mx-auto flex size-12 items-center justify-center rounded-full" style={{ background: "var(--an-card2)", color: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)" }}>
                   {isIconKey(s.icon) ? <Icon name={s.icon} size={24} /> : <span className="text-lg font-extrabold">{i + 1}</span>}
                 </span>
-                <div className="mt-3.5 text-xl font-bold">{s.title}</div>
-                <div className="mt-1.5 text-[15px] leading-[1.5]" style={muted}>{s.text}</div>
+                <div className="mt-3.5 text-xl font-bold"><Words c={s} k="title" /></div>
+                <div className="mt-1.5 text-[15px] leading-[1.5]" style={muted}><Words c={s} k="text" /></div>
               </div>
             ))}
           </div>}
@@ -277,13 +277,13 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
               <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
                 <div className="flex-[1_1_380px] p-7 md:p-9">
                   <a href={visit} className="block text-inherit no-underline">
-                    <div className="hr-h text-2xl">{e.name}</div>
+                    <div className="hr-h text-2xl"><Words c={e} k="name" /></div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {e.place && <span className="hr-chip" style={{ borderColor: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)", color: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)" }}>{e.place}</span>}
+                      {e.place && <span className="hr-chip" style={{ borderColor: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)", color: i % 2 ? "var(--hr-acc2)" : "var(--hr-acc)" }}><Words c={e} k="place" /></span>}
                       {(e.day || e.month) && <span className="hr-chip">{[e.day, e.month].filter(Boolean).join(" ")}</span>}
-                      {e.time && <span className="hr-chip">{e.time}</span>}
+                      {e.time && <span className="hr-chip"><Words c={e} k="time" /></span>}
                     </div>
-                    {e.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={muted}>{e.text}</p>}
+                    {e.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={muted}><Words c={e} k="text" /></p>}
                   </a>
                   {safeUrl(e.photosUrl) && <a href={safeUrl(e.photosUrl) ?? undefined} className="hr-btn mt-5">See photos</a>}
                 </div>
@@ -306,8 +306,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
               <a key={i} href={visit} className="hr-card hr-lift an-rv overflow-hidden no-underline">
                 <Pic src={g.photo} label={g.name ?? "group"} className="h-[170px]" />
                 <div className="px-5 pb-5 pt-4">
-                  <div className="text-lg font-bold">{g.name}</div>
-                  <div className="mt-1 text-sm leading-[1.5]" style={muted}>{g.text}</div>
+                  <div className="text-lg font-bold"><Words c={g} k="name" /></div>
+                  <div className="mt-1 text-sm leading-[1.5]" style={muted}><Words c={g} k="text" /></div>
                 </div>
               </a>
             ))}
@@ -329,7 +329,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                   <Pic src={p.photo} label={p.name ?? "pastor"} className="min-h-[300px] md:min-h-[440px] !rounded-[26px]" />
                   <div className="hr-card flex flex-col justify-center p-7 md:p-10">
                     <div className="text-xs font-extrabold tracking-[.12em]" style={{ color: "var(--hr-acc)" }}>{String(p.role ?? "").toUpperCase()}</div>
-                    <div className="hr-h mt-2 text-[clamp(26px,3.4vw,34px)]">{p.name}</div>
+                    <div className="hr-h mt-2 text-[clamp(26px,3.4vw,34px)]"><Words c={p} k="name" /></div>
                     {String(p.text ?? "").split(/\n{2,}/).filter(Boolean).map((para, j) => <p key={j} className="mb-0 mt-4 text-base leading-[1.7]" style={muted}>{para}</p>)}
                   </div>
                 </div>
@@ -340,9 +340,9 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
               <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
                 <Pic src={p.photo} label={p.name ?? "pastor"} className="min-h-[260px] flex-[1_1_320px]" />
                 <div className="flex flex-[1_1_420px] flex-col justify-center p-7 md:p-10">
-                  <div className="hr-h text-[26px]">{p.name}</div>
-                  <div className="mt-1 text-[15px] font-bold" style={{ color: "var(--hr-acc)" }}>{p.role}</div>
-                  <p className="mb-0 mt-4 text-base leading-[1.65]" style={muted}>{p.text}</p>
+                  <div className="hr-h text-[26px]"><Words c={p} k="name" /></div>
+                  <div className="mt-1 text-[15px] font-bold" style={{ color: "var(--hr-acc)" }}><Words c={p} k="role" /></div>
+                  <p className="mb-0 mt-4 text-base leading-[1.65]" style={muted}><Words c={p} k="text" /></p>
                 </div>
               </div>
             ))}
@@ -368,8 +368,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
             <div className="mt-7 grid gap-3 md:grid-cols-3">
               {cards.map((g, i) => (
                 <div key={i} className="rounded-[18px] border p-5" style={{ borderColor: "color-mix(in srgb, var(--hr-onacc) 30%, transparent)" }}>
-                  <strong className="text-lg">{g.title}</strong>
-                  <div className="mt-1 text-sm opacity-85">{g.text}</div>
+                  <strong className="text-lg"><Words c={g} k="title" /></strong>
+                  <div className="mt-1 text-sm opacity-85"><Words c={g} k="text" /></div>
                 </div>
               ))}
             </div>
@@ -400,10 +400,10 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
             {stories.map((s, i) => (
               <figure key={i} className="hr-card an-rv m-0 flex flex-col gap-3.5 p-7">
                 <span className="font-serif text-[48px] leading-[.6]" style={{ color: "var(--hr-acc)" }} aria-hidden="true">“</span>
-                <blockquote className="m-0 text-[17px] font-medium leading-[1.6]">{s.text}</blockquote>
+                <blockquote className="m-0 text-[17px] font-medium leading-[1.6]"><Words c={s} k="text" /></blockquote>
                 <figcaption className="flex items-center gap-3 text-sm" style={muted}>
                   {safeUrl(s.photo) && <Pic src={s.photo} label={s.name ?? "member"} className="size-11 flex-none rounded-full" />}
-                  <span><strong style={{ color: "var(--an-tx)" }}>{s.name}</strong>{s.role ? ` · ${s.role}` : ""}</span>
+                  <span><strong style={{ color: "var(--an-tx)" }}><Words c={s} k="name" /></strong>{s.role ? ` · ${s.role}` : ""}</span>
                 </figcaption>
               </figure>
             ))}
@@ -423,10 +423,10 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
             {faqs.map((f, i) => (
               <details key={i} open={i === 0} className="hr-faq hr-card px-5 md:px-6">
                 <summary className="flex min-h-[64px] items-center justify-between gap-3 text-base font-bold md:text-[18px]">
-                  <span>{f.q}</span>
+                  <span><Words c={f} k="q" /></span>
                   <span className="hr-plus flex size-8 flex-none items-center justify-center rounded-full text-xl" style={{ background: "var(--an-card2)" }} aria-hidden="true">+</span>
                 </summary>
-                <p className="m-0 max-w-[620px] pb-5 text-base leading-[1.65]" style={muted}>{f.a}</p>
+                <p className="m-0 max-w-[620px] pb-5 text-base leading-[1.65]" style={muted}><Words c={f} k="a" /></p>
               </details>
             ))}
           </div>
@@ -543,10 +543,12 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
         <div className="flex flex-wrap items-center gap-10 pb-16 pt-8 md:pb-24 md:pt-14">
           <div className="flex-[1_1_440px]">
             <h1 className="hr-h m-0 text-[clamp(40px,7vw,60px)] !leading-[1.06]">
-              {text(c, "headlineStart", "Come as you are.")}{" "}
-              {firstWord && <span style={{ color: "var(--hr-acc)" }}>{firstWord} </span>}
-              {end.join(" ")}
-              {lastWord && <> <span style={{ color: "var(--hr-acc2)" }}>{lastWord}</span></>}
+              <Words c={c} k="headlineStart" fallback="Come as you are." />{" "}
+              <WordsWith c={c} k="headlineEnd">
+                {firstWord && <span style={{ color: "var(--hr-acc)" }}>{firstWord} </span>}
+                {end.join(" ")}
+                {lastWord && <> <span style={{ color: "var(--hr-acc2)" }}>{lastWord}</span></>}
+              </WordsWith>
             </h1>
             {text(c, "intro") && <p className="mb-0 mt-5 max-w-[480px] text-lg leading-[1.6]" style={muted}><Words c={c} k="intro" /></p>}
             <div className="mt-8 flex flex-wrap gap-3">
@@ -576,9 +578,9 @@ function CsHero({ section, site }: { section: PublishedSection; site: PublishedS
 
   return (
     <HeroTabs
-      eyebrow={text(c, "eyebrow")}
-      title={[text(c, "headlineStart", "Built on Christ,"), text(c, "headlineEnd", "open to everyone.")].filter(Boolean).join("\n")}
-      intro={text(c, "intro")}
+      eyebrow={text(c, "eyebrow") ? <Words c={c} k="eyebrow" /> : null}
+      title={<>{text(c, "headlineStart", "Built on Christ,") && <Words c={c} k="headlineStart" fallback="Built on Christ," />}{text(c, "headlineStart", "Built on Christ,") && text(c, "headlineEnd", "open to everyone.") ? "\n" : ""}{text(c, "headlineEnd", "open to everyone.") && <Words c={c} k="headlineEnd" fallback="open to everyone." />}</>}
+      intro={text(c, "intro") ? <Words c={c} k="intro" /> : null}
       buttons={
         <>
           <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Plan your visit" fallbackHref={visit} className="hr-btn" filled={white} arrow={false} />

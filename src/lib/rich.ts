@@ -72,3 +72,25 @@ export function lookStyle(look: Look): Record<string, string | number> {
 }
 
 export const sameLook = (a: Look, b: Look): boolean => a.c === b.c && a.s === b.s && a.w === b.w && a.f === b.f && !!a.i === !!b.i && !!a.u === !!b.u;
+
+/**
+ * Puts new words into a section's content. A key is a field of the section ("title") or of one item of a list ("items.2.name").
+ * Formatted words keep their looks in a note beside the plain text, in the same object as the field; plain words need none.
+ */
+export function writeWords(content: Record<string, unknown>, key: string, value: string, runs: Run[] | null): Record<string, unknown> {
+  const put = (target: Record<string, unknown>, field: string): Record<string, unknown> => {
+    const { rich: before, ...rest } = target as Record<string, unknown> & { rich?: Record<string, unknown> };
+    const rich: Record<string, unknown> = { ...(before && typeof before === "object" ? before : {}) };
+    if (runs && runs.length > 0) rich[field] = runs;
+    else delete rich[field];
+    return { ...rest, [field]: value, ...(Object.keys(rich).length > 0 ? { rich } : {}) };
+  };
+  const m = /^items\.(\d+)\.([A-Za-z][A-Za-z0-9]*)$/.exec(key);
+  if (!m) return put(content, key);
+  const list = Array.isArray(content.items) ? [...(content.items as unknown[])] : [];
+  const at = Number(m[1]);
+  const item = list[at];
+  if (!item || typeof item !== "object") return content;
+  list[at] = put(item as Record<string, unknown>, m[2]);
+  return { ...content, items: list };
+}

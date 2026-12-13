@@ -1,4 +1,5 @@
 import { safeUrl } from "../anchor/helpers";
+import { Words } from "./Words";
 import type { EventRow } from "./EventsLayouts";
 
 const muted = { color: "var(--an-mu)" } as const;
@@ -18,8 +19,8 @@ export function EventsFeature({ events, visit }: { events: EventRow[]; visit: st
           <a key={i} href={visit} className="hr-card hr-lift an-rv flex items-center justify-between gap-4 px-5 py-4 text-inherit no-underline">
             <span>
               <span className="block text-[13px]" style={muted}>{[when(e), e.place].filter(Boolean).join(" · ")}</span>
-              <span className="hr-h mt-1 block text-[20px] !leading-[1.2]">{e.name}</span>
-              {e.text && <span className="mt-1 block text-[14px] leading-[1.5]" style={muted}>{e.text}</span>}
+              <span className="hr-h mt-1 block text-[20px] !leading-[1.2]"><Words c={e} k="name" /></span>
+              {e.text && <span className="mt-1 block text-[14px] leading-[1.5]" style={muted}><Words c={e} k="text" /></span>}
             </span>
             <span aria-hidden="true" className="text-2xl" style={muted}>›</span>
           </a>

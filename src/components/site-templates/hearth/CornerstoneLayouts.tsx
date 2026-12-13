@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { safeUrl, youtubeThumb } from "../anchor/helpers";
+import { Words } from "./Words";
 import { PlayVideo } from "../shared/PlayVideo";
 
 const muted = { color: "var(--an-mu)" } as const;
@@ -23,7 +24,7 @@ export type HeroUpcoming = { name?: string; when?: string; place?: string; text?
  * for visitors who asked for less motion or when the owner switched moving parts off.
  */
 export function HeroTabs({ eyebrow, title, intro, buttons, photo, latest, upcoming, watchHref, eventsHref, moving }: {
-  eyebrow: string; title: string; intro: string; buttons: ReactNode; photo: string | null;
+  eyebrow: ReactNode; title: ReactNode; intro: ReactNode; buttons: ReactNode; photo: string | null;
   latest: HeroLatest | null; upcoming: HeroUpcoming | null; watchHref: string; eventsHref: string; moving: boolean;
 }) {
   const tabs = [{ key: "welcome", label: "Welcome" }, ...(latest ? [{ key: "latest", label: "Latest" }] : []), ...(upcoming ? [{ key: "upcoming", label: "Upcoming" }] : [])];
@@ -220,7 +221,7 @@ export function BeliefsCarousel({ beliefs }: { beliefs: BeliefCard[] }) {
         {beliefs.map((b, n) => (
           <div key={n} className="cs-belief hr-card">
             <div className="hr-h text-[20px]">{`${n + 1}. ${b.q ?? ""}`}</div>
-            <p className="mb-0 mt-3 text-[15px] leading-[1.65]" style={muted}>{b.a}</p>
+            <p className="mb-0 mt-3 text-[15px] leading-[1.65]" style={muted}><Words c={b} k="a" /></p>
           </div>
         ))}
       </div>

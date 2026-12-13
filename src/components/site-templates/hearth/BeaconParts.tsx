@@ -27,7 +27,6 @@ export function BeaconHero({ section, site }: { section: PublishedSection; site:
   const c = section.content;
   const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];
   const bg = safeUrl(photos[0] ?? c.photo);
-  const head = [text(c, "headlineStart", "A house of hope"), text(c, "headlineEnd", "and welcome")].filter(Boolean).join(" ");
   const note = text(headerContent(site), "announcement").trim() || text(c, "announcement").trim();
   const noteLink = text(c, "announcementLabel").trim();
   const cc = { ...c, primaryLabel: text(c, "primaryLabel").trim() || "I’m new", secondaryLabel: text(c, "secondaryLabel").trim() || "Watch" };
@@ -42,7 +41,7 @@ export function BeaconHero({ section, site }: { section: PublishedSection; site:
       <div aria-hidden="true" className="absolute inset-0" style={{ background: bg ? "linear-gradient(rgba(13,12,29,.55), rgba(13,12,29,.78))" : "transparent" }} />
       <div className="an-wrap relative z-[2] flex w-full flex-col justify-between gap-10 pb-8 pt-4 md:pb-12">
         <div className="max-w-[640px] pt-6 md:pt-16">
-          <h1 className="hr-h m-0 text-[clamp(38px,6.4vw,64px)] !leading-[1.04]" style={{ color: "#fff" }}>{head}</h1>
+          <h1 className="hr-h m-0 text-[clamp(38px,6.4vw,64px)] !leading-[1.04]" style={{ color: "#fff" }}>{text(c, "headlineStart", "A house of hope") && <Words c={c} k="headlineStart" fallback="A house of hope" />}{text(c, "headlineStart", "A house of hope") && text(c, "headlineEnd", "and welcome") ? " " : ""}{text(c, "headlineEnd", "and welcome") && <Words c={c} k="headlineEnd" fallback="and welcome" />}</h1>
           {text(c, "intro") && <p className="mb-0 mt-4 max-w-[480px] text-lg leading-[1.6]" style={{ color: "rgba(255,255,255,.82)" }}><Words c={c} k="intro" /></p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <SiteButton site={site} c={cc} labelKey="primaryLabel" fallbackLabel="I’m new" fallbackHref={pageHref(site, "visit", "#visit")} className={btn} filled={accent} arrow={false} />
@@ -131,7 +130,7 @@ export function MinistryNames({ teams, visit }: { teams: { name?: string; photo?
         <a key={i} href={visit} className="bc-tile an-rv" aria-label={g.name}>
           <span className="absolute inset-0 block"><Cover src={g.photo} label={g.name ?? "team"} className="!h-full !w-full !rounded-none" /></span>
           <span aria-hidden="true" className="absolute inset-0" style={{ background: "rgba(13,12,29,.5)" }} />
-          <span className="relative z-[1]">{g.name}</span>
+          <span className="relative z-[1]"><Words c={g} k="name" /></span>
         </a>
       ))}
     </div>

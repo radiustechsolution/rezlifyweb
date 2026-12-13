@@ -1,5 +1,6 @@
 import type { PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { isOn, items, pageHref, safeUrl, text, youtubeThumb } from "../anchor/helpers";
+import { Words } from "./Words";
 import { PlayVideo } from "../shared/PlayVideo";
 import { SiteButton } from "../shared/btn";
 import type { Message } from "./Messages";
@@ -37,7 +38,7 @@ export function LumenHero({ section, site }: { section: PublishedSection; site: 
           )}
           <div aria-hidden="true" className="absolute inset-0" style={{ background: bg ? "linear-gradient(180deg, rgba(8,9,12,.05) 25%, rgba(8,9,12,.78) 100%)" : "linear-gradient(180deg, rgba(20,22,26,.2), rgba(20,22,26,.85))" }} />
           <div className="relative z-[2] w-full p-6 md:p-10">
-            <h1 className="hr-h m-0 max-w-[820px] text-[clamp(34px,6.2vw,58px)] !leading-[1.04]" style={{ color: "#fff" }}>{title}</h1>
+            <h1 className="hr-h m-0 max-w-[820px] text-[clamp(34px,6.2vw,58px)] !leading-[1.04]" style={{ color: "#fff" }}>{msg ? title : <Words c={c} k="headlineStart" fallback="Welcome home" />}</h1>
             {meta && <p className="mb-0 mt-3 text-[15px] md:text-base" style={{ color: "rgba(255,255,255,.86)" }}>{meta}</p>}
             <div className="mt-6 flex flex-wrap gap-3">
               {video ? (

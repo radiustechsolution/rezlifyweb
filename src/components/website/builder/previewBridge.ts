@@ -40,16 +40,27 @@ export type FormatState = {
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const clean = (s: string) => s.replace(/ /g, " ");
 
-/** The pieces of a section's content that are words a person wrote (not addresses, picture paths or looks). */
+/** Fields that hold an address, a picture or a choice, never words a person wrote. */
+const NOT_WORDS = /^(photo|photos|width|iconColor|icon|rich|id|key|slug)$|(Url|Link|Icon|Style|At)$|^(primary|secondary|button|header|seeAll)(Link|Icon|Style)$/;
+
+/** The pieces of a section's content that are words a person wrote: its own fields ("title") and those of list items ("items.2.name"). */
 export function wordsOf(content: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(content)) {
-    if (typeof v !== "string" || !norm(v)) continue;
-    if (k === "photo" || k === "width" || k === "iconColor" || k.endsWith("At") || /^(primary|secondary|button|header|seeAll)(Link|Icon|Style)$/.test(k)) continue;
-    out[k] = v;
+  const take = (key: string, field: string, v: unknown) => {
+    if (typeof v !== "string" || !norm(v) || v.length > 2000 || NOT_WORDS.test(field) || /^https?:\/\//i.test(v.trim())) return;
+    out[key] = v;
+  };
+  for (const [k, v] of Object.entries(content)) take(k, k, v);
+  if (Array.isArray(content.items)) {
+    content.items.slice(0, 200).forEach((item, i) => {
+      if (!item || typeof item !== "object") return;
+      for (const [k, v] of Object.entries(item as Record<string, unknown>)) take(`items.${i}.${k}`, k, v);
+    });
   }
   return out;
 }
+
+const lastPart = (key: string) => key.slice(key.lastIndexOf(".") + 1);
 
 /** Which of the section's fields does the tapped piece of the page show? Answers the field and the element that holds exactly that text. */
 function findWords(start: Element, mark: Element, words: Record<string, string>): { key: string; node: Element } | null {
@@ -64,8 +75,13 @@ function findWords(start: Element, mark: Element, words: Record<string, string>)
     // Words drawn with <Words> sit in their own mark: prefer it, so the whole field is the editable piece.
     const marked = node.closest("[data-rz-words]") ?? (node.querySelector(":scope > [data-rz-words]") as Element | null);
     if (marked && mark.contains(marked) && norm(marked.textContent ?? "") === said) {
-      const key = marked.getAttribute("data-rz-words") ?? "";
-      if (key in words) return { key, node: marked };
+      const field = marked.getAttribute("data-rz-words") ?? "";
+      const options = keys.filter((k) => lastPart(k) === field);
+      if (options.length > 0) {
+        // Several items can say the same thing (two events named alike): count them in page order.
+        const twins = [...mark.querySelectorAll("[data-rz-words]")].filter((e) => e.getAttribute("data-rz-words") === field && norm(e.textContent ?? "") === said);
+        return { key: options[Math.min(Math.max(twins.indexOf(marked), 0), options.length - 1)], node: marked };
+      }
     }
     const same = [...mark.querySelectorAll("*")].filter((e) => norm(e.textContent ?? "") === said && ![...e.children].some((c) => norm(c.textContent ?? "") === said));
     return { key: keys[Math.min(Math.max(same.indexOf(node), 0), keys.length - 1)], node };
@@ -73,8 +89,8 @@ function findWords(start: Element, mark: Element, words: Record<string, string>)
   return null;
 }
 
-/** Links and buttons stay as they are: their words are changed in the panel. */
-const interactive = (el: Element) => !!el.closest("a, button, [role=button], label, input, textarea, select");
+/** Words inside a button or a form control are changed in the panel. Words inside a link can be typed over: the link just does not open while editing. */
+const interactive = (el: Element) => !!el.closest("button, [role=button], label, input, textarea, select");
 
 /* ------------------------------ runs and the page ------------------------------ */
 
@@ -352,6 +368,10 @@ function startTyping(doc: Document, node: HTMLElement, id: number, key: string, 
   if (!rich && node.contentEditable !== "plaintext-only") node.setAttribute("contenteditable", "true");
   node.setAttribute("data-rz-editing", "");
   node.setAttribute("spellcheck", "true");
+  // Selecting words inside a link must not start dragging the link.
+  const link = node.closest("a");
+  const linkDrag = link?.getAttribute("draggable") ?? null;
+  link?.setAttribute("draggable", "false");
   node.focus({ preventScroll: true });
   putCaret(doc, node, x, y);
 
@@ -405,6 +425,10 @@ function startTyping(doc: Document, node: HTMLElement, id: number, key: string, 
     node.removeAttribute("contenteditable");
     node.removeAttribute("data-rz-editing");
     node.removeAttribute("spellcheck");
+    if (link) {
+      if (linkDrag === null) link.removeAttribute("draggable");
+      else link.setAttribute("draggable", linkDrag);
+    }
     if (session?.node === node) session = null;
     listener?.(null);
 
@@ -443,8 +467,11 @@ export function wirePreview(doc: Document, handlers: () => Handlers): () => void
     // Elements inside the preview belong to its own page, so instanceof against ours would always fail.
     const target = event.target as Element | null;
     if (!target || typeof target.closest !== "function") return;
-    // Words being typed over: the click just moves the cursor.
-    if (target.closest("[data-rz-editing]")) return;
+    // Words being typed over: the click just moves the cursor (and a link around them does not open).
+    if (target.closest("[data-rz-editing]")) {
+      event.preventDefault();
+      return;
+    }
     // The top bar and the foot are not sections: their links keep working as they do.
     if (target.closest("header, nav, footer")) return;
     const mark = target.closest<HTMLElement>("[data-rz-section]");

@@ -1,4 +1,5 @@
 import { safeUrl } from "../anchor/helpers";
+import { Words } from "./Words";
 
 export type EventRow = { day?: string; month?: string; name?: string; time?: string; place?: string; text?: string; photo?: string; photosUrl?: string };
 
@@ -28,9 +29,9 @@ function Card({ e, i, visit, className }: { e: EventRow; i: number; visit: strin
       <div className="flex flex-1 flex-col p-5">
         <a href={visit} className="text-inherit no-underline">
           {when(e) && <div className="text-[13px] font-extrabold uppercase tracking-[.06em]" style={{ color: tone(i) }}>{when(e)}</div>}
-          <div className="hr-h mt-1.5 text-xl">{e.name}</div>
-          {e.place && <div className="mt-1 text-sm" style={muted}>{e.place}</div>}
-          {e.text && <p className="mb-0 mt-3 text-[15px] leading-[1.55]" style={muted}>{e.text}</p>}
+          <div className="hr-h mt-1.5 text-xl"><Words c={e} k="name" /></div>
+          {e.place && <div className="mt-1 text-sm" style={muted}><Words c={e} k="place" /></div>}
+          {e.text && <p className="mb-0 mt-3 text-[15px] leading-[1.55]" style={muted}><Words c={e} k="text" /></p>}
         </a>
         <div className="mt-auto"><Photos e={e} /></div>
       </div>
@@ -58,12 +59,12 @@ export function EventsLayout({ events, layout, visit, rail }: { events: EventRow
         <div key={i} className="an-rv flex items-center gap-4 border-t py-5 md:gap-6 md:py-6" style={{ borderColor: "var(--an-line)", ...(i === events.length - 1 ? { borderBottom: "1px solid var(--an-line)" } : null) }}>
           <div className="w-[64px] shrink-0 rounded-[14px] py-2.5 text-center leading-none md:w-[76px]" style={{ background: "var(--an-card2)", color: tone(i) }}>
             <div className="hr-h text-[26px] md:text-[30px]">{e.day || "·"}</div>
-            {e.month && <div className="mt-1 text-[12px] font-extrabold uppercase tracking-[.08em]">{e.month}</div>}
+            {e.month && <div className="mt-1 text-[12px] font-extrabold uppercase tracking-[.08em]"><Words c={e} k="month" /></div>}
           </div>
           <a href={visit} className="min-w-0 flex-1 text-inherit no-underline">
-            <div className="text-lg font-bold leading-[1.25] md:text-xl">{e.name}</div>
+            <div className="text-lg font-bold leading-[1.25] md:text-xl"><Words c={e} k="name" /></div>
             <div className="mt-1 text-[15px]" style={muted}>{[e.time, e.place].filter(Boolean).join(" · ")}</div>
-            {e.text && <p className="mb-0 mt-2 hidden text-[15px] leading-[1.55] md:block" style={muted}>{e.text}</p>}
+            {e.text && <p className="mb-0 mt-2 hidden text-[15px] leading-[1.55] md:block" style={muted}><Words c={e} k="text" /></p>}
           </a>
           <div className="shrink-0"><Photos e={e} /></div>
         </div>

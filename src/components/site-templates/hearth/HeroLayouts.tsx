@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { isOn, pageHref, safeUrl, text } from "../anchor/helpers";
-import { Words } from "./Words";
+import { Words, WordsWith } from "./Words";
 import { HeroSlides } from "../shared/HeroSlides";
 import { SiteButton } from "../shared/btn";
 
@@ -19,15 +19,18 @@ function Headline({ c, light }: { c: Record<string, unknown>; light?: boolean })
   const end = text(c, "headlineEnd", "Stay and belong.").trim().split(/\s+/);
   const lastWord = end.length > 1 ? end.pop() : null;
   const firstWord = end.length > 1 ? end.shift() : null;
-  if (light) return <>{text(c, "headlineStart", "Come as you are.")} {firstWord ? `${firstWord} ` : ""}{end.join(" ")}{lastWord ? ` ${lastWord}` : ""}</>;
+  const start = <Words c={c} k="headlineStart" fallback="Come as you are." />;
+  if (light) return <>{start} <WordsWith c={c} k="headlineEnd">{firstWord ? `${firstWord} ` : ""}{end.join(" ")}{lastWord ? ` ${lastWord}` : ""}</WordsWith></>;
   const accent = "var(--hr-acc)";
   const accent2 = "var(--hr-acc2)";
   return (
     <>
-      {text(c, "headlineStart", "Come as you are.")}{" "}
-      {firstWord && <span style={{ color: accent }}>{firstWord} </span>}
-      {end.join(" ")}
-      {lastWord && <> <span style={{ color: accent2 }}>{lastWord}</span></>}
+      {start}{" "}
+      <WordsWith c={c} k="headlineEnd">
+        {firstWord && <span style={{ color: accent }}>{firstWord} </span>}
+        {end.join(" ")}
+        {lastWord && <> <span style={{ color: accent2 }}>{lastWord}</span></>}
+      </WordsWith>
     </>
   );
 }
