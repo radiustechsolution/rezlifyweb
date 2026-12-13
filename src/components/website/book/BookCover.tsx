@@ -166,6 +166,9 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         const hy = 160 + (hf?.size ?? 0);
         const ly = (hf ? bottomOf(hf, hy) : 150) + lf.size * 0.95;
         const sb = sub(480, 20, 3);
+        const nameLen = author ? Math.max(...author.lines.map((l) => l.length), 1) : 1;
+        const nameSize = Math.min(20, 430 / nameLen);
+        const nameW = Math.min(480, Math.round(nameLen * nameSize + 48));
         return (
           <>
             {kicker && <Lines fit={kicker} x={60} y={92} anchor="start" font={bf} fill={text} tracking={250} opacity={0.75} />}
@@ -182,8 +185,8 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             )}
             {author && (
               <g transform={move}>
-                <rect x="60" y="748" width="240" height="52" fill="none" stroke={text} strokeWidth="1.4" />
-                <Lines fit={{ ...author, size: Math.min(author.size, 20) }} x={180} y={781} font={bf} fill={text} tracking={150} />
+                <rect x="60" y="822" width={nameW} height="52" fill="none" stroke={text} strokeWidth="1.4" />
+                <Lines fit={{ ...author, size: Math.min(author.size, nameSize) }} x={60 + nameW / 2} y={855} font={bf} fill={text} tracking={150} />
               </g>
             )}
           </>
