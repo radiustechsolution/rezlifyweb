@@ -35,6 +35,7 @@ import { PagesPanel } from "./builder/PagesPanel";
 import { PublishDialog } from "./PublishDialog";
 import { SharePreview } from "./SharePreview";
 import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
+import { wordsOf } from "./builder/previewBridge";
 import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
 import { SiteSettings } from "./builder/SiteSettings";
@@ -82,6 +83,17 @@ export function WebsiteBuilder() {
   const succeeded = useRef(false);
   const latest = useRef<MySite | null>(null);
   const editorBox = useRef<HTMLDivElement>(null);
+  // A tap on a link or button's words in the preview: open that box in the panel.
+  const [focusWords, setFocusWords] = useState<{ key: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!focusWords) return;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = editorBox.current?.querySelector<HTMLElement>(`[data-field="${focusWords.key}"]`);
+      box?.scrollIntoView({ block: "center", behavior: "smooth" });
+      box?.focus({ preventScroll: true });
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [focusWords]);
   // Choosing another section starts its controls at the top.
   useEffect(() => {
     editorBox.current?.scrollTo({ top: 0 });
@@ -182,6 +194,18 @@ export function WebsiteBuilder() {
   function select(id: number) {
     setSelectedId(id);
     setView("settings");
+  }
+
+  /** A tap in the preview. Typing over words happens in the preview itself, so a phone stays there. */
+  function pick(id: number, how?: { field?: string; typing?: boolean }) {
+    setSelectedId(id);
+    if (!how?.typing) setView("settings");
+    if (how?.field) setFocusWords({ key: how.field, n: Date.now() });
+  }
+
+  function editWords(id: number, key: string, value: string) {
+    const section = page.sections.find((s) => s.id === id);
+    if (section) void run(() => saveSection(id, { content: { ...section.content, [key]: value } }));
   }
 
   function movePage(index: number, by: -1 | 1) {
@@ -349,7 +373,7 @@ export function WebsiteBuilder() {
         </div>
 
         <div className={cn("min-h-0 lg:block", view !== "preview" && "hidden")}>
-          <PreviewPane version={version} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} selectedId={selected?.id ?? null} onSelectSection={select} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
+          <PreviewPane version={version} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} selectedId={selected?.id ?? null} onSelectSection={pick} onEditText={editWords} wordsOf={(id) => { const s = page.sections.find((x) => x.id === id); return s ? wordsOf(s.content) : null; }} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
         </div>
 
         <div ref={editorBox} className={cn("min-h-0 overflow-y-auto lg:block", view !== "settings" && "hidden")}>

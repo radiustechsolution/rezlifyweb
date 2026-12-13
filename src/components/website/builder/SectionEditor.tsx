@@ -257,9 +257,9 @@ function TextFields({ content, busy, hide = [], onSave }: { content: Record<stri
             {key.endsWith("At") ? (
               <input type="datetime-local" className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
             ) : long ? (
-              <textarea className={cn(fieldClass, "mt-0.5 h-24 py-2")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
+              <textarea data-field={key} className={cn(fieldClass, "mt-0.5 h-24 py-2")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
             ) : (
-              <input className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
+              <input data-field={key} className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
             )}
           </label>
         );
