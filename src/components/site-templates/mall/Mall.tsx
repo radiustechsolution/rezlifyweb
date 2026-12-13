@@ -8,6 +8,7 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { ext, navFor } from "../shared/navFor";
+import { navLook } from "../hearth/navLook";
 import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import "../anchor/anchor.css";
 import "./mall.css";
@@ -60,9 +61,11 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const chat = chatHref(site);
   const buttons = (
-    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Chat on Rezlify" fallbackHref={chat} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chat} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Chat on Rezlify" fallbackHref={chat} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chat} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
   );
+  const look = navLook(site.nav);
   return (
+    <div className={cn("hr-bar nv-d nv-flat", look.className)} {...look.attrs} style={look.style}>
     <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 py-3 md:gap-x-6 md:py-5">
       <a href={slugHref(site, "")} className="an-big flex items-center gap-2 text-xl no-underline md:text-2xl">
         <SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark>
@@ -86,6 +89,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         </nav>
       )}
     </header>
+    </div>
   );
 }
 

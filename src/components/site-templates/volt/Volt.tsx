@@ -13,6 +13,7 @@ import "./volt.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { ext, navFor } from "../shared/navFor";
+import { navLook } from "../hearth/navLook";
 import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import type { NavSub } from "../hearth/navItems";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -103,11 +104,12 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
     </a>
   );
   const buttons = (
-    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Get a quote" fallbackHref={quote} className="min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Get a quote" fallbackHref={quote} className="min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" filled={accentBg} />
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Get a quote" fallbackHref={quote} className="hr-btn min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Get a quote" fallbackHref={quote} className="hr-btn min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" filled={accentBg} />
   );
+  const look = navLook(site.nav);
   return (
-    <>
-      <header className="mt-3 flex items-center justify-between gap-3 rounded-full border py-2 pl-4 pr-2 md:mt-5 md:gap-5 md:py-2.5 md:pl-6 md:pr-2.5" style={cardStyle}>
+    <div className={cn("hr-bar nv-d nv-pillbar", look.className)} {...look.attrs} style={look.style}>
+      <header className="nv-pill mt-3 flex items-center justify-between gap-3 rounded-full border py-2 pl-4 pr-2 md:mt-5 md:gap-5 md:py-2.5 md:pl-6 md:pr-2.5" style={cardStyle}>
         <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>
         <nav aria-label="Pages" className="hidden gap-1.5 text-[15px] font-medium md:flex">
           {menu.map((p) => link(p, "min-h-11 px-4"))}
@@ -121,7 +123,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       <nav aria-label="Pages" className={`vt-navrow -mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3 text-sm font-medium md:hidden${mm !== "strip" ? " max-md:hidden" : ""}`}>
         {menu.map((p) => link(p, "min-h-10 px-3.5"))}
       </nav>
-    </>
+    </div>
   );
 }
 

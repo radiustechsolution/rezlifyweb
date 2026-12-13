@@ -440,7 +440,8 @@ function Choice<T extends string>({ label, value, options, onPick, busy }: { lab
 const LOOK_KEYS = ["bg", "tint", "strength", "blur", "ink", "btn", "height", "size", "caps", "edge", "sticky", "wide"] as const;
 
 /** How the bar at the top looks: its background, the colour of the words and button, its height and size, its edge, and whether it stays put. */
-function LookPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+/** `other` is a design whose bar is not over a photo: it has no see-through choice. */
+function LookPicker({ site, busy, onSave, other = false }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void>; other?: boolean }) {
   const nav: NavLook = site.nav ?? {};
   const put = (patch: Partial<NavLook>) => {
     const next: Record<string, unknown> = { ...nav, ...patch };
@@ -464,7 +465,7 @@ function LookPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSav
     <div className="space-y-4">
       <p className="m-0 text-sm font-semibold">Look of the menu</p>
 
-      <Choice label="Background" value={bg} busy={busy} onPick={(v) => void put(v === "tint" ? { bg: "tint", tint: nav.tint ?? "#111111", strength: nav.strength ?? 85 } : { bg: v === "solid" ? undefined : v, tint: undefined, strength: undefined, blur: undefined })} options={[{ key: "solid", name: "Solid" }, { key: "clear", name: "See-through" }, { key: "tint", name: "Tinted" }]} />
+      <Choice label="Background" value={bg} busy={busy} onPick={(v) => void put(v === "tint" ? { bg: "tint", tint: nav.tint ?? "#111111", strength: nav.strength ?? 85 } : { bg: v === "solid" ? undefined : v, tint: undefined, strength: undefined, blur: undefined })} options={[{ key: "solid" as const, name: "Solid" }, ...(other ? [] : [{ key: "clear" as const, name: "See-through" }]), { key: "tint" as const, name: "Tinted" }]} />
       {bg === "clear" && <p className="m-0 -mt-2 text-[12px] text-muted">{photo ? "The menu sits over the photo at the top of your home page. On other pages it has no background." : "The menu has no background of its own. Put a photo with words at the top of your home page and it sits over the photo."}</p>}
 
       {bg === "tint" && (
@@ -508,7 +509,7 @@ export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; 
   return (
     <div className="space-y-6">
       {NAV_DESIGNS.includes(site.templateKey) && <LayoutPicker site={site} busy={busy} onSave={onSave} />}
-      {NAV_DESIGNS.includes(site.templateKey) && <LookPicker site={site} busy={busy} onSave={onSave} />}
+      <LookPicker site={site} busy={busy} onSave={onSave} other={!NAV_DESIGNS.includes(site.templateKey)} />
       <PhonePicker site={site} busy={busy} onSave={onSave} />
       <MenuItems site={site} busy={busy} onSave={onSave} />
     </div>

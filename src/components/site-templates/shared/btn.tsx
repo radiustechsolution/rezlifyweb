@@ -65,6 +65,7 @@ export function SiteButton({ site, c, labelKey, fallbackLabel, fallbackHref, def
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={cn("an-btn inline-flex items-center gap-2 no-underline", className, look === "outline" && "border-[1.5px]", look === "plain" && "px-1")}
       style={style}
+      data-look={look}
     >
       {isIconKey(icon) && <Icon name={icon} size={18} />}
       {text(c, labelKey, fallbackLabel)}

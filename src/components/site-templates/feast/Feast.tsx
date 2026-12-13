@@ -12,6 +12,7 @@ import "./feast.css";
 import { isOn, pageHref, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { ext, navFor } from "../shared/navFor";
+import { navLook } from "../hearth/navLook";
 import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import { BookingForm } from "../studio/BookingForm";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -60,9 +61,11 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   const menu = nav.links;
   const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const buttons = (
-    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Reserve a table" fallbackHref={bookHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Reserve a table" fallbackHref={bookHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Reserve a table" fallbackHref={bookHref(site)} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Reserve a table" fallbackHref={bookHref(site)} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />
   );
+  const look = navLook(site.nav);
   return (
+    <div className={cn("hr-bar nv-d nv-flat", look.className)} {...look.attrs} style={look.style}>
     <header className="flex items-center justify-between gap-3 py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:py-5">
       <a href={slugHref(site, "")} className="an-big flex items-center gap-2 text-xl no-underline md:text-2xl">
         <SiteMark site={site}><span className="block size-3 rounded-[4px]" style={{ background: "var(--an-act)" }} /></SiteMark>
@@ -80,6 +83,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
       </div>
     </header>
+    </div>
   );
 }
 

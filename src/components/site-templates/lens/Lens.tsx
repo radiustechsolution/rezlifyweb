@@ -13,6 +13,7 @@ import "./lens.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { ext, navFor } from "../shared/navFor";
+import { navLook } from "../hearth/navLook";
 import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import type { NavSub } from "../hearth/navItems";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -106,11 +107,12 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
     </a>
   );
   const buttons = (
-    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Book a shoot" fallbackHref={book} className="ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold md:min-h-12 md:px-6 md:text-[15px]" />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book a shoot" fallbackHref={book} className="ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold md:min-h-12 md:px-6 md:text-[15px]" />
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Book a shoot" fallbackHref={book} className="hr-btn ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold md:min-h-12 md:px-6 md:text-[15px]" />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book a shoot" fallbackHref={book} className="hr-btn ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold md:min-h-12 md:px-6 md:text-[15px]" />
   );
+  const look = navLook(site.nav);
   return (
-    <>
-      <header className="mt-3 flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2 text-white md:mt-5 md:py-2.5 md:pl-6 md:pr-2.5" style={{ background: "#0B0C0B" }}>
+    <div className={cn("hr-bar nv-d nv-pillbar", look.className)} {...look.attrs} style={look.style}>
+      <header className="nv-pill mt-3 flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2 text-white md:mt-5 md:py-2.5 md:pl-6 md:pr-2.5" style={{ background: "#0B0C0B" }}>
         <Link href={slugHref(site, "")} className="an-big flex items-center gap-2.5 text-[20px] leading-none text-white no-underline md:text-[22px]">
           <SiteMark site={site}>
             <Aperture />
@@ -132,7 +134,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
           </a>
         ))}
       </nav>
-    </>
+    </div>
   );
 }
 
