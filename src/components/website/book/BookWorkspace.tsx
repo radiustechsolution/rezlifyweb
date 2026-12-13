@@ -126,14 +126,22 @@ export function BookWorkspace() {
                   <input className={cn(fieldClass, "mt-0.5 text-ink")} value={author} maxLength={100} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" />
                 </label>
               </div>
-              <label className="block text-[12px] text-muted">What is this book?
-                <select className="mt-0.5 block h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] text-ink" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-                  <option value="general">General (a talk, speech, interview or story)</option>
-                  <option value="memoir">Life story or memoir</option>
-                  <option value="teaching">Teaching, business or self-help</option>
-                  <option value="sermon">Sermon or Christian teaching</option>
-                </select>
-              </label>
+              <div>
+                <p className="m-0 text-[12px] text-muted">What is this book?</p>
+                <div role="radiogroup" aria-label="What is this book?" className="mt-1 grid gap-2 sm:grid-cols-2">
+                  {([
+                    ["general", "General", "A talk, speech, interview or story"],
+                    ["memoir", "Life story", "A memoir, in your own voice"],
+                    ["teaching", "Teaching or business", "Lessons, advice, self-help"],
+                    ["sermon", "Sermon", "A message or Christian teaching"],
+                  ] as const).map(([key, label, note]) => (
+                    <button key={key} type="button" role="radio" aria-checked={kind === key} onClick={() => setKind(key)} className={cn("rounded-[12px] border p-3 text-left transition-colors", kind === key ? "border-2 border-ink" : "border-line-strong hover:border-ink/40")}>
+                      <span className="block text-[14px] font-extrabold">{label}</span>
+                      <span className="mt-0.5 block text-[12px] text-muted">{note}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="flex gap-2">
                 <button type="submit" disabled={busy} className={gradientButton}>{busy ? "Starting…" : from === "recording" ? "Turn into a book" : "Start book"}</button>
                 <button type="button" onClick={() => setMaking(false)} className={smallButton}>Cancel</button>
