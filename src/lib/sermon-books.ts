@@ -105,9 +105,9 @@ export async function persistCover(bookId: number, spec: CoverSpec): Promise<{ s
 }
 
 /** Where a saved cover picture shows, as a cover the editor can draw (null for a book with no cover yet). */
-export const coverOf = (book: Pick<SermonBook, "cover" | "title" | "author">): CoverSpec => {
+export const coverOf = (book: Pick<SermonBook, "cover" | "title" | "author"> & { subtitle?: string | null }): CoverSpec => {
   const c = normalizeCover(book.cover ?? {});
-  return book.cover ? c : { ...c, title: book.title, author: book.author ?? c.author };
+  return book.cover ? c : { ...c, kicker: "", subtitle: book.subtitle ?? "", title: book.title, author: book.author ?? c.author };
 };
 
 export function savedAgo(iso: string): string {

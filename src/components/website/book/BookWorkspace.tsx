@@ -120,7 +120,7 @@ export function BookWorkspace() {
               )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-[12px] text-muted">Title
-                  <input className={cn(fieldClass, "mt-0.5 text-ink")} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} placeholder="Walking in Grace" autoFocus={from === "text"} />
+                  <input className={cn(fieldClass, "mt-0.5 text-ink")} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} placeholder="The title of your book" autoFocus={from === "text"} />
                 </label>
                 <label className="block text-[12px] text-muted">Author
                   <input className={cn(fieldClass, "mt-0.5 text-ink")} value={author} maxLength={100} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" />
