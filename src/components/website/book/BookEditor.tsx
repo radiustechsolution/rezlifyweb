@@ -13,6 +13,7 @@ import { BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview
 import { PrintPictures } from "./PrintPictures";
 import { ShareBox } from "./ShareBox";
 import { TidyReview } from "./TidyReview";
+import { BackLayoutPicker } from "./BackLayouts";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
 
 const FROM_RECORDING = "This text was written from your recording. Read it through and fix any names or Bible verses before you publish.";
@@ -571,10 +572,17 @@ export function BookEditor({ id }: { id: number }) {
           {tab === "back" && (
             <div className="grid gap-6 md:grid-cols-[1fr_300px]">
               <div className="space-y-3">
+                <BackLayoutPicker cover={cover} back={book.back} onPick={(layout) => edit({ back: { ...book.back, layout } })} />
                 <BackField label="About this book" hint="Two or three sentences that make someone want to read it." value={book.back.blurb} max={700} area onChange={(v) => edit({ back: { ...book.back, blurb: v } })} />
                 <BackField label="About the author" hint="A short bio." value={book.back.bio} max={700} area onChange={(v) => edit({ back: { ...book.back, bio: v } })} />
                 <BackField label="Church or ministry" value={book.back.church} max={120} onChange={(v) => edit({ back: { ...book.back, church: v } })} />
                 <BackField label="Website or contact" hint="Shown at the bottom of the back cover." value={book.back.link} max={200} onChange={(v) => edit({ back: { ...book.back, link: v } })} />
+                <BackField label="Quote from a review or endorsement" hint="Shown large in the Quote first design." value={book.back.quote ?? ""} max={300} area onChange={(v) => edit({ back: { ...book.back, quote: v } })} />
+                <BackField label="Said by" value={book.back.quoteBy ?? ""} max={80} onChange={(v) => edit({ back: { ...book.back, quoteBy: v } })} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <BackField label="ISBN" hint="Type your own, if you have bought one. Leave empty for none." value={book.back.isbn ?? ""} max={20} onChange={(v) => edit({ back: { ...book.back, isbn: v } })} />
+                  <BackField label="Price" hint="For example ₦3,000. Shown with the ISBN box." value={book.back.price ?? ""} max={20} onChange={(v) => edit({ back: { ...book.back, price: v } })} />
+                </div>
               </div>
               <BackPreview cover={cover} back={book.back} />
             </div>

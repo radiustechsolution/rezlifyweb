@@ -4,7 +4,9 @@ import { call, json } from "./site-builder";
 import type { BookChapter, BookSettings, DesignKey } from "./book-pages";
 import { normalizeCover, type CoverSpec, type Placed } from "./book-cover";
 
-export type BookBack = { blurb: string; bio: string; church: string; link: string };
+export type BackLayoutKey = "auto" | "classic" | "centred" | "quote" | "photo" | "band" | "split";
+
+export type BookBack = { blurb: string; bio: string; church: string; link: string; layout?: BackLayoutKey; quote?: string; quoteBy?: string; isbn?: string; price?: string };
 
 /** One sermon book, as the API sends it. */
 /** The share link of a published book, as its owner sees it. */
