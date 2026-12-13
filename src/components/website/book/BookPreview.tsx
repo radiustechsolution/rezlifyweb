@@ -83,7 +83,7 @@ export function PageView({ html, folio, opening, design, settings, title, scale 
 
 export function TitlePage({ facts, design, settings, scale }: { facts: BookFacts; design: DesignKey; settings: BookSettings; scale: number }) {
   const fam = fontFamily(design, settings);
-  const left = design === "modern" || design === "study" || design === "bold";
+  const left = ["modern", "study", "bold", "business", "workbook", "memoir"].includes(design);
   return (
     <Sheet scale={scale} paper={designPaper(design)}>
       <div style={{ position: "absolute", inset: 0, padding: "150px 56px 0", textAlign: left ? "left" : "center", fontFamily: fam, color: "#1c1c1c" }}>

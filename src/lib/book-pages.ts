@@ -3,7 +3,7 @@
  * description draws the preview in the browser. (The PDF made on the server follows the same designs.)
  */
 
-export type DesignKey = "classic" | "modern" | "study" | "devotional" | "bold" | "booklet";
+export type DesignKey = "classic" | "modern" | "study" | "devotional" | "bold" | "booklet" | "novel" | "memoir" | "business" | "poetry" | "workbook" | "quoteopen";
 export type BookSettings = { accent: string; font: "auto" | "serif" | "sans"; size: 0 | 1 | 2; /** What the book is, so the AI knows what to do with it. */ kind?: "general" | "memoir" | "teaching" | "sermon" };
 export type BookChapter = { id: string; title: string; body: string };
 
@@ -18,6 +18,12 @@ export const BOOK_DESIGNS: { key: DesignKey; label: string; note: string }[] = [
   { key: "devotional", label: "Devotional", note: "Warm paper, centred, gentle" },
   { key: "bold", label: "Bold header", note: "A coloured band opens each chapter" },
   { key: "booklet", label: "Booklet", note: "Two columns, compact" },
+  { key: "novel", label: "Novel", note: "Drop cap, indented paragraphs, quiet headings" },
+  { key: "memoir", label: "Memoir", note: "A large light number, warm paper" },
+  { key: "business", label: "Business", note: "Clean sans-serif, bold headings" },
+  { key: "poetry", label: "Poetry", note: "Short centred lines, lots of space" },
+  { key: "workbook", label: "Workbook", note: "Exercises, with lines to write on" },
+  { key: "quoteopen", label: "Quote opener", note: "Set-apart quotes shown large" },
 ];
 
 export const ACCENTS = ["#2f6f8f", "#1f3a4d", "#3f5f4a", "#7a4e3a", "#5b4a7d", "#8a6d2f", "#9b3d3d", "#2b2b2b"];
@@ -36,6 +42,8 @@ type Cfg = {
   paper: string;
   gap: number; // space after a paragraph, as a share of the line
   indent: boolean;
+  center?: boolean; // text sits in the middle
+  lines?: boolean; // each line of a paragraph stays its own line (poetry)
 };
 
 const CFG: Record<DesignKey, Cfg> = {
@@ -45,6 +53,12 @@ const CFG: Record<DesignKey, Cfg> = {
   devotional: { font: "serif", pad: [58, 52, 66, 52], cols: 1, bodyShare: 1, justify: false, dropcap: false, paper: "#faf8f3", gap: 0.8, indent: false },
   bold: { font: "sans", pad: [44, 46, 64, 46], cols: 1, bodyShare: 1, justify: false, dropcap: false, paper: "#ffffff", gap: 0.7, indent: false },
   booklet: { font: "serif", pad: [48, 32, 58, 32], cols: 2, bodyShare: 1, justify: true, dropcap: false, paper: "#ffffff", gap: 0.4, indent: true },
+  novel: { font: "serif", pad: [56, 48, 66, 48], cols: 1, bodyShare: 1, justify: true, dropcap: true, paper: "#ffffff", gap: 0.08, indent: true },
+  memoir: { font: "serif", pad: [60, 52, 66, 52], cols: 1, bodyShare: 1, justify: false, dropcap: false, paper: "#fbf9f4", gap: 0.8, indent: false },
+  business: { font: "sans", pad: [54, 48, 64, 48], cols: 1, bodyShare: 1, justify: false, dropcap: false, paper: "#ffffff", gap: 0.75, indent: false },
+  poetry: { font: "serif", pad: [78, 60, 78, 60], cols: 1, bodyShare: 1, justify: false, dropcap: false, paper: "#ffffff", gap: 1.1, indent: false, center: true, lines: true },
+  workbook: { font: "sans", pad: [54, 48, 64, 48], cols: 1, bodyShare: 1, justify: false, dropcap: false, paper: "#ffffff", gap: 0.7, indent: false },
+  quoteopen: { font: "serif", pad: [56, 50, 66, 50], cols: 1, bodyShare: 1, justify: false, dropcap: false, paper: "#ffffff", gap: 0.7, indent: false },
 };
 
 export const designPaper = (d: DesignKey) => CFG[d].paper;
@@ -74,12 +88,12 @@ const styleOf = (design: DesignKey, s: BookSettings): Style => {
 function pHtml(st: Style, text: string, first = false): string {
   const c = CFG[st.design];
   const a = st.s.accent;
-  let inner = esc(text);
+  let inner = c.lines ? text.split("\n").map(esc).join("<br>") : esc(text);
   if (first && c.dropcap && text.length > 1) {
     inner = `<span style="font-size:1.7em;line-height:0;color:${a}">${esc(text[0])}</span>${esc(text.slice(1))}`;
   }
   const indent = c.indent && !first ? `text-indent:${st.size * 1.2}px;` : "";
-  return `<p style="margin:0 0 ${st.lh * c.gap}px;${indent}text-align:${c.justify ? "justify" : "left"};hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word">${inner}</p>`;
+  return `<p style="margin:0 0 ${st.lh * c.gap}px;${indent}text-align:${c.center ? "center" : c.justify ? "justify" : "left"};hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word">${inner}</p>`;
 }
 
 /** The opening of a chapter, in each design. */
@@ -90,6 +104,7 @@ function headHtml(st: Style, n: number, title: string): string {
   const w = textBox(st.design).words;
   switch (st.design) {
     case "classic":
+    case "novel":
       return `<div style="text-align:center;margin:0 0 ${st.lh * 1.6}px"><div style="font-size:${st.size * 0.75}px;letter-spacing:.22em;color:${a};margin-bottom:${st.lh * 0.5}px">CHAPTER ${n}</div><div style="font-size:${st.size * 2}px;line-height:1.2;color:#1c1c1c">${t}</div><div style="width:28px;height:1px;background:${a};margin:${st.lh * 0.8}px auto 0"></div></div>`;
     case "modern":
       return `<div style="margin:0 0 ${st.lh * 1.5}px"><div style="font-size:${st.size * 0.8}px;color:#8a8f98;margin-bottom:${st.lh * 0.3}px">${String(n).padStart(2, "0")}</div><div style="font-size:${st.size * 2.1}px;line-height:1.15;font-weight:600;color:#1c1c1c">${t}</div><div style="width:34px;height:3px;background:${a};margin-top:${st.lh * 0.7}px"></div></div>`;
@@ -99,6 +114,16 @@ function headHtml(st: Style, n: number, title: string): string {
       return `<div style="text-align:center;margin:0 0 ${st.lh * 1.5}px"><div style="font-size:${st.size * 0.9}px;color:${a};margin-bottom:${st.lh * 0.3}px">Day ${n}</div><div style="font-size:${st.size * 1.8}px;line-height:1.25;font-style:italic;color:#2a2a2a">${t}</div><div style="color:${a};margin-top:${st.lh * 0.5}px;letter-spacing:.4em">&#183; &#183; &#183;</div></div>`;
     case "bold":
       return `<div style="margin:-${c.pad[0]}px -${c.pad[1]}px ${st.lh * 1.5}px -${c.pad[3]}px;padding:${c.pad[0] + st.lh * 0.6}px ${c.pad[1]}px ${st.lh * 1.1}px ${c.pad[3]}px;background:${a};color:#fff"><div style="font-size:${st.size * 0.75}px;letter-spacing:.2em;opacity:.8;margin-bottom:${st.lh * 0.3}px">PART ${n}</div><div style="font-size:${st.size * 1.9}px;line-height:1.15;font-weight:600">${t}</div></div>`;
+    case "memoir":
+      return `<div style="margin:0 0 ${st.lh * 1.5}px"><div style="font-size:${st.size * 4.6}px;line-height:1;color:#e4dccb">${n}</div><div style="font-size:${st.size * 1.9}px;line-height:1.2;font-style:italic;color:#1c1c1c;margin-top:${st.lh * 0.2}px">${t}</div></div>`;
+    case "business":
+      return `<div style="margin:0 0 ${st.lh * 1.5}px"><div style="font-size:${st.size * 0.75}px;letter-spacing:.16em;color:${a};font-weight:600;margin-bottom:${st.lh * 0.3}px">CHAPTER ${n}</div><div style="font-size:${st.size * 2}px;line-height:1.15;font-weight:700;color:#1c1c1c">${t}</div><div style="width:34px;height:3px;background:${a};margin-top:${st.lh * 0.7}px"></div></div>`;
+    case "poetry":
+      return `<div style="text-align:center;margin:0 0 ${st.lh * 1.8}px"><div style="font-size:${st.size * 1.6}px;line-height:1.25;font-style:italic;color:#1c1c1c">${t}</div><div style="width:18px;height:1px;background:#999;margin:${st.lh * 0.6}px auto 0"></div></div>`;
+    case "workbook":
+      return `<div style="margin:0 0 ${st.lh * 1.3}px"><div style="font-size:${st.size * 0.75}px;letter-spacing:.16em;color:${a};font-weight:600;margin-bottom:${st.lh * 0.3}px">EXERCISE ${n}</div><div style="font-size:${st.size * 1.8}px;line-height:1.2;font-weight:700;color:#1c1c1c">${t}</div><div style="height:1px;background:#d6d9de;margin-top:${st.lh * 0.6}px"></div></div>`;
+    case "quoteopen":
+      return `<div style="margin:0 0 ${st.lh * 1.5}px"><div style="font-size:${st.size * 0.75}px;letter-spacing:.2em;color:${a};margin-bottom:${st.lh * 0.3}px">CHAPTER ${n}</div><div style="font-size:${st.size * 2}px;line-height:1.2;color:#1c1c1c">${t}</div><div style="width:30px;height:2px;background:${a};margin-top:${st.lh * 0.6}px"></div></div>`;
     case "booklet":
       return `<div style="column-span:all;text-align:center;margin:0 0 ${st.lh * 0.9}px;padding-bottom:${st.lh * 0.5}px;border-bottom:1px solid #cfcfcf"><div style="font-size:${st.size * 1.5}px;line-height:1.2;color:#1c1c1c">${t}</div></div>`;
   }
@@ -194,7 +219,7 @@ export type BookPageSpec = { html: string; chapter: number; folio: number; openi
 
 export type PagedBook = { pages: BookPageSpec[]; contents: string[]; starts: { title: string; folio: number }[] };
 
-const paragraphs = (body: string) => body.split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+const paragraphs = (body: string, keepLines = false) => body.split(/\n\s*\n/).map((p) => (keepLines ? p.replace(/[ \t]*\n[ \t]*/g, "\n") : p.replace(/\s*\n\s*/g, " ")).trim()).filter(Boolean);
 
 /** Lays the whole book out. */
 export function paginateBook(input: { design: DesignKey; settings: BookSettings; chapters: BookChapter[] }, opts: { maxPages?: number } = {}): PagedBook {
@@ -206,8 +231,16 @@ export function paginateBook(input: { design: DesignKey; settings: BookSettings;
   input.chapters.forEach((ch, i) => {
     if (pages.length >= max) return;
     const blocks: Block[] = [{ html: headHtml(st, i + 1, ch.title) }];
-    paragraphs(ch.body).forEach((p, k) => {
+    paragraphs(ch.body, CFG[input.design].lines).forEach((p, k) => {
       const first = k === 0;
+      if (/^_{3,}$/.test(p)) {
+        blocks.push({ html: ruledHtml(st) });
+        return;
+      }
+      if (CFG[input.design].lines && !p.startsWith("> ")) {
+        blocks.push({ html: pItem(st, p, false) });
+        return;
+      }
       if (p.startsWith("> ")) {
         blocks.push({ html: quoteHtml(st, p.slice(2)) });
         return;
@@ -223,15 +256,24 @@ export function paginateBook(input: { design: DesignKey; settings: BookSettings;
 
 const pItem = (st: Style, text: string, first: boolean) => pHtml(st, text, first);
 
+/** Lines to write on, for a paragraph that is just underscores. */
+function ruledHtml(st: Style): string {
+  const line = `<div style="height:${st.lh * 1.35}px;border-bottom:1px solid #cfd4d1"></div>`;
+  return `<div style="margin:${st.lh * 0.3}px 0 ${st.lh * 0.8}px">${line.repeat(5)}</div>`;
+}
+
 /** A line the author marked to be quoted: set apart with a bar in the accent colour. */
 function quoteHtml(st: Style, text: string): string {
+  if (st.design === "quoteopen") {
+    return `<blockquote style="margin:${st.lh * 0.4}px 0 ${st.lh * 0.9}px;padding:0;font-style:italic;font-size:${st.size * 1.45}px;line-height:1.35;text-align:left;color:#1c1c1c"><span style="font-size:${st.size * 3.6}px;line-height:0;color:${st.s.accent};vertical-align:-0.42em;margin-right:4px;font-style:normal">\u201C</span>${esc(text)}</blockquote>`;
+  }
   return `<blockquote style="margin:${st.lh * 0.5}px 0 ${st.lh * 0.8}px;padding:0 0 0 ${st.size * 1.1}px;border-left:2px solid ${st.s.accent};font-style:italic;text-align:left;color:#333">${esc(text)}</blockquote>`;
 }
 
 function contentsPages(st: Style, starts: PagedBook["starts"]): string[] {
   if (starts.length === 0) return [];
   const a = st.s.accent;
-  const head = `<div style="text-align:${st.design === "modern" || st.design === "study" || st.design === "bold" ? "left" : "center"};margin:0 0 ${st.lh * 1.6}px;${st.design === "booklet" ? "column-span:all;" : ""}"><div style="font-size:${st.size * 1.9}px;line-height:1.2;${st.design === "devotional" ? "font-style:italic;" : ""}color:#1c1c1c">Contents</div><div style="width:30px;height:${st.design === "modern" ? 3 : 1}px;background:${a};margin:${st.lh * 0.6}px ${st.design === "classic" || st.design === "devotional" ? "auto" : "0"} 0"></div></div>`;
+  const head = `<div style="text-align:${["modern", "study", "bold", "business", "workbook", "memoir"].includes(st.design) ? "left" : "center"};margin:0 0 ${st.lh * 1.6}px;${st.design === "booklet" ? "column-span:all;" : ""}"><div style="font-size:${st.size * 1.9}px;line-height:1.2;${st.design === "devotional" ? "font-style:italic;" : ""}color:#1c1c1c">Contents</div><div style="width:30px;height:${st.design === "modern" ? 3 : 1}px;background:${a};margin:${st.lh * 0.6}px ${st.design === "classic" || st.design === "devotional" ? "auto" : "0"} 0"></div></div>`;
   const rows: Block[] = starts.map((s, i) => ({
     html: `<div style="display:flex;align-items:baseline;gap:8px;margin:0 0 ${st.lh * 0.55}px;break-inside:avoid"><span style="color:${a};min-width:${st.size * 1.6}px">${i + 1}</span><span style="flex:1;border-bottom:1px dotted #bbb;padding-bottom:1px">${esc(s.title)}</span><span style="color:#777">${s.folio}</span></div>`,
   }));

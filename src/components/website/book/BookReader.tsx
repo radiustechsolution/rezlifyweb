@@ -44,7 +44,7 @@ const remembered = (key: string) => {
   }
 };
 
-const paragraphsOf = (body: string) => body.split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+const paragraphsOf = (body: string, keepLines = false) => body.split(/\n\s*\n/).map((p) => (keepLines ? p.replace(/[ \t]*\n[ \t]*/g, "\n") : p.replace(/\s*\n\s*/g, " ")).trim()).filter(Boolean);
 
 function Centered({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col items-center justify-center gap-4 px-6 py-10 text-center text-ink">{children}</main>;
@@ -335,7 +335,7 @@ function TextView({ book, chapter, onChapter }: { book: PublicBook; chapter: num
       </div>
       <article className="mx-auto w-full max-w-[34rem] flex-1 px-5 pb-6 pt-3" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: SIZES[size], lineHeight: 1.7 }}>
         <h1 className="m-0 mb-4 font-normal" style={{ fontSize: SIZES[size] * 1.35, lineHeight: 1.25 }}>{ch.title || `Chapter ${chapter + 1}`}</h1>
-        {paragraphsOf(ch.body).map((p, i) => p.startsWith("> ") ? <blockquote key={i} className="m-0 mb-[0.9em] border-l-2 border-current pl-4 italic opacity-90">{p.slice(2)}</blockquote> : <p key={i} className="m-0 mb-[0.9em]">{p}</p>)}
+        {paragraphsOf(ch.body, book.design === "poetry").map((p, i) => /^_{3,}$/.test(p) ? <div key={i} aria-hidden="true" className="mb-[0.9em]">{[0, 1, 2, 3, 4].map((n) => <div key={n} className="h-8 border-b border-current opacity-25" />)}</div> : book.design === "poetry" && !p.startsWith("> ") ? <p key={i} className="m-0 mb-[1.2em] whitespace-pre-line text-center">{p}</p> : p.startsWith("> ") ? <blockquote key={i} className="m-0 mb-[0.9em] border-l-2 border-current pl-4 italic opacity-90">{p.slice(2)}</blockquote> : <p key={i} className="m-0 mb-[0.9em]">{p}</p>)}
       </article>
       <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-3">
         <button type="button" onClick={() => move(chapter - 1)} disabled={chapter === 0} className={`${quiet} h-10 px-4`}>‹ Previous</button>
