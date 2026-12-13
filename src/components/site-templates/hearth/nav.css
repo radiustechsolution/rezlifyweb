@@ -53,3 +53,6 @@
 @media (max-width: 767px) { .hr-mbar, .an-root:has(.hr-mb) { padding-bottom: 76px; } }
 @media (min-width: 768px) { .hr-mm, .hr-mm-back, .hr-mb, .hr-mm-toggle { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .hr-mm, .hr-mm-back { transition: none; } }
+
+/* A see-through menu: no fill, no line. Over a photo it also takes the white of the floating menu. */
+.hr-clear > header, .hr-clear.hr-nl-pill > header, .bc-head.hr-clear > header { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

@@ -64,6 +64,8 @@ export type SiteNav = {
   items?: NavItem[];
   layout?: "classic" | "centered" | "split" | "floating" | "pill";
   mobile?: "strip" | "full" | "drawer" | "dropdown" | "bottom";
+  /** How the bar at the top is painted. Missing means its own fill. */
+  bg?: "solid" | "clear";
 };
 
 /** What the owner chose for the footer. Anything missing means the design's own. */

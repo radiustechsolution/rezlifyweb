@@ -61,14 +61,17 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const first = page.sections[0];
   const layout: NavLayout = site.nav?.layout ?? "classic";
   const overPhoto = !cs && !bc && layout === "floating" && ["over", "slides"].includes(first?.variant ?? "");
-  const floating = !lookup && !product && first?.type === "hero" && ((cs && first.variant === "tabs") || (bc && first.variant === "night") || overPhoto);
+  const clear = site.nav?.bg === "clear";
+  // A see-through menu sits over the photo at the top of the page, when the page starts with one.
+  const clearOver = clear && !cs && !bc && !lookup && !product && first?.type === "hero" && ["over", "slides"].includes(first.variant ?? "");
+  const floating = !lookup && !product && first?.type === "hero" && ((cs && first.variant === "tabs") || (bc && first.variant === "night") || overPhoto || clearOver);
   const nl: NavLayout = layout === "floating" && !overPhoto ? "classic" : layout;
 
   return (
     <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} hide={bc && floating} />
-        {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} />}
+        {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} />}
         {lookup ? (
           <div className="an-wrap"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
         ) : product ? (
@@ -76,7 +79,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
         ) : (
           page.sections.map((section, i) =>
             floating && i === 0 ? (
-              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} /></div><Section section={section} site={site} first /></div>
+              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} over={clearOver} /></div><Section section={section} site={site} first /></div>
             ) : (
               <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>
             ),
@@ -114,7 +117,7 @@ function Logo({ site }: { site: PublishedSite }) {
   );
 }
 
-function Header({ site, page, cs, lu, bc, nl = "classic" }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean; nl?: NavLayout }) {
+function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean; nl?: NavLayout; clear?: boolean; over?: boolean }) {
   const custom = customNav(site, page);
   const links = custom ? custom.links : automaticLinks(site, page);
   const menu = links.flatMap((l) => [l, ...l.children]);
@@ -123,7 +126,7 @@ function Header({ site, page, cs, lu, bc, nl = "classic" }: { site: PublishedSit
     custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
   );
   return (
-    <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head", nl === "pill" && "hr-nl-pill", nl === "floating" && "hr-fl")}>
+    <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head", nl === "pill" && "hr-nl-pill", (nl === "floating" || over) && "hr-fl", clear && "hr-clear")}>
       <NavBar
         layout={nl}
         logo={<Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>}

@@ -261,7 +261,7 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
 
   const choices: PageChoice[] = site.pages.map((p) => ({ slug: p.slug, title: p.title }));
   const dirty = JSON.stringify(items) !== savedText;
-  const keep = { layout: site.nav?.layout, mobile: site.nav?.mobile };
+  const keep = { layout: site.nav?.layout, mobile: site.nav?.mobile, bg: site.nav?.bg };
   const buttons = (items ?? []).filter((i) => i.kind === "button").length;
   const used = new Set((items ?? []).flatMap((i) => [i, ...(i.children ?? [])]).filter((i) => i.kind === "page").map((i) => i.page));
   const unused = site.pages.filter((p) => !used.has(p.key));
@@ -294,15 +294,19 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
   return (
     <div className="space-y-3.5">
       <div className="space-y-2">
-        <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Links</p>
-        {top.length === 0 && <p className="m-0 text-[13px] text-muted">No links yet. Add a page or a link below.</p>}
-        {renderList(top)}
+        <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Button on the right</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show the button on the right">
+          <button type="button" disabled={busy} aria-pressed={bar.length > 0} className={chip(bar.length > 0)} onClick={() => { if (bar.length === 0) add(seed(site).find((i) => i.kind === "button") ?? { id: newId(), kind: "button", label: "", style: "filled" }); }}>Show</button>
+          <button type="button" disabled={busy} aria-pressed={bar.length === 0} className={chip(bar.length === 0)} onClick={() => set(items.filter((i) => i.kind !== "button"))}>Hide</button>
+        </div>
+        {bar.length === 0 ? <p className="m-0 text-[13px] text-muted">No button. Visitors see only the links.</p> : <p className="m-0 text-[12px] text-muted">Tap the button below to change its words and what it does: open a page, the shop, WhatsApp, a call, an email or a web address.</p>}
+        {renderList(bar)}
       </div>
 
       <div className="space-y-2">
-        <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Buttons at the top</p>
-        {bar.length === 0 && <p className="m-0 text-[13px] text-muted">No button. Visitors see only the links.</p>}
-        {renderList(bar)}
+        <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Links</p>
+        {top.length === 0 && <p className="m-0 text-[13px] text-muted">No links yet. Add a page or a link below.</p>}
+        {renderList(top)}
       </div>
 
       <div className="space-y-2">
@@ -330,7 +334,7 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
           }}
         >Save menu</button>
         {dirty && <button type="button" disabled={busy} className={smallButton} onClick={() => { setItems(saved); setError(null); }}>Undo changes</button>}
-        <button type="button" disabled={busy} className={cn(smallButton, "ml-auto")} onClick={() => (saved === null ? (setItems(null), undefined) : void onSave({ nav: keep.layout || keep.mobile ? { layout: keep.layout, mobile: keep.mobile } : null }))}>Back to automatic</button>
+        <button type="button" disabled={busy} className={cn(smallButton, "ml-auto")} onClick={() => (saved === null ? (setItems(null), undefined) : void onSave({ nav: keep.layout || keep.mobile || keep.bg ? { layout: keep.layout, mobile: keep.mobile, bg: keep.bg } : null }))}>Back to automatic</button>
       </div>
       {dirty && <p className="m-0 text-[12px] text-muted">You have changes that are not saved yet.</p>}
     </div>
@@ -379,7 +383,7 @@ function LayoutPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onS
         {list.map((l) => {
           const off = l.key === "floating" && !canFloat && current !== "floating";
           return (
-            <button key={l.key} type="button" disabled={busy || off} aria-pressed={current === l.key} onClick={() => void onSave({ nav: { items: site.nav?.items, mobile: site.nav?.mobile, layout: l.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-2 py-2.5 text-ink disabled:cursor-not-allowed disabled:opacity-40", current === l.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
+            <button key={l.key} type="button" disabled={busy || off} aria-pressed={current === l.key} onClick={() => void onSave({ nav: { items: site.nav?.items, mobile: site.nav?.mobile, bg: site.nav?.bg, layout: l.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-2 py-2.5 text-ink disabled:cursor-not-allowed disabled:opacity-40", current === l.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
               <Sketch kind={l.key} />
               <span className="text-[13px] font-semibold">{l.name}</span>
             </button>
@@ -391,11 +395,30 @@ function LayoutPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onS
   );
 }
 
+/** Whether the bar at the top has its own fill or lets the page (or the photo under it) show through. */
+function BarPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+  const current = site.nav?.bg === "clear" ? "clear" : "solid";
+  const hero = site.pages.find((p) => p.key === "home")?.sections[0];
+  const photo = hero?.type === "hero" && ["over", "slides"].includes(hero.variant);
+  const pick = (bg: "solid" | "clear") => void onSave({ nav: { items: site.nav?.items, layout: site.nav?.layout, mobile: site.nav?.mobile, bg: bg === "clear" ? "clear" : undefined } });
+  return (
+    <div className="space-y-2">
+      <p className="m-0 text-sm font-semibold">Menu background</p>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" disabled={busy} aria-pressed={current === "solid"} className={chip(current === "solid")} onClick={() => pick("solid")}>Solid</button>
+        <button type="button" disabled={busy} aria-pressed={current === "clear"} className={chip(current === "clear")} onClick={() => pick("clear")}>See-through</button>
+      </div>
+      {current === "clear" && <p className="m-0 text-[12px] text-muted">{photo ? "The menu sits over the photo at the top of your home page, in white. On other pages it has no background." : "The menu has no background of its own. Put a photo with words at the top of your home page (“Photo behind words” or “Sliding photos”) and it sits over the photo."}</p>}
+    </div>
+  );
+}
+
 /** The website's menu: how it looks across the top, then the pages, links and buttons in it. */
 export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
   return (
     <div className="space-y-6">
       {NAV_DESIGNS.includes(site.templateKey) && <LayoutPicker site={site} busy={busy} onSave={onSave} />}
+      {NAV_DESIGNS.includes(site.templateKey) && <BarPicker site={site} busy={busy} onSave={onSave} />}
       <PhonePicker site={site} busy={busy} onSave={onSave} />
       <MenuItems site={site} busy={busy} onSave={onSave} />
     </div>
@@ -435,7 +458,7 @@ function PhonePicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSa
       <p className="m-0 text-sm font-semibold">Menu on a phone</p>
       <div className="grid grid-cols-3 gap-2">
         {PHONES.map((p) => (
-          <button key={p.key} type="button" disabled={busy} aria-pressed={current === p.key} onClick={() => void onSave({ nav: { items: site.nav?.items, layout: site.nav?.layout, mobile: p.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-1.5 py-2.5 text-ink", current === p.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
+          <button key={p.key} type="button" disabled={busy} aria-pressed={current === p.key} onClick={() => void onSave({ nav: { items: site.nav?.items, layout: site.nav?.layout, bg: site.nav?.bg, mobile: p.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-1.5 py-2.5 text-ink", current === p.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
             <PhoneSketch kind={p.key} />
             <span className="text-center text-[12px] font-semibold leading-tight">{p.name}</span>
           </button>
