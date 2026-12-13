@@ -1,0 +1,81 @@
+"use client";
+
+import { call, json } from "./site-builder";
+import type { BookChapter, BookSettings, DesignKey } from "./book-pages";
+import { normalizeCover, type CoverSpec, type Placed } from "./book-cover";
+
+export type BookBack = { blurb: string; bio: string; church: string; link: string };
+
+/** One sermon book, as the API sends it. */
+export type SermonBook = {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  author: string | null;
+  design: DesignKey;
+  settings: BookSettings;
+  chapters: BookChapter[];
+  /** The cover design; its pictures are web addresses once saved. Null until a cover is made. */
+  cover: Record<string, unknown> | null;
+  back: BookBack;
+  audioId: number | null;
+  words: number;
+  paid: boolean;
+  updatedAt: string;
+};
+
+export type BookPatch = Partial<Pick<SermonBook, "title" | "subtitle" | "author" | "design" | "chapters" | "back">> & { settings?: Partial<BookSettings>; cover?: Record<string, unknown> | null };
+
+export const fetchBooks = () => call<{ data: SermonBook[]; meta: { limit: number } }>("/api/me/books").then((r) => ({ list: r.data, limit: r.meta.limit }));
+export const fetchBook = (id: number) => call<{ data: SermonBook }>(`/api/me/books/${id}`).then((r) => r.data);
+export const createBook = (input: { title: string; author?: string; audioId?: number | null }) =>
+  call<{ data: SermonBook }>("/api/me/books", json("POST", { title: input.title, author: input.author || null, audio_id: input.audioId ?? null })).then((r) => r.data);
+export const saveBook = (id: number, patch: BookPatch) => call<{ data: SermonBook }>(`/api/me/books/${id}`, json("PATCH", patch)).then((r) => r.data);
+export const deleteBook = (id: number) => call<unknown>(`/api/me/books/${id}`, json("DELETE"));
+
+type Slot = "photo" | "photoalt" | "bg";
+const putImage = (id: number, slot: Slot, data: string) => call<{ data: { url: string } }>(`/api/me/books/${id}/images/${slot}`, json("PUT", { data })).then((r) => r.data.url);
+
+const isData = (s: string | undefined): s is string => typeof s === "string" && s.startsWith("data:");
+const slotOf = (url: string | undefined): Slot | null => (url ? (/\/images\/(photoalt|photo|bg)\?/.exec(url)?.[1] as Slot | undefined) ?? null : null);
+
+/** Saves the pictures that are still inside the cover (as data), then the cover. Returns what was swapped so the screen can follow. */
+export async function persistCover(bookId: number, spec: CoverSpec): Promise<{ saved: CoverSpec; swapped: Map<string, string> }> {
+  const swapped = new Map<string, string>();
+  const next: CoverSpec = JSON.parse(JSON.stringify(spec));
+
+  async function keep(pic: { src: string }, candidates: Slot[], taken: (Slot | null)[]) {
+    if (!isData(pic.src)) return;
+    const slot = candidates.find((c) => !taken.includes(c));
+    if (!slot) throw new Error("The pictures could not be saved.");
+    const url = await putImage(bookId, slot, pic.src);
+    swapped.set(pic.src, url);
+    pic.src = url;
+  }
+
+  if (next.photo) {
+    const p = next.photo as Placed;
+    const other = slotOf(p.alt?.src);
+    await keep(p, ["photo", "photoalt"], [other]);
+    if (p.alt && isData(p.alt.src)) await keep(p.alt, ["photoalt", "photo"], [slotOf(p.src)]);
+  }
+  if (next.background) await keep(next.background, ["bg"], []);
+
+  const clean = { ...next } as unknown as Record<string, unknown>;
+  await saveBook(bookId, { cover: clean });
+  return { saved: next, swapped };
+}
+
+/** Where a saved cover picture shows, as a cover the editor can draw (null for a book with no cover yet). */
+export const coverOf = (book: Pick<SermonBook, "cover" | "title" | "author">): CoverSpec => {
+  const c = normalizeCover(book.cover ?? {});
+  return book.cover ? c : { ...c, title: book.title, author: book.author ?? c.author };
+};
+
+export function savedAgo(iso: string): string {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 90) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}

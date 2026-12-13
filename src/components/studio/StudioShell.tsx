@@ -15,6 +15,7 @@ const NAV = [
   ["Websites", "/account/websites"],
   ["Galleries", "/account/website/galleries"],
   ["Audio", "/account/website/audio"],
+  ["Books", "/account/website/books"],
   ["Orders", "/account/website/orders"],
   ["Enquiries", "/account/website/enquiries"],
   ["Earnings", "/account/website/earnings"],

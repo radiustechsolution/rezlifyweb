@@ -46,6 +46,7 @@ const MANAGE = [
   ["Products", "/account/website/products"],
   ["Galleries", "/account/website/galleries"],
   ["Audio", "/account/website/audio"],
+  ["Books", "/account/website/books"],
 ] as const;
 
 const gradientButton = "inline-flex h-10 items-center justify-center gap-2 rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50";

@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { CoverStudio } from "@/components/website/book/CoverStudio";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Book cover designer",
-  robots: { index: false, follow: false },
-};
-
-export default function BookCoverPage() {
-  return <CoverStudio />;
+/** The cover designer now lives inside each book, so its own page sends people to their books. */
+export default function WebsiteBookCoverPage() {
+  redirect("/account/website/books");
 }

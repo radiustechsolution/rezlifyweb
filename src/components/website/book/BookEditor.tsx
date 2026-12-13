@@ -1,0 +1,345 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+import { useSessionStatus } from "@/lib/session";
+import { DEFAULT_COVER, type CoverSpec } from "@/lib/book-cover";
+import { ACCENTS, BOOK_DESIGNS, SIZE_LABELS, newChapter, splitIntoChapters, tidyText, type BookChapter, type BookSettings, type DesignKey } from "@/lib/book-pages";
+import { coverOf, fetchBook, persistCover, saveBook, type BookBack, type BookPatch, type SermonBook } from "@/lib/sermon-books";
+import { BuilderLoading } from "../builder/BuilderLoading";
+import { CoverEditor } from "./CoverEditor";
+import { BackCoverPage, BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview";
+import { BookFrame, fieldClass, smallButton } from "./BookFrame";
+
+type Tab = "write" | "pages" | "cover" | "back" | "preview";
+const TABS: [Tab, string][] = [["write", "Write"], ["pages", "Pages"], ["cover", "Cover"], ["back", "Back cover"], ["preview", "Preview"]];
+type Edit = Omit<Partial<SermonBook>, "settings"> & { settings?: Partial<BookSettings> };
+type Status = "saved" | "saving" | "pending" | "failed";
+
+const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+
+/** One book: write it, choose its page design, make its cover, and look at the pages. Everything saves by itself. */
+export function BookEditor({ id }: { id: number }) {
+  const session = useSessionStatus();
+  const [book, setBook] = useState<SermonBook | null>(null);
+  const [cover, setCover] = useState<CoverSpec>(DEFAULT_COVER);
+  const [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("write");
+  const [status, setStatus] = useState<Status>("saved");
+  const [active, setActive] = useState(0);
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const pending = useRef<BookPatch>({});
+  const coverDirty = useRef(false);
+  const coverRef = useRef(cover);
+  const timer = useRef<number | null>(null);
+  const coverTimer = useRef<number | null>(null);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  useCoverFonts();
+
+  useEffect(() => {
+    if (session !== "authenticated") return;
+    let live = true;
+    fetchBook(id)
+      .then((b) => {
+        if (!live) return;
+        setBook(b);
+        const c = coverOf(b);
+        setCover(c);
+        coverRef.current = c;
+        if (b.chapters.length === 0) setPasting(true);
+      })
+      .catch((e) => live && setError(e instanceof Error ? e.message : "This book could not be opened."));
+    return () => { live = false; };
+  }, [session, id]);
+
+  /** Sends whatever is waiting, one request at a time. */
+  const flush = useCallback(() => {
+    chain.current = chain.current.then(async () => {
+      const patch = pending.current;
+      const sendCover = coverDirty.current;
+      if (Object.keys(patch).length === 0 && !sendCover) { setStatus((s) => (s === "pending" ? "saved" : s)); return; }
+      pending.current = {};
+      coverDirty.current = false;
+      setStatus("saving");
+      try {
+        if (Object.keys(patch).length > 0) await saveBook(id, patch);
+        if (sendCover) {
+          const { swapped } = await persistCover(id, coverRef.current);
+          if (swapped.size > 0) {
+            // The pictures now live on the server: point the screen at them, unless the person already changed them again.
+            setCover((c) => {
+              const next: CoverSpec = JSON.parse(JSON.stringify(c));
+              for (const pic of [next.photo, next.photo?.alt, next.background]) if (pic && swapped.has(pic.src)) pic.src = swapped.get(pic.src)!;
+              coverRef.current = next;
+              return next;
+            });
+          }
+        }
+        setStatus(Object.keys(pending.current).length > 0 || coverDirty.current ? "pending" : "saved");
+        setError("");
+      } catch (e) {
+        pending.current = { ...patch, ...pending.current };
+        if (sendCover) coverDirty.current = true;
+        setStatus("failed");
+        setError(e instanceof Error ? e.message : "Your changes could not be saved.");
+        timer.current = window.setTimeout(flush, 8000);
+      }
+    });
+  }, [id]);
+
+  const queue = useCallback((patch: BookPatch, wait = 900) => {
+    const merged = { ...pending.current, ...patch };
+    if (patch.settings) merged.settings = { ...(pending.current.settings ?? {}), ...patch.settings };
+    pending.current = merged;
+    setStatus("pending");
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, wait);
+  }, [flush]);
+
+  const edit = useCallback((patch: Edit) => {
+    setBook((b) => (b ? ({ ...b, ...patch, settings: patch.settings ? { ...b.settings, ...patch.settings } : b.settings } as SermonBook) : b));
+    queue(patch as BookPatch, "chapters" in patch ? 1200 : 900);
+  }, [queue]);
+
+  function changeCover(next: CoverSpec) {
+    setCover(next);
+    coverRef.current = next;
+    coverDirty.current = true;
+    setStatus("pending");
+    if (coverTimer.current) window.clearTimeout(coverTimer.current);
+    coverTimer.current = window.setTimeout(flush, 1800);
+  }
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (Object.keys(pending.current).length > 0 || coverDirty.current) { e.preventDefault(); e.returnValue = ""; }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+
+  if (error && !book) {
+    return (
+      <BookFrame title="Book" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>
+        <div className="rounded-[18px] border border-line bg-card p-6 text-sm shadow-card">{error}</div>
+      </BookFrame>
+    );
+  }
+  if (!book) return session === "authenticated" ? <BuilderLoading /> : <BookFrame title="Book" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>{null}</BookFrame>;
+
+  const chapters = book.chapters;
+  const cur = chapters[Math.min(active, Math.max(0, chapters.length - 1))];
+  const curIndex = cur ? chapters.indexOf(cur) : -1;
+  const setChapters = (list: BookChapter[]) => edit({ chapters: list });
+  const patchChapter = (p: Partial<BookChapter>) => cur && setChapters(chapters.map((c) => (c === cur ? { ...c, ...p } : c)));
+
+  function move(by: -1 | 1) {
+    const to = curIndex + by;
+    if (to < 0 || to >= chapters.length) return;
+    const list = [...chapters];
+    [list[curIndex], list[to]] = [list[to], list[curIndex]];
+    setChapters(list);
+    setActive(to);
+  }
+
+  function addPasted(replace: boolean) {
+    const parts = splitIntoChapters(pasted, book!.title);
+    if (parts.length === 0) return;
+    const list = replace ? parts : [...chapters, ...parts];
+    setChapters(list);
+    setActive(replace ? 0 : chapters.length);
+    setPasted("");
+    setPasting(false);
+  }
+
+  const statusText = status === "saving" ? "Saving…" : status === "pending" ? "Unsaved changes" : status === "failed" ? "Not saved. Trying again…" : "Saved";
+
+  return (
+    <BookFrame
+      title={book.title}
+      sub={statusText}
+      backHref="/account/website/books"
+      backLabel="Back to books"
+      next={`/account/website/books/${id}`}
+    >
+      <div role="tablist" aria-label="Book sections" className="flex shrink-0 gap-1 overflow-x-auto rounded-[14px] border border-line bg-card p-1 shadow-card">
+        {TABS.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={cn("h-9 shrink-0 rounded-[10px] px-4 text-[14px] font-bold", tab === key ? "bg-brand-500/10 text-brand-500" : "text-muted hover:bg-sand")}>{label}</button>
+        ))}
+      </div>
+      {error && <p role="alert" className="m-0 shrink-0 rounded-[12px] border border-line bg-card px-4 py-2 text-sm font-semibold">{error}</p>}
+
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-[18px] border border-line bg-card p-4 shadow-card sm:p-6">
+        <div className="mx-auto max-w-5xl">
+          {tab === "write" && (
+            <div className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="block text-[12px] text-muted">Title
+                  <input aria-label="Book title" className={cn(fieldClass, "mt-0.5 text-ink")} value={book.title} maxLength={160} onChange={(e) => edit({ title: e.target.value })} />
+                </label>
+                <label className="block text-[12px] text-muted">Subtitle
+                  <input aria-label="Book subtitle" className={cn(fieldClass, "mt-0.5 text-ink")} value={book.subtitle ?? ""} maxLength={200} onChange={(e) => edit({ subtitle: e.target.value })} />
+                </label>
+                <label className="block text-[12px] text-muted">Author
+                  <input aria-label="Book author" className={cn(fieldClass, "mt-0.5 text-ink")} value={book.author ?? ""} maxLength={100} onChange={(e) => edit({ author: e.target.value })} />
+                </label>
+              </div>
+
+              {pasting && (
+                <div className="space-y-2.5 rounded-[14px] border border-line p-4">
+                  <h2 className="m-0 text-[15px] font-extrabold">Paste your sermon</h2>
+                  <p className="m-0 text-[13px] text-muted">Paste the whole text. Lines like "Point 1", "1. Grace", a heading in capitals, or "# Heading" start a new chapter. Without headings it stays one chapter, which you can split later.</p>
+                  <textarea aria-label="Sermon text" value={pasted} onChange={(e) => setPasted(e.target.value)} rows={9} placeholder="Paste or type here" className="w-full rounded-[10px] border border-line-strong bg-card p-3 text-[14px] leading-relaxed focus:border-ink/40 focus:outline-none" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" disabled={!pasted.trim()} onClick={() => addPasted(false)} className={cn(smallButton, "bg-brand-500 text-white hover:bg-brand-500/90 border-transparent")}>{chapters.length ? "Add as new chapters" : "Make chapters"}</button>
+                    {chapters.length > 0 && <button type="button" disabled={!pasted.trim()} onClick={() => addPasted(true)} className={smallButton}>Replace everything</button>}
+                    <button type="button" onClick={() => { setPasting(false); setPasted(""); }} className={smallButton}>Cancel</button>
+                    <span className="text-[12px] text-muted">{words(pasted).toLocaleString()} words</span>
+                  </div>
+                </div>
+              )}
+
+              {!pasting && (
+                <div className="grid gap-4 md:grid-cols-[230px_1fr]">
+                  <div className="space-y-2">
+                    <ul className="m-0 flex list-none gap-1.5 overflow-x-auto p-0 md:flex-col md:overflow-visible" aria-label="Chapters">
+                      {chapters.map((c, i) => (
+                        <li key={c.id} className="shrink-0 md:shrink">
+                          <button type="button" onClick={() => setActive(i)} aria-current={i === curIndex ? "true" : undefined} className={cn("w-44 truncate rounded-[10px] border px-3 py-2 text-left text-[13px] font-semibold md:w-full", i === curIndex ? "border-brand-500 bg-brand-500/10 text-brand-500" : "border-line-strong text-ink hover:bg-sand")}>
+                            <span className="mr-1.5 text-muted">{i + 1}</span>{c.title || "Untitled chapter"}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" onClick={() => { setChapters([...chapters, newChapter()]); setActive(chapters.length); }} className={smallButton}>Add chapter</button>
+                      <button type="button" onClick={() => setPasting(true)} className={smallButton}>Paste text</button>
+                    </div>
+                  </div>
+
+                  {cur ? (
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-end gap-2">
+                        <label className="block min-w-0 flex-1 text-[12px] text-muted">Chapter title
+                          <input aria-label="Chapter title" className={cn(fieldClass, "mt-0.5 text-ink")} value={cur.title} maxLength={160} onChange={(e) => patchChapter({ title: e.target.value })} placeholder="Walking in grace" />
+                        </label>
+                        <button type="button" onClick={() => move(-1)} disabled={curIndex === 0} className={smallButton} aria-label="Move chapter up">Up</button>
+                        <button type="button" onClick={() => move(1)} disabled={curIndex === chapters.length - 1} className={smallButton} aria-label="Move chapter down">Down</button>
+                        <button type="button" className={smallButton} onClick={() => { if (window.confirm(`Delete "${cur.title || "this chapter"}"?`)) { setChapters(chapters.filter((c) => c !== cur)); setActive(Math.max(0, curIndex - 1)); } }}>Delete</button>
+                      </div>
+                      <textarea aria-label="Chapter text" value={cur.body} onChange={(e) => patchChapter({ body: e.target.value })} onBlur={() => patchChapter({ body: tidyText(cur.body) })} rows={18} placeholder="Write or paste this chapter. A blank line starts a new paragraph." className="min-h-[50vh] w-full rounded-[10px] border border-line-strong bg-card p-3 text-[15px] leading-relaxed focus:border-ink/40 focus:outline-none" />
+                      <p className="m-0 text-[12px] text-muted">{words(cur.body).toLocaleString()} words in this chapter · {book.words.toLocaleString()} in the book</p>
+                    </div>
+                  ) : (
+                    <div className="rounded-[14px] border border-dashed border-line-strong p-8 text-center text-sm text-muted">No chapters yet. Paste your sermon or add a chapter.</div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "pages" && <PagesTab book={book} edit={edit} />}
+
+          {tab === "cover" && <CoverEditor value={cover} onChange={changeCover} />}
+
+          {tab === "back" && (
+            <div className="grid gap-6 md:grid-cols-[1fr_300px]">
+              <div className="space-y-3">
+                <BackField label="About this book" hint="Two or three sentences that make someone want to read it." value={book.back.blurb} max={700} area onChange={(v) => edit({ back: { ...book.back, blurb: v } })} />
+                <BackField label="About the author" hint="A short bio." value={book.back.bio} max={700} area onChange={(v) => edit({ back: { ...book.back, bio: v } })} />
+                <BackField label="Church or ministry" value={book.back.church} max={120} onChange={(v) => edit({ back: { ...book.back, church: v } })} />
+                <BackField label="Website or contact" hint="Shown at the bottom of the back cover." value={book.back.link} max={200} onChange={(v) => edit({ back: { ...book.back, link: v } })} />
+              </div>
+              <BackPreview cover={cover} back={book.back} />
+            </div>
+          )}
+
+          {tab === "preview" && (
+            <div className="space-y-4">
+              <p className="m-0 text-[13px] text-muted">This is how the book looks, page by page. Page breaks in the final PDF can move by a line or two. Publishing, the PDF download and sharing are coming next, so for now you can write, design and preview.</p>
+              <BookPreview book={book} cover={cover} />
+            </div>
+          )}
+        </div>
+      </div>
+    </BookFrame>
+  );
+}
+
+function BackField({ label, hint, value, max, area, onChange }: { label: string; hint?: string; value: string; max: number; area?: boolean; onChange: (v: string) => void }) {
+  return (
+    <label className="block text-[12px] text-muted">{label}
+      {area ? (
+        <textarea aria-label={label} value={value} maxLength={max} rows={4} onChange={(e) => onChange(e.target.value)} className="mt-0.5 w-full rounded-[10px] border border-line-strong bg-card p-3 text-[14px] leading-relaxed text-ink focus:border-ink/40 focus:outline-none" />
+      ) : (
+        <input aria-label={label} className={cn(fieldClass, "mt-0.5 text-ink")} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} />
+      )}
+      {hint && <span className="mt-0.5 block text-[12px]">{hint}</span>}
+    </label>
+  );
+}
+
+function BackPreview({ cover, back }: { cover: CoverSpec; back: BookBack }) {
+  const [ref, w] = useWidth<HTMLDivElement>();
+  return (
+    <div ref={ref} className="mx-auto w-full max-w-[300px]">
+      {w > 0 && <BackCoverPage spec={cover} back={back} scale={w / 600} />}
+    </div>
+  );
+}
+
+function PagesTab({ book, edit }: { book: SermonBook; edit: (p: Edit) => void }) {
+  const s = book.settings;
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const cols = w >= 640 ? 3 : 2;
+  const thumb = w > 0 ? Math.floor((w - 12 * (cols - 1)) / cols) : 0;
+  return (
+    <div className="space-y-6" ref={ref}>
+      <section className="space-y-2.5">
+        <h2 className="m-0 text-[13px] font-bold uppercase tracking-wide text-muted">Page design</h2>
+        {thumb > 0 && (
+          <ul className="m-0 grid list-none gap-3 p-0" style={{ gridTemplateColumns: `repeat(${cols}, ${thumb}px)` }}>
+            {BOOK_DESIGNS.map((d) => (
+              <li key={d.key}>
+                <button type="button" onClick={() => edit({ design: d.key as DesignKey })} aria-label={d.label} aria-pressed={book.design === d.key} className={cn("block w-full rounded-[12px] border-2 p-2 text-left", book.design === d.key ? "border-brand-500 bg-brand-500/10" : "border-transparent hover:bg-sand")}>
+                  <span aria-hidden="true" className="block"><DesignThumb design={d.key} settings={s} chapters={book.chapters} width={thumb - 20} /></span>
+                  <span className="mt-1.5 block text-[14px] font-bold">{d.label}</span>
+                  <span className="block text-[12px] text-muted">{d.note}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="grid gap-5 sm:grid-cols-3">
+        <div className="space-y-2">
+          <h2 className="m-0 text-[13px] font-bold uppercase tracking-wide text-muted">Accent colour</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {ACCENTS.map((c) => (
+              <button key={c} type="button" onClick={() => edit({ settings: { accent: c } })} aria-label={`Accent ${c}`} aria-pressed={s.accent.toLowerCase() === c} className={cn("size-8 rounded-full border-2", s.accent.toLowerCase() === c ? "border-ink" : "border-line")} style={{ background: c }} />
+            ))}
+            <input type="color" value={s.accent} onChange={(e) => edit({ settings: { accent: e.target.value } })} aria-label="Pick another accent colour" className="size-8 cursor-pointer rounded-full border border-line-strong bg-card p-0.5" />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <h2 className="m-0 text-[13px] font-bold uppercase tracking-wide text-muted">Letters</h2>
+          <div className="flex gap-1.5">
+            {([["auto", "Design's own"], ["serif", "Serif"], ["sans", "Sans"]] as const).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={s.font === k} onClick={() => edit({ settings: { font: k } })} className={cn(smallButton, s.font === k && "border-brand-500 bg-brand-500/10 text-brand-500")}>{label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <h2 className="m-0 text-[13px] font-bold uppercase tracking-wide text-muted">Text size</h2>
+          <div className="flex gap-1.5">
+            {SIZE_LABELS.map((label, i) => (
+              <button key={label} type="button" aria-pressed={s.size === i} onClick={() => edit({ settings: { size: i as 0 | 1 | 2 } })} className={cn(smallButton, s.size === i && "border-brand-500 bg-brand-500/10 text-brand-500")}>{label}</button>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
