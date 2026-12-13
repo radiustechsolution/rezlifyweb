@@ -31,8 +31,6 @@ const MANAGE = [
   ["Earnings", "/account/website/earnings"],
   ["Products", "/account/website/products"],
   ["Galleries", "/account/website/galleries"],
-  ["Audio", "/account/website/audio"],
-  ["Books", "/account/website/books"],
 ] as const;
 
 const gradientButton = "inline-flex h-10 items-center justify-center gap-2 rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50";
@@ -192,7 +190,7 @@ export function AudioWorkspace() {
             <ul className="absolute right-0 z-30 m-0 mt-1.5 w-52 list-none rounded-[14px] border border-line bg-card p-1.5 shadow-lift">
               {MANAGE.map(([label, href]) => (
                 <li key={href}>
-                  <Link href={href} aria-current={label === "Audio" ? "page" : undefined} className={cn("flex items-center rounded-[8px] px-3 py-2 text-sm font-semibold hover:bg-sand", label === "Audio" && "bg-brand-500/10 text-brand-500")}>{label}</Link>
+                  <Link href={href} className={cn("flex items-center rounded-[8px] px-3 py-2 text-sm font-semibold hover:bg-sand")}>{label}</Link>
                 </li>
               ))}
             </ul>

@@ -8,6 +8,8 @@ import { useSession, useSessionStatus } from "@/lib/session";
 import { fetchMySites, type MySiteList, type MySiteSummary } from "@/lib/site-builder";
 import { getCurrentSite, setCurrentSite } from "@/lib/site-current";
 import { fetchGalleries } from "@/lib/site-galleries";
+import { fetchAudios } from "@/lib/site-audio";
+import { fetchBooks } from "@/lib/sermon-books";
 import { formatNaira } from "@/lib/format";
 import { studioHref } from "@/lib/studio-host";
 import { BuilderLoading } from "../website/builder/BuilderLoading";
@@ -67,6 +69,40 @@ function MeetArt() {
   );
 }
 
+function BooksArt() {
+  return (
+    <div className="absolute inset-x-5 bottom-0 top-5 flex justify-center gap-2.5">
+      <div className="relative w-[34%] rounded-t-[10px] border border-b-0 border-line bg-gradient-to-b from-brand-500/85 to-brand-400/65 shadow-card transition-transform duration-500 group-hover:-translate-y-2">
+        <span className="absolute left-2.5 right-2.5 top-4 h-1.5 rounded-full bg-white/80" />
+        <span className="absolute left-2.5 top-7 h-1.5 w-1/2 rounded-full bg-white/60" />
+        <span className="absolute inset-x-2.5 bottom-3 h-px bg-white/40" />
+      </div>
+      <div className="grid w-[34%] content-start gap-1.5 rounded-t-[10px] border border-b-0 border-line bg-card/85 p-3 shadow-card backdrop-blur transition-transform duration-500 group-hover:-translate-y-1">
+        <span className="h-1.5 w-3/5 rounded-full bg-brand-500/50" />
+        <span className="h-1.5 rounded-full bg-sand" /><span className="h-1.5 rounded-full bg-sand" /><span className="h-1.5 rounded-full bg-sand" />
+        <span className="h-1.5 w-4/5 rounded-full bg-sand" /><span className="h-1.5 rounded-full bg-sand" />
+      </div>
+    </div>
+  );
+}
+
+function AudioArt() {
+  const bars = [30, 55, 80, 45, 95, 65, 40, 85, 55, 30, 70, 50];
+  return (
+    <div className="absolute inset-x-5 bottom-0 top-5 flex flex-col justify-end gap-3 rounded-t-[12px] border border-b-0 border-line bg-card/85 p-4 shadow-card backdrop-blur">
+      <div className="flex h-16 items-end gap-1.5">
+        {bars.map((h, i) => (
+          <span key={i} className={cn("w-full rounded-full transition-all duration-500", i < 5 ? "bg-brand-500/85" : "bg-brand-500/30", "group-hover:opacity-80")} style={{ height: `${h}%` }} />
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="size-3 rounded-full bg-brand-500" />
+        <span className="h-1.5 flex-1 rounded-full bg-sand"><span className="block h-1.5 w-2/5 rounded-full bg-brand-500/60" /></span>
+      </div>
+    </div>
+  );
+}
+
 type Feature = { label: string; text: string; meta: string; href: string; art: React.ReactNode; external?: boolean };
 
 function FeatureCard({ f }: { f: Feature }) {
@@ -116,6 +152,8 @@ export function StudioHome() {
   const user = useSession();
   const [list, setList] = useState<MySiteList | null>(null);
   const [projects, setProjects] = useState<number | null>(null);
+  const [books, setBooks] = useState<number | null>(null);
+  const [audios, setAudios] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pick, setPick] = useState<string | null>(null);
 
@@ -129,6 +167,12 @@ export function StudioHome() {
         .catch((e) => live && setError(e instanceof Error ? e.message : "We couldn't load your websites."));
       fetchGalleries()
         .then((galleries) => live && setProjects(galleries.length))
+        .catch(() => undefined);
+      fetchBooks()
+        .then((r) => live && setBooks(r.list.length))
+        .catch(() => undefined);
+      fetchAudios()
+        .then((r) => live && setAudios(r.list.length))
         .catch(() => undefined);
     }, 0);
     return () => {
@@ -161,6 +205,20 @@ export function StudioHome() {
       art: <GalleryArt />,
     },
     {
+      label: "Audio",
+      text: "Keep your sermons and songs in one place and play them on your website.",
+      meta: audios === null ? "Your recordings" : audios === 0 ? "Upload your first recording" : noun(audios, "recording", "recordings"),
+      href: studioHref("/account/website/audio"),
+      art: <AudioArt />,
+    },
+    {
+      label: "Books",
+      text: "Turn a sermon into a book with a cover, then share it with a link.",
+      meta: books === null ? "Sermon books" : books === 0 ? "Write your first book" : noun(books, "book", "books"),
+      href: studioHref("/account/website/books"),
+      art: <BooksArt />,
+    },
+    {
       label: "Meet",
       text: "Video meetings with your clients, right from your browser.",
       meta: "Opens in a new tab",
@@ -185,7 +243,7 @@ export function StudioHome() {
         <h1 className="m-0 mt-1 text-[34px] font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">{first ? `${first}, what are we making today?` : "What are we making today?"}</h1>
         <p className="m-0 mt-3 max-w-xl text-[15px] text-muted">Build your website, share your photos and meet your clients, all from one account.</p>
 
-        <ul className="m-0 mt-8 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3">
+        <ul className="m-0 mt-8 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
             <li key={f.label}><FeatureCard f={f} /></li>
           ))}
