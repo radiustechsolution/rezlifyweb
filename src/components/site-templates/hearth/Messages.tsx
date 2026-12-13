@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { safeUrl, youtubeId, youtubeThumb } from "../anchor/helpers";
 import { PlayVideo } from "../shared/PlayVideo";
+import { Words } from "./Words";
 
 export type Message = { title?: string; speaker?: string; date?: string; length?: string; videoUrl?: string; audioUrl?: string; photo?: string; text?: string };
 
@@ -53,7 +54,7 @@ function Card({ m, sound, setSound, i }: { m: Message; sound: number | null; set
           <span className="hr-play size-[52px]" aria-hidden="true"><Triangle size={20} /></span>
         )}
       </div>
-      <div className="mt-3.5 text-[19px] font-bold leading-tight">{m.title}</div>
+      <div className="mt-3.5 text-[19px] font-bold leading-tight"><Words c={m} k="title" /></div>
       <div className="mt-1 text-[13px]" style={{ color: "var(--an-mu)" }}>{[m.speaker, m.date].filter(Boolean).join(" · ")}</div>
       {audio && sound === i && <div className="mt-3"><AudioBar url={audio} label={m.title ?? "message"} onClose={() => setSound(null)} /></div>}
     </div>
@@ -85,7 +86,7 @@ function Row({ m, sound, setSound, i }: { m: Message; sound: number | null; setS
           )}
         </div>
         <div className="min-w-0 flex-[1_1_220px]">
-          <div className="text-[18px] font-bold leading-tight">{m.title}</div>
+          <div className="text-[18px] font-bold leading-tight"><Words c={m} k="title" /></div>
           <div className="mt-1 text-[13px]" style={{ color: "var(--an-mu)" }}>{[m.speaker, m.date, kindOf(m)].filter(Boolean).join(" · ")}</div>
         </div>
         <div className="flex flex-none gap-2">
@@ -124,9 +125,9 @@ function Player({ list, sel, setSel }: { list: Message[]; sel: number; setSel: (
         </div>
         <div className="p-6 md:p-7">
           <div className="text-sm font-bold" style={{ color: "var(--hr-acc)" }}>{m.date}</div>
-          <div className="hr-h mt-1.5 text-[24px] md:text-[28px]">{m.title}</div>
-          <div className="mt-1 text-sm" style={{ color: "var(--an-mu)" }}>{m.speaker}</div>
-          {m.text && <p className="mb-0 mt-3 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}>{m.text}</p>}
+          <div className="hr-h mt-1.5 text-[24px] md:text-[28px]"><Words c={m} k="title" /></div>
+          <div className="mt-1 text-sm" style={{ color: "var(--an-mu)" }}><Words c={m} k="speaker" /></div>
+          {m.text && <p className="mb-0 mt-3 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}><Words c={m} k="text" /></p>}
           {audio && (video ? <div className="mt-4"><button type="button" className="hr-btn cursor-pointer bg-transparent" style={{ color: "inherit", font: "inherit", fontWeight: 700 }} onClick={() => setPlaying(playing === "audio" ? null : "audio")}>Listen instead</button></div> : null)}
           {audio && playing === "audio" && <div className="mt-4"><AudioBar url={audio} label={m.title ?? "message"} onClose={() => setPlaying(null)} /></div>}
         </div>
@@ -137,7 +138,7 @@ function Player({ list, sel, setSel }: { list: Message[]; sel: number; setSel: (
             <button type="button" onClick={() => choose(n)} aria-current={n === sel} className="hr-card flex w-full cursor-pointer items-center gap-3 p-2.5 text-left" style={{ font: "inherit", color: "inherit", ...(n === sel ? { borderColor: "var(--hr-acc)" } : {}) }}>
               <span className="hr-pic hr-onp block h-[60px] w-[96px] flex-none rounded-[10px]"><Cover m={x} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold leading-tight">{x.title}</span>
+                <span className="block text-[15px] font-bold leading-tight"><Words c={x} k="title" /></span>
                 <span className="mt-0.5 block text-[12.5px]" style={{ color: "var(--an-mu)" }}>{[x.speaker, kindOf(x), x.length].filter(Boolean).join(" · ")}</span>
               </span>
             </button>
@@ -208,9 +209,9 @@ export function Messages({ list, allHref, layout = "featured", filterLabels = ["
           </div>
           <div className="flex flex-[1_1_360px] flex-col justify-center p-7 md:p-10">
             <div className="text-sm font-bold" style={{ color: "var(--hr-acc)" }}>{first.date}</div>
-            <div className="hr-h mt-2 text-[28px] md:text-[32px]">{first.title}</div>
-            <div className="mt-1 text-sm" style={{ color: "var(--an-mu)" }}>{first.speaker}</div>
-            {first.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}>{first.text}</p>}
+            <div className="hr-h mt-2 text-[28px] md:text-[32px]"><Words c={first} k="title" /></div>
+            <div className="mt-1 text-sm" style={{ color: "var(--an-mu)" }}><Words c={first} k="speaker" /></div>
+            {first.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}><Words c={first} k="text" /></p>}
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
               {fv && <button type="button" className="hr-btn hr-btn-fill cursor-pointer" style={{ font: "inherit", fontWeight: 700 }} onClick={startWatching}>Watch</button>}
               {fa && <button type="button" className="hr-btn cursor-pointer bg-transparent" style={{ color: "inherit", font: "inherit", fontWeight: 700 }} onClick={() => setSound(sound === -1 ? null : -1)}>Listen</button>}

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { safeUrl } from "../anchor/helpers";
+import { Words } from "./Words";
 
 export type Book = { title?: string; series?: string; text?: string; photo?: string; price?: string; pages?: string; readUrl?: string; pdfUrl?: string; buyUrl?: string };
 
@@ -65,9 +66,9 @@ export function Books({ list, layout = "shelf" }: { list: Book[]; layout?: strin
           <li key={i} className="hr-card an-rv flex flex-wrap items-center gap-5 p-4">
             <Cover b={b} i={i} className="hr-cover-s" />
             <div className="min-w-0 flex-[1_1_240px]">
-              <div className="text-[19px] font-bold leading-tight">{b.title}</div>
+              <div className="text-[19px] font-bold leading-tight"><Words c={b} k="title" /></div>
               <div className="mt-1 text-[13px]" style={{ color: "var(--an-mu)" }}>{meta(b)}</div>
-              {b.text && <p className="mb-0 mt-2 text-[15px] leading-[1.55]" style={{ color: "var(--an-mu)" }}>{b.text}</p>}
+              {b.text && <p className="mb-0 mt-2 text-[15px] leading-[1.55]" style={{ color: "var(--an-mu)" }}><Words c={b} k="text" /></p>}
             </div>
             <div className="flex-none"><Tag b={b} /><Actions b={b} /></div>
           </li>
@@ -84,8 +85,8 @@ export function Books({ list, layout = "shelf" }: { list: Book[]; layout?: strin
           <Cover b={first} i={0} className="hr-cover-l" />
           <div className="min-w-0 flex-[1_1_320px]">
             <div className="text-sm font-bold" style={{ color: "var(--hr-acc)" }}>{meta(first) || "New book"}</div>
-            <div className="hr-h mt-2 text-[28px] md:text-[34px]">{first.title}</div>
-            {first.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}>{first.text}</p>}
+            <div className="hr-h mt-2 text-[28px] md:text-[34px]"><Words c={first} k="title" /></div>
+            {first.text && <p className="mb-0 mt-4 text-base leading-[1.6]" style={{ color: "var(--an-mu)" }}><Words c={first} k="text" /></p>}
             <div className="mt-4"><Tag b={first} /></div>
             <Actions b={first} />
           </div>
@@ -95,7 +96,7 @@ export function Books({ list, layout = "shelf" }: { list: Book[]; layout?: strin
             {rest.slice(0, 4).map((b, i) => (
               <div key={i} className="an-rv">
                 <Cover b={b} i={i + 1} />
-                <div className="mt-3 text-[16px] font-bold leading-tight">{b.title}</div>
+                <div className="mt-3 text-[16px] font-bold leading-tight"><Words c={b} k="title" /></div>
                 <div className="mt-0.5 text-[12.5px]" style={{ color: "var(--an-mu)" }}>{meta(b)}</div>
                 <div className="mt-1"><Tag b={b} /></div>
                 <Actions b={b} />
@@ -112,7 +113,7 @@ export function Books({ list, layout = "shelf" }: { list: Book[]; layout?: strin
       {list.map((b, i) => (
         <div key={i} className="an-rv">
           <Cover b={b} i={i} />
-          <div className="mt-3.5 text-[17px] font-bold leading-tight">{b.title}</div>
+          <div className="mt-3.5 text-[17px] font-bold leading-tight"><Words c={b} k="title" /></div>
           <div className="mt-0.5 text-[13px]" style={{ color: "var(--an-mu)" }}>{meta(b)}</div>
           <div className="mt-1.5"><Tag b={b} /></div>
           <Actions b={b} />
