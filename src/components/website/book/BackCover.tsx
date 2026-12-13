@@ -19,7 +19,9 @@ export const backFontKeys = (spec: CoverSpec): string[] => {
 };
 
 /** The back cover, drawn as a picture the same size as the front, so what is seen is what is printed. */
-export function BackCover({ spec, back, className }: { spec: CoverSpec; back: BookBack; className?: string }) {
+export function BackCover({ spec, back: given, className }: { spec: CoverSpec; back: BookBack; className?: string }) {
+  // A back cover saved with only some of its parts (for example just the blurb) still draws.
+  const back: BookBack = { blurb: given?.blurb ?? "", bio: given?.bio ?? "", church: given?.church ?? "", link: given?.link ?? "" };
   const c = coverColours(spec);
   const { blurb: tf, bio: bf } = backFonts(spec);
   const X = 64;
