@@ -36,6 +36,7 @@ import { PublishDialog } from "./PublishDialog";
 import { SharePreview } from "./SharePreview";
 import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
 import { wordsOf } from "./builder/previewBridge";
+import type { Run } from "@/lib/rich";
 import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
 import { SiteSettings } from "./builder/SiteSettings";
@@ -203,9 +204,16 @@ export function WebsiteBuilder() {
     if (how?.field) setFocusWords({ key: how.field, n: Date.now() });
   }
 
-  function editWords(id: number, key: string, value: string) {
+  function editWords(id: number, key: string, value: string, runs?: Run[] | null) {
     const section = page.sections.find((s) => s.id === id);
-    if (section) void run(() => saveSection(id, { content: { ...section.content, [key]: value } }));
+    if (!section) return;
+    // Words that have a look keep it in a note beside the plain text; plain words need none.
+    const { rich: before, ...rest } = section.content as Record<string, unknown> & { rich?: Record<string, unknown> };
+    const rich: Record<string, unknown> = { ...(before && typeof before === "object" ? before : {}) };
+    if (runs && runs.length > 0) rich[key] = runs;
+    else delete rich[key];
+    const content = { ...rest, [key]: value, ...(Object.keys(rich).length > 0 ? { rich } : {}) };
+    void run(() => saveSection(id, { content }));
   }
 
   function movePage(index: number, by: -1 | 1) {

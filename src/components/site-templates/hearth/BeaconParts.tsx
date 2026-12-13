@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { headerContent, isOn, pageHref, safeUrl, text, youtubeThumb } from "../anchor/helpers";
+import { Words } from "./Words";
 import { PlayVideo } from "../shared/PlayVideo";
 import { SiteButton } from "../shared/btn";
 import { BeaconNotice } from "./BeaconClient";
@@ -42,7 +43,7 @@ export function BeaconHero({ section, site }: { section: PublishedSection; site:
       <div className="an-wrap relative z-[2] flex w-full flex-col justify-between gap-10 pb-8 pt-4 md:pb-12">
         <div className="max-w-[640px] pt-6 md:pt-16">
           <h1 className="hr-h m-0 text-[clamp(38px,6.4vw,64px)] !leading-[1.04]" style={{ color: "#fff" }}>{head}</h1>
-          {text(c, "intro") && <p className="mb-0 mt-4 max-w-[480px] text-lg leading-[1.6]" style={{ color: "rgba(255,255,255,.82)" }}>{text(c, "intro")}</p>}
+          {text(c, "intro") && <p className="mb-0 mt-4 max-w-[480px] text-lg leading-[1.6]" style={{ color: "rgba(255,255,255,.82)" }}><Words c={c} k="intro" /></p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <SiteButton site={site} c={cc} labelKey="primaryLabel" fallbackLabel="I’m new" fallbackHref={pageHref(site, "visit", "#visit")} className={btn} filled={accent} arrow={false} />
             <SiteButton site={site} c={cc} labelKey="secondaryLabel" fallbackLabel="Watch" fallbackHref={pageHref(site, "messages", "#watch")} className={btn} filled={white} arrow={false} />

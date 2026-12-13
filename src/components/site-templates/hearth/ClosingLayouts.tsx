@@ -1,5 +1,6 @@
 import type { PublishedSite } from "@/lib/server/sites";
 import { pageHref, safeUrl, slugHref, text } from "../anchor/helpers";
+import { Words } from "./Words";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { SiteButton } from "../shared/btn";
 import { SiteMark } from "../shared/SiteMark";
@@ -18,9 +19,9 @@ export function CtaBanner({ c, site, variant }: { c: Record<string, unknown>; si
     return (
       <div className="hr-card an-rv flex flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
         <div>
-          {text(c, "eyebrow") && <div className="text-xs font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow")}</div>}
-          <div className="hr-h text-[clamp(22px,3vw,28px)] !leading-[1.2]">{text(c, "title", "Your seat is waiting this Sunday.")}</div>
-          {text(c, "text") && <p className="mb-0 mt-1 text-[15px]" style={muted}>{text(c, "text")}</p>}
+          {text(c, "eyebrow") && <div className="text-xs font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}><Words c={c} k="eyebrow" /></div>}
+          <div className="hr-h text-[clamp(22px,3vw,28px)] !leading-[1.2]"><Words c={c} k="title" fallback={"Your seat is waiting this Sunday."} /></div>
+          {text(c, "text") && <p className="mb-0 mt-1 text-[15px]" style={muted}><Words c={c} k="text" /></p>}
         </div>
         {button}
       </div>
@@ -31,9 +32,9 @@ export function CtaBanner({ c, site, variant }: { c: Record<string, unknown>; si
     return (
       <div className="hr-card an-rv grid overflow-hidden md:grid-cols-2">
         <div className="flex flex-col items-start justify-center gap-3 px-6 py-10 md:px-10 md:py-14">
-          {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow")}</div>}
-          <div className="hr-h text-[clamp(26px,3.6vw,38px)] !leading-[1.15]">{text(c, "title", "Your seat is waiting this Sunday.")}</div>
-          {text(c, "text") && <p className="m-0 text-base leading-[1.6]" style={muted}>{text(c, "text")}</p>}
+          {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}><Words c={c} k="eyebrow" /></div>}
+          <div className="hr-h text-[clamp(26px,3.6vw,38px)] !leading-[1.15]"><Words c={c} k="title" fallback={"Your seat is waiting this Sunday."} /></div>
+          {text(c, "text") && <p className="m-0 text-base leading-[1.6]" style={muted}><Words c={c} k="text" /></p>}
           {button && <div className="mt-3">{button}</div>}
         </div>
         <div className="hr-pic min-h-[240px]" role={photo ? undefined : "img"} aria-label={photo ? undefined : "Photo placeholder: your church"}>
@@ -51,9 +52,9 @@ export function CtaBanner({ c, site, variant }: { c: Record<string, unknown>; si
         {photo && <img src={photo} alt="" loading="lazy" className="hr-img" />}
         <div aria-hidden="true" className="absolute inset-0" style={{ background: photo ? "rgba(10,10,12,.55)" : "rgba(30,30,32,.9)" }} />
         <div className="relative flex flex-col items-center gap-3 px-6 py-14 text-center">
-          {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]">{text(c, "eyebrow")}</div>}
-          <div className="hr-h max-w-[700px] text-[clamp(28px,4.4vw,44px)] !leading-[1.15]">{text(c, "title", "Your seat is waiting this Sunday.")}</div>
-          {text(c, "text") && <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90">{text(c, "text")}</p>}
+          {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]"><Words c={c} k="eyebrow" /></div>}
+          <div className="hr-h max-w-[700px] text-[clamp(28px,4.4vw,44px)] !leading-[1.15]"><Words c={c} k="title" fallback={"Your seat is waiting this Sunday."} /></div>
+          {text(c, "text") && <p className="m-0 max-w-[520px] text-base leading-[1.6] opacity-90"><Words c={c} k="text" /></p>}
           {button && <div className="mt-3">{button}</div>}
         </div>
       </div>
@@ -62,9 +63,9 @@ export function CtaBanner({ c, site, variant }: { c: Record<string, unknown>; si
 
   return (
     <div className="hr-card an-rv px-6 py-12 text-center md:px-10 md:py-16">
-      {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow")}</div>}
-      <div className="hr-h mx-auto mt-3 max-w-[760px] text-[clamp(28px,4.4vw,44px)] !leading-[1.15]">{text(c, "title", "Your seat is waiting this Sunday.")}</div>
-      {text(c, "text") && <p className="mx-auto mb-0 mt-4 max-w-[560px] text-lg leading-[1.6]" style={muted}>{text(c, "text")}</p>}
+      {text(c, "eyebrow") && <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}><Words c={c} k="eyebrow" /></div>}
+      <div className="hr-h mx-auto mt-3 max-w-[760px] text-[clamp(28px,4.4vw,44px)] !leading-[1.15]"><Words c={c} k="title" fallback={"Your seat is waiting this Sunday."} /></div>
+      {text(c, "text") && <p className="mx-auto mb-0 mt-4 max-w-[560px] text-lg leading-[1.6]" style={muted}><Words c={c} k="text" /></p>}
       {text(c, "buttonLabel") && (
         <div className="mt-8">
           <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Plan your visit" fallbackHref={pageHref(site, "visit", "#visit")} className="hr-btn" filled={fill} arrow={false} />
@@ -79,8 +80,8 @@ export function SocialLinks({ c, site, layout }: { c: Record<string, unknown>; s
   if (layout === "tiles") {
     return (
       <div className="an-rv">
-        <h2 className="hr-h m-0 text-center text-[clamp(30px,4.4vw,40px)]">{text(c, "title", "Follow along")}</h2>
-        {text(c, "intro") && <p className="mx-auto mb-0 mt-2 max-w-[520px] text-center text-base md:text-[17px]" style={muted}>{text(c, "intro")}</p>}
+        <h2 className="hr-h m-0 text-center text-[clamp(30px,4.4vw,40px)]"><Words c={c} k="title" fallback={"Follow along"} /></h2>
+        {text(c, "intro") && <p className="mx-auto mb-0 mt-2 max-w-[520px] text-center text-base md:text-[17px]" style={muted}><Words c={c} k="intro" /></p>}
         <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
           {site.social.length === 0 && <span className="col-span-full text-center text-sm" style={muted}>Add your social links in your website settings and they show here.</span>}
           {site.social.map((s) => (
@@ -97,7 +98,7 @@ export function SocialLinks({ c, site, layout }: { c: Record<string, unknown>; s
   if (layout === "line") {
     return (
       <div className="an-rv flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center">
-        <span className="hr-h text-[22px]">{text(c, "title", "Follow along")}</span>
+        <span className="hr-h text-[22px]"><Words c={c} k="title" fallback={"Follow along"} /></span>
         {site.social.length === 0 && <span className="text-sm" style={muted}>Add your social links in your website settings and they show here.</span>}
         {site.social.map((s) => (
           <a key={s.platform} href={s.url} target="_blank" rel="noopener noreferrer" className="text-[15px] font-semibold underline underline-offset-4">{label(s.platform)}</a>
@@ -108,8 +109,8 @@ export function SocialLinks({ c, site, layout }: { c: Record<string, unknown>; s
 
   return (
     <div className="an-rv text-center">
-      <h2 className="hr-h m-0 text-[clamp(30px,4.4vw,40px)]">{text(c, "title", "Follow along")}</h2>
-      {text(c, "intro") && <p className="mx-auto mb-0 mt-2 max-w-[520px] text-base md:text-[17px]" style={muted}>{text(c, "intro")}</p>}
+      <h2 className="hr-h m-0 text-[clamp(30px,4.4vw,40px)]"><Words c={c} k="title" fallback={"Follow along"} /></h2>
+      {text(c, "intro") && <p className="mx-auto mb-0 mt-2 max-w-[520px] text-base md:text-[17px]" style={muted}><Words c={c} k="intro" /></p>}
       <div className="mt-7 flex flex-wrap justify-center gap-3">
         {site.social.length === 0 && <span className="text-sm" style={muted}>Add your social links in your website settings and they show here.</span>}
         {site.social.map((s) => (

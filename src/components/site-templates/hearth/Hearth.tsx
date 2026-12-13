@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./hearth.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
+import { Words } from "./Words";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -28,6 +29,7 @@ import { HeroOver, HeroSlideshow, HeroStrip } from "./HeroLayouts";
 import { Books, type Book } from "./Books";
 import { Messages, type Message } from "./Messages";
 import { PrayerForm } from "./PrayerForm";
+import { richFontClass } from "./richFonts";
 import { hearthVars } from "./theme";
 import { HeroTabs, SermonStack, BeliefsCarousel } from "./CornerstoneLayouts";
 import { EventsFeature } from "./CornerstoneEvents";
@@ -58,7 +60,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const floating = !lookup && !product && first?.type === "hero" && ((cs && first.variant === "tabs") || (bc && first.variant === "night"));
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin")} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", richFontClass)} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} hide={bc && floating} />
         {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} />}
@@ -149,12 +151,12 @@ function Pic({ src, label, className, style, children }: { src?: unknown; label:
   );
 }
 
-function Heading({ title, intro, right }: { title: string; intro?: string; right?: ReactNode }) {
+function Heading({ c, title, intro, right }: { c?: Record<string, unknown>; title: string; intro?: string; right?: ReactNode }) {
   return (
     <div className="an-rv mb-7 flex flex-wrap items-end justify-between gap-4 md:mb-9">
       <div>
-        <h2 className="hr-h m-0 text-[clamp(30px,4.4vw,40px)]">{title}</h2>
-        {intro && <p className="mb-0 mt-2 text-base md:text-[17px]" style={muted}>{intro}</p>}
+        <h2 className="hr-h m-0 text-[clamp(30px,4.4vw,40px)]">{c ? <Words c={c} k="title" fallback={title} /> : title}</h2>
+        {intro && <p className="mb-0 mt-2 text-base md:text-[17px]" style={muted}>{c ? <Words c={c} k="intro" fallback={intro} /> : intro}</p>}
       </div>
       {right}
     </div>
@@ -182,7 +184,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Start here")} intro={text(c, "intro", "Not sure where to begin? These are good first steps.")} />
+          <Heading c={c} title={text(c, "title", "Start here")} intro={text(c, "intro", "Not sure where to begin? These are good first steps.")} />
           {["compact", "row", "list"].includes(section.variant) ? <StartLayout steps={steps} layout={section.variant} rail={isOn(section, "rail")} /> : <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {steps.map((s, i) => (
               <div key={i} className="hr-card hr-lift an-rv p-7 text-center">
@@ -218,9 +220,9 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       if (["split", "band", "photoquote"].includes(section.variant)) return wrap(<MissionLayout c={c} site={site} layout={section.variant} />, "about");
       return wrap(
         <div className="hr-card an-rv px-6 py-12 text-center md:px-10 md:py-14">
-          <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}>{text(c, "eyebrow", "Our mission")}</div>
+          <div className="text-sm font-extrabold uppercase tracking-[.08em]" style={{ color: "var(--hr-acc2)" }}><Words c={c} k="eyebrow" fallback={"Our mission"} /></div>
           <div className="hr-h mx-auto mb-6 mt-3.5 max-w-[760px] text-[clamp(24px,3.4vw,32px)] !leading-[1.3]">{text(c, "title", text(c, "text"))}</div>
-          {text(c, "text") && text(c, "title") && <p className="mx-auto mb-6 mt-0 max-w-[620px] text-base leading-[1.65]" style={muted}>{text(c, "text")}</p>}
+          {text(c, "text") && text(c, "title") && <p className="mx-auto mb-6 mt-0 max-w-[620px] text-base leading-[1.65]" style={muted}><Words c={c} k="text" /></p>}
           {text(c, "buttonLabel") && <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Learn more" fallbackHref={pageHref(site, "about", "#about")} className="hr-btn" outline={{ borderColor: "var(--hr-btnline)" }} arrow={false} />}
         </div>,
         "about",
@@ -231,7 +233,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const list = items<Message>(c);
       return wrap(
         <>
-          {section.variant === "latest" ? null : <Heading title={text(c, "title", "Messages")} intro={text(c, "intro", "Watch or listen, wherever you are.")} />}
+          {section.variant === "latest" ? null : <Heading c={c} title={text(c, "title", "Messages")} intro={text(c, "intro", "Watch or listen, wherever you are.")} />}
           {section.variant === "latest" ? <LatestSermon list={list} c={c} site={site} /> : section.variant === "stack" ? (
             <>
               <SermonStack list={list} moving={isOn(section, "animations")} />
@@ -250,7 +252,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
         <Albums
           site={site}
           layout={section.variant ?? "cards"}
-          render={(body) => wrap(<><Heading title={text(c, "title", "Photos")} intro={text(c, "intro", "Moments from our services and events.")} />{body}</>, "photos")}
+          render={(body) => wrap(<><Heading c={c} title={text(c, "title", "Photos")} intro={text(c, "intro", "Moments from our services and events.")} />{body}</>, "photos")}
         />
       );
 
@@ -258,7 +260,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const list = items<Book>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Sermon books")} intro={text(c, "intro", "Messages you can read, keep and share.")} />
+          <Heading c={c} title={text(c, "title", "Sermon books")} intro={text(c, "intro", "Messages you can read, keep and share.")} />
           <Books list={list} layout={section.variant ?? "shelf"} />
         </>,
         "books",
@@ -269,7 +271,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const events = items<{ day?: string; month?: string; name?: string; time?: string; place?: string; text?: string; photo?: string; photosUrl?: string }>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Upcoming events")} intro={text(c, "intro")} right={section.variant === "float" ? <a href={pageHref(site, "events", "#events")} className="hr-btn hr-btn-fill">All events</a> : undefined} />
+          <Heading c={c} title={text(c, "title", "Upcoming events")} intro={text(c, "intro")} right={section.variant === "float" ? <a href={pageHref(site, "events", "#events")} className="hr-btn hr-btn-fill">All events</a> : undefined} />
           {section.variant === "float" ? <EventsFloat events={events} visit={visit} rail={isOn(section, "rail")} /> : section.variant === "feature" ? <EventsFeature events={events} visit={visit} /> : ["three", "rows", "slide"].includes(section.variant) ? <EventsLayout events={events} layout={section.variant} visit={visit} rail={isOn(section, "rail")} /> : <div className="grid gap-5">
             {events.map((e, i) => (
               <div key={i} className="hr-card an-rv flex flex-wrap overflow-hidden">
@@ -298,7 +300,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const groups = items<{ name?: string; text?: string; photo?: string }>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Get involved")} intro={text(c, "intro", "There is a place for you to serve.")} />
+          <Heading c={c} title={text(c, "title", "Get involved")} intro={text(c, "intro", "There is a place for you to serve.")} />
           {section.variant === "names" ? <MinistryNames teams={groups} visit={visit} /> : section.variant === "icons" ? <InvolvedIcons teams={groups as LumenTeam[]} visit={visit} /> : ["tabs", "quad", "rows"].includes(section.variant) ? <InvolvedLayout teams={groups} layout={section.variant} visit={visit} /> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map((g, i) => (
               <a key={i} href={visit} className="hr-card hr-lift an-rv overflow-hidden no-underline">
@@ -319,7 +321,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const people = items<{ name?: string; role?: string; text?: string; photo?: string }>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Our pastors")} intro={text(c, "intro")} />
+          <Heading c={c} title={text(c, "title", "Our pastors")} intro={text(c, "intro")} />
           {section.variant === "split" ? (
             <div className="grid gap-6 md:gap-8">
               {people.map((p, i) => (
@@ -357,8 +359,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
         <div className="an-rv rounded-[26px] px-6 py-10 md:px-11 md:py-12" style={{ background: "var(--hr-acc)", color: "var(--hr-onacc)" }}>
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="flex-[1_1_420px]">
-              <div className="hr-h text-[clamp(28px,4vw,34px)]">{text(c, "title", "Give to what God is doing here")}</div>
-              <p className="mb-0 mt-2.5 text-[17px] leading-[1.5]">{text(c, "text")}</p>
+              <div className="hr-h text-[clamp(28px,4vw,34px)]"><Words c={c} k="title" fallback={"Give to what God is doing here"} /></div>
+              <p className="mb-0 mt-2.5 text-[17px] leading-[1.5]"><Words c={c} k="text" /></p>
             </div>
             <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Give now" fallbackHref={href} className="hr-btn min-h-[52px] !px-8 !text-base" outline={{ borderColor: "var(--hr-onacc)", color: "var(--hr-onacc)" }} defaultLook="outline" arrow={false} />
           </div>
@@ -381,8 +383,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
           <div className="flex flex-col gap-4">
-            <h2 className="hr-h an-rv m-0 text-[clamp(30px,4.4vw,40px)]">{text(c, "title", "How can we pray for you?")}</h2>
-            <p className="m-0 max-w-[440px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>
+            <h2 className="hr-h an-rv m-0 text-[clamp(30px,4.4vw,40px)]"><Words c={c} k="title" fallback={"How can we pray for you?"} /></h2>
+            <p className="m-0 max-w-[440px] text-base leading-[1.6] md:text-lg" style={muted}><Words c={c} k="intro" /></p>
           </div>
           <PrayerForm site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel", "Send request")} thanks={text(c, "thanks", "Thank you. We are praying for you.")} note={text(c, "note", "No account needed.")} />
         </div>,
@@ -393,7 +395,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const stories = items<{ name?: string; text?: string; role?: string; photo?: string }>(c);
       return wrap(
         <>
-          <Heading title={text(c, "title", "Their stories")} />
+          <Heading c={c} title={text(c, "title", "Their stories")} />
           {section.variant === "quote" || section.variant === "wall" ? <StoriesLayout stories={stories} layout={section.variant} /> : <div className="grid gap-5 md:grid-cols-3">
             {stories.map((s, i) => (
               <figure key={i} className="hr-card an-rv m-0 flex flex-col gap-3.5 p-7">
@@ -412,11 +414,11 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "faq": {
       const faqs = items<{ q?: string; a?: string }>(c);
-      if (section.variant === "carousel") return wrap(<><Heading title={text(c, "title", "What we believe")} intro={text(c, "intro")} /><BeliefsCarousel beliefs={faqs} /></>, "beliefs");
+      if (section.variant === "carousel") return wrap(<><Heading c={c} title={text(c, "title", "What we believe")} intro={text(c, "intro")} /><BeliefsCarousel beliefs={faqs} /></>, "beliefs");
       if (section.variant === "beliefs") return wrap(<BeliefsLayout title={text(c, "title", "What we believe")} beliefs={faqs} />);
       return wrap(
         <div className="md:grid md:grid-cols-[5fr_7fr] md:gap-14">
-          <h2 className="hr-h an-rv mb-6 mt-0 text-[clamp(30px,4.4vw,40px)] md:mb-0">{text(c, "title", "New here?")}</h2>
+          <h2 className="hr-h an-rv mb-6 mt-0 text-[clamp(30px,4.4vw,40px)] md:mb-0"><Words c={c} k="title" fallback={"New here?"} /></h2>
           <div className="flex flex-col gap-3">
             {faqs.map((f, i) => (
               <details key={i} open={i === 0} className="hr-faq hr-card px-5 md:px-6">
@@ -440,7 +442,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const shown = photos.length ? photos.slice(0, 5) : [null, null, null, null, null];
       return wrap(
         <>
-          <Heading title={text(c, "title", "Photos")} intro={text(c, "intro", "Moments from our services and events.")} />
+          <Heading c={c} title={text(c, "title", "Photos")} intro={text(c, "intro", "Moments from our services and events.")} />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-[2fr_1fr_1fr] md:grid-rows-[200px_200px]">
             {shown.map((p, i) => (
               <Pic key={i} src={p} label="church life" className={cn("an-rv h-[160px] rounded-2xl md:h-auto", i === 0 && "col-span-2 h-[220px] md:col-span-1 md:row-span-2 md:rounded-[20px]")} />
@@ -456,7 +458,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const limit = Math.max(1, Math.min(Number(c.count) || 12, 24));
       return wrap(
         <>
-          <Heading title={text(c, "title", "Shop")} intro={text(c, "intro")} />
+          <Heading c={c} title={text(c, "title", "Shop")} intro={text(c, "intro")} />
           {all.length === 0 ? (
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
@@ -484,7 +486,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
             <div className="an-rv flex flex-col gap-3">
               <h2 className="hr-h m-0 text-[clamp(28px,4vw,38px)]">{signupTitle}</h2>
-              {text(c, "intro") && <p className="m-0 max-w-[440px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+              {text(c, "intro") && <p className="m-0 max-w-[440px] text-base leading-[1.6] md:text-lg" style={muted}><Words c={c} k="intro" /></p>}
             </div>
             {form(false)}
           </div>,
@@ -496,7 +498,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           <div className="hr-card an-rv flex flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:gap-8 md:px-8">
             <div className="md:max-w-[300px]">
               <div className="hr-h text-[22px] !leading-[1.2]">{signupTitle}</div>
-              {text(c, "intro") && <p className="mb-0 mt-1 text-[14px] leading-[1.5]" style={muted}>{text(c, "intro")}</p>}
+              {text(c, "intro") && <p className="mb-0 mt-1 text-[14px] leading-[1.5]" style={muted}><Words c={c} k="intro" /></p>}
             </div>
             <div className="flex-1">{form(true)}</div>
           </div>,
@@ -505,8 +507,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       }
       return wrap(
         <div className="hr-card an-rv flex flex-col items-center gap-3 px-6 py-12 text-center md:px-10 md:py-14">
-          <h2 className="hr-h m-0 text-[clamp(28px,4vw,38px)]">{text(c, "title", "Stay in the loop")}</h2>
-          {text(c, "intro") && <p className="m-0 mb-3 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}>{text(c, "intro")}</p>}
+          <h2 className="hr-h m-0 text-[clamp(28px,4vw,38px)]"><Words c={c} k="title" fallback={"Stay in the loop"} /></h2>
+          {text(c, "intro") && <p className="m-0 mb-3 max-w-[520px] text-base leading-[1.6] md:text-lg" style={muted}><Words c={c} k="intro" /></p>}
           {form(false)}
         </div>,
         "signup",
@@ -514,7 +516,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "text":
-      return wrap(<p className="hr-h an-rv m-0 max-w-[1000px] text-[clamp(26px,4vw,44px)]">{text(c, "text")}</p>);
+      return wrap(<p className="hr-h an-rv m-0 max-w-[1000px] text-[clamp(26px,4vw,44px)]"><Words c={c} k="text" /></p>);
 
     default:
       return null;
@@ -546,7 +548,7 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
               {end.join(" ")}
               {lastWord && <> <span style={{ color: "var(--hr-acc2)" }}>{lastWord}</span></>}
             </h1>
-            {text(c, "intro") && <p className="mb-0 mt-5 max-w-[480px] text-lg leading-[1.6]" style={muted}>{text(c, "intro")}</p>}
+            {text(c, "intro") && <p className="mb-0 mt-5 max-w-[480px] text-lg leading-[1.6]" style={muted}><Words c={c} k="intro" /></p>}
             <div className="mt-8 flex flex-wrap gap-3">
               <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Plan your visit" fallbackHref={visit} className="hr-btn" filled={fill} arrow={false} />
               <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Watch a message" fallbackHref={pageHref(site, "messages", "#watch")} defaultLook="outline" className="hr-btn" outline={{ borderColor: "var(--hr-btnline)" }} arrow={false} />
@@ -603,7 +605,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
   return (
     <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
       <div className="flex flex-col gap-5">
-        <h2 className="hr-h an-rv m-0 text-[clamp(30px,4.4vw,40px)]">{text(c, "title", "Plan your visit")}</h2>
+        <h2 className="hr-h an-rv m-0 text-[clamp(30px,4.4vw,40px)]"><Words c={c} k="title" fallback={"Plan your visit"} /></h2>
         <div>
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-3 border-b py-3 text-[15px]" style={lineBorder}>
@@ -616,7 +618,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
           {directions && <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Get directions" fallbackHref={directions} className="hr-btn" filled={fill} arrow={false} />}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="hr-btn">Message us</a>}
         </div>
-        {text(c, "note") && <span className="text-[13px]" style={muted}>{text(c, "note")}</span>}
+        {text(c, "note") && <span className="text-[13px]" style={muted}><Words c={c} k="note" /></span>}
       </div>
       <MapBox address={address} className="rounded-[24px]" height="clamp(260px, 40vw, 440px)" />
     </div>

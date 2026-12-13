@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { isOn, pageHref, safeUrl, text } from "../anchor/helpers";
+import { Words } from "./Words";
 import { HeroSlides } from "../shared/HeroSlides";
 import { SiteButton } from "../shared/btn";
 
@@ -57,7 +58,7 @@ export function HeroOver({ section, site }: { section: PublishedSection; site: P
       <div aria-hidden="true" className="absolute inset-0" style={{ background: shade }} />
       <div className="an-wrap relative w-full py-16 text-center md:py-24" style={{ color: "#f4f5f8" }}>
         <h1 className="hr-h mx-auto my-0 max-w-[820px] text-[clamp(38px,7vw,68px)] !leading-[1.05]"><Headline c={c} light /></h1>
-        {text(c, "intro") && <p className="mx-auto mb-0 mt-5 max-w-[560px] text-lg leading-[1.6]" style={{ color: "rgba(244,245,248,.82)" }}>{text(c, "intro")}</p>}
+        {text(c, "intro") && <p className="mx-auto mb-0 mt-5 max-w-[560px] text-lg leading-[1.6]" style={{ color: "rgba(244,245,248,.82)" }}><Words c={c} k="intro" /></p>}
         <Buttons c={c} site={site} center />
       </div>
     </section>
@@ -73,7 +74,7 @@ export function HeroSlideshow({ section, site }: { section: PublishedSection; si
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: "linear-gradient(0deg, rgba(8,9,12,.78) 0%, rgba(8,9,12,.18) 62%, rgba(8,9,12,.30) 100%)" }} />
       <div className="an-wrap relative z-[2] w-full pb-14 pt-24 md:pb-20" style={{ color: "#f4f5f8" }}>
         <h1 className="hr-h m-0 max-w-[640px] text-[clamp(38px,6.4vw,62px)] !leading-[1.05]"><Headline c={c} light /></h1>
-        {text(c, "intro") && <p className="mb-0 mt-5 max-w-[500px] text-lg leading-[1.6]" style={{ color: "rgba(244,245,248,.84)" }}>{text(c, "intro")}</p>}
+        {text(c, "intro") && <p className="mb-0 mt-5 max-w-[500px] text-lg leading-[1.6]" style={{ color: "rgba(244,245,248,.84)" }}><Words c={c} k="intro" /></p>}
         <Buttons c={c} site={site} />
       </div>
     </section>
@@ -92,7 +93,7 @@ export function HeroStrip({ section, site }: { section: PublishedSection; site: 
       <div className="an-wrap relative pb-14 pt-10 md:pb-20 md:pt-16">
         <h1 className="hr-h m-0 max-w-[1000px] text-[clamp(44px,9vw,104px)] !leading-[1]"><Headline c={c} /></h1>
         <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-          {text(c, "intro") ? <p className="m-0 max-w-[480px] text-lg leading-[1.6]" style={muted}>{text(c, "intro")}</p> : <span />}
+          {text(c, "intro") ? <p className="m-0 max-w-[480px] text-lg leading-[1.6]" style={muted}><Words c={c} k="intro" /></p> : <span />}
           <Buttons c={c} site={site} />
         </div>
         <div className="mt-10 grid gap-3 md:mt-14 md:gap-4" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>

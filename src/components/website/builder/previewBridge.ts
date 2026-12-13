@@ -2,8 +2,10 @@
  * Lets a tap on the website preview pick the section that was tapped, and lets the words in it be typed over in place.
  * The preview is a page of our own on the same address, so the builder can listen inside it directly.
  * Designs mark each section with data-rz-section="id"; a design that doesn't is simply left alone.
- * Words are found by what they say: the tapped text is matched to the section's own text fields, so designs need no extra marks.
+ * Words are found by what they say: the tapped text is matched to the section's own text fields.
+ * Words a design draws with <Words> (data-rz-words) can also be formatted: colour, size, weight, font, italic, underline.
  */
+import { hasLook, lookStyle, sameLook, type FontKey, type Look, type Run, type SizeKey } from "@/lib/rich";
 
 const STYLE_ID = "rz-edit-style";
 
@@ -19,11 +21,24 @@ const CSS = `
 export type PickHow = { field?: string; typing?: boolean };
 type Handlers = {
   select: (id: number, how?: PickHow) => void;
-  edit: (id: number, key: string, value: string) => void;
+  edit: (id: number, key: string, value: string, runs: Run[] | null) => void;
   words: (id: number) => Record<string, string> | null;
 };
 
+/** What the formatting bar shows. A value of "mixed" means the chosen words differ. */
+export type FormatState = {
+  id: number;
+  key: string;
+  c?: string | "mixed";
+  s?: SizeKey | "mixed";
+  w?: number | "mixed";
+  f?: FontKey | "mixed";
+  i?: boolean | "mixed";
+  u?: boolean | "mixed";
+};
+
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const clean = (s: string) => s.replace(/ /g, " ");
 
 /** The pieces of a section's content that are words a person wrote (not addresses, picture paths or looks). */
 export function wordsOf(content: Record<string, unknown>): Record<string, string> {
@@ -46,6 +61,12 @@ function findWords(start: Element, mark: Element, words: Record<string, string>)
     // Go down to the innermost element that says exactly this, then count same-worded ones in page order for repeats.
     let node: Element = at;
     for (let deeper = [...node.children].find((c) => norm(c.textContent ?? "") === said); deeper; deeper = [...node.children].find((c) => norm(c.textContent ?? "") === said)) node = deeper;
+    // Words drawn with <Words> sit in their own mark: prefer it, so the whole field is the editable piece.
+    const marked = node.closest("[data-rz-words]") ?? (node.querySelector(":scope > [data-rz-words]") as Element | null);
+    if (marked && mark.contains(marked) && norm(marked.textContent ?? "") === said) {
+      const key = marked.getAttribute("data-rz-words") ?? "";
+      if (key in words) return { key, node: marked };
+    }
     const same = [...mark.querySelectorAll("*")].filter((e) => norm(e.textContent ?? "") === said && ![...e.children].some((c) => norm(c.textContent ?? "") === said));
     return { key: keys[Math.min(Math.max(same.indexOf(node), 0), keys.length - 1)], node };
   }
@@ -54,6 +75,242 @@ function findWords(start: Element, mark: Element, words: Record<string, string>)
 
 /** Links and buttons stay as they are: their words are changed in the panel. */
 const interactive = (el: Element) => !!el.closest("a, button, [role=button], label, input, textarea, select");
+
+/* ------------------------------ runs and the page ------------------------------ */
+
+function readLook(el: Element): Look {
+  const d = (el as HTMLElement).dataset;
+  const look: Look = {};
+  if (d.rzC) look.c = d.rzC;
+  if (d.rzS) look.s = d.rzS as SizeKey;
+  if (d.rzW) look.w = Number(d.rzW);
+  if (d.rzF) look.f = d.rzF as FontKey;
+  if (d.rzI) look.i = true;
+  if (d.rzU) look.u = true;
+  return look;
+}
+
+function pushRun(out: Run[], run: Run) {
+  const last = out[out.length - 1];
+  if (last && sameLook(last, run)) last.t += run.t;
+  else out.push(run);
+}
+
+function walk(n: Node, look: Look, out: Run[]) {
+  if (n.nodeType === 3) {
+    const t = clean(n.nodeValue ?? "");
+    if (t) pushRun(out, { ...look, t });
+  } else if (n.nodeType === 1) {
+    const el = n as Element;
+    if (el.tagName === "BR") return;
+    const own = el.hasAttribute("data-rz-run") ? { ...look, ...readLook(el) } : look;
+    el.childNodes.forEach((child) => walk(child, own, out));
+  }
+}
+
+/** The words in a mark, as runs. */
+function serialise(root: Element): Run[] {
+  const out: Run[] = [];
+  root.childNodes.forEach((child) => walk(child, {}, out));
+  return out;
+}
+
+function build(doc: Document, runs: Run[]): DocumentFragment {
+  const frag = doc.createDocumentFragment();
+  for (const run of runs) {
+    if (!hasLook(run)) {
+      frag.appendChild(doc.createTextNode(run.t));
+      continue;
+    }
+    const span = doc.createElement("span");
+    span.setAttribute("data-rz-run", "");
+    if (run.c) span.setAttribute("data-rz-c", run.c);
+    if (run.s) span.setAttribute("data-rz-s", run.s);
+    if (run.w) span.setAttribute("data-rz-w", String(run.w));
+    if (run.f) span.setAttribute("data-rz-f", run.f);
+    if (run.i) span.setAttribute("data-rz-i", "1");
+    if (run.u) span.setAttribute("data-rz-u", "1");
+    Object.assign(span.style, lookStyle(run));
+    span.textContent = run.t;
+    frag.appendChild(span);
+  }
+  return frag;
+}
+
+function offsetsOf(node: Element, doc: Document): { start: number; end: number } | null {
+  const sel = doc.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  const r = sel.getRangeAt(0);
+  if (!node.contains(r.startContainer) || !node.contains(r.endContainer)) return null;
+  const pre = r.cloneRange();
+  pre.selectNodeContents(node);
+  pre.setEnd(r.startContainer, r.startOffset);
+  const start = clean(pre.toString()).length;
+  return { start, end: start + clean(r.toString()).length };
+}
+
+function select(doc: Document, node: Element, start: number, end: number) {
+  const sel = doc.getSelection();
+  if (!sel) return;
+  const walker = doc.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  let pos = 0;
+  let from: [Node, number] | null = null;
+  let to: [Node, number] | null = null;
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const len = (t.nodeValue ?? "").length;
+    if (!from && start <= pos + len) from = [t, start - pos];
+    if (!to && end <= pos + len) to = [t, end - pos];
+    pos += len;
+    if (from && to) break;
+  }
+  const range = doc.createRange();
+  if (from && to) {
+    range.setStart(from[0], from[1]);
+    range.setEnd(to[0], to[1]);
+  } else {
+    range.selectNodeContents(node);
+    range.collapse(false);
+  }
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+type Patch = { c?: string | null; s?: SizeKey | null; w?: number | null; f?: FontKey | null; i?: boolean | null; u?: boolean | null };
+
+/** The runs with a look given to the letters from start to end. A null value takes that look away. */
+function paint(runs: Run[], start: number, end: number, patch: Patch): Run[] {
+  const out: Run[] = [];
+  let pos = 0;
+  for (const run of runs) {
+    const a = pos;
+    const b = pos + run.t.length;
+    pos = b;
+    if (end <= a || start >= b) {
+      pushRun(out, { ...run });
+      continue;
+    }
+    const s = Math.max(start, a) - a;
+    const e = Math.min(end, b) - a;
+    if (s > 0) pushRun(out, { ...run, t: run.t.slice(0, s) });
+    const mid: Run = { ...run, t: run.t.slice(s, e) };
+    for (const [k, v] of Object.entries(patch) as [keyof Patch, unknown][]) {
+      if (v === null || v === false || v === undefined) delete (mid as Record<string, unknown>)[k];
+      else (mid as Record<string, unknown>)[k] = v;
+    }
+    pushRun(out, mid);
+    if (e < run.t.length) pushRun(out, { ...run, t: run.t.slice(e) });
+  }
+  return out;
+}
+
+function lookOver(runs: Run[], start: number, end: number): Omit<FormatState, "id" | "key"> {
+  const keys = ["c", "s", "w", "f", "i", "u"] as const;
+  const seen: Record<string, Set<unknown>> = Object.fromEntries(keys.map((k) => [k, new Set()]));
+  let pos = 0;
+  for (const run of runs) {
+    const a = pos;
+    pos += run.t.length;
+    if (end > start && (end <= a || start >= pos)) continue;
+    for (const k of keys) seen[k].add(k === "i" || k === "u" ? !!run[k] : run[k]);
+  }
+  const out: Record<string, unknown> = {};
+  for (const k of keys) {
+    const values = [...seen[k]];
+    out[k] = values.length > 1 ? "mixed" : values[0];
+  }
+  return out as Omit<FormatState, "id" | "key">;
+}
+
+/* ------------------------------ typing in place ------------------------------ */
+
+type Session = {
+  doc: Document;
+  node: HTMLElement;
+  id: number;
+  key: string;
+  rich: boolean;
+  sel: { start: number; end: number } | null;
+  finish: (save: boolean) => void;
+};
+
+let session: Session | null = null;
+let holdUntil = 0;
+let listener: ((state: FormatState | null) => void) | null = null;
+
+/** The formatting bar asks to hear when words that can be formatted are being typed over. */
+export function onFormatState(fn: (state: FormatState | null) => void): () => void {
+  listener = fn;
+  return () => {
+    if (listener === fn) listener = null;
+  };
+}
+
+/** Called as the bar is pressed, so losing the cursor to it does not end the typing. */
+export function holdEditing() {
+  holdUntil = Date.now() + 1500;
+}
+
+/** Ends the typing now and saves it. */
+export function endEditing() {
+  session?.finish(true);
+}
+
+function emit() {
+  if (!session || !session.rich || !listener) return;
+  const { doc, node, id, key } = session;
+  const runs = serialise(node);
+  const total = runs.reduce((n, r) => n + r.t.length, 0);
+  const sel = offsetsOf(node, doc) ?? session.sel ?? { start: 0, end: total };
+  const whole = sel.start === sel.end;
+  listener({ id, key, ...lookOver(runs, whole ? 0 : sel.start, whole ? total : sel.end) });
+}
+
+/** Gives the chosen letters (or all of them, when only the cursor is placed) a look. */
+export function applyFormat(patch: Patch) {
+  if (!session || !session.rich) return;
+  const { doc, node } = session;
+  const runs = serialise(node);
+  const total = runs.reduce((n, r) => n + r.t.length, 0);
+  if (total === 0) return;
+  const sel = offsetsOf(node, doc) ?? session.sel ?? { start: 0, end: total };
+  const whole = sel.start === sel.end;
+  const next = paint(runs, whole ? 0 : sel.start, whole ? total : sel.end, patch);
+  node.replaceChildren(build(doc, next));
+  node.focus({ preventScroll: true });
+  select(doc, node, sel.start, sel.end);
+  session.sel = sel;
+  holdUntil = 0;
+  emit();
+}
+
+export function toggleBold() {
+  if (!session) return;
+  const state = currentState();
+  applyFormat({ w: state && typeof state.w === "number" && state.w >= 700 ? null : 700 });
+}
+export function toggleItalic() {
+  const state = currentState();
+  applyFormat({ i: state?.i === true ? null : true });
+}
+export function toggleUnderline() {
+  const state = currentState();
+  applyFormat({ u: state?.u === true ? null : true });
+}
+
+/** Takes every look off the chosen words. */
+export function clearFormat() {
+  applyFormat({ c: null, s: null, w: null, f: null, i: null, u: null });
+}
+
+function currentState(): FormatState | null {
+  if (!session) return null;
+  const { doc, node, id, key } = session;
+  const runs = serialise(node);
+  const total = runs.reduce((n, r) => n + r.t.length, 0);
+  const sel = offsetsOf(node, doc) ?? session.sel ?? { start: 0, end: total };
+  const whole = sel.start === sel.end;
+  return { id, key, ...lookOver(runs, whole ? 0 : sel.start, whole ? total : sel.end) };
+}
 
 function putCaret(doc: Document, node: HTMLElement, x: number, y: number) {
   try {
@@ -84,23 +341,40 @@ function putCaret(doc: Document, node: HTMLElement, x: number, y: number) {
 
 /** Makes one piece of text typeable in place. It saves when you finish (click away or Enter) and Escape puts it back. */
 function startTyping(doc: Document, node: HTMLElement, id: number, key: string, original: string, handlers: () => Handlers, x: number, y: number) {
-  const before = node.textContent ?? "";
+  session?.finish(true);
+  const rich = node.hasAttribute("data-rz-words");
+  const beforeHtml = node.innerHTML;
+  const beforeRuns = rich ? serialise(node) : null;
   let cancelled = false;
-  node.setAttribute("contenteditable", "plaintext-only");
-  if (node.contentEditable !== "plaintext-only") node.setAttribute("contenteditable", "true");
+  let done = false;
+
+  node.setAttribute("contenteditable", rich ? "true" : "plaintext-only");
+  if (!rich && node.contentEditable !== "plaintext-only") node.setAttribute("contenteditable", "true");
   node.setAttribute("data-rz-editing", "");
   node.setAttribute("spellcheck", "true");
   node.focus({ preventScroll: true });
   putCaret(doc, node, x, y);
 
   const onKey = (e: KeyboardEvent) => {
+    const mod = e.metaKey || e.ctrlKey;
     if (e.key === "Enter") {
       e.preventDefault();
       node.blur();
+      finish();
     } else if (e.key === "Escape") {
       e.preventDefault();
       cancelled = true;
       node.blur();
+      finish();
+    } else if (rich && mod && e.key.toLowerCase() === "b") {
+      e.preventDefault();
+      toggleBold();
+    } else if (rich && mod && e.key.toLowerCase() === "i") {
+      e.preventDefault();
+      toggleItalic();
+    } else if (rich && mod && e.key.toLowerCase() === "u") {
+      e.preventDefault();
+      toggleUnderline();
     }
   };
   const onPaste = (e: ClipboardEvent) => {
@@ -108,22 +382,52 @@ function startTyping(doc: Document, node: HTMLElement, id: number, key: string, 
     e.preventDefault();
     doc.execCommand("insertText", false, norm(e.clipboardData?.getData("text/plain") ?? ""));
   };
-  const finish = () => {
+  const onSelection = () => {
+    if (!session || session.node !== node) return;
+    const sel = offsetsOf(node, doc);
+    if (sel) session.sel = sel;
+    emit();
+  };
+  const onBlur = () => {
+    // The formatting bar was just pressed: it gives the cursor back.
+    if (Date.now() < holdUntil) return;
+    finish();
+  };
+
+  function finish() {
+    if (done) return;
+    done = true;
     node.removeEventListener("keydown", onKey);
     node.removeEventListener("paste", onPaste);
+    node.removeEventListener("blur", onBlur);
+    doc.removeEventListener("selectionchange", onSelection);
+    const runs = rich ? serialise(node) : null;
     node.removeAttribute("contenteditable");
     node.removeAttribute("data-rz-editing");
     node.removeAttribute("spellcheck");
-    const now = norm(node.textContent ?? "");
+    if (session?.node === node) session = null;
+    listener?.(null);
+
     if (cancelled) {
-      node.textContent = before;
-    } else if (now !== norm(original)) {
-      handlers().edit(id, key, now);
+      node.innerHTML = beforeHtml;
+      return;
     }
-  };
+    if (runs && beforeRuns) {
+      const plain = runs.map((r) => r.t).join("");
+      const changed = plain !== beforeRuns.map((r) => r.t).join("") || runs.length !== beforeRuns.length || runs.some((r, i) => r.t !== beforeRuns[i].t || !sameLook(r, beforeRuns[i]));
+      if (changed) handlers().edit(id, key, plain, runs.some(hasLook) ? runs : null);
+    } else {
+      const now = clean(node.textContent ?? "");
+      if (now !== original) handlers().edit(id, key, now, null);
+    }
+  }
+
+  session = { doc, node, id, key, rich, sel: null, finish: () => finish() };
   node.addEventListener("keydown", onKey);
   node.addEventListener("paste", onPaste);
-  node.addEventListener("blur", finish, { once: true });
+  node.addEventListener("blur", onBlur);
+  doc.addEventListener("selectionchange", onSelection);
+  emit();
 }
 
 /** Starts listening inside one preview page. Answers a function that stops it. */
@@ -148,6 +452,7 @@ export function wirePreview(doc: Document, handlers: () => Handlers): () => void
     if (!mark || !Number.isInteger(id) || id <= 0) return;
     // A tap here means "edit this", so links and submit buttons do nothing. Other handlers (tabs, sliders) still run.
     event.preventDefault();
+    session?.finish(true);
 
     const words = handlers().words(id);
     const found = words ? findWords(target, mark, words) : null;

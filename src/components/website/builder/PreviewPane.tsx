@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { LoaderMark } from "./BuilderLoading";
-import { highlightSection, wirePreview, type PickHow } from "./previewBridge";
+import { endEditing, highlightSection, onFormatState, wirePreview, type FormatState, type PickHow } from "./previewBridge";
+import { FormatBar } from "./FormatBar";
+import type { Run } from "@/lib/rich";
 
 export type Device = "desktop" | "tablet" | "phone";
 export const DEVICE_WIDTHS: Record<Device, number> = { desktop: 1280, tablet: 820, phone: 390 };
@@ -13,7 +15,7 @@ const LABELS: Record<Device, string> = { desktop: "Desktop", tablet: "Tablet", p
  * The website as visitors will see it, always on. The page is drawn at the chosen device's real width
  * and shrunk to fit, so a desktop page looks like a desktop page even in a narrow column.
  */
-export function PreviewPane({ src, version, device, onDevice, address, selectedId = null, onSelectSection, onEditText, wordsOf }: { src: string; version: number; device: Device; onDevice: (d: Device) => void; address?: string; selectedId?: number | null; onSelectSection?: (id: number, how?: PickHow) => void; onEditText?: (id: number, key: string, value: string) => void; wordsOf?: (id: number) => Record<string, string> | null }) {
+export function PreviewPane({ src, version, device, onDevice, address, selectedId = null, onSelectSection, onEditText, wordsOf }: { src: string; version: number; device: Device; onDevice: (d: Device) => void; address?: string; selectedId?: number | null; onSelectSection?: (id: number, how?: PickHow) => void; onEditText?: (id: number, key: string, value: string, runs?: Run[] | null) => void; wordsOf?: (id: number) => Record<string, string> | null }) {
   const box = useRef<HTMLDivElement>(null);
   // Always the latest, so the listeners inside the preview never act on an old choice.
   const live = useRef({ selectedId, onSelectSection, onEditText, wordsOf });
@@ -21,6 +23,19 @@ export function PreviewPane({ src, version, device, onDevice, address, selectedI
   // A tap in the preview already shows the section, so only a choice made elsewhere scrolls to it.
   const tapped = useRef(false);
   const stops = useRef(new Map<Document, () => void>());
+  // Set while words that can be formatted are being typed over: the bar shows then.
+  const [format, setFormat] = useState<FormatState | null>(null);
+  useEffect(() => onFormatState(setFormat), []);
+  const formatting = format !== null;
+  // A click anywhere else in the builder ends the typing and saves it.
+  useEffect(() => {
+    if (!formatting) return;
+    const down = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.("[data-format-bar]")) endEditing();
+    };
+    window.addEventListener("pointerdown", down, true);
+    return () => window.removeEventListener("pointerdown", down, true);
+  }, [formatting]);
   const [size, setSize] = useState({ w: 0, h: 0 });
   // What is on screen now, and what is loading behind it. A new version loads out of sight and only
   // replaces the old one once it is ready, so the preview never goes blank. Same scroll spot, too.
@@ -36,7 +51,7 @@ export function PreviewPane({ src, version, device, onDevice, address, selectedI
     try {
       const doc = loaded.contentDocument;
       if (!doc || stops.current.has(doc)) return;
-      stops.current.set(doc, wirePreview(doc, () => ({ select: (id, how) => { tapped.current = true; live.current.onSelectSection?.(id, how); }, edit: (id, key, value) => live.current.onEditText?.(id, key, value), words: (id) => live.current.wordsOf?.(id) ?? null })));
+      stops.current.set(doc, wirePreview(doc, () => ({ select: (id, how) => { tapped.current = true; live.current.onSelectSection?.(id, how); }, edit: (id, key, value, runs) => live.current.onEditText?.(id, key, value, runs), words: (id) => live.current.wordsOf?.(id) ?? null })));
       highlightSection(doc, live.current.selectedId);
     } catch {
       // A page we cannot read just keeps working as a plain preview.
@@ -94,6 +109,8 @@ export function PreviewPane({ src, version, device, onDevice, address, selectedI
           Open full size
         </a>
       </div>
+
+      {format && <FormatBar state={format} />}
 
       <div ref={box} className="relative min-h-0 flex-1 overflow-hidden bg-[radial-gradient(var(--color-line-strong)_1px,transparent_1px)] [background-size:18px_18px]">
         {scale > 0 && (

@@ -1,5 +1,6 @@
 import type { PublishedSite } from "@/lib/server/sites";
 import { pageHref, safeUrl, text } from "../anchor/helpers";
+import { Words } from "./Words";
 import { SiteButton } from "../shared/btn";
 
 const muted = { color: "var(--an-mu)" } as const;
@@ -53,7 +54,7 @@ export function MissionLayout({ c, site, layout }: { c: Record<string, unknown>;
         <div className="relative w-full p-7 md:p-12" style={{ color: "#f4f5f8" }}>
           <div className="text-[64px] font-extrabold leading-[.6]" aria-hidden="true" style={{ color: "var(--hr-acc)" }}>“</div>
           <div className="hr-h mt-4 max-w-[760px] text-[clamp(24px,3.6vw,36px)] !leading-[1.25]">{words}</div>
-          {text(c, "byline") && <div className="mt-4 text-[15px]" style={{ color: "rgba(244,245,248,.8)" }}>{text(c, "byline")}</div>}
+          {text(c, "byline") && <div className="mt-4 text-[15px]" style={{ color: "rgba(244,245,248,.8)" }}><Words c={c} k="byline" /></div>}
           {more && <p className="mb-0 mt-3 max-w-[620px] text-base leading-[1.65]" style={{ color: "rgba(244,245,248,.8)" }}>{more}</p>}
           {text(c, "buttonLabel") && <div className="mt-6"><More c={c} site={site} /></div>}
         </div>
