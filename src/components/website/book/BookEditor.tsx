@@ -5,14 +5,16 @@ import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
 import { DEFAULT_COVER, type CoverSpec } from "@/lib/book-cover";
 import { ACCENTS, BOOK_DESIGNS, SIZE_LABELS, newChapter, splitIntoChapters, tidyText, type BookChapter, type BookSettings, type DesignKey } from "@/lib/book-pages";
-import { checkBookPayment, coverOf, fetchBook, persistCover, saveBook, startPublish, type BookBack, type BookPatch, type SermonBook } from "@/lib/sermon-books";
+import { checkBookPayment, coverOf, fetchBook, persistCover, retryTranscript, saveBook, startPublish, type BookBack, type BookPatch, type SermonBook } from "@/lib/sermon-books";
 import { BuilderLoading } from "../builder/BuilderLoading";
 import { CoverEditor } from "./CoverEditor";
 import { BackCover } from "./BackCover";
 import { BookPreview, DesignThumb, useCoverFonts, useWidth } from "./BookPreview";
 import { PrintPictures } from "./PrintPictures";
 import { ShareBox } from "./ShareBox";
-import { BookFrame, fieldClass, smallButton } from "./BookFrame";
+import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
+
+const FROM_RECORDING = "This text was written from your recording. Read it through and fix any names or Bible verses before you publish.";
 
 type Tab = "write" | "pages" | "cover" | "back" | "preview";
 const TABS: [Tab, string][] = [["write", "Write"], ["pages", "Pages"], ["cover", "Cover"], ["back", "Back cover"], ["preview", "Preview"]];
@@ -36,6 +38,7 @@ export function BookEditor({ id }: { id: number }) {
   const [paying, setPaying] = useState(false);
   const [notice, setNotice] = useState("");
   const [waiting, setWaiting] = useState<string | null>(null);
+  const [writeMyself, setWriteMyself] = useState(false);
   const pending = useRef<BookPatch>({});
   const coverDirty = useRef(false);
   const coverRef = useRef(cover);
@@ -55,6 +58,7 @@ export function BookEditor({ id }: { id: number }) {
         setCover(c);
         coverRef.current = c;
         if (b.chapters.length === 0) setPasting(true);
+        if (b.transcript?.status === "ready" && b.chapters.length === 1 && b.chapters[0].title === "Transcript") setNotice(FROM_RECORDING);
       })
       .catch((e) => live && setError(e instanceof Error ? e.message : "This book could not be opened."));
     return () => { live = false; };
@@ -180,6 +184,37 @@ export function BookEditor({ id }: { id: number }) {
     }
   }
 
+  // A book started from a recording: while the text is being made, ask how far it has got.
+  const transcribing = book?.transcript?.status === "working";
+  useEffect(() => {
+    if (!transcribing) return;
+    let live = true;
+    const t = window.setInterval(() => {
+      fetchBook(id)
+        .then((b) => {
+          if (!live) return;
+          setBook(b);
+          if (b.transcript?.status === "ready") {
+            setActive(0);
+            setPasting(false);
+            setTab("write");
+            setNotice(FROM_RECORDING);
+          }
+        })
+        .catch(() => undefined);
+    }, 4000);
+    return () => { live = false; window.clearInterval(t); };
+  }, [transcribing, id]);
+
+  async function tryAgain() {
+    setError("");
+    try {
+      setBook(await retryTranscript(id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That could not be started.");
+    }
+  }
+
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (Object.keys(pending.current).length > 0 || coverDirty.current) { e.preventDefault(); e.returnValue = ""; }
@@ -196,6 +231,36 @@ export function BookEditor({ id }: { id: number }) {
     );
   }
   if (!book) return session === "authenticated" ? <BuilderLoading /> : <BookFrame title="Book" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>{null}</BookFrame>;
+
+  if (book.transcript?.status === "working" || (book.transcript?.status === "failed" && !writeMyself)) {
+    const failed = book.transcript.status === "failed";
+    return (
+      <BookFrame title={book.title} sub="From a recording" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>
+        <div className="mx-auto w-full max-w-lg space-y-4 rounded-[18px] border border-line bg-card p-6 text-center shadow-card">
+          {failed ? (
+            <>
+              <h2 className="m-0 text-[17px] font-extrabold">The recording could not be turned into text</h2>
+              <p role="alert" className="m-0 text-sm text-muted">{book.transcript.error ?? "Something went wrong."}</p>
+              {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => void tryAgain()} className={gradientButton}>Try again</button>
+                <button type="button" onClick={() => { setWriteMyself(true); setPasting(true); }} className={smallButton}>Paste the text myself</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="m-0 text-[17px] font-extrabold">Turning your recording into text</h2>
+              <p className="m-0 text-sm text-muted">This takes a few minutes for a long sermon. You can leave this page and come back, and it keeps going.</p>
+              <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={book.transcript.progress} className="h-2 overflow-hidden rounded-full bg-sand">
+                <div className="h-2 rounded-full bg-brand-500 transition-all" style={{ width: `${Math.max(4, book.transcript.progress)}%` }} />
+              </div>
+              <p className="m-0 text-[13px] text-muted">{book.transcript.progress}% done</p>
+            </>
+          )}
+        </div>
+      </BookFrame>
+    );
+  }
 
   const chapters = book.chapters;
   const cur = chapters[Math.min(active, Math.max(0, chapters.length - 1))];

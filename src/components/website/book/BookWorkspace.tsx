@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
-import { createBook, coverOf, deleteBook, fetchBooks, savedAgo, type SermonBook } from "@/lib/sermon-books";
+import { createBook, coverOf, deleteBook, fetchBooks, savedAgo, startFromAudio, type SermonBook } from "@/lib/sermon-books";
+import type { SiteAudio } from "@/lib/site-audio";
 import { Ico } from "../builder/icons";
 import { BuilderLoading } from "../builder/BuilderLoading";
 import { BookCover } from "./BookCover";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
 import { useCoverFonts } from "./BookPreview";
+import { RecordingPicker } from "./RecordingPicker";
 
 /** The person's sermon books: start one, open one, delete one. */
 export function BookWorkspace() {
@@ -21,6 +23,8 @@ export function BookWorkspace() {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [busy, setBusy] = useState(false);
+  const [from, setFrom] = useState<"text" | "recording">("text");
+  const [audio, setAudio] = useState<SiteAudio | null>(null);
   useCoverFonts();
 
   useEffect(() => {
@@ -32,11 +36,14 @@ export function BookWorkspace() {
 
   async function start(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) { setError("Give the book a title."); return; }
+    if (from === "recording" && !audio) { setError("Choose a recording first."); return; }
+    if (from === "text" && !title.trim()) { setError("Give the book a title."); return; }
     setBusy(true);
     setError("");
     try {
-      const book = await createBook({ title: title.trim(), author: author.trim() });
+      const book = from === "recording"
+        ? await startFromAudio({ audioId: audio!.id, title: title.trim(), author: author.trim() })
+        : await createBook({ title: title.trim(), author: author.trim() });
       window.location.assign(`/account/website/books/${book.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The book could not be started.");
@@ -73,14 +80,24 @@ export function BookWorkspace() {
           {making && (
             <form onSubmit={start} className="space-y-3 rounded-[14px] border border-line p-4">
               <h2 className="m-0 text-[15px] font-extrabold">Start a book</h2>
+              <div role="group" aria-label="Where the sermon comes from" className="inline-flex rounded-[10px] border border-line-strong p-0.5 text-[13px] font-semibold">
+                <button type="button" aria-pressed={from === "text"} onClick={() => setFrom("text")} className={cn("h-8 rounded-[8px] px-3", from === "text" ? "bg-ink text-card" : "text-muted")}>Paste the text</button>
+                <button type="button" aria-pressed={from === "recording"} onClick={() => setFrom("recording")} className={cn("h-8 rounded-[8px] px-3", from === "recording" ? "bg-ink text-card" : "text-muted")}>From a recording</button>
+              </div>
+              {from === "recording" && (
+                <div className="space-y-1">
+                  <p className="m-0 text-[13px] text-muted">Choose a sermon recording. We turn what is said into text, and you check it and design the book. Recordings up to 2 hours long, in English.</p>
+                  <RecordingPicker value={audio?.id ?? null} onPick={(a) => { setError(""); setAudio(a); setTitle((t) => t || a.title); }} />
+                </div>
+              )}
               <label className="block text-[12px] text-muted">Title
-                <input className={cn(fieldClass, "mt-0.5 text-ink")} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} placeholder="Walking in Grace" autoFocus />
+                <input className={cn(fieldClass, "mt-0.5 text-ink")} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} placeholder="Walking in Grace" autoFocus={from === "text"} />
               </label>
               <label className="block text-[12px] text-muted">Author
                 <input className={cn(fieldClass, "mt-0.5 text-ink")} value={author} maxLength={100} onChange={(e) => setAuthor(e.target.value)} placeholder="Pastor A. Bello" />
               </label>
               <div className="flex gap-2">
-                <button type="submit" disabled={busy} className={gradientButton}>{busy ? "Starting…" : "Start book"}</button>
+                <button type="submit" disabled={busy} className={gradientButton}>{busy ? "Starting…" : from === "recording" ? "Turn into a book" : "Start book"}</button>
                 <button type="button" onClick={() => setMaking(false)} className={smallButton}>Cancel</button>
               </div>
             </form>
@@ -91,7 +108,7 @@ export function BookWorkspace() {
           {books && books.length === 0 && !making && (
             <div className="rounded-[14px] border border-dashed border-line-strong p-8 text-center">
               <h2 className="m-0 text-[17px] font-extrabold">Start your first book</h2>
-              <p className="mx-auto mt-1 max-w-md text-sm text-muted">Paste a sermon, choose a page design, make a cover with your photo, and see the finished pages.</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted">Paste a sermon or start from a recording, choose a page design, make a cover with your photo, and see the finished pages.</p>
               <button type="button" onClick={() => setMaking(true)} className={cn(gradientButton, "mt-4")}>New book</button>
             </div>
           )}

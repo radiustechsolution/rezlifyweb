@@ -10,6 +10,9 @@ export type BookBack = { blurb: string; bio: string; church: string; link: strin
 /** The share link of a published book, as its owner sees it. */
 export type BookShare = { enabled: boolean; token: string | null; hasPin: boolean; allowPdf: boolean };
 
+/** A book started from a recording: how far turning it into text has got. */
+export type BookTranscript = { status: "working" | "ready" | "failed"; progress: number; error: string | null };
+
 export type SermonBook = {
   id: number;
   title: string;
@@ -30,6 +33,8 @@ export type SermonBook = {
   price: number;
   /** Null until the book is published. */
   share: BookShare | null;
+  /** Null for a book that was not started from a recording. */
+  transcript: BookTranscript | null;
   updatedAt: string;
 };
 
@@ -127,3 +132,10 @@ export async function downloadBookPdf(id: number, name: string): Promise<void> {
 /** Changes how a published book is shared. pin: 4 digits to set one, "" to remove it. */
 export const saveShare = (id: number, change: { enabled?: boolean; allowPdf?: boolean; pin?: string; newLink?: boolean }) =>
   call<{ data: SermonBook }>(`/api/me/books/${id}/share`, json("PUT", { enabled: change.enabled, allow_pdf: change.allowPdf, pin: change.pin, new_link: change.newLink })).then((r) => r.data);
+
+/** Starts a book from a recording in the audio library. The text arrives in the background. */
+export const startFromAudio = (input: { audioId: number; title?: string; author?: string }) =>
+  call<{ data: SermonBook }>("/api/me/books/from-audio", json("POST", { audio_id: input.audioId, title: input.title || undefined, author: input.author || undefined })).then((r) => r.data);
+
+/** Tries again after a recording could not be turned into text. */
+export const retryTranscript = (id: number) => call<{ data: SermonBook }>(`/api/me/books/${id}/transcript/retry`, json("POST")).then((r) => r.data);
