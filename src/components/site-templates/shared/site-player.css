@@ -1,0 +1,31 @@
+/* The page's audio player: a bar fixed to the bottom, in the website's own colours. */
+.sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; background: var(--an-card); color: var(--an-tx); border-top: 1px solid var(--an-line); box-shadow: 0 -6px 24px rgba(0,0,0,.12); padding-bottom: env(safe-area-inset-bottom); }
+.sp-in { display: flex; align-items: center; gap: 12px; max-width: 1180px; margin: 0 auto; padding: 10px 16px; }
+.sp-play { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 999px; border: 0; cursor: pointer; background: var(--an-btn); color: var(--an-btnt); }
+.sp-text { min-width: 0; flex: 0 1 260px; }
+.sp-title { font-size: 14px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-sub { font-size: 12px; color: var(--an-mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-time { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--an-mu); min-width: 34px; text-align: right; }
+.sp-end { text-align: left; }
+.sp-range { flex: 1 1 auto; min-width: 60px; height: 20px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.sp-range::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: linear-gradient(to right, var(--hr-acc) var(--sp-fill, 0%), var(--an-line) var(--sp-fill, 0%)); }
+.sp-range::-moz-range-track { height: 4px; border-radius: 999px; background: var(--an-line); }
+.sp-range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--hr-acc); }
+.sp-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 999px; background: var(--hr-acc); border: 0; }
+.sp-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: var(--hr-acc); border: 0; }
+.sp-dl { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--hr-btnline); font-size: 14px; font-weight: 700; color: inherit; text-decoration: none; }
+.sp-dl:hover { background: var(--hr-hover); }
+.sp-x { flex: none; width: 36px; height: 36px; border-radius: 999px; border: 0; background: transparent; color: inherit; font-size: 16px; cursor: pointer; }
+.sp-x:hover { background: var(--hr-hover); }
+@media (max-width: 767px) {
+  .sp-in { flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px 12px; }
+  .sp-text { flex: 1 1 0; }
+  .sp-dl { order: 3; padding: 0; width: 40px; justify-content: center; }
+  .sp-dl-t { display: none; }
+  .sp-x { order: 4; }
+  .sp-range { order: 5; flex: 1 1 100%; }
+  .sp-time { order: 6; }
+  .sp-end { order: 7; margin-left: auto; }
+  .sp-range { margin: 0; }
+  .hr-mbar .sp-bar { bottom: 76px; }
+}

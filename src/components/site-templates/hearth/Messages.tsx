@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { safeUrl, youtubeId, youtubeThumb } from "../anchor/helpers";
 import { PlayVideo } from "../shared/PlayVideo";
+import { PlayInBar } from "../shared/SitePlayer";
 import { Words } from "./Words";
 
 export type Message = { title?: string; speaker?: string; date?: string; length?: string; videoUrl?: string; audioUrl?: string; photo?: string; text?: string };
@@ -28,12 +29,7 @@ function Cover({ m }: { m: Message }) {
 
 /** The audio bar: it plays right here on the page. */
 function AudioBar({ url, label, onClose }: { url: string; label: string; onClose?: () => void }) {
-  return (
-    <div className="flex items-center gap-3 rounded-full border px-3 py-2" style={{ borderColor: "var(--hr-btnline)" }}>
-      <audio controls autoPlay src={url} aria-label={label} className="h-9 w-full min-w-0 flex-1" />
-      {onClose && <button type="button" onClick={onClose} aria-label="Close audio" className="flex size-8 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-lg" style={{ color: "inherit" }}>✕</button>}
-    </div>
-  );
+  return <PlayInBar url={url} label={label} onClose={onClose} />;
 }
 
 /** One message: a picture with its kind and length, its title and who spoke. The play button opens the video on the page. */

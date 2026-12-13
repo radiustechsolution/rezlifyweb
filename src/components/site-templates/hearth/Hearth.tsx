@@ -4,6 +4,8 @@ import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite }
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./hearth.css";
+import "../shared/site-player.css";
+import { SitePlayerBar } from "../shared/SitePlayer";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { Words, WordsWith } from "./Words";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
@@ -87,6 +89,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
           )
         )}
         <Footer site={site} />
+        <SitePlayerBar />
       </BasketProvider>
     </div>
   );

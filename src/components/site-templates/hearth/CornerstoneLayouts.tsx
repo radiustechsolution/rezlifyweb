@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { safeUrl, youtubeThumb } from "../anchor/helpers";
 import { Words } from "./Words";
 import { PlayVideo } from "../shared/PlayVideo";
+import { PlayInBar } from "../shared/SitePlayer";
 
 const muted = { color: "var(--an-mu)" } as const;
 
@@ -173,7 +174,7 @@ export function SermonStack({ list, moving }: { list: StackMessage[]; moving: bo
                 ) : null}
                 {m.length && <span className="text-[13px]" style={muted}>{m.length}</span>}
               </div>
-              {audio && sound === n && <audio controls autoPlay src={audio} aria-label={m.title ?? "message"} className="mt-4 h-10 w-full" />}
+              {audio && sound === n && <PlayInBar url={audio} label={m.title ?? "message"} speaker={m.speaker} onClose={() => setSound(null)} />}
             </div>
             <div className="cs-stack-pic hr-pic">
               {/* eslint-disable-next-line @next/next/no-img-element */}
