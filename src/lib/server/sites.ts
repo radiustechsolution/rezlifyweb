@@ -59,7 +59,7 @@ export type ProductChoiceGroup = {
 
 /** What the owner set up for the menu. Nothing means the menu is made from the pages. */
 export type NavChild = { id: string; kind: "page" | "link"; label?: string; /** The key of a page of the site. */ page?: string; /** A path of the site, a ready-made place such as rezlify:whatsapp, or a web address. */ link?: string };
-export type NavItem = { id: string; kind: "page" | "link" | "button"; label?: string; page?: string; link?: string; style?: "filled" | "outline"; /** The drop-down under a page or link. */ children?: NavChild[] };
+export type NavItem = { id: string; kind: "page" | "link" | "button"; label?: string; page?: string; link?: string; icon?: string; style?: "filled" | "outline"; /** The drop-down under a page or link. */ children?: NavChild[] };
 export type SiteNav = {
   items?: NavItem[];
   layout?: "classic" | "centered" | "split" | "floating" | "pill";

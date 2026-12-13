@@ -42,6 +42,7 @@ import "./beacon.css";
 import { automaticLinks, customNav } from "./navItems";
 import { NavButtons } from "./NavParts";
 import { NavBar, type NavLayout } from "./NavBar";
+import { MobileMenu, type MobileStyle } from "./MobileMenu";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
 
@@ -64,7 +65,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const nl: NavLayout = layout === "floating" && !overPhoto ? "classic" : layout;
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", richFontClass)} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} hide={bc && floating} />
         {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} />}
@@ -117,6 +118,10 @@ function Header({ site, page, cs, lu, bc, nl = "classic" }: { site: PublishedSit
   const custom = customNav(site, page);
   const links = custom ? custom.links : automaticLinks(site, page);
   const menu = links.flatMap((l) => [l, ...l.children]);
+  const mm: MobileStyle = site.nav?.mobile ?? "strip";
+  const buttons = (
+    custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
+  );
   return (
     <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head", nl === "pill" && "hr-nl-pill", nl === "floating" && "hr-fl")}>
       <NavBar
@@ -126,11 +131,12 @@ function Header({ site, page, cs, lu, bc, nl = "classic" }: { site: PublishedSit
         actions={
           <div className="flex items-center gap-2">
             <BasketButton />
-            {custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />}
+            <span className={cn("contents", mm !== "strip" && mm !== "bottom" && "max-md:hidden")}>{buttons}</span>
+            <MobileMenu style={mm} links={links} buttons={buttons} />
           </div>
         }
       />
-      {menu.length > 1 && (
+      {mm === "strip" && menu.length > 1 && (
         <nav aria-label="Pages" className="hr-nav -mt-1 flex gap-5 overflow-x-auto pb-3 md:hidden">
           {menu.map((p) => <a key={p.key} href={p.href} className="whitespace-nowrap" {...(p.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{p.label}</a>)}
         </nav>

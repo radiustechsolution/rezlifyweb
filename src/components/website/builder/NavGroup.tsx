@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { NavChild, NavItem } from "@/lib/server/sites";
 import type { MySite, saveSite } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
+import { IconPicker } from "../ListEditor";
 import { LinkChooser, type PageChoice } from "../LinkChooser";
 import { fieldClass, smallButton } from "./Group";
 
@@ -79,7 +80,7 @@ const Arrow = ({ up }: { up: boolean }) => (
 const chip = (on: boolean) => cn("h-9 cursor-pointer rounded-full border px-3.5 text-[13px] font-semibold text-ink disabled:opacity-40", on ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40");
 
 /** One entry of the menu: its words, where it goes, and for a link or page the pages under it. */
-function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange, onMove, onRemove, child }: {
+function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange, onMove, onRemove, child, icons }: {
   row: Row;
   pages: MySite["pages"];
   choices: PageChoice[];
@@ -92,6 +93,8 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   child?: boolean;
+  /** Whether to ask for an icon: only the phone's bottom bar shows them. */
+  icons?: boolean;
 }) {
   const page = row.kind === "page" ? pages.find((p) => p.key === row.page) : undefined;
   const kids = (row as NavItem).children ?? [];
@@ -133,6 +136,8 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
           ) : (
             <LinkChooser key={`${row.id}-${kids.length > 0}`} label={kids.length > 0 ? "Where the heading goes" : "Where it goes"} value={row.link ?? ""} busy={busy} pages={choices} usual={kids.length > 0 ? "its first page below" : undefined} onPick={(v) => onChange({ ...row, link: v || undefined })} />
           )}
+
+          {icons && !child && row.kind !== "button" && <IconPicker label="Icon in the bottom bar" value={str((row as NavItem).icon)} busy={busy} onPick={(v) => onChange({ ...(row as NavItem), icon: v || undefined })} />}
 
           {row.kind === "button" && (
             <div>
@@ -208,7 +213,7 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
   const drop = (id: string) => set(items.filter((i) => i.id !== id));
 
   const renderList = (list: NavItem[]) => list.map((it, i) => (
-    <Entry key={it.id} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
+    <Entry key={it.id} icons={site.nav?.mobile === "bottom"} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
   ));
 
   return (
@@ -316,7 +321,52 @@ export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; 
   return (
     <div className="space-y-6">
       <LayoutPicker site={site} busy={busy} onSave={onSave} />
+      <PhonePicker site={site} busy={busy} onSave={onSave} />
       <MenuItems site={site} busy={busy} onSave={onSave} />
+    </div>
+  );
+}
+
+type Phone = NonNullable<NonNullable<MySite["nav"]>["mobile"]>;
+
+/** A tiny drawing of the phone menu. */
+function PhoneSketch({ kind }: { kind: Phone }) {
+  const bar = <><rect x="2" y="2" width="30" height="3" rx="1.5" fill="currentColor" opacity=".7" /><rect x="26" y="2" width="6" height="3" rx="1.5" fill="currentColor" /></>;
+  return (
+    <svg viewBox="0 0 34 44" width="34" height="44" aria-hidden="true" className="block">
+      <rect x=".75" y=".75" width="32.5" height="42.5" rx="4" fill="none" stroke="currentColor" opacity=".5" />
+      {kind === "full" && <><rect x="3" y="3" width="28" height="38" rx="2" fill="currentColor" opacity=".18" /><rect x="8" y="13" width="18" height="2.5" rx="1.25" fill="currentColor" /><rect x="8" y="20" width="18" height="2.5" rx="1.25" fill="currentColor" /><rect x="8" y="27" width="18" height="2.5" rx="1.25" fill="currentColor" /></>}
+      {kind === "drawer" && <><rect x="3" y="3" width="28" height="38" rx="2" fill="currentColor" opacity=".08" /><rect x="14" y="3" width="17" height="38" rx="2" fill="currentColor" opacity=".25" /><rect x="17" y="12" width="11" height="2.5" rx="1.25" fill="currentColor" /><rect x="17" y="19" width="11" height="2.5" rx="1.25" fill="currentColor" /></>}
+      {kind === "dropdown" && <><g transform="translate(1 3)">{bar}</g><rect x="3" y="12" width="28" height="18" rx="2" fill="currentColor" opacity=".25" /><rect x="7" y="16" width="18" height="2.5" rx="1.25" fill="currentColor" /><rect x="7" y="22" width="18" height="2.5" rx="1.25" fill="currentColor" /></>}
+      {kind === "bottom" && <><g transform="translate(1 3)">{bar}</g><rect x="3" y="35" width="28" height="6" rx="2" fill="currentColor" opacity=".3" /><circle cx="9" cy="38" r="1.6" fill="currentColor" /><circle cx="17" cy="38" r="1.6" fill="currentColor" /><circle cx="25" cy="38" r="1.6" fill="currentColor" /></>}
+      {kind === "strip" && <><g transform="translate(1 3)">{bar}</g><rect x="4" y="13" width="6" height="2.2" rx="1.1" fill="currentColor" /><rect x="13" y="13" width="6" height="2.2" rx="1.1" fill="currentColor" opacity=".5" /><rect x="22" y="13" width="8" height="2.2" rx="1.1" fill="currentColor" opacity=".5" /></>}
+    </svg>
+  );
+}
+
+const PHONES: { key: Phone; name: string }[] = [
+  { key: "strip", name: "Scroll strip" },
+  { key: "full", name: "Full screen" },
+  { key: "drawer", name: "Side drawer" },
+  { key: "dropdown", name: "Dropdown" },
+  { key: "bottom", name: "Bottom bar" },
+];
+
+/** How the menu looks on a phone. */
+function PhonePicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+  const current: Phone = site.nav?.mobile ?? "strip";
+  return (
+    <div className="space-y-2">
+      <p className="m-0 text-sm font-semibold">Menu on a phone</p>
+      <div className="grid grid-cols-3 gap-2">
+        {PHONES.map((p) => (
+          <button key={p.key} type="button" disabled={busy} aria-pressed={current === p.key} onClick={() => void onSave({ nav: { items: site.nav?.items, layout: site.nav?.layout, mobile: p.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-1.5 py-2.5 text-ink", current === p.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
+            <PhoneSketch kind={p.key} />
+            <span className="text-center text-[12px] font-semibold leading-tight">{p.name}</span>
+          </button>
+        ))}
+      </div>
+      {current === "bottom" && <p className="m-0 text-[12px] text-muted">The bottom bar shows up to four links with an icon each. With more, the last place is “More”. Pick each icon when you open an item below.</p>}
     </div>
   );
 }

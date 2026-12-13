@@ -3,7 +3,7 @@ import { linkFor, slugHref } from "../anchor/helpers";
 import { menuTree } from "./menuTree";
 
 /** One link in the menu, ready to show. */
-export type NavSub = { key: string; label: string; href: string; current: boolean; external: boolean };
+export type NavSub = { key: string; label: string; href: string; current: boolean; external: boolean; /** The icon the owner picked for the bottom bar. */ icon?: string; /** The key of the page, so a usual icon can be chosen. */ pageKey?: string };
 export type NavLinkView = NavSub & { active: boolean; children: NavSub[] };
 export type NavButtonView = { key: string; label: string; href: string; look: "filled" | "outline"; external: boolean };
 
@@ -14,12 +14,12 @@ function sub(site: PublishedSite, page: PublishedPage, row: NavItem | NavChild):
   if (row.kind === "page") {
     const target = site.pages.find((p) => p.key === row.page);
     if (!target) return null;
-    return { key: row.id, label: row.label?.trim() || target.title, href: slugHref(site, target.slug), current: target.key === page.key, external: false };
+    return { key: row.id, label: row.label?.trim() || target.title, href: slugHref(site, target.slug), current: target.key === page.key, external: false, pageKey: target.key, icon: "icon" in row ? row.icon : undefined };
   }
   const label = row.label?.trim();
   if (!label || !row.link) return null;
   const href = linkFor(site, row.link);
-  return { key: row.id, label, href, current: !isExternal(href) && href === slugHref(site, page.slug), external: isExternal(href) };
+  return { key: row.id, label, href, current: !isExternal(href) && href === slugHref(site, page.slug), external: isExternal(href), icon: "icon" in row ? row.icon : undefined };
 }
 
 /**
@@ -56,7 +56,7 @@ export function customNav(site: PublishedSite, page: PublishedPage): { links: Na
 
 /** The menu made from the pages, as the design has always done it. */
 export function automaticLinks(site: PublishedSite, page: PublishedPage): NavLinkView[] {
-  const view = (p: PublishedPage): NavSub => ({ key: p.key, label: p.title, href: slugHref(site, p.slug), current: p.key === page.key, external: false });
+  const view = (p: PublishedPage): NavSub => ({ key: p.key, label: p.title, href: slugHref(site, p.slug), current: p.key === page.key, external: false, pageKey: p.key });
   return menuTree(site.pages).map(({ page: p, children }) => {
     const kids = children.map(view);
     return { ...view(p), active: kids.some((k) => k.current), children: kids };
