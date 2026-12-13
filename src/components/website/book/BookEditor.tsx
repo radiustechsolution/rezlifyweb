@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
 import { DEFAULT_COVER, type CoverSpec } from "@/lib/book-cover";
 import { ACCENTS, BOOK_DESIGNS, SIZE_LABELS, newChapter, splitIntoChapters, tidyText, type BookChapter, type BookSettings, type DesignKey } from "@/lib/book-pages";
-import { coverOf, fetchBook, persistCover, saveBook, type BookBack, type BookPatch, type SermonBook } from "@/lib/sermon-books";
+import { checkBookPayment, coverOf, fetchBook, persistCover, saveBook, startPublish, type BookBack, type BookPatch, type SermonBook } from "@/lib/sermon-books";
 import { BuilderLoading } from "../builder/BuilderLoading";
 import { CoverEditor } from "./CoverEditor";
 import { BackCover } from "./BackCover";
@@ -31,6 +31,10 @@ export function BookEditor({ id }: { id: number }) {
   const [active, setActive] = useState(0);
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
+  const [offer, setOffer] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [waiting, setWaiting] = useState<string | null>(null);
   const pending = useRef<BookPatch>({});
   const coverDirty = useRef(false);
   const coverRef = useRef(cover);
@@ -113,6 +117,68 @@ export function BookEditor({ id }: { id: number }) {
     coverTimer.current = window.setTimeout(flush, 1800);
   }
 
+  const settle = useCallback(async () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    if (coverTimer.current) window.clearTimeout(coverTimer.current);
+    flush();
+    await chain.current;
+  }, [flush]);
+
+  // Back from paying (the address carries ?paid=BK-...): confirm it with Paystack.
+  const bookLoaded = book !== null;
+  useEffect(() => {
+    if (!bookLoaded) return;
+    const reference = new URLSearchParams(window.location.search).get("paid");
+    if (!reference || !/^BK-[A-Z0-9]{12}$/.test(reference)) return;
+    let live = true;
+    const done = (b: SermonBook) => {
+      window.history.replaceState(null, "", window.location.pathname);
+      setBook((now) => (now ? { ...now, paid: b.paid } : now));
+      setWaiting(null);
+      setTab("preview");
+      setNotice("Your book is published. You can download the PDF below.");
+    };
+    checkBookPayment(reference)
+      .then((r) => {
+        if (!live) return;
+        if (r.paid && r.book) done(r.book);
+        else setWaiting(reference);
+      })
+      .catch(() => live && setWaiting(reference));
+    return () => { live = false; };
+  }, [bookLoaded]);
+
+  async function recheck() {
+    if (!waiting) return;
+    try {
+      const r = await checkBookPayment(waiting);
+      if (r.paid && r.book) {
+        window.history.replaceState(null, "", window.location.pathname);
+        setBook((now) => (now ? { ...now, paid: true } : now));
+        setWaiting(null);
+        setTab("preview");
+        setNotice("Your book is published. You can download the PDF below.");
+      } else {
+        setNotice("The payment has not come through yet. If you paid, wait a minute and check again.");
+      }
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "The payment could not be checked.");
+    }
+  }
+
+  async function pay() {
+    setPaying(true);
+    setError("");
+    try {
+      await settle();
+      const started = await startPublish(id);
+      window.location.assign(started.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The payment could not be started.");
+      setPaying(false);
+    }
+  }
+
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (Object.keys(pending.current).length > 0 || coverDirty.current) { e.preventDefault(); e.returnValue = ""; }
@@ -164,6 +230,9 @@ export function BookEditor({ id }: { id: number }) {
       backHref="/account/website/books"
       backLabel="Back to books"
       next={`/account/website/books/${id}`}
+      right={book.paid
+        ? <span className="inline-flex h-10 items-center rounded-[12px] border border-line-strong px-3 text-[13px] font-bold text-brand-500">Published</span>
+        : <button type="button" onClick={() => setOffer((o) => !o)} className="inline-flex h-10 items-center justify-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90">Publish · ₦{book.price.toLocaleString()}</button>}
     >
       <div role="tablist" aria-label="Book sections" className="flex shrink-0 gap-1 overflow-x-auto rounded-[14px] border border-line bg-card p-1 shadow-card">
         {TABS.map(([key, label]) => (
@@ -171,6 +240,24 @@ export function BookEditor({ id }: { id: number }) {
         ))}
       </div>
       {error && <p role="alert" className="m-0 shrink-0 rounded-[12px] border border-line bg-card px-4 py-2 text-sm font-semibold">{error}</p>}
+      {notice && <p role="status" className="m-0 shrink-0 rounded-[12px] border border-line bg-card px-4 py-2 text-sm font-semibold">{notice}</p>}
+      {waiting && !book.paid && (
+        <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-[12px] border border-line bg-card px-4 py-2.5 text-sm">
+          <span className="font-semibold">Waiting for your payment to be confirmed.</span>
+          <button type="button" onClick={() => void recheck()} className={smallButton}>Check again</button>
+        </div>
+      )}
+      {offer && !book.paid && (
+        <div className="shrink-0 space-y-3 rounded-[14px] border border-line bg-card p-4 shadow-card">
+          <h2 className="m-0 text-[15px] font-extrabold">Publish this book for ₦{book.price.toLocaleString()}</h2>
+          <p className="m-0 text-[13px] text-muted">You pay once, for this book, on Paystack. Publishing unlocks the print-ready PDF with your cover, and you can keep editing the book afterwards. The PDF always shows your latest version. A share link, a reader and a Books section for your church website are planned next.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void pay()} disabled={paying || book.words < 1} className="inline-flex h-10 items-center justify-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">{paying ? "Opening Paystack…" : `Pay ₦${book.price.toLocaleString()} with Paystack`}</button>
+            <button type="button" onClick={() => setOffer(false)} className={smallButton}>Not now</button>
+          </div>
+          {book.words < 1 && <p className="m-0 text-[13px] font-semibold">Add your sermon text first.</p>}
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto rounded-[18px] border border-line bg-card p-4 shadow-card sm:p-6">
         <div className="mx-auto max-w-5xl">
@@ -259,8 +346,8 @@ export function BookEditor({ id }: { id: number }) {
 
           {tab === "preview" && (
             <div className="space-y-4">
-              <p className="m-0 text-[13px] text-muted">This is how the book looks, page by page. Page breaks in the final PDF can move by a line or two. Publishing, the PDF download and sharing are coming next, so for now you can write, design and preview.</p>
-              <PrintPictures bookId={book.id} cover={cover} back={book.back} already={book.hasPrint} onDone={() => setBook((b) => (b ? { ...b, hasPrint: true } : b))} />
+              <p className="m-0 text-[13px] text-muted">This is how the book looks, page by page. Page breaks in the final PDF can move by a line or two. The PDF download unlocks when you publish the book.</p>
+              <PrintPictures bookId={book.id} title={book.title} cover={cover} back={book.back} already={book.hasPrint} paid={book.paid} beforeDownload={settle} onDone={() => setBook((b) => (b ? { ...b, hasPrint: true } : b))} />
               <BookPreview book={book} cover={cover} />
             </div>
           )}

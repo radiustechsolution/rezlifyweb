@@ -23,6 +23,8 @@ export type SermonBook = {
   /** The finished cover pictures for the PDF have been made and saved. */
   hasPrint: boolean;
   paid: boolean;
+  /** What publishing costs, in naira. */
+  price: number;
   updatedAt: string;
 };
 
@@ -86,4 +88,33 @@ export function savedAgo(iso: string): string {
 export async function savePrintPictures(bookId: number, front: string, back: string): Promise<void> {
   await putImage(bookId, "coverprint", front);
   await putImage(bookId, "backprint", back);
+}
+
+/** Starts the payment to publish a book. The person is sent to the returned address to pay on Paystack. */
+export const startPublish = (id: number) => call<{ data: { url: string; reference: string } }>(`/api/me/books/${id}/publish`, json("POST")).then((r) => r.data);
+
+/** Back from paying: asks the server to confirm it with Paystack. */
+export const checkBookPayment = (reference: string) =>
+  call<{ data: { status: string; paid: boolean; book: SermonBook | null } }>(`/api/me/books/payments/${reference}/check`, json("POST")).then((r) => r.data);
+
+/** Fetches the PDF and hands it to the browser as a download. Throws the server's own words when it is refused. */
+export async function downloadBookPdf(id: number, name: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/me/books/${id}/pdf`, { cache: "no-store" });
+  } catch {
+    throw new Error("No internet connection. Please try again.");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.message ?? "The PDF can't be downloaded.");
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name.replace(/[^\p{L}\p{N} ._-]+/gu, "").trim() || "book"}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
