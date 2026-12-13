@@ -300,9 +300,10 @@ export function hasWidthChoice(type: string, variant: string, template: string):
 }
 
 /** The buttons of this section that have the full set of choices (words, destination, icon, look). */
-export function buttonsFor(type: string, variant: string, template: string, home = false): ButtonSpec[] {
+/** `menuCustom`: the owner has made their own menu, whose buttons replace the one at the top of every page. */
+export function buttonsFor(type: string, variant: string, template: string, home = false, menuCustom = false): ButtonSpec[] {
   const own = ownButtonsFor(type, variant, template);
-  if (type === "hero" && home && HEADER_BUTTON[template]) {
+  if (type === "hero" && home && HEADER_BUTTON[template] && !menuCustom) {
     own.push({ key: "headerLabel", title: "Button at the top of every page", usual: HEADER_BUTTON[template][1], look: "filled" });
   }
   if (type === "hero" && home && HEARTH_FAMILY.includes(template)) {

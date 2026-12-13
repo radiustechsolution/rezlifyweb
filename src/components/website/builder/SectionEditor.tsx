@@ -32,10 +32,11 @@ export function sectionSummary(section: SiteSection): string {
 }
 
 /** Everything about the chosen section, grouped: its words, photos, rows, and how it looks and moves. */
-export function SectionEditor({ section, template, siteId, busy, pages, home, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; siteId?: string; busy: boolean; pages?: { slug: string; title: string }[]; home?: boolean; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
+export function SectionEditor({ section, template, siteId, busy, pages, home, menuCustom, onMenu, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; siteId?: string; busy: boolean; pages?: { slug: string; title: string }[]; home?: boolean; /** The owner has made their own menu. */ menuCustom?: boolean; /** Opens the Menu settings. */ onMenu?: () => void; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
   const variants = variantsFor(section.type, template);
   const tiedSale = section.type === "sale" && Object.prototype.hasOwnProperty.call(section.content, "filter");
-  const buttons = buttonsFor(section.type, section.variant, template, home);
+  const buttons = buttonsFor(section.type, section.variant, template, home, menuCustom);
+  const menuOwnsButton = !!menuCustom && home && section.type === "hero" && !!onMenu && buttonsFor(section.type, section.variant, template, true).some((b) => b.key === "headerLabel");
   const slots = tiedSale ? [] : photoSlotsFor(section.type, section.variant);
   const list = listFor(section.type, template, section.variant);
   const noun = list ? list.noun.charAt(0).toUpperCase() + list.noun.slice(1) + "s" : "";
@@ -64,12 +65,19 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, on
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={section.content} busy={busy} hide={[...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key)]} onSave={(content) => onChange({ content })} />
+        <TextFields content={section.content} busy={busy} hide={[...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
       </Group>
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>
           <HeroWidth hero={section.type === "hero"} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
+      )}
+      {menuOwnsButton && (
+        <div className="mx-4 mt-3 rounded-[10px] border border-line-strong bg-sand px-3 py-2.5 text-[13px]">
+          <p className="m-0 font-semibold">The button at the top of every page</p>
+          <p className="m-0 mt-0.5 text-muted">You made your own menu, so its buttons are the ones visitors see at the top. Change them there.</p>
+          <button type="button" onClick={onMenu} className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2">Open my menu</button>
+        </div>
       )}
       {buttons.length > 0 && (
         <Group title={buttons.length > 1 ? "Buttons" : "Button"} icon="hero" defaultOpen>
