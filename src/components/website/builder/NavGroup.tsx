@@ -88,6 +88,59 @@ function moved<T>(list: T[], from: number, by: -1 | 1): T[] {
   return next;
 }
 
+function reordered<T>(list: T[], from: number, to: number): T[] {
+  if (from === to || to < 0 || to >= list.length) return list;
+  const next = list.slice();
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  return next;
+}
+
+/**
+ * Lets a row be picked up by its grip and dropped somewhere else in its list. It uses pointer events, so it works with a finger as well
+ * as a mouse, and moves only the row being dragged (a transform), so nothing else reflows while it moves.
+ */
+function startDrag(e: React.PointerEvent<HTMLElement>, index: number, onReorder: (to: number) => void) {
+  const row = e.currentTarget.closest("[data-row]") as HTMLElement | null;
+  const rows = row?.parentElement ? (Array.from(row.parentElement.children).filter((c) => c instanceof HTMLElement && c.hasAttribute("data-row")) as HTMLElement[]) : [];
+  if (!row || rows.length < 2 || e.button > 0) return;
+  e.preventDefault();
+  const handle = e.currentTarget;
+  handle.setPointerCapture(e.pointerId);
+  const boxes = rows.map((r) => r.getBoundingClientRect());
+  const startY = e.clientY;
+  let to = index;
+  row.style.position = "relative";
+  row.style.zIndex = "5";
+  row.style.boxShadow = "0 8px 24px rgba(0,0,0,.18)";
+  row.style.transition = "none";
+  const move = (ev: PointerEvent) => {
+    const dy = Math.max(boxes[0].top - boxes[index].top, Math.min(boxes[boxes.length - 1].bottom - boxes[index].bottom, ev.clientY - startY));
+    row.style.transform = `translateY(${dy}px)`;
+    // The edge leading the way (top going up, bottom going down) decides which row it has passed.
+    const up = boxes[index].top + dy;
+    const down = boxes[index].bottom + dy;
+    let t = index;
+    boxes.forEach((b, i) => { const mid = b.top + b.height / 2; if (i < index && up < mid) t = Math.min(t, i); if (i > index && down > mid) t = Math.max(t, i); });
+    to = t;
+    rows.forEach((r, i) => { r.style.outline = i === to && i !== index ? "2px solid var(--brand-500, #2563eb)" : ""; });
+  };
+  const end = () => {
+    handle.removeEventListener("pointermove", move);
+    handle.removeEventListener("pointerup", end);
+    handle.removeEventListener("pointercancel", end);
+    rows.forEach((r) => { r.style.outline = ""; });
+    row.style.transform = ""; row.style.position = ""; row.style.zIndex = ""; row.style.boxShadow = ""; row.style.transition = "";
+    if (to !== index) onReorder(to);
+  };
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+}
+
+const Grip = () => (
+  <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="3" r="1.4" /><circle cx="8.5" cy="3" r="1.4" /><circle cx="3.5" cy="8" r="1.4" /><circle cx="8.5" cy="8" r="1.4" /><circle cx="3.5" cy="13" r="1.4" /><circle cx="8.5" cy="13" r="1.4" /></svg>
+);
+
 const Arrow = ({ up }: { up: boolean }) => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d={up ? "M2.5 7.5 6 4l3.5 3.5" : "M2.5 4.5 6 8l3.5-3.5"} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
@@ -95,7 +148,7 @@ const Arrow = ({ up }: { up: boolean }) => (
 const chip = (on: boolean) => cn("h-9 cursor-pointer rounded-full border px-3.5 text-[13px] font-semibold text-ink disabled:opacity-40", on ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40");
 
 /** One entry of the menu: its words, where it goes, and for a link or page the pages under it. */
-function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange, onMove, onRemove, child, icons, drops }: {
+function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange, onMove, onReorder, index, onRemove, child, icons, drops }: {
   row: Row;
   pages: MySite["pages"];
   choices: PageChoice[];
@@ -106,6 +159,9 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
   last: boolean;
   onChange: (next: Row) => void;
   onMove: (by: -1 | 1) => void;
+  /** Drops this row at a new place in its list. */
+  onReorder: (to: number) => void;
+  index: number;
   onRemove: () => void;
   child?: boolean;
   /** Whether to ask for an icon: only the phone's bottom bar shows them. */
@@ -121,8 +177,9 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
   const setKids = (next: NavChild[]) => onChange({ ...(row as NavItem), children: next.length ? next : undefined });
 
   return (
-    <div className={cn("rounded-[12px] border bg-paper", isOpen ? "border-ink/30" : "border-line")}>
+    <div data-row className={cn("rounded-[12px] border bg-paper", isOpen ? "border-ink/30" : "border-line")}>
       <div className="flex items-center gap-1 p-1.5">
+        <button type="button" className="flex h-10 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-muted hover:text-ink active:cursor-grabbing disabled:opacity-25" disabled={busy} onPointerDown={(e) => startDrag(e, index, onReorder)} aria-label={`Drag ${label} to move it`} title="Drag to move"><Grip /></button>
         <div className="flex shrink-0 flex-col">
           <button type="button" className="flex h-5 w-7 items-center justify-center text-muted hover:text-ink disabled:opacity-25" disabled={busy || first} onClick={() => onMove(-1)} aria-label={`Move ${label} up`}><Arrow up /></button>
           <button type="button" className="flex h-5 w-7 items-center justify-center text-muted hover:text-ink disabled:opacity-25" disabled={busy || last} onClick={() => onMove(1)} aria-label={`Move ${label} down`}><Arrow up={false} /></button>
@@ -172,7 +229,7 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
               <p className="m-0 text-[12px] font-semibold text-muted">Drop-down under “{label}”</p>
               {kids.length === 0 && <p className="m-0 text-[13px] text-muted">Nothing under it. Add pages or links and visitors see them when they open it.</p>}
               {kids.map((c, i) => (
-                <Entry key={c.id} child drops={false} row={c} pages={pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === kids.length - 1} onChange={(next) => setKids(kids.map((k) => (k.id === c.id ? (next as NavChild) : k)))} onMove={(by) => setKids(moved(kids, i, by))} onRemove={() => setKids(kids.filter((k) => k.id !== c.id))} />
+                <Entry key={c.id} child drops={false} row={c} pages={pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === kids.length - 1} index={i} onReorder={(to) => setKids(reordered(kids, i, to))} onChange={(next) => setKids(kids.map((k) => (k.id === c.id ? (next as NavChild) : k)))} onMove={(by) => setKids(moved(kids, i, by))} onRemove={() => setKids(kids.filter((k) => k.id !== c.id))} />
               ))}
               {kids.length < 8 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -227,10 +284,11 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
   // Buttons always sit after the links, so the lists are moved within their own kind.
   const change = (next: Row) => set(items.map((i) => (i.id === next.id ? (next as NavItem) : i)));
   const swap = (list: NavItem[], index: number, by: -1 | 1) => set([...(list === top ? moved(top, index, by) : top), ...(list === bar ? moved(bar, index, by) : bar)]);
+  const reorderIn = (list: NavItem[], from: number, to: number) => set([...(list === top ? reordered(top, from, to) : top), ...(list === bar ? reordered(bar, from, to) : bar)]);
   const drop = (id: string) => set(items.filter((i) => i.id !== id));
 
   const renderList = (list: NavItem[]) => list.map((it, i) => (
-    <Entry key={it.id} drops={NAV_DESIGNS.includes(site.templateKey)} icons={site.nav?.mobile === "bottom"} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
+    <Entry key={it.id} drops={NAV_DESIGNS.includes(site.templateKey)} icons={site.nav?.mobile === "bottom"} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} index={i} onReorder={(to) => reorderIn(list, i, to)} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
   ));
 
   return (
