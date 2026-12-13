@@ -7,6 +7,7 @@ import { ICONS, ICON_KEYS, Icon, isIconKey } from "../site-templates/shared/icon
 import { LinkChooser, type PageChoice } from "./LinkChooser";
 import { fetchGalleries, type Gallery } from "@/lib/site-galleries";
 import { AudioField } from "./AudioField";
+import { MyBooksPicker } from "./MyBooksPicker";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -99,6 +100,7 @@ export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: 
   return (
     <div className="space-y-2.5">
       <p className="text-[13px] font-semibold capitalize">{kind.noun}s</p>
+      {kind.noun === "book" && <MyBooksPicker rows={rows} busy={locked} onAdd={(item) => void save([...rows, item])} />}
       {rows.length === 0 && <p className="text-[13px] text-muted">Nothing here yet.</p>}
       <ol className="space-y-2.5">
         {rows.map((row, i) => (
