@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { ext, navFor } from "../shared/navFor";
+import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./fashion.css";
@@ -53,7 +55,12 @@ export function Fashion({ site, page, product, lookup }: { site: PublishedSite; 
 /* --------------------------------- header --------------------------------- */
 
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
-  const menu = site.pages.filter((p) => p.showInMenu);
+  const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu));
+  const menu = nav.links;
+  const mm: MobileStyle = site.nav?.mobile ?? "strip";
+  const buttons = (
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Chat on Rezlify" fallbackHref={chatHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chatHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
+  );
   return (
     <header className="py-3 md:py-5">
       <div className="grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
@@ -66,14 +73,15 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         </a>
         <div className="flex items-center justify-end gap-2">
           <BasketButton />
-          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chatHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
+          <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
+          <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
         </div>
       </div>
       {menu.length > 1 && (
-        <nav aria-label="Pages" className="mt-2 flex gap-1 overflow-x-auto text-[15px] font-semibold md:mt-3 md:justify-center" style={{ scrollbarWidth: "none" }}>
+        <nav aria-label="Pages" className={`mt-2 flex gap-1 overflow-x-auto text-[15px] font-semibold md:mt-3 md:justify-center${mm !== "strip" ? " max-md:hidden" : ""}`} style={{ scrollbarWidth: "none" }}>
           {menu.map((p) => (
-            <a key={p.key} href={slugHref(site, p.slug)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.key === page.key ? { color: "var(--an-tx)", textDecoration: "underline", textUnderlineOffset: 8 } : muted} aria-current={p.key === page.key ? "page" : undefined}>
-              {p.title}
+            <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-tx)", textDecoration: "underline", textUnderlineOffset: 8 } : muted} aria-current={p.current ? "page" : undefined}>
+              {p.label}
             </a>
           ))}
         </nav>

@@ -40,7 +40,6 @@ import { writeWords, type Run } from "@/lib/rich";
 import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
 import { SiteSettings } from "./builder/SiteSettings";
-import { NAV_DESIGNS } from "./builder/NavGroup";
 import { SetupChecklist } from "./SetupChecklist";
 import { StartWebsite } from "./StartWebsite";
 
@@ -208,7 +207,6 @@ export function WebsiteBuilder() {
 
   /** A tap on the top bar or the foot of the preview: its settings open. `probe` only asks whether they would. */
   function barTap(which: "menu" | "footer", probe?: boolean): boolean {
-    if (which === "menu" && !NAV_DESIGNS.includes(site!.templateKey)) return false;
     if (probe) return true;
     setSelectedId(null);
     setView("settings");

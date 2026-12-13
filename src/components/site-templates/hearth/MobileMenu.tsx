@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon, isIconKey } from "../shared/icons";
 import "./nav.css";
 import type { NavLinkView } from "./navItems";
@@ -31,6 +32,10 @@ export function MobileMenu({ style, links, buttons }: { style: MobileStyle; link
   const [top, setTop] = useState(0);
   const box = useRef<HTMLSpanElement>(null);
   const id = useId();
+  // The panels are drawn in the page's own root (which carries its colours): a header with a glass or moving effect would otherwise trap them.
+  const [host, setHost] = useState<Element | null>(null);
+  useEffect(() => { if (style !== "strip") setHost(box.current?.closest(".an-root") ?? box.current?.ownerDocument.body ?? null); }, [style]);
+  const into = (node: ReactNode) => (host ? createPortal(node, host) : null);
   const close = () => setOpen(false);
 
   useEffect(() => {
@@ -74,6 +79,7 @@ export function MobileMenu({ style, links, buttons }: { style: MobileStyle; link
     const shown = more ? links.slice(0, 3) : links;
     return (
       <span ref={box} className="contents">
+        {into(<>
         <nav aria-label="Menu" className="hr-mb">
           {shown.map((l) => (
             <a key={l.key} href={l.href} aria-current={l.current || l.active ? "page" : undefined} {...(l.external ? away : {})}>
@@ -98,6 +104,7 @@ export function MobileMenu({ style, links, buttons }: { style: MobileStyle; link
             </div>
           </>
         )}
+        </>)}
       </span>
     );
   }
@@ -110,12 +117,14 @@ export function MobileMenu({ style, links, buttons }: { style: MobileStyle; link
   return (
     <span ref={box} className="contents">
       <button type="button" className="hr-mm-toggle" aria-expanded={open} aria-controls={id} aria-label={open ? "Close menu" : "Open menu"} onClick={toggle}>{open && style === "dropdown" ? cross : bars}</button>
-      <div className="hr-mm-back" data-open={open} data-style={style} style={style === "dropdown" ? { top } : undefined} onClick={close} aria-hidden="true" />
-      <div id={id} className={`hr-mm hr-mm-${style}`} data-open={open} inert={!open} role="dialog" aria-label="Menu" style={style === "dropdown" ? { top } : undefined}>
-        {style !== "dropdown" && <div className="hr-mm-top"><span /> {closer}</div>}
-        {list}
-        {foot}
-      </div>
+      {into(<>
+        <div className="hr-mm-back" data-open={open} data-style={style} style={style === "dropdown" ? { top } : undefined} onClick={close} aria-hidden="true" />
+        <div id={id} className={`hr-mm hr-mm-${style}`} data-open={open} inert={!open} role="dialog" aria-label="Menu" style={style === "dropdown" ? { top } : undefined}>
+          {style !== "dropdown" && <div className="hr-mm-top"><span /> {closer}</div>}
+          {list}
+          {foot}
+        </div>
+      </>)}
     </span>
   );
 }

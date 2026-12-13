@@ -5,7 +5,7 @@ import { menuTree } from "./menuTree";
 /** One link in the menu, ready to show. */
 export type NavSub = { key: string; label: string; href: string; current: boolean; external: boolean; /** The icon the owner picked for the bottom bar. */ icon?: string; /** The key of the page, so a usual icon can be chosen. */ pageKey?: string };
 export type NavLinkView = NavSub & { active: boolean; children: NavSub[] };
-export type NavButtonView = { key: string; label: string; href: string; look: "filled" | "outline"; external: boolean };
+export type NavButtonView = { key: string; label: string; href: string; /** The address as the owner chose it, for designs that draw their own buttons. */ link: string; look: "filled" | "outline"; external: boolean };
 
 const isExternal = (href: string) => /^https?:\/\//i.test(href);
 
@@ -37,7 +37,7 @@ export function customNav(site: PublishedSite, page: PublishedPage): { links: Na
       const label = item.label?.trim();
       if (!label || !item.link) continue;
       const href = linkFor(site, item.link);
-      buttons.push({ key: item.id, label, href, look: item.style === "outline" ? "outline" : "filled", external: isExternal(href) });
+      buttons.push({ key: item.id, label, href, link: item.link, look: item.style === "outline" ? "outline" : "filled", external: isExternal(href) });
       continue;
     }
     const children = (item.children ?? []).map((c) => sub(site, page, c)).filter((c): c is NavSub => c !== null);

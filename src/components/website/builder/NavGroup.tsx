@@ -22,8 +22,16 @@ const HEADER_BUTTON: Record<string, [string, string, string]> = {
   beacon: ["Watch", "messages", "#watch"],
 };
 
-/** The designs whose menu follows these choices. */
+/** The designs with drop-downs and a choice of how the bar looks. The others keep their own bar and take everything else. */
 export const NAV_DESIGNS = Object.keys(HEADER_BUTTON);
+
+/** The button at the top of each of the other designs: its usual words, and where it usually goes (shop, chat, or a page of that name). */
+const OTHER_BUTTON: Record<string, [string, string]> = {
+  aura: ["Get a free quote", "quote"], bakery: ["Order now", "shop"], fashion: ["Chat on Rezlify", "chat"], feast: ["Reserve a table", "book"],
+  glow: ["Shop now", "shop"], home: ["Chat on Rezlify", "chat"], hush: ["Order now", "shop"], lens: ["Book a shoot", "book"],
+  mall: ["Chat on Rezlify", "chat"], market: ["Shop now", "shop"], muse: ["Book now", "book"], salon: ["Book now", "book"],
+  studio: ["Book now", "book"], swift: ["Order now", "shop"], tech: ["Chat on Rezlify", "chat"], volt: ["Get a quote", "quote"],
+};
 
 /** The menu the website has now, written out as items, so the owner changes it instead of starting empty. */
 function seed(site: MySite): NavItem[] {
@@ -38,6 +46,13 @@ function seed(site: MySite): NavItem[] {
       return { id: newId(), kind: "page", page: p.key, ...(kids.length ? { children: kids } : {}) };
     });
 
+  const other = OTHER_BUTTON[site.templateKey];
+  if (other) {
+    const c = site.pages.find((p) => p.key === "home")?.sections.find((s) => s.type === "hero")?.content ?? {};
+    const target = site.pages.find((p) => p.key === other[1]);
+    const link = str(c.headerLink).trim() || (other[1] === "shop" ? "rezlify:shop" : target ? `/${target.slug}` : "rezlify:chat");
+    items.push({ id: newId(), kind: "button", label: str(c.headerLabel).trim() || other[0], link, style: c.headerStyle === "outline" ? "outline" : "filled" });
+  }
   const usual = HEADER_BUTTON[site.templateKey];
   if (usual) {
     const c = site.pages.find((p) => p.key === "home")?.sections.find((s) => s.type === "hero")?.content ?? {};
@@ -80,7 +95,7 @@ const Arrow = ({ up }: { up: boolean }) => (
 const chip = (on: boolean) => cn("h-9 cursor-pointer rounded-full border px-3.5 text-[13px] font-semibold text-ink disabled:opacity-40", on ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40");
 
 /** One entry of the menu: its words, where it goes, and for a link or page the pages under it. */
-function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange, onMove, onRemove, child, icons }: {
+function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange, onMove, onRemove, child, icons, drops }: {
   row: Row;
   pages: MySite["pages"];
   choices: PageChoice[];
@@ -95,6 +110,8 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
   child?: boolean;
   /** Whether to ask for an icon: only the phone's bottom bar shows them. */
   icons?: boolean;
+  /** Whether this design shows drop-downs. */
+  drops?: boolean;
 }) {
   const page = row.kind === "page" ? pages.find((p) => p.key === row.page) : undefined;
   const kids = (row as NavItem).children ?? [];
@@ -150,12 +167,12 @@ function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange
             </div>
           )}
 
-          {!child && row.kind !== "button" && (
+          {drops && !child && row.kind !== "button" && (
             <div className="space-y-2 rounded-[10px] border border-dashed border-line-strong p-2">
               <p className="m-0 text-[12px] font-semibold text-muted">Drop-down under “{label}”</p>
               {kids.length === 0 && <p className="m-0 text-[13px] text-muted">Nothing under it. Add pages or links and visitors see them when they open it.</p>}
               {kids.map((c, i) => (
-                <Entry key={c.id} child row={c} pages={pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === kids.length - 1} onChange={(next) => setKids(kids.map((k) => (k.id === c.id ? (next as NavChild) : k)))} onMove={(by) => setKids(moved(kids, i, by))} onRemove={() => setKids(kids.filter((k) => k.id !== c.id))} />
+                <Entry key={c.id} child drops={false} row={c} pages={pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === kids.length - 1} onChange={(next) => setKids(kids.map((k) => (k.id === c.id ? (next as NavChild) : k)))} onMove={(by) => setKids(moved(kids, i, by))} onRemove={() => setKids(kids.filter((k) => k.id !== c.id))} />
               ))}
               {kids.length < 8 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -213,7 +230,7 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
   const drop = (id: string) => set(items.filter((i) => i.id !== id));
 
   const renderList = (list: NavItem[]) => list.map((it, i) => (
-    <Entry key={it.id} icons={site.nav?.mobile === "bottom"} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
+    <Entry key={it.id} drops={NAV_DESIGNS.includes(site.templateKey)} icons={site.nav?.mobile === "bottom"} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
   ));
 
   return (
@@ -320,7 +337,7 @@ function LayoutPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onS
 export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
   return (
     <div className="space-y-6">
-      <LayoutPicker site={site} busy={busy} onSave={onSave} />
+      {NAV_DESIGNS.includes(site.templateKey) && <LayoutPicker site={site} busy={busy} onSave={onSave} />}
       <PhonePicker site={site} busy={busy} onSave={onSave} />
       <MenuItems site={site} busy={busy} onSave={onSave} />
     </div>

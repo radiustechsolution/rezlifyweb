@@ -11,6 +11,8 @@ import "../anchor/anchor.css";
 import "./muse.css";
 import { isOn, pageHref, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { ext, navFor } from "../shared/navFor";
+import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import { BookingForm } from "../studio/BookingForm";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
@@ -54,7 +56,12 @@ const bookHref = (site: PublishedSite, service?: string) => {
 };
 
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
-  const menu = site.pages.filter((p) => p.showInMenu && p.key !== "book");
+  const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu && p.key !== "book"));
+  const menu = nav.links;
+  const mm: MobileStyle = site.nav?.mobile ?? "strip";
+  const buttons = (
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Book now" fallbackHref={bookHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book now" fallbackHref={bookHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />
+  );
   return (
     <header className="flex items-center justify-between gap-3 py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:py-5">
       <a href={slugHref(site, "")} className="an-big flex items-center gap-2 text-xl no-underline md:text-2xl">
@@ -62,14 +69,15 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
       </a>
       <nav aria-label="Pages" className="hidden gap-0.5 text-[15px] font-medium md:flex">
         {menu.map((p) => (
-          <a key={p.key} href={slugHref(site, p.slug)} className="flex min-h-11 items-center px-4 no-underline" style={p.key === page.key ? undefined : muted} aria-current={p.key === page.key ? "page" : undefined}>
-            {p.title}
+          <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 items-center px-4 no-underline" style={p.current ? undefined : muted} aria-current={p.current ? "page" : undefined}>
+            {p.label}
           </a>
         ))}
       </nav>
       <div className="flex items-center justify-end gap-2">
         <BasketButton />
-        <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book now" fallbackHref={bookHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-5 text-sm font-bold md:min-h-[46px] md:px-[24px] md:text-[15px]" filled={accentBg} />
+        <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
+        <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
       </div>
     </header>
   );

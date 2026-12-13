@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { ext, navFor } from "../shared/navFor";
+import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./swift.css";
@@ -54,8 +56,13 @@ export function Swift({ site, page, product, lookup }: { site: PublishedSite; pa
 /* --------------------------------- header --------------------------------- */
 
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
-  const menu = site.pages.filter((p) => p.showInMenu);
+  const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu));
+  const menu = nav.links;
+  const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const hasShop = (site.products?.length ?? 0) > 0;
+  const buttons = (
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel={hasShop ? "Order now" : "Chat on Rezlify"} fallbackHref={hasShop ? shopLink(site) : chatHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={hasShop ? "Order now" : "Chat on Rezlify"} fallbackHref={hasShop ? shopLink(site) : chatHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
+  );
   return (
     <header className="py-3 md:py-5">
       <div className="flex items-center justify-between gap-3">
@@ -65,22 +72,23 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         {menu.length > 1 && (
           <nav aria-label="Pages" className="hidden items-center gap-1 text-[15px] font-semibold md:flex">
             {menu.map((p) => (
-              <a key={p.key} href={slugHref(site, p.slug)} className="flex min-h-11 items-center px-3.5 no-underline" style={p.key === page.key ? { color: "var(--an-act)" } : undefined} aria-current={p.key === page.key ? "page" : undefined}>
-                {p.title}
+              <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)" } : undefined} aria-current={p.current ? "page" : undefined}>
+                {p.label}
               </a>
             ))}
           </nav>
         )}
         <div className="flex items-center justify-end gap-2">
           <BasketButton />
-          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={hasShop ? "Order now" : "Chat on Rezlify"} fallbackHref={hasShop ? shopLink(site) : chatHref(site)} className="min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
+          <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
+          <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
         </div>
       </div>
       {menu.length > 1 && (
-        <nav aria-label="Pages" className="mt-2 flex gap-1 overflow-x-auto text-[15px] font-semibold md:hidden" style={{ scrollbarWidth: "none" }}>
+        <nav aria-label="Pages" className={`mt-2 flex gap-1 overflow-x-auto text-[15px] font-semibold md:hidden${mm !== "strip" ? " max-md:hidden" : ""}`} style={{ scrollbarWidth: "none" }}>
           {menu.map((p) => (
-            <a key={p.key} href={slugHref(site, p.slug)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.key === page.key ? { color: "var(--an-act)", textDecoration: "underline", textUnderlineOffset: 6 } : undefined} aria-current={p.key === page.key ? "page" : undefined}>
-              {p.title}
+            <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)", textDecoration: "underline", textUnderlineOffset: 6 } : undefined} aria-current={p.current ? "page" : undefined}>
+              {p.label}
             </a>
           ))}
         </nav>

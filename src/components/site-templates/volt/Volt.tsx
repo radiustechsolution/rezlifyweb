@@ -12,6 +12,9 @@ import "../shared/gr.css";
 import "./volt.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
+import { ext, navFor } from "../shared/navFor";
+import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
+import type { NavSub } from "../hearth/navItems";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -90,12 +93,17 @@ function Logo({ site }: { site: PublishedSite }) {
 }
 
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
-  const menu = site.pages.filter((p) => p.showInMenu);
+  const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu));
+  const menu = nav.links;
+  const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const quote = pageHref(site, "quote", "#quote");
-  const link = (p: PublishedPage, extra: string) => (
-    <a key={p.key} href={slugHref(site, p.slug)} className={`flex items-center whitespace-nowrap rounded-full no-underline ${extra}`} style={p.key === page.key ? { background: "var(--an-card2)" } : muted} aria-current={p.key === page.key ? "page" : undefined}>
-      {p.title}
+  const link = (p: NavSub, extra: string) => (
+    <a key={p.key} href={p.href} {...ext(p)} className={`flex items-center whitespace-nowrap rounded-full no-underline ${extra}`} style={p.current ? { background: "var(--an-card2)" } : muted} aria-current={p.current ? "page" : undefined}>
+      {p.label}
     </a>
+  );
+  const buttons = (
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Get a quote" fallbackHref={quote} className="min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Get a quote" fallbackHref={quote} className="min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" filled={accentBg} />
   );
   return (
     <>
@@ -106,10 +114,11 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />
-          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Get a quote" fallbackHref={quote} className="min-h-11 gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:min-h-12 md:px-[22px] md:text-base" filled={accentBg} />
+          <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
+          <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
         </div>
       </header>
-      <nav aria-label="Pages" className="vt-navrow -mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3 text-sm font-medium md:hidden">
+      <nav aria-label="Pages" className={`vt-navrow -mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3 text-sm font-medium md:hidden${mm !== "strip" ? " max-md:hidden" : ""}`}>
         {menu.map((p) => link(p, "min-h-10 px-3.5"))}
       </nav>
     </>
