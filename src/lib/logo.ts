@@ -4,7 +4,7 @@ import { LOGO_ICONS } from "./logo-icons";
 export { LOGO_ICONS, LOGO_ICON_GROUPS } from "./logo-icons";
 
 export type LogoShape = "circle" | "rounded" | "square" | "leaf" | "hexagon" | "diamond" | "shield" | "none";
-export type LogoLayout = "side" | "stacked" | "icon" | "text";
+export type LogoLayout = "side" | "right" | "stacked" | "icon" | "text";
 export type LogoMark = "icon" | "letter" | "picture";
 /** A picture the owner uploaded: drawn as it is, or filling the shape. */
 export type LogoFit = "free" | "shape";
@@ -41,11 +41,22 @@ export type LogoSpec = {
   textSize: number; // percent
   spacing: number; // extra space between letters, in px
   caps: boolean;
+  /** A second, smaller line under the name. */
+  tagline: string;
+  tagFont: string;
+  tagColor: string;
+  tagSize: number; // percent
+  tagSpace: number;
+  tagCaps: boolean;
+  /** The first word of the name in one colour, the rest in another. */
+  twoTone: boolean;
+  textColor2: string;
   gap: number; // space between the mark and the name
   fav: boolean; // the browser icon follows this mark
 };
 
-export const LOGO_FONTS: { key: string; label: string; css: (px: number) => string }[] = [
+/** `web` is the Google Fonts name for the ones that are not on every computer; the rest are system fonts. */
+export const LOGO_FONTS: { key: string; label: string; css: (px: number) => string; web?: string }[] = [
   { key: "modern", label: "Modern", css: (px) => `800 ${px}px ${modernFamily()}` },
   { key: "classic", label: "Classic", css: (px) => `700 ${px}px Georgia, "Times New Roman", serif` },
   { key: "elegant", label: "Elegant", css: (px) => `italic 600 ${px}px "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif` },
@@ -56,7 +67,35 @@ export const LOGO_FONTS: { key: string; label: string; css: (px: number) => stri
   { key: "humanist", label: "Humanist", css: (px) => `600 ${px}px "Gill Sans", Calibri, "Segoe UI", sans-serif` },
   { key: "script", label: "Script", css: (px) => `italic 700 ${px}px "Snell Roundhand", "Brush Script MT", "Segoe Script", cursive` },
   { key: "type", label: "Typewriter", css: (px) => `700 ${px}px "Courier New", monospace` },
+  { key: "montserrat", label: "Montserrat", web: "Montserrat:wght@800", css: (px) => `800 ${px}px Montserrat, ${modernFamily()}` },
+  { key: "poppins", label: "Poppins", web: "Poppins:wght@700", css: (px) => `700 ${px}px Poppins, ${modernFamily()}` },
+  { key: "playfair", label: "Playfair", web: "Playfair+Display:wght@700", css: (px) => `700 ${px}px "Playfair Display", Georgia, serif` },
+  { key: "lora", label: "Lora", web: "Lora:wght@600", css: (px) => `600 ${px}px Lora, Georgia, serif` },
+  { key: "oswald", label: "Oswald", web: "Oswald:wght@600", css: (px) => `600 ${px}px Oswald, "Arial Narrow", sans-serif` },
+  { key: "cinzel", label: "Cinzel", web: "Cinzel:wght@700", css: (px) => `700 ${px}px Cinzel, Georgia, serif` },
+  { key: "dancing", label: "Dancing", web: "Dancing+Script:wght@700", css: (px) => `700 ${px}px "Dancing Script", "Brush Script MT", cursive` },
+  { key: "pacifico", label: "Pacifico", web: "Pacifico", css: (px) => `400 ${px}px Pacifico, "Brush Script MT", cursive` },
+  { key: "bebas", label: "Bebas", web: "Bebas+Neue", css: (px) => `400 ${px}px "Bebas Neue", Impact, sans-serif` },
+  { key: "caveat", label: "Caveat", web: "Caveat:wght@700", css: (px) => `700 ${px}px Caveat, "Segoe Script", cursive` },
 ];
+
+let fontsReady: Promise<void> | null = null;
+/** Brings in the web fonts, once, and waits (up to six seconds) until they can be drawn. If they cannot arrive, the system fonts stand in. */
+export function loadLogoFonts(): Promise<void> {
+  if (typeof document === "undefined") return Promise.resolve();
+  if (!fontsReady) {
+    const web = LOGO_FONTS.filter((f) => f.web);
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = `https://fonts.googleapis.com/css2?${web.map((f) => `family=${f.web}`).join("&")}&display=swap`;
+    const arrived = new Promise<void>((done) => { link.onload = () => done(); link.onerror = () => done(); });
+    document.head.appendChild(link);
+    fontsReady = arrived
+      .then(() => Promise.all(web.map((f) => document.fonts.load(f.css(48)).catch(() => []))))
+      .then(() => undefined);
+  }
+  return Promise.race([fontsReady, new Promise<void>((done) => setTimeout(done, 6000))]);
+}
 
 export const LOGO_SHAPES: { key: LogoShape; label: string }[] = [
   { key: "circle", label: "Circle" },
@@ -109,6 +148,14 @@ export const DEFAULT_LOGO: LogoSpec = {
   textSize: 100,
   spacing: 0,
   caps: false,
+  tagline: "",
+  tagFont: "modern",
+  tagColor: "#64748B",
+  tagSize: 100,
+  tagSpace: 2,
+  tagCaps: false,
+  twoTone: false,
+  textColor2: "#0B7A4B",
   gap: 32,
   fav: true,
 };
@@ -146,7 +193,11 @@ export function normalizeSpec(raw: unknown, title: string): LogoSpec {
     else if (want === "string") out[key] = String(got);
   }
   if (!LOGO_SHAPES.some((s) => s.key === out.shape)) out.shape = base.shape;
-  if (!["side", "stacked", "icon", "text"].includes(out.layout as string)) out.layout = base.layout;
+  if (!["side", "right", "stacked", "icon", "text"].includes(out.layout as string)) out.layout = base.layout;
+  if (!LOGO_FONTS.some((f) => f.key === out.font)) out.font = base.font;
+  if (!LOGO_FONTS.some((f) => f.key === out.tagFont)) out.tagFont = base.tagFont;
+  out.tagSize = Math.min(220, Math.max(50, Number(out.tagSize) || 100));
+  out.tagSpace = Math.min(14, Math.max(0, Number(out.tagSpace) || 0));
   if (!["solid", "gradient", "outline"].includes(out.fill as string)) out.fill = base.fill;
   if (out.mark !== "letter" && out.mark !== "picture") out.mark = "icon";
   if (out.picFit !== "shape") out.picFit = "free";
@@ -208,22 +259,49 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   }
 }
 
+/** The name: one colour, or the first word in one and the rest in another. */
+function drawName(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spec: LogoSpec) {
+  const cut = text.indexOf(" ");
+  if (!spec.twoTone || cut < 1) {
+    ctx.fillStyle = spec.textColor;
+    return drawText(ctx, text, x, y, spec.spacing);
+  }
+  const first = text.slice(0, cut + 1);
+  ctx.fillStyle = spec.textColor;
+  drawText(ctx, first.trimEnd(), x, y, spec.spacing);
+  ctx.fillStyle = spec.textColor2;
+  drawText(ctx, text.slice(cut + 1), x + measure(ctx, first, spec.spacing) + (spec.spacing || 0), y, spec.spacing);
+}
+
 /** Draws the logo, sizing the canvas to fit it. */
 export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec, art?: CanvasImageSource | null): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const font = fontOf(spec.font);
+  const tagFont = fontOf(spec.tagFont);
   const text = spec.caps ? spec.text.trim().toUpperCase() : spec.text.trim();
+  const tag = spec.tagCaps ? spec.tagline.trim().toUpperCase() : spec.tagline.trim();
   const mark = hasMark(spec, art);
   const { w: mw, h: mh } = markDims(spec, art);
-  const showText = (spec.layout !== "icon" || !mark) && text.length > 0;
+  const textOn = spec.layout !== "icon" || !mark;
+  const showName = textOn && text.length > 0;
+  const showTag = textOn && tag.length > 0;
+  const showText = showName || showTag;
   const stacked = spec.layout === "stacked" && mark;
   const textPx = Math.round((stacked ? 84 : 104) * (spec.textSize / 100));
+  const tagPx = Math.max(10, Math.round(textPx * 0.36 * (spec.tagSize / 100)));
   const gap = spec.gap;
   const pad = spec.shadow ? 44 : 24;
 
   ctx.font = font.css(textPx);
-  const textW = showText ? Math.ceil(measure(ctx, text, spec.spacing)) : 0;
+  const nameW = showName ? Math.ceil(measure(ctx, text, spec.spacing)) : 0;
+  ctx.font = tagFont.css(tagPx);
+  const tagW = showTag ? Math.ceil(measure(ctx, tag, spec.tagSpace)) : 0;
+  const textW = Math.max(nameW, tagW);
+  const nameH = showName ? textPx * (stacked ? 1.2 : 1.3) : 0;
+  const tagGap = showName && showTag ? textPx * 0.05 : 0;
+  const tagH = showTag ? tagPx * 1.3 : 0;
+  const blockH = nameH + tagGap + tagH;
 
   let w: number;
   let h: number;
@@ -232,39 +310,74 @@ export function drawLogo(canvas: HTMLCanvasElement, spec: LogoSpec, art?: Canvas
     h = mh + pad * 2;
   } else if (!mark) {
     w = textW + pad * 2;
-    h = textPx * 1.3 + pad * 2;
+    h = blockH + pad * 2;
   } else if (stacked) {
     w = Math.max(mw, textW) + pad * 2;
-    h = mh + gap * 0.6 + textPx * 1.2 + pad * 2;
+    h = mh + gap * 0.6 + blockH + pad * 2;
   } else {
     w = mw + gap + textW + pad * 2;
-    h = Math.max(mh, textPx * 1.3) + pad * 2;
+    h = Math.max(mh, blockH) + pad * 2;
   }
   canvas.width = Math.ceil(w);
   canvas.height = Math.ceil(h);
 
   ctx.clearRect(0, 0, w, h);
   ctx.textBaseline = "middle";
-  const rowH = h - pad * 2;
+  /** The name and tagline, from the top of their block. */
+  const lines = (left: number, width: number, top: number, centre: boolean) => {
+    if (showName) {
+      ctx.font = font.css(textPx);
+      drawName(ctx, text, centre ? left + (width - nameW) / 2 : left, top + nameH / 2 + textPx * 0.04, spec);
+    }
+    if (showTag) {
+      ctx.font = tagFont.css(tagPx);
+      ctx.fillStyle = spec.tagColor;
+      drawText(ctx, tag, centre ? left + (width - tagW) / 2 : left, top + nameH + tagGap + tagH / 2, spec.tagSpace);
+    }
+  };
   if (!mark) {
-    if (!showText) return;
-    ctx.font = font.css(textPx);
-    ctx.fillStyle = spec.textColor;
-    drawText(ctx, text, pad, h / 2 + textPx * 0.04, spec.spacing);
+    if (showText) lines(pad, textW, pad, false);
     return;
   }
-  const boxX = stacked && showText ? (w - mw) / 2 : pad;
-  const boxY = stacked || !showText ? pad : pad + (rowH - mh) / 2;
-  drawMark(ctx, spec, boxX, boxY, BOX, art, mw, mh);
+  const rowH = h - pad * 2;
+  const markTop = stacked || !showText ? pad : pad + (rowH - mh) / 2;
+  const right = spec.layout === "right" && showText;
+  const markLeft = stacked && showText ? (w - mw) / 2 : right ? pad + textW + gap : pad;
+  drawMark(ctx, spec, markLeft, markTop, BOX, art, mw, mh);
+  if (!showText) return;
+  if (stacked) lines(pad, w - pad * 2, pad + mh + gap * 0.6, true);
+  else if (right) lines(pad, textW, (h - blockH) / 2, false);
+  else lines(pad + mw + gap, textW, (h - blockH) / 2, false);
+}
 
-  if (showText) {
-    ctx.font = font.css(textPx);
-    ctx.fillStyle = spec.textColor;
-    if (stacked) {
-      drawText(ctx, text, (w - textW) / 2, pad + mh + gap * 0.6 + (textPx * 1.2) / 2, spec.spacing);
-    } else {
-      drawText(ctx, text, pad + mw + gap, h / 2 + textPx * 0.04, spec.spacing);
+/** The strongest colour in a picture or icon (skipping near-white, near-black and grey), as #rrggbb. Null if there is none. */
+export function dominantColour(src: HTMLCanvasElement): string | null {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(src, 0, 0, 32, 32);
+    const d = ctx.getImageData(0, 0, 32, 32).data;
+    const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]);
+      const mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      if (mx - mn < 40 || mx < 40) continue;
+      const key = (d[i] >> 5) * 64 + (d[i + 1] >> 5) * 8 + (d[i + 2] >> 5);
+      const e = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+      e.n++; e.r += d[i]; e.g += d[i + 1]; e.b += d[i + 2];
+      buckets.set(key, e);
     }
+    let best: { n: number; r: number; g: number; b: number } | null = null;
+    buckets.forEach((e) => { if (!best || e.n > best.n) best = e; });
+    if (!best) return null;
+    const b = best as { n: number; r: number; g: number; b: number };
+    const hex = (v: number) => Math.round(v / b.n).toString(16).padStart(2, "0");
+    return `#${hex(b.r)}${hex(b.g)}${hex(b.b)}`.toUpperCase();
+  } catch {
+    return null;
   }
 }
 

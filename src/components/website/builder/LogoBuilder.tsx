@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  drawLogo, drawMarkSquare, hasMark, LOGO_FONTS, LOGO_ICON_GROUPS, LOGO_ICONS, LOGO_PALETTES, LOGO_SHAPES, LOGO_STYLES, logoFile, normalizeSpec, pictureFromUrl, prepPicture, readPicture,
+  dominantColour, drawLogo, drawMarkSquare, hasMark, loadLogoFonts, LOGO_FONTS, LOGO_ICON_GROUPS, LOGO_ICONS, LOGO_PALETTES, LOGO_SHAPES, LOGO_STYLES, logoFile, normalizeSpec, pictureFromUrl, prepPicture, readPicture,
   type LogoLayout, type LogoSpec,
 } from "@/lib/logo";
 import { uploadSitePhoto } from "@/lib/site-builder";
@@ -12,6 +12,7 @@ import { Ico } from "./icons";
 
 const LAYOUTS: { key: LogoLayout; label: string; hint: string }[] = [
   { key: "side", label: "Mark and name", hint: "Name beside the mark" },
+  { key: "right", label: "Mark on the right", hint: "Name first, mark after" },
   { key: "stacked", label: "Stacked", hint: "Name under the mark" },
   { key: "icon", label: "Mark only", hint: "No name" },
   { key: "text", label: "Name only", hint: "No mark" },
@@ -120,6 +121,9 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
   const eff = useMemo<LogoSpec>(() => ({ ...spec, letter: spec.letter.trim() || spec.text.trim().charAt(0) }), [spec]);
   const art = useMemo(() => (source && spec.mark === "picture" ? prepPicture(source, spec) : null), [source, spec.mark, spec.picClean, spec.picTol, spec.picMono, spec.picMono ? spec.iconColor : ""]); // eslint-disable-line react-hooks/exhaustive-deps
   const marked = hasMark(eff, art);
+  // Web fonts arrive a moment after opening: draw again when they do.
+  const [fontTick, setFontTick] = useState(0);
+  useEffect(() => { void loadLogoFonts().then(() => setFontTick((n) => n + 1)); }, []);
 
   useEffect(() => {
     const draw = () => {
@@ -131,7 +135,7 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
     draw();
     // Fonts may still be arriving the first time.
     void document.fonts?.ready.then(draw);
-  }, [eff, mode, art]);
+  }, [eff, mode, art, fontTick]);
 
   // A logo made with a picture opens with that picture again.
   useEffect(() => {
@@ -169,6 +173,12 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
     setFileUrl(URL.createObjectURL(picked));
   }
 
+  /** The name takes the main colour of the mark: the picture's strongest colour, or the shape's colour. */
+  function matchMark() {
+    const picked = spec.mark === "picture" ? dominantColour(art ?? source ?? document.createElement("canvas")) : spec.shapeColor;
+    if (picked) set({ textColor: picked });
+  }
+
   async function choosePicture(picked: File | undefined) {
     if (!picked) return;
     if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(picked.type)) return setError("Use a PNG, JPG, WebP or SVG picture.");
@@ -197,6 +207,7 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
     setWorking(true);
     setError("");
     try {
+      if (mode === "make" && big.current) { await loadLogoFonts(); drawLogo(big.current, eff, art); }
       // The picture itself is kept too, so the logo can be opened again and changed.
       let picture = spec.mark === "picture" && spec.picture !== "pending" ? spec.picture : "";
       if (mode === "make" && spec.mark === "picture" && source && (newPicture || spec.picture === "pending")) picture = await uploadSitePhoto(await logoFile(source, "picture.png"));
@@ -452,15 +463,45 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
                       <p className={cn(label, "m-0")}>Lettering</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {LOGO_FONTS.map((f) => (
-                          <button key={f.key} type="button" aria-pressed={spec.font === f.key} onClick={() => set({ font: f.key })} className={chip(spec.font === f.key)}>{f.label}</button>
+                          <button key={f.key} type="button" aria-pressed={spec.font === f.key} onClick={() => set({ font: f.key })} className={chip(spec.font === f.key)} style={{ font: f.css(14) }}>{f.label}</button>
                         ))}
                       </div>
                     </div>
                     <Slider name="Size" value={spec.textSize} min={60} max={150} step={5} onChange={(n) => set({ textSize: n })} shown={`${spec.textSize}%`} />
                     <Slider name="Space between letters" value={spec.spacing} min={-3} max={16} onChange={(n) => set({ spacing: n })} />
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                      <ColourInput name="Name colour" value={spec.textColor} onChange={(c) => set({ textColor: c })} />
+                      <ColourInput name={spec.twoTone ? "First word" : "Name colour"} value={spec.textColor} onChange={(c) => set({ textColor: c })} />
+                      {spec.twoTone && <ColourInput name="The rest" value={spec.textColor2} onChange={(c) => set({ textColor2: c })} />}
                       <Toggle on={spec.caps} onChange={(v) => set({ caps: v })}>ALL CAPITALS</Toggle>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                      <Toggle on={spec.twoTone} onChange={(v) => set({ twoTone: v })}>First word in a different colour</Toggle>
+                      <button type="button" onClick={matchMark} className="rounded-[10px] border border-line-strong px-3 py-1.5 text-[12px] font-semibold hover:border-ink/40">Use the colour of my mark</button>
+                    </div>
+
+                    <div className="mt-2 border-t border-line pt-4">
+                      <label className="block">
+                        <span className={label}>Tagline (a smaller line under the name)</span>
+                        <input className={cn(fieldClass, "mt-1")} value={spec.tagline} maxLength={40} placeholder="For example: Faith. Family. Future." onChange={(e) => set({ tagline: e.target.value })} />
+                      </label>
+                      {spec.tagline.trim() && (
+                        <div className="mt-3 space-y-3">
+                          <div>
+                            <p className={cn(label, "m-0")}>Tagline lettering</p>
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {LOGO_FONTS.map((f) => (
+                                <button key={f.key} type="button" aria-pressed={spec.tagFont === f.key} onClick={() => set({ tagFont: f.key })} className={chip(spec.tagFont === f.key)} style={{ font: f.css(14) }}>{f.label}</button>
+                              ))}
+                            </div>
+                          </div>
+                          <Slider name="Tagline size" value={spec.tagSize} min={60} max={200} step={5} onChange={(n) => set({ tagSize: n })} shown={`${spec.tagSize}%`} />
+                          <Slider name="Space between letters" value={spec.tagSpace} min={0} max={14} onChange={(n) => set({ tagSpace: n })} />
+                          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                            <ColourInput name="Tagline colour" value={spec.tagColor} onChange={(c) => set({ tagColor: c })} />
+                            <Toggle on={spec.tagCaps} onChange={(v) => set({ tagCaps: v })}>ALL CAPITALS</Toggle>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </>
                 )}
@@ -475,7 +516,7 @@ export function LogoBuilder({ title, logoUrl, savedSpec, faviconSet, start = "ma
                         </button>
                       ))}
                     </div>
-                    {(spec.layout === "side" || spec.layout === "stacked") && <Slider name="Space between mark and name" value={spec.gap} min={8} max={80} onChange={(n) => set({ gap: n })} />}
+                    {(spec.layout === "side" || spec.layout === "right" || spec.layout === "stacked") && <Slider name="Space between mark and name" value={spec.gap} min={8} max={80} onChange={(n) => set({ gap: n })} />}
                   </>
                 )}
               </div>
