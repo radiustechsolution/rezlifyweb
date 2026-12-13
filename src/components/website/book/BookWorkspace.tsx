@@ -9,6 +9,7 @@ import type { SiteAudio } from "@/lib/site-audio";
 import { Ico } from "../builder/icons";
 import { BuilderLoading } from "../builder/BuilderLoading";
 import { BookCover } from "./BookCover";
+import { studioHref } from "@/lib/studio-host";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
 import { useCoverFonts } from "./BookPreview";
 import { RecordingPicker } from "./RecordingPicker";
@@ -81,7 +82,7 @@ export function BookWorkspace() {
       backHref="/studio"
       backLabel="Back to Studio"
       next="/account/website/books"
-      right={<button type="button" onClick={() => choose("recording")} className={gradientButton}><Ico name="plus" /><span className="hidden sm:inline">New book</span></button>}
+      right={<div className="flex items-center gap-2"><a href={studioHref("/account/website/payouts")} className={smallButton}>Get paid</a><button type="button" onClick={() => choose("recording")} className={gradientButton}><Ico name="plus" /><span className="hidden sm:inline">New book</span></button></div>}
     >
       <div className="min-h-0 flex-1 overflow-y-auto rounded-[18px] border border-line bg-card p-4 shadow-card sm:p-6">
         <div className="mx-auto max-w-4xl space-y-5">

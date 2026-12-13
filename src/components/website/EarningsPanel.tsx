@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSessionStatus } from "@/lib/session";
+import { studioHref } from "@/lib/studio-host";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { fetchEarnings, type Earnings } from "@/lib/site-earnings";
 
@@ -49,7 +50,7 @@ export function EarningsPanel() {
             <div className="mt-4 rounded-[14px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
               <p className="font-bold">Add a bank account to get paid</p>
               <p className="mt-1">You have {naira(owed)} coming to you. Rezlify can’t send it until you verify your ID and add a bank account in your name.</p>
-              <Link href="/verify" className="mt-3 inline-flex h-10 items-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-3">Add bank account</Link>
+              <Link href={studioHref("/account/website/payouts")} className="mt-3 inline-flex h-10 items-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-3">Add bank account</Link>
             </div>
           )}
 

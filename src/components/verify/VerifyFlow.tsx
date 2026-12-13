@@ -267,7 +267,7 @@ function AccountStep({ name, onDone, changing }: { name: string; onDone: (s: Ver
 
 /* ------------------------------ page ------------------------------ */
 
-export function VerifyFlow() {
+export function VerifyFlow({ studio = false, next = "/verify", doneHref = "/account", doneLabel = "Back to account" }: { studio?: boolean; next?: string; doneHref?: string; doneLabel?: string } = {}) {
   const router = useRouter();
   const session = useSessionStatus();
   const [status, setStatus] = useState<VerificationStatus | null>(null);
@@ -276,12 +276,12 @@ export function VerifyFlow() {
   const [justFinished, setJustFinished] = useState(false);
 
   useEffect(() => {
-    if (session === "guest") router.replace(`/login?next=${encodeURIComponent("/verify")}`);
+    if (session === "guest") router.replace(`/login?next=${encodeURIComponent(next)}`);
     if (session !== "authenticated") return;
     getStatus()
       .then(setStatus)
       .catch((e) => setLoadError(e instanceof Error ? e.message : "We couldn't load your verification."));
-  }, [session, router]);
+  }, [session, router, next]);
 
   function update(next: VerificationStatus) {
     const nowVerified = !status?.isVerified && next.isVerified;
@@ -377,7 +377,7 @@ export function VerifyFlow() {
               </span>
               <h2 className="mt-4 text-xl font-extrabold tracking-[-0.01em]">{justFinished ? "You're verified" : "Verified"}</h2>
               <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted">
-                You can take payments through {site.name}: Buy now on your ads, and invoices for jobs. We pay into your bank account.
+                {studio ? "Your website orders and book sales are paid into your bank account." : `You can take payments through ${site.name}: Buy now on your ads, and invoices for jobs. We pay into your bank account.`}
               </p>
 
               <dl className="mx-auto mt-6 max-w-sm divide-y divide-line rounded-xl border border-line text-left text-sm">
@@ -401,8 +401,8 @@ export function VerifyFlow() {
               </dl>
 
               <div className="mx-auto mt-6 flex max-w-sm flex-col gap-2 sm:flex-row">
-                <Link href="/account" className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3">
-                  Back to account
+                <Link href={doneHref} className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3">
+                  {doneLabel}
                 </Link>
                 <button
                   type="button"
@@ -419,11 +419,18 @@ export function VerifyFlow() {
 
       {step !== 3 ? (
         <ul className="grid gap-3 text-sm text-ink-3 sm:grid-cols-3">
-          {[
-            ["Verified badge", "Customers trust verified sellers and artisans."],
-            ["Get paid safely", "Buy now on your ads, and invoices for jobs."],
-            ["Private and secure", "We never keep your full BVN."],
-          ].map(([title, body]) => (
+          {(studio
+            ? [
+                ["Paid to you only", "The bank account must be in the name on your ID."],
+                ["Orders and books", "Website orders and book sales go to the same account."],
+                ["Private and secure", "We never keep your full BVN."],
+              ]
+            : [
+                ["Verified badge", "Customers trust verified sellers and artisans."],
+                ["Get paid safely", "Buy now on your ads, and invoices for jobs."],
+                ["Private and secure", "We never keep your full BVN."],
+              ]
+          ).map(([title, body]) => (
             <li key={title} className="rounded-xl bg-sand px-4 py-3">
               <span className="block font-semibold text-ink">{title}</span>
               <span className="text-xs text-muted">{body}</span>
