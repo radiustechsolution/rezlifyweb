@@ -43,6 +43,7 @@ import { automaticLinks, customNav } from "./navItems";
 import { NavButtons } from "./NavParts";
 import { NavBar, type NavLayout } from "./NavBar";
 import { MobileMenu, type MobileStyle } from "./MobileMenu";
+import { navLook } from "./navLook";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
 
@@ -79,7 +80,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
         ) : (
           page.sections.map((section, i) =>
             floating && i === 0 ? (
-              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} over={clearOver} /></div><Section section={section} site={site} first /></div>
+              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} over={clear} /></div><Section section={section} site={site} first /></div>
             ) : (
               <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>
             ),
@@ -122,10 +123,12 @@ function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site:
   const links = custom ? custom.links : automaticLinks(site, page);
   const menu = links.flatMap((l) => [l, ...l.children]);
   const mm: MobileStyle = site.nav?.mobile ?? "strip";
+  const look = navLook(site.nav);
   const buttons = (
     custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
   );
   return (
+    <div className={cn("hr-bar", look.className)} {...look.attrs} style={look.style}>
     <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head", nl === "pill" && "hr-nl-pill", (nl === "floating" || over) && "hr-fl", clear && "hr-clear")}>
       <NavBar
         layout={nl}
@@ -144,6 +147,7 @@ function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site:
           {menu.map((p) => <a key={p.key} href={p.href} className="whitespace-nowrap" {...(p.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{p.label}</a>)}
         </nav>
       )}
+    </div>
     </div>
   );
 }

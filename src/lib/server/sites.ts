@@ -65,7 +65,20 @@ export type SiteNav = {
   layout?: "classic" | "centered" | "split" | "floating" | "pill";
   mobile?: "strip" | "full" | "drawer" | "dropdown" | "bottom";
   /** How the bar at the top is painted. Missing means its own fill. */
-  bg?: "solid" | "clear";
+  bg?: "solid" | "clear" | "tint";
+  /** For a tinted bar: its colour, how solid it is (10 to 100) and whether what is behind it is blurred. */
+  tint?: string;
+  strength?: number;
+  blur?: boolean;
+  /** The colour of the words and of the button. Missing means the design's own. */
+  ink?: string;
+  btn?: string;
+  height?: "slim" | "roomy";
+  size?: "sm" | "lg";
+  caps?: "on" | "off";
+  edge?: "line" | "shadow";
+  /** Stays at the top while the page scrolls. */
+  sticky?: boolean;
 };
 
 /** What the owner chose for the footer. Anything missing means the design's own. */

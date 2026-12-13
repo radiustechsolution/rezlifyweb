@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { NavChild, NavItem } from "@/lib/server/sites";
 import type { MySite, saveSite } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
@@ -261,7 +261,8 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
 
   const choices: PageChoice[] = site.pages.map((p) => ({ slug: p.slug, title: p.title }));
   const dirty = JSON.stringify(items) !== savedText;
-  const keep = { layout: site.nav?.layout, mobile: site.nav?.mobile, bg: site.nav?.bg };
+  const keep = { ...site.nav };
+  delete keep.items;
   const buttons = (items ?? []).filter((i) => i.kind === "button").length;
   const used = new Set((items ?? []).flatMap((i) => [i, ...(i.children ?? [])]).filter((i) => i.kind === "page").map((i) => i.page));
   const unused = site.pages.filter((p) => !used.has(p.key));
@@ -334,7 +335,7 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
           }}
         >Save menu</button>
         {dirty && <button type="button" disabled={busy} className={smallButton} onClick={() => { setItems(saved); setError(null); }}>Undo changes</button>}
-        <button type="button" disabled={busy} className={cn(smallButton, "ml-auto")} onClick={() => (saved === null ? (setItems(null), undefined) : void onSave({ nav: keep.layout || keep.mobile || keep.bg ? { layout: keep.layout, mobile: keep.mobile, bg: keep.bg } : null }))}>Back to automatic</button>
+        <button type="button" disabled={busy} className={cn(smallButton, "ml-auto")} onClick={() => (saved === null ? (setItems(null), undefined) : void onSave({ nav: Object.keys(keep).length > 0 ? keep : null }))}>Back to automatic</button>
       </div>
       {dirty && <p className="m-0 text-[12px] text-muted">You have changes that are not saved yet.</p>}
     </div>
@@ -383,7 +384,7 @@ function LayoutPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onS
         {list.map((l) => {
           const off = l.key === "floating" && !canFloat && current !== "floating";
           return (
-            <button key={l.key} type="button" disabled={busy || off} aria-pressed={current === l.key} onClick={() => void onSave({ nav: { items: site.nav?.items, mobile: site.nav?.mobile, bg: site.nav?.bg, layout: l.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-2 py-2.5 text-ink disabled:cursor-not-allowed disabled:opacity-40", current === l.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
+            <button key={l.key} type="button" disabled={busy || off} aria-pressed={current === l.key} onClick={() => void onSave({ nav: { ...site.nav, layout: l.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-2 py-2.5 text-ink disabled:cursor-not-allowed disabled:opacity-40", current === l.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
               <Sketch kind={l.key} />
               <span className="text-[13px] font-semibold">{l.name}</span>
             </button>
@@ -395,20 +396,105 @@ function LayoutPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onS
   );
 }
 
-/** Whether the bar at the top has its own fill or lets the page (or the photo under it) show through. */
-function BarPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
-  const current = site.nav?.bg === "clear" ? "clear" : "solid";
-  const hero = site.pages.find((p) => p.key === "home")?.sections[0];
-  const photo = hero?.type === "hero" && ["over", "slides"].includes(hero.variant);
-  const pick = (bg: "solid" | "clear") => void onSave({ nav: { items: site.nav?.items, layout: site.nav?.layout, mobile: site.nav?.mobile, bg: bg === "clear" ? "clear" : undefined } });
+type NavLook = NonNullable<MySite["nav"]>;
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** A colour to pick: an "Automatic" choice (the design's own or whichever reads best), a few ready colours, and any colour at all. */
+function Colour({ label, value, swatches, onPick, busy, auto = true }: { label: string; value?: string; swatches: string[]; onPick: (v: string | undefined) => void; busy: boolean; auto?: boolean }) {
+  const [draft, setDraft] = useState(value ?? swatches[0]);
+  const touched = useRef(false);
+  useEffect(() => { if (value) setDraft(value); }, [value]);
+  // A colour picked from the colour wheel is saved a moment after it stops moving, not at every step.
+  useEffect(() => {
+    if (!touched.current) return;
+    const t = setTimeout(() => { touched.current = false; if (HEX.test(draft) && draft.toLowerCase() !== value?.toLowerCase()) onPick(draft.toLowerCase()); }, 700);
+    return () => clearTimeout(t);
+  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const on = value?.toLowerCase();
   return (
-    <div className="space-y-2">
-      <p className="m-0 text-sm font-semibold">Menu background</p>
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" disabled={busy} aria-pressed={current === "solid"} className={chip(current === "solid")} onClick={() => pick("solid")}>Solid</button>
-        <button type="button" disabled={busy} aria-pressed={current === "clear"} className={chip(current === "clear")} onClick={() => pick("clear")}>See-through</button>
+    <div className="space-y-1.5">
+      <p className="m-0 text-[13px] text-muted">{label}</p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {auto && <button type="button" disabled={busy} aria-pressed={!value} className={chip(!value)} onClick={() => onPick(undefined)}>Automatic</button>}
+        {swatches.map((c) => (
+          <button key={c} type="button" disabled={busy} aria-label={`${label}: ${c}`} aria-pressed={on === c} onClick={() => onPick(c)} className={cn("size-8 cursor-pointer rounded-full border", on === c ? "border-ink ring-2 ring-ink/30" : "border-line-strong")} style={{ background: c }} />
+        ))}
+        <input type="color" aria-label={`${label}: any colour`} disabled={busy} value={HEX.test(draft) ? draft : "#111111"} onChange={(e) => { touched.current = true; setDraft(e.target.value); }} className="h-8 w-10 cursor-pointer rounded-[8px] border border-line-strong bg-card p-0.5" />
       </div>
-      {current === "clear" && <p className="m-0 text-[12px] text-muted">{photo ? "The menu sits over the photo at the top of your home page, in white. On other pages it has no background." : "The menu has no background of its own. Put a photo with words at the top of your home page (“Photo behind words” or “Sliding photos”) and it sits over the photo."}</p>}
+    </div>
+  );
+}
+
+/** A row of choices where the first is what the design does on its own. */
+function Choice<T extends string>({ label, value, options, onPick, busy }: { label: string; value: T | undefined; options: { key: T | undefined; name: string }[]; onPick: (v: T | undefined) => void; busy: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="m-0 text-[13px] text-muted">{label}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => <button key={o.name} type="button" disabled={busy} aria-pressed={value === o.key} className={chip(value === o.key)} onClick={() => onPick(o.key)}>{o.name}</button>)}
+      </div>
+    </div>
+  );
+}
+
+const LOOK_KEYS = ["bg", "tint", "strength", "blur", "ink", "btn", "height", "size", "caps", "edge", "sticky"] as const;
+
+/** How the bar at the top looks: its background, the colour of the words and button, its height and size, its edge, and whether it stays put. */
+function LookPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+  const nav: NavLook = site.nav ?? {};
+  const put = (patch: Partial<NavLook>) => {
+    const next: Record<string, unknown> = { ...nav, ...patch };
+    for (const k of Object.keys(next)) if (next[k] === undefined || next[k] === false) delete next[k];
+    return onSave({ nav: Object.keys(next).length > 0 ? (next as NavLook) : null });
+  };
+  const bg = nav.bg === "clear" || nav.bg === "tint" ? nav.bg : "solid";
+  const hero = site.pages.find((p) => p.key === "home")?.sections[0];
+  const photo = hero?.type === "hero" && (["over", "slides", "tabs", "night"].includes(hero.variant));
+  const [strength, setStrength] = useState(nav.strength ?? 85);
+  const moved = useRef(false);
+  useEffect(() => { setStrength(nav.strength ?? 85); }, [nav.strength]);
+  useEffect(() => {
+    if (!moved.current) return;
+    const t = setTimeout(() => { moved.current = false; void put({ strength: strength >= 100 ? undefined : strength }); }, 600);
+    return () => clearTimeout(t);
+  }, [strength]); // eslint-disable-line react-hooks/exhaustive-deps
+  const touched = LOOK_KEYS.some((k) => nav[k] !== undefined);
+
+  return (
+    <div className="space-y-4">
+      <p className="m-0 text-sm font-semibold">Look of the menu</p>
+
+      <Choice label="Background" value={bg} busy={busy} onPick={(v) => void put(v === "tint" ? { bg: "tint", tint: nav.tint ?? "#111111", strength: nav.strength ?? 85 } : { bg: v === "solid" ? undefined : v, tint: undefined, strength: undefined, blur: undefined })} options={[{ key: "solid", name: "Solid" }, { key: "clear", name: "See-through" }, { key: "tint", name: "Tinted" }]} />
+      {bg === "clear" && <p className="m-0 -mt-2 text-[12px] text-muted">{photo ? "The menu sits over the photo at the top of your home page. On other pages it has no background." : "The menu has no background of its own. Put a photo with words at the top of your home page and it sits over the photo."}</p>}
+
+      {bg === "tint" && (
+        <div className="space-y-3 rounded-[12px] border border-line p-3">
+          <Colour label="Tint" auto={false} value={nav.tint ?? "#111111"} swatches={["#111111", "#1f3d36", "#1e3a8a", "#7f1d1d", "#ffffff", "#f5efe6"]} busy={busy} onPick={(v) => void put({ tint: v })} />
+          <label className="block">
+            <span className="text-[13px] text-muted">How solid: {strength}%</span>
+            <input type="range" min={10} max={100} step={5} value={strength} disabled={busy} onChange={(e) => { moved.current = true; setStrength(Number(e.target.value)); }} className="mt-1 block w-full" aria-label="How solid the tint is" />
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={!!nav.blur} disabled={busy} onChange={(e) => void put({ blur: e.target.checked || undefined })} /> Frosted: blur what is behind the menu
+          </label>
+        </div>
+      )}
+
+      <Colour label="Colour of the words" value={nav.ink} swatches={["#ffffff", "#111111", "#f5c542", "#dc2626"]} busy={busy} onPick={(v) => void put({ ink: v })} />
+      <Colour label="Colour of the button" value={nav.btn} swatches={["#111111", "#ffffff", "#dc2626", "#15803d", "#f5c542", "#1d4ed8"]} busy={busy} onPick={(v) => void put({ btn: v })} />
+      <Choice label="Height" value={nav.height} busy={busy} onPick={(v) => void put({ height: v })} options={[{ key: "slim", name: "Slim" }, { key: undefined, name: "Normal" }, { key: "roomy", name: "Roomy" }]} />
+      <Choice label="Size of the words" value={nav.size} busy={busy} onPick={(v) => void put({ size: v })} options={[{ key: "sm", name: "Small" }, { key: undefined, name: "Normal" }, { key: "lg", name: "Large" }]} />
+      <Choice label="Capital letters" value={nav.caps} busy={busy} onPick={(v) => void put({ caps: v })} options={[{ key: undefined, name: "As the design has them" }, { key: "on", name: "Capitals" }, { key: "off", name: "Normal" }]} />
+      <Choice label="Edge" value={nav.edge} busy={busy} onPick={(v) => void put({ edge: v })} options={[{ key: undefined, name: "None" }, { key: "line", name: "A line" }, { key: "shadow", name: "A shadow" }]} />
+
+      <div className="space-y-1">
+        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
+          <input type="checkbox" checked={!!nav.sticky} disabled={busy} onChange={(e) => void put({ sticky: e.target.checked || undefined })} /> Stays at the top when visitors scroll
+        </label>
+        {nav.sticky && bg === "clear" && photo && <p className="m-0 text-[12px] text-muted">While the menu sits over the photo it scrolls away with the photo. Give it a tint to keep it on screen.</p>}
+      </div>
+
+      {touched && <button type="button" disabled={busy} className={smallButton} onClick={() => void put(Object.fromEntries(LOOK_KEYS.map((k) => [k, undefined])) as Partial<NavLook>)}>Back to the design’s look</button>}
     </div>
   );
 }
@@ -418,7 +504,7 @@ export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; 
   return (
     <div className="space-y-6">
       {NAV_DESIGNS.includes(site.templateKey) && <LayoutPicker site={site} busy={busy} onSave={onSave} />}
-      {NAV_DESIGNS.includes(site.templateKey) && <BarPicker site={site} busy={busy} onSave={onSave} />}
+      {NAV_DESIGNS.includes(site.templateKey) && <LookPicker site={site} busy={busy} onSave={onSave} />}
       <PhonePicker site={site} busy={busy} onSave={onSave} />
       <MenuItems site={site} busy={busy} onSave={onSave} />
     </div>
@@ -458,7 +544,7 @@ function PhonePicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSa
       <p className="m-0 text-sm font-semibold">Menu on a phone</p>
       <div className="grid grid-cols-3 gap-2">
         {PHONES.map((p) => (
-          <button key={p.key} type="button" disabled={busy} aria-pressed={current === p.key} onClick={() => void onSave({ nav: { items: site.nav?.items, layout: site.nav?.layout, bg: site.nav?.bg, mobile: p.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-1.5 py-2.5 text-ink", current === p.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
+          <button key={p.key} type="button" disabled={busy} aria-pressed={current === p.key} onClick={() => void onSave({ nav: { ...site.nav, mobile: p.key } })} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-1.5 py-2.5 text-ink", current === p.key ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}>
             <PhoneSketch kind={p.key} />
             <span className="text-center text-[12px] font-semibold leading-tight">{p.name}</span>
           </button>

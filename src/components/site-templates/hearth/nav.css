@@ -56,3 +56,45 @@
 
 /* A see-through menu: no fill, no line. Over a photo it also takes the white of the floating menu. */
 .hr-clear > header, .hr-clear.hr-nl-pill > header, .bc-head.hr-clear > header { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* The look of the bar as the owner set it. Each rule applies only when its mark is on the bar. */
+.hr-bar[data-bg="tint"] { background: var(--nv-bg); }
+.hr-bar[data-bg="tint"][data-blur] { -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+.hr-bar[data-bg="tint"]:has(.hr-nl-pill) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hr-bar[data-bg="tint"] .hr-nl-pill > header { background: var(--nv-bg); }
+.hr-bar[data-bg="tint"][data-blur] .hr-nl-pill > header { -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+
+.hr-bar.hr-ink, .hr-bar.hr-ink .hr-nav a, .hr-bar.hr-ink .hr-dd-btn, .hr-bar.hr-ink header a:not(.hr-btn), .hr-bar.hr-ink > .an-wrap > nav a { color: var(--nv-ink) !important; }
+.an-root .hr-bar.hr-btnc a.hr-btn:not(.hr-nav-line) { background: var(--nv-btn) !important; border-color: var(--nv-btn) !important; color: var(--nv-btnt) !important; }
+.an-root .hr-bar.hr-btnc a.hr-btn.hr-nav-line { background: transparent !important; border-color: var(--nv-btn) !important; color: var(--nv-btn) !important; }
+
+.hr-bar[data-h="slim"] header { padding-top: 6px !important; padding-bottom: 6px !important; }
+.hr-bar[data-h="roomy"] header { padding-top: 26px !important; padding-bottom: 26px !important; }
+.hr-bar[data-h="slim"] .hr-nl-pill > header { padding-top: 5px !important; padding-bottom: 5px !important; }
+.hr-bar[data-h="roomy"] .hr-nl-pill > header { padding-top: 16px !important; padding-bottom: 16px !important; }
+
+.hr-bar[data-size="sm"] .hr-nav a, .hr-bar[data-size="sm"] .hr-dd-btn { font-size: 11.5px !important; }
+.hr-bar[data-size="lg"] .hr-nav a, .hr-bar[data-size="lg"] .hr-dd-btn { font-size: 15.5px !important; }
+.hr-bar[data-caps="off"] .hr-nav a, .hr-bar[data-caps="off"] .hr-dd-btn { text-transform: none !important; letter-spacing: .01em !important; }
+.hr-bar[data-caps="on"] .hr-nav a, .hr-bar[data-caps="on"] .hr-dd-btn { text-transform: uppercase !important; letter-spacing: .06em !important; }
+
+.hr-bar[data-edge="line"] { border-bottom: 1px solid rgba(127, 127, 127, .35); }
+.hr-bar[data-edge="shadow"] { box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.hr-bar[data-edge="line"]:has(.hr-nl-pill) { border-bottom: 0; }
+.hr-bar[data-edge="shadow"]:has(.hr-nl-pill) { box-shadow: none; }
+.hr-bar[data-edge="line"] .hr-nl-pill > header { border-color: rgba(127, 127, 127, .55) !important; }
+.hr-bar[data-edge="shadow"] .hr-nl-pill > header { box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+
+/* Staying at the top while the page scrolls: it needs a fill of its own, unless the owner chose see-through. */
+.hr-bar[data-sticky] { position: sticky; top: 0; z-index: 45; }
+.hr-bar[data-sticky]:not([data-bg]) { background: var(--an-bg); }
+
+/* Cornerstone draws its menu as a box of its own; the same choices apply to that box. */
+.hr-bar .hr-clear.cs-pillhead header, .hr-bar .hr-clear.cs-pillhead > nav { background: transparent; border-color: transparent; }
+.hr-bar[data-bg="tint"]:has(.cs-pillhead) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hr-bar[data-bg="tint"] .cs-pillhead header, .hr-bar[data-bg="tint"] .cs-pillhead > nav { background: var(--nv-bg); }
+.hr-bar[data-bg="tint"][data-blur] .cs-pillhead header { -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+.hr-bar[data-edge="line"]:has(.cs-pillhead) { border-bottom: 0; }
+.hr-bar[data-edge="shadow"]:has(.cs-pillhead) { box-shadow: none; }
+.hr-bar[data-edge="line"] .cs-pillhead header { border-color: rgba(127, 127, 127, .55) !important; }
+.hr-bar[data-edge="shadow"] .cs-pillhead header { box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
