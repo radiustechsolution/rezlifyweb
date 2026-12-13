@@ -39,8 +39,8 @@ import { LumenHero } from "./LumenHero";
 import { LumenFooter } from "./LumenFooter";
 import { EventsFloat, InvolvedIcons, type Team as LumenTeam } from "./LumenParts";
 import "./beacon.css";
-import { menuTree } from "./menuTree";
-import { NavDropdown } from "./NavDropdown";
+import { automaticLinks, customNav } from "./navItems";
+import { NavButtons, NavLinks } from "./NavParts";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
 
@@ -110,29 +110,24 @@ function Logo({ site }: { site: PublishedSite }) {
 }
 
 function Header({ site, page, cs, lu, bc }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean }) {
-  const tree = menuTree(site.pages);
-  const menu = tree.flatMap((m) => [m.page, ...m.children]);
+  const custom = customNav(site, page);
+  const links = custom ? custom.links : automaticLinks(site, page);
+  const menu = links.flatMap((l) => [l, ...l.children]);
   return (
     <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head")}>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 md:py-5">
         <Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>
         <nav aria-label="Pages" className="hr-nav hidden gap-7 md:flex">
-          {tree.map(({ page: p, children }) =>
-            children.length > 0 ? (
-              <NavDropdown key={p.key} title={p.title} href={slugHref(site, p.slug)} current={p.key === page.key} active={children.some((c) => c.key === page.key)} items={children.map((c) => ({ key: c.key, href: slugHref(site, c.slug), title: c.title, current: c.key === page.key }))} />
-            ) : (
-              <a key={p.key} href={slugHref(site, p.slug)} aria-current={p.key === page.key ? "page" : undefined} style={p.key === page.key ? { color: "var(--an-tx)" } : undefined}>{p.title}</a>
-            ),
-          )}
+          <NavLinks links={links} />
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />
-          <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
+          {custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />}
         </div>
       </header>
       {menu.length > 1 && (
         <nav aria-label="Pages" className="hr-nav -mt-1 flex gap-5 overflow-x-auto pb-3 md:hidden">
-          {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="whitespace-nowrap">{p.title}</a>)}
+          {menu.map((p) => <a key={p.key} href={p.href} className="whitespace-nowrap" {...(p.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{p.label}</a>)}
         </nav>
       )}
     </div>

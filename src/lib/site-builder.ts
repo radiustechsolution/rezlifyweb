@@ -2,7 +2,7 @@
 
 import { camelKeys } from "./camel";
 import type { LogoSpec } from "./logo";
-import type { SiteFooter } from "./server/sites";
+import type { SiteFooter, SiteNav } from "./server/sites";
 import { getCurrentSite, setCurrentSite, siteHeaders } from "./site-current";
 
 /**
@@ -55,6 +55,7 @@ export type MySite = {
   faviconPath: string | null;
   contact: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string };
   footer: SiteFooter | null;
+  nav: SiteNav | null;
   name: string | null;
   publishedAt: string | null;
   hasUnpublishedChanges: boolean;
@@ -143,7 +144,7 @@ export const startSite = (input: { template_key: string; mode: "light" | "dark";
     return site(r);
   });
 
-export const saveSite = (input: Partial<{ mode: "light" | "dark"; grain: "off" | "subtle" | "film" | null; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; footer: SiteFooter | null; name: string | null; logo_path: string | null; logo_spec: LogoSpec | null; favicon_path: string | null }>) =>
+export const saveSite = (input: Partial<{ mode: "light" | "dark"; grain: "off" | "subtle" | "film" | null; colors: Record<string, string>; title: string; tagline: string | null; contact: MySite["contact"]; footer: SiteFooter | null; nav: SiteNav | null; name: string | null; logo_path: string | null; logo_spec: LogoSpec | null; favicon_path: string | null }>) =>
   call<{ data: MySite }>("/api/me/site", json("PATCH", input)).then(site);
 
 export const saveSocial = (links: Record<string, string>) => call<{ data: MySite }>("/api/me/site/social", json("PUT", { links })).then(site);

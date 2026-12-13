@@ -1,0 +1,258 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { NavChild, NavItem } from "@/lib/server/sites";
+import type { MySite, saveSite } from "@/lib/site-builder";
+import { cn } from "@/lib/utils";
+import { LinkChooser, type PageChoice } from "../LinkChooser";
+import { fieldClass, smallButton } from "./Group";
+
+type Save = Parameters<typeof saveSite>[0];
+type Row = NavItem | NavChild;
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** The button each church design has at the top, so a menu made for the owner starts with what they see today. */
+const HEADER_BUTTON: Record<string, [string, string, string]> = {
+  hearth: ["Give", "give", "#give"],
+  cornerstone: ["Give", "give", "#give"],
+  lumen: ["Visit", "visit", "#visit"],
+  beacon: ["Watch", "messages", "#watch"],
+};
+
+/** The designs whose menu follows these choices. */
+export const NAV_DESIGNS = Object.keys(HEADER_BUTTON);
+
+/** The menu the website has now, written out as items, so the owner changes it instead of starting empty. */
+function seed(site: MySite): NavItem[] {
+  const inMenu = site.pages.filter((p) => p.showInMenu);
+  const keys = new Set(inMenu.map((p) => p.key));
+  const parentOf = (p: (typeof inMenu)[number]) => (p.menuParent && keys.has(p.menuParent) && p.menuParent !== p.key && !inMenu.find((x) => x.key === p.menuParent)?.menuParent ? p.menuParent : null);
+
+  const items: NavItem[] = inMenu
+    .filter((p) => !parentOf(p))
+    .map((p) => {
+      const kids = inMenu.filter((k) => parentOf(k) === p.key).map((k): NavChild => ({ id: newId(), kind: "page", page: k.key }));
+      return { id: newId(), kind: "page", page: p.key, ...(kids.length ? { children: kids } : {}) };
+    });
+
+  const usual = HEADER_BUTTON[site.templateKey];
+  if (usual) {
+    const c = site.pages.find((p) => p.key === "home")?.sections.find((s) => s.type === "hero")?.content ?? {};
+    const target = site.pages.find((p) => p.key === usual[1]);
+    items.push({ id: newId(), kind: "button", label: str(c.headerLabel).trim() || usual[0], link: str(c.headerLink).trim() || (target ? `/${target.slug}` : usual[2]), style: c.headerStyle === "outline" ? "outline" : "filled" });
+  }
+  return items;
+}
+
+function problem(items: NavItem[]): string | null {
+  const check = (r: Row, heading: boolean): string | null => {
+    if (r.kind === "page") return r.page ? null : "Choose a page for each page in the menu.";
+    if (!r.label?.trim()) return "Give each link and button some words.";
+    if (!r.link && !heading) return `Choose where “${r.label.trim()}” goes.`;
+    return null;
+  };
+  for (const it of items) {
+    const own = check(it, it.kind === "link" && (it.children?.length ?? 0) > 0);
+    if (own) return own;
+    for (const c of it.children ?? []) {
+      const inner = check(c, false);
+      if (inner) return inner;
+    }
+  }
+  return null;
+}
+
+function moved<T>(list: T[], from: number, by: -1 | 1): T[] {
+  const to = from + by;
+  if (to < 0 || to >= list.length) return list;
+  const next = list.slice();
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
+
+const Arrow = ({ up }: { up: boolean }) => (
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d={up ? "M2.5 7.5 6 4l3.5 3.5" : "M2.5 4.5 6 8l3.5-3.5"} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
+const chip = (on: boolean) => cn("h-9 cursor-pointer rounded-full border px-3.5 text-[13px] font-semibold text-ink disabled:opacity-40", on ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40");
+
+/** One entry of the menu: its words, where it goes, and for a link or page the pages under it. */
+function Entry({ row, pages, choices, busy, open, setOpen, first, last, onChange, onMove, onRemove, child }: {
+  row: Row;
+  pages: MySite["pages"];
+  choices: PageChoice[];
+  busy: boolean;
+  open: string[];
+  setOpen: (ids: string[]) => void;
+  first: boolean;
+  last: boolean;
+  onChange: (next: Row) => void;
+  onMove: (by: -1 | 1) => void;
+  onRemove: () => void;
+  child?: boolean;
+}) {
+  const page = row.kind === "page" ? pages.find((p) => p.key === row.page) : undefined;
+  const kids = (row as NavItem).children ?? [];
+  const label = row.label?.trim() || page?.title || "Untitled";
+  const kind = row.kind === "page" ? "Page" : row.kind === "button" ? "Button" : kids.length > 0 && !row.link ? "Heading" : "Link";
+  const isOpen = open.includes(row.id);
+  const setKids = (next: NavChild[]) => onChange({ ...(row as NavItem), children: next.length ? next : undefined });
+
+  return (
+    <div className={cn("rounded-[12px] border bg-paper", isOpen ? "border-ink/30" : "border-line")}>
+      <div className="flex items-center gap-1 p-1.5">
+        <div className="flex shrink-0 flex-col">
+          <button type="button" className="flex h-5 w-7 items-center justify-center text-muted hover:text-ink disabled:opacity-25" disabled={busy || first} onClick={() => onMove(-1)} aria-label={`Move ${label} up`}><Arrow up /></button>
+          <button type="button" className="flex h-5 w-7 items-center justify-center text-muted hover:text-ink disabled:opacity-25" disabled={busy || last} onClick={() => onMove(1)} aria-label={`Move ${label} down`}><Arrow up={false} /></button>
+        </div>
+        <button type="button" className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[8px] px-1.5 py-1 text-left" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? open.filter((x) => x !== row.id) : [...open, row.id])}>
+          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{label}</span>
+          {kids.length > 0 && <span className="shrink-0 text-[12px] text-muted">{kids.length} under it</span>}
+          <span className="shrink-0 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-muted">{kind}</span>
+        </button>
+        <button type="button" className={smallButton} disabled={busy} onClick={onRemove} aria-label={`Remove ${label}`}>Remove</button>
+      </div>
+
+      {isOpen && (
+        <div className="space-y-2.5 border-t border-line p-2.5">
+          <label className="block">
+            <span className="text-[12px] text-muted">Words in the menu</span>
+            <input className={cn(fieldClass, "mt-0.5")} value={row.label ?? ""} placeholder={page?.title ?? "What visitors read"} maxLength={40} disabled={busy} onChange={(e) => onChange({ ...row, label: e.target.value })} />
+          </label>
+
+          {row.kind === "page" ? (
+            <label className="block">
+              <span className="text-[12px] text-muted">Which page</span>
+              <select className={cn(fieldClass, "mt-0.5")} value={row.page ?? ""} disabled={busy} onChange={(e) => onChange({ ...row, page: e.target.value })}>
+                {!row.page && <option value="">Choose a page</option>}
+                {pages.map((p) => <option key={p.key} value={p.key}>{p.title}</option>)}
+              </select>
+            </label>
+          ) : (
+            <LinkChooser key={`${row.id}-${kids.length > 0}`} label={kids.length > 0 ? "Where the heading goes" : "Where it goes"} value={row.link ?? ""} busy={busy} pages={choices} usual={kids.length > 0 ? "its first page below" : undefined} onPick={(v) => onChange({ ...row, link: v || undefined })} />
+          )}
+
+          {row.kind === "button" && (
+            <div>
+              <span className="text-[12px] text-muted">Look</span>
+              <div className="mt-1 flex gap-1.5">
+                {([["filled", "Filled"], ["outline", "Outlined"]] as const).map(([key, name]) => (
+                  <button key={key} type="button" disabled={busy} aria-pressed={(row.style ?? "filled") === key} className={chip((row.style ?? "filled") === key)} onClick={() => onChange({ ...row, style: key })}>{name}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!child && row.kind !== "button" && (
+            <div className="space-y-2 rounded-[10px] border border-dashed border-line-strong p-2">
+              <p className="m-0 text-[12px] font-semibold text-muted">Drop-down under “{label}”</p>
+              {kids.length === 0 && <p className="m-0 text-[13px] text-muted">Nothing under it. Add pages or links and visitors see them when they open it.</p>}
+              {kids.map((c, i) => (
+                <Entry key={c.id} child row={c} pages={pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === kids.length - 1} onChange={(next) => setKids(kids.map((k) => (k.id === c.id ? (next as NavChild) : k)))} onMove={(by) => setKids(moved(kids, i, by))} onRemove={() => setKids(kids.filter((k) => k.id !== c.id))} />
+              ))}
+              {kids.length < 8 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <select className={cn(fieldClass, "!h-9 !w-auto")} value="" disabled={busy} aria-label="Add a page under it" onChange={(e) => e.target.value && setKids([...kids, { id: newId(), kind: "page", page: e.target.value }])}>
+                    <option value="">Add a page…</option>
+                    {pages.map((p) => <option key={p.key} value={p.key}>{p.title}</option>)}
+                  </select>
+                  <button type="button" disabled={busy} className={smallButton} onClick={() => { const id = newId(); setKids([...kids, { id, kind: "link", label: "" }]); setOpen([...open, id]); }}>Add a link</button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The website's menu: the pages and links in the order the owner wants, their own words, drop-downs and buttons. */
+export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
+  const saved = site.nav?.items ?? null;
+  const [items, setItems] = useState<NavItem[] | null>(saved);
+  const [open, setOpen] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const savedText = JSON.stringify(saved);
+
+  // What the server kept, once a save comes back.
+  useEffect(() => { setItems(saved); setError(null); }, [savedText]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const choices: PageChoice[] = site.pages.map((p) => ({ slug: p.slug, title: p.title }));
+  const dirty = JSON.stringify(items) !== savedText;
+  const keep = { layout: site.nav?.layout, mobile: site.nav?.mobile };
+  const buttons = (items ?? []).filter((i) => i.kind === "button").length;
+  const used = new Set((items ?? []).flatMap((i) => [i, ...(i.children ?? [])]).filter((i) => i.kind === "page").map((i) => i.page));
+  const unused = site.pages.filter((p) => !used.has(p.key));
+
+  if (items === null) {
+    return (
+      <div className="space-y-3">
+        <p className="m-0 text-[13px] text-muted">Your menu is made from your pages, and the button at the top comes from your home page. Customise it to put things in your own order, rename them, add links to other places, make drop-downs and choose your buttons.</p>
+        <button type="button" disabled={busy} onClick={() => { const next = seed(site); setItems(next); setOpen([]); }} className="inline-flex h-10 items-center justify-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">Customise my menu</button>
+      </div>
+    );
+  }
+
+  const set = (next: NavItem[]) => { setItems(next); setError(null); };
+  const add = (item: NavItem) => { set([...items, item]); setOpen([...open, item.id]); };
+  const top = items.filter((i) => i.kind !== "button");
+  const bar = items.filter((i) => i.kind === "button");
+  const ordered = [...top, ...bar];
+
+  // Buttons always sit after the links, so the lists are moved within their own kind.
+  const change = (next: Row) => set(items.map((i) => (i.id === next.id ? (next as NavItem) : i)));
+  const swap = (list: NavItem[], index: number, by: -1 | 1) => set([...(list === top ? moved(top, index, by) : top), ...(list === bar ? moved(bar, index, by) : bar)]);
+  const drop = (id: string) => set(items.filter((i) => i.id !== id));
+
+  const renderList = (list: NavItem[]) => list.map((it, i) => (
+    <Entry key={it.id} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
+  ));
+
+  return (
+    <div className="space-y-3.5">
+      <div className="space-y-2">
+        <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Links</p>
+        {top.length === 0 && <p className="m-0 text-[13px] text-muted">No links yet. Add a page or a link below.</p>}
+        {renderList(top)}
+      </div>
+
+      <div className="space-y-2">
+        <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Buttons at the top</p>
+        {bar.length === 0 && <p className="m-0 text-[13px] text-muted">No button. Visitors see only the links.</p>}
+        {renderList(bar)}
+      </div>
+
+      <div className="space-y-2">
+        <p className="m-0 text-[12px] font-bold uppercase tracking-wide text-muted">Add</p>
+        <div className="flex flex-wrap gap-1.5">
+          {unused.map((p) => <button key={p.key} type="button" disabled={busy || top.length >= 10} className={chip(false)} onClick={() => add({ id: newId(), kind: "page", page: p.key })}>+ {p.title}</button>)}
+          <button type="button" disabled={busy || top.length >= 10} className={chip(false)} onClick={() => add({ id: newId(), kind: "link", label: "" })}>+ A link to somewhere else</button>
+          <button type="button" disabled={busy || buttons >= 2} className={chip(false)} onClick={() => add({ id: newId(), kind: "button", label: "", style: "filled" })}>+ A button</button>
+        </div>
+        {unused.length > 0 && <p className="m-0 text-[12px] text-muted">The pages shown here are not in your menu yet.</p>}
+      </div>
+
+      {error && <p role="alert" className="m-0 rounded-[10px] bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-700">{error}</p>}
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <button
+          type="button"
+          disabled={busy || !dirty}
+          className="inline-flex h-10 items-center justify-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50"
+          onClick={() => {
+            const found = problem(ordered);
+            if (found) { setError(found); return; }
+            const clean = ordered.map((i) => ({ ...i, label: i.label?.trim() || undefined, children: i.children?.map((c) => ({ ...c, label: c.label?.trim() || undefined })) }));
+            void onSave({ nav: { ...keep, items: clean } });
+          }}
+        >Save menu</button>
+        {dirty && <button type="button" disabled={busy} className={smallButton} onClick={() => { setItems(saved); setError(null); }}>Undo changes</button>}
+        <button type="button" disabled={busy} className={cn(smallButton, "ml-auto")} onClick={() => (saved === null ? (setItems(null), undefined) : void onSave({ nav: keep.layout || keep.mobile ? { layout: keep.layout, mobile: keep.mobile } : null }))}>Back to automatic</button>
+      </div>
+      {dirty && <p className="m-0 text-[12px] text-muted">You have changes that are not saved yet.</p>}
+    </div>
+  );
+}

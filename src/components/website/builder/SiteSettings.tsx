@@ -5,6 +5,7 @@ import { COLOUR_FIELDS, SOCIAL_PLATFORMS, uploadSitePhoto, type MySite, type sav
 import { cn } from "@/lib/utils";
 import { DesignSwitcher } from "../DesignSwitcher";
 import { FooterGroup } from "./FooterGroup";
+import { NavGroup, NAV_DESIGNS } from "./NavGroup";
 import type { LogoSpec } from "@/lib/logo";
 import { LogoBuilder } from "./LogoBuilder";
 import { fieldClass, Group, Panel } from "./Group";
@@ -31,6 +32,11 @@ export function SiteSettings({ site, busy, onSave, onSaveSocial, onSwitch, onUnd
       <Group title="Business details" icon="store" hint="Name, address, phone, hours">
         <DetailsForm site={site} busy={busy} onSave={(input) => onSave(input, "Saved.")} />
       </Group>
+      {NAV_DESIGNS.includes(site.templateKey) && (
+        <Group title="Menu" icon="pages" hint="Order, names, links, buttons">
+          <NavGroup site={site} busy={busy} onSave={(input) => onSave(input, "Menu saved.")} />
+        </Group>
+      )}
       <Group title="Footer" icon="text" hint="Colour, what shows, links">
         <FooterGroup site={site} busy={busy} onSave={(input) => onSave(input, "Footer saved.")} />
       </Group>

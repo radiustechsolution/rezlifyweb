@@ -1,0 +1,4 @@
+/* An outlined button in the menu: see-through with a line in the text colour, even where a design paints its header button solid. */
+.hr-btn.hr-nav-line { background: transparent; color: inherit; border-color: currentColor; }
+.bc-skin .bc-head a.hr-btn.hr-nav-line { background: transparent !important; color: inherit !important; border-color: currentColor !important; }
+.hr-btn.hr-nav-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
