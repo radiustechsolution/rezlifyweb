@@ -198,13 +198,6 @@ export function StudioHome() {
       art: <WebsiteArt />,
     },
     {
-      label: "Gallery",
-      text: "Share photos with clients on a private link. They can pick favourites.",
-      meta: projects === null ? "Private client galleries" : projects === 0 ? "Start your first project" : noun(projects, "project", "projects"),
-      href: studioHref("/account/website/galleries"),
-      art: <GalleryArt />,
-    },
-    {
       label: "Audio",
       text: "Keep your sermons and songs in one place and play them on your website.",
       meta: audios === null ? "Your recordings" : audios === 0 ? "Upload your first recording" : noun(audios, "recording", "recordings"),
@@ -217,6 +210,13 @@ export function StudioHome() {
       meta: books === null ? "Your books" : books === 0 ? "Write your first book" : noun(books, "book", "books"),
       href: studioHref("/account/website/books"),
       art: <BooksArt />,
+    },
+    {
+      label: "Gallery",
+      text: "Share photos with clients on a private link. They can pick favourites.",
+      meta: projects === null ? "Private client galleries" : projects === 0 ? "Start your first project" : noun(projects, "project", "projects"),
+      href: studioHref("/account/website/galleries"),
+      art: <GalleryArt />,
     },
     {
       label: "Meet",

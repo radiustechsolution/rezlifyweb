@@ -88,10 +88,10 @@ export function StudioDashboard() {
 
   const tiles: Tile[] = [
     { label: "Website", icon: "globe", sub: sites.length === 0 ? "Make your first one" : `${sites.length} of ${list.limit} used`, href: studioHref("/account/websites") },
-    { label: "Gallery", icon: "photo", sub: projects === null ? "Client photos" : projects === 0 ? "Start your first project" : noun(projects, "project", "projects"), href: studioHref("/account/website/galleries") },
-    { label: "Meet", icon: "video", sub: "Opens in a new tab", href: MEET_HOME_HREF, external: true },
     { label: "Audio", icon: "mic", sub: audios === null ? "Your recordings" : audios.length === 0 ? "Upload your first one" : noun(audios.length, "recording", "recordings"), href: studioHref("/account/website/audio") },
     { label: "Books", icon: "book", sub: books === null ? "Your books" : books.length === 0 ? "Write your first book" : noun(books.length, "book", "books"), href: studioHref("/account/website/books") },
+    { label: "Gallery", icon: "photo", sub: projects === null ? "Client photos" : projects === 0 ? "Start your first project" : noun(projects, "project", "projects"), href: studioHref("/account/website/galleries") },
+    { label: "Meet", icon: "video", sub: "Opens in a new tab", href: MEET_HOME_HREF, external: true },
   ];
 
   const time = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() || 0 : 0);
