@@ -234,6 +234,41 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
           </>
         );
       }
+      case "behind": {
+        const words = spec.title.trim().split(/\s+/).filter(Boolean);
+        const big = words.length ? words[words.length - 1] : "";
+        const head = words.slice(0, -1).join(" ");
+        const bigFit = fitText(big, tf, { width: 560, maxLines: 1, maxSize: 240, minSize: 90, caps: true });
+        const by = 150 + bigFit.size * 0.8;
+        const headFit = head ? fitText(head, tf, { width: 500, maxLines: 2, maxSize: 38, minSize: 22, caps: true, tracking: 3, maxHeight: 90 }) : null;
+        const sb = sub(480, 16, 1);
+        let figure: React.ReactNode = null;
+        if (spec.showPhoto && photo?.cut) {
+          const ww = 570 * photo.zoom;
+          const hh = (ww * photo.h) / photo.w;
+          figure = <image href={photo.src} x={300 - ww / 2 + photo.x * 2.5} y={900 - hh + photo.y * 2} width={ww} height={hh} preserveAspectRatio="none" />;
+        } else if (spec.showPhoto && photo) {
+          figure = (
+            <>
+              <clipPath id={`${uid}p`}><rect x="70" y="300" width="460" height="450" /></clipPath>
+              <Pic p={photo} x={70} y={300} w={460} h={450} clip={`${uid}p`} />
+            </>
+          );
+        } else if (spec.showPhoto && preview) {
+          figure = <Silhouette x={110} y={280} w={380} h={620} tone={tone} />;
+        }
+        return (
+          <>
+            {kicker && <Lines fit={kicker} x={300} y={70} font={bf} fill={c.ink} tracking={250} opacity={0.85} />}
+            <Lines fit={bigFit} x={300} y={by} font={tf} fill={c.accent} />
+            {figure}
+            <rect x="0" y="745" width="600" height="155" fill={c.bg} opacity=".9" />
+            {headFit && <Lines fit={headFit} x={300} y={786 + (headFit.lines.length > 1 ? 0 : 10)} font={tf} fill={c.ink} tracking={80} />}
+            {sb && <Lines fit={sb} x={300} y={834} font={bf} fill={c.ink} opacity={0.82} />}
+            {author && <Lines fit={{ ...author, size: 19 }} x={300} y={872} font={bf} fill={c.ink} tracking={300} />}
+          </>
+        );
+      }
       case "split": {
         const fit = fitText(spec.title, tf, { width: 520, maxLines: 4, maxSize: 100, minSize: 42, caps, maxHeight: 330 });
         const y = 110 + fit.size;

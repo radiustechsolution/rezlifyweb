@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { COVER_EFFECTS, COVER_FONTS, COVER_LAYOUTS, COVER_PALETTES, DEFAULT_COVER, coverColours, loadCoverFonts, type CoverSpec, type EffectKey, type Placed } from "@/lib/book-cover";
+import { cutOut, swapCutout, withCutout } from "@/lib/cutout";
 import { BookCover } from "./BookCover";
+import { CutoutEditor } from "./CutoutEditor";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-9 items-center justify-center rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -67,6 +69,8 @@ function Text({ label, value, max, onChange }: { label: string; value: string; m
 export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (next: CoverSpec) => void }) {
   const [fontsIn, setFontsIn] = useState(0);
   const [note, setNote] = useState("");
+  const [cutting, setCutting] = useState(false);
+  const [touching, setTouching] = useState(false);
   const bgInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const colours = coverColours(value);
@@ -93,6 +97,22 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
       }
     } catch (e) {
       setNote(e instanceof Error ? e.message : "That picture could not be used.");
+    }
+  }
+
+
+  async function removeBackground() {
+    const photo = value.photo;
+    if (!photo || cutting) return;
+    setNote("");
+    setCutting(true);
+    try {
+      const r = await cutOut(photo.src);
+      set({ photo: withCutout(photo, r) });
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "The background could not be removed.");
+    } finally {
+      setCutting(false);
     }
   }
 
@@ -172,6 +192,14 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
             <input ref={photoInput} type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0], "photo"); e.target.value = ""; }} />
           </div>
           {value.photo && (
+            <div className="flex flex-wrap gap-2">
+              {!value.photo.cut && !value.photo.alt && <button type="button" className={small} disabled={cutting} onClick={() => void removeBackground()}>{cutting ? "Removing the background…" : "Remove background"}</button>}
+              {value.photo.alt && <button type="button" className={small} onClick={() => set({ photo: swapCutout(value.photo as Placed) })}>{value.photo.cut ? "Show the original background" : "Remove the background again"}</button>}
+              {value.photo.cut && <button type="button" className={small} onClick={() => setTouching(true)}>Touch up</button>}
+            </div>
+          )}
+          {value.layout === "behind" && value.photo && !value.photo.cut && <p className="m-0 text-[12px] font-semibold text-amber-700">This layout puts your name behind you, so it needs the background removed.</p>}
+          {value.photo && (
             <div className="space-y-1.5">
               <Slider label="Zoom" value={value.photo.zoom} min={1} max={3} step={0.05} onChange={(zoom) => placed("photo", { zoom })} />
               <Slider label="Left and right" value={value.photo.x} min={-100} max={100} onChange={(x) => placed("photo", { x })} />
@@ -210,6 +238,7 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
           <button type="button" className={small} onClick={() => onChange({ ...DEFAULT_COVER })}>Start again</button>
         </div>
       </div>
+      {touching && value.photo && <CutoutEditor photo={value.photo} onClose={() => setTouching(false)} onDone={(src) => { set({ photo: { ...(value.photo as Placed), src } }); setTouching(false); }} />}
     </div>
   );
 }

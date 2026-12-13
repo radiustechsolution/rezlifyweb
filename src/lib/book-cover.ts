@@ -3,13 +3,14 @@
 export const COVER_W = 600;
 export const COVER_H = 900;
 
-export type LayoutKey = "goldblack" | "cream" | "block" | "minimal" | "split" | "editorial" | "arch" | "abstract";
+export type LayoutKey = "goldblack" | "cream" | "block" | "minimal" | "behind" | "split" | "editorial" | "arch" | "abstract";
 
 export const COVER_LAYOUTS: { key: LayoutKey; label: string; photo: boolean }[] = [
   { key: "goldblack", label: "Dark and gold", photo: true },
   { key: "cream", label: "Cream serif", photo: true },
   { key: "block", label: "Colour block", photo: true },
   { key: "minimal", label: "White and spare", photo: true },
+  { key: "behind", label: "Name behind you", photo: true },
   { key: "split", label: "Light and dark split", photo: true },
   { key: "editorial", label: "Editorial", photo: true },
   { key: "arch", label: "Arch", photo: true },
@@ -58,7 +59,20 @@ export const COVER_EFFECTS: { key: EffectKey; label: string }[] = [
 ];
 
 /** A picture placed on the cover. x and y move it (-100 to 100), zoom scales it (1 is "just fills the space"). */
-export type Placed = { src: string; w: number; h: number; x: number; y: number; zoom: number };
+export type Placed = {
+  src: string;
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+  zoom: number;
+  /** The picture has had its background taken out (src is a PNG with see-through parts). */
+  cut?: boolean;
+  /** The other version of the same photo: the full original when cut is on, the cut-out when it is off. */
+  alt?: { src: string; w: number; h: number };
+  /** Where the cut-out sits inside the full original: x, y, width, height. */
+  box?: [number, number, number, number];
+};
 
 export type CoverSpec = {
   layout: LayoutKey;
@@ -109,7 +123,12 @@ function placed(raw: unknown): Placed | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.src !== "string" || !/^(data:image\/|https?:\/\/|\/)/.test(r.src)) return null;
-  return { src: r.src, w: clamp(r.w, 1, 20000, 1000), h: clamp(r.h, 1, 20000, 1000), x: clamp(r.x, -100, 100, 0), y: clamp(r.y, -100, 100, 0), zoom: clamp(r.zoom, 1, 4, 1) };
+  const out: Placed = { src: r.src, w: clamp(r.w, 1, 20000, 1000), h: clamp(r.h, 1, 20000, 1000), x: clamp(r.x, -100, 100, 0), y: clamp(r.y, -100, 100, 0), zoom: clamp(r.zoom, 1, 4, 1) };
+  if (r.cut === true) out.cut = true;
+  const a = r.alt && typeof r.alt === "object" ? (r.alt as Record<string, unknown>) : null;
+  if (a && typeof a.src === "string" && /^(data:image\/|https?:\/\/|\/)/.test(a.src)) out.alt = { src: a.src, w: clamp(a.w, 1, 20000, 1000), h: clamp(a.h, 1, 20000, 1000) };
+  if (Array.isArray(r.box) && r.box.length === 4 && r.box.every((n) => typeof n === "number" && Number.isFinite(n))) out.box = r.box as [number, number, number, number];
+  return out;
 }
 
 /** Makes a safe, complete spec out of anything that was saved earlier. */
