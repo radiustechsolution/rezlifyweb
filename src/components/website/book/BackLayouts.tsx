@@ -7,8 +7,8 @@ import { BACK_LAYOUTS, BackCover, backLayoutOf } from "./BackCover";
 
 const SAMPLE = {
   blurb: "A plain, honest look at grace, and what it asks of us each day.",
-  bio: "The author writes and teaches, and serves with their local church.",
-  church: "Your church or publisher",
+  bio: "The author writes and teaches, and lives and works near home.",
+  church: "Your publisher or organisation",
   link: "www.example.com",
   quote: "A book that stayed with me for weeks.",
   quoteBy: "A reader",

@@ -16,7 +16,7 @@ import { TidyReview } from "./TidyReview";
 import { BackLayoutPicker } from "./BackLayouts";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
 
-const FROM_RECORDING = "This text was written from your recording. Read it through and fix any names or Bible verses before you publish.";
+const FROM_RECORDING = "This text was written from your recording. Read it through and fix any names, numbers or quotes before you publish.";
 
 type Tab = "write" | "pages" | "cover" | "back" | "preview";
 const TABS: [Tab, string][] = [["write", "Write"], ["pages", "Pages"], ["cover", "Cover"], ["back", "Back cover"], ["preview", "Preview"]];
@@ -324,7 +324,7 @@ export function BookEditor({ id }: { id: number }) {
           ) : (
             <>
               <h2 className="m-0 text-[17px] font-extrabold">Turning your recording into text</h2>
-              <p className="m-0 text-sm text-muted">This takes a few minutes for a long sermon. You can leave this page and come back, and it keeps going.</p>
+              <p className="m-0 text-sm text-muted">This takes a few minutes for a long recording. You can leave this page and come back, and it keeps going.</p>
               <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={book.transcript.progress} className="h-2 overflow-hidden rounded-full bg-sand">
                 <div className="h-2 rounded-full bg-brand-500 transition-all" style={{ width: `${Math.max(4, book.transcript.progress)}%` }} />
               </div>
@@ -359,7 +359,7 @@ export function BookEditor({ id }: { id: number }) {
           ) : (
             <>
               <h2 className="m-0 text-[17px] font-extrabold">Tidying your text</h2>
-              <p className="m-0 text-sm text-muted">This takes a few minutes for a long sermon. You can leave this page and come back, and it keeps going. Your own text is not touched until you choose.</p>
+              <p className="m-0 text-sm text-muted">This takes a few minutes for a long recording. You can leave this page and come back, and it keeps going. Your own text is not touched until you choose.</p>
               <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={book.tidy.progress} className="h-2 overflow-hidden rounded-full bg-sand">
                 <div className="h-2 rounded-full bg-brand-500 transition-all" style={{ width: `${Math.max(4, book.tidy.progress)}%` }} />
               </div>
@@ -436,12 +436,12 @@ export function BookEditor({ id }: { id: number }) {
       {offer && !book.paid && (
         <div className="shrink-0 space-y-3 rounded-[14px] border border-line bg-card p-4 shadow-card">
           <h2 className="m-0 text-[15px] font-extrabold">Publish this book for ₦{book.price.toLocaleString()}</h2>
-          <p className="m-0 text-[13px] text-muted">You pay once, for this book, on Paystack. Publishing unlocks the print-ready PDF with your cover, and you can keep editing the book afterwards. The PDF always shows your latest version. It also gives you a share link that opens a reader on any phone, with an optional PIN. A Books section for your church website is planned next.</p>
+          <p className="m-0 text-[13px] text-muted">You pay once, for this book, on Paystack. Publishing unlocks the print-ready PDF with your cover, and you can keep editing the book afterwards. The PDF always shows your latest version. It also gives you a share link that opens a reader on any phone, with an optional PIN. A Books section for your website is planned next.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void pay()} disabled={paying || wordTotal < 1} className="inline-flex h-10 items-center justify-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">{paying ? "Opening Paystack…" : `Pay ₦${book.price.toLocaleString()} with Paystack`}</button>
             <button type="button" onClick={() => setOffer(false)} className={smallButton}>Not now</button>
           </div>
-          {wordTotal < 1 && <p className="m-0 text-[13px] font-semibold">Add your sermon text first.</p>}
+          {wordTotal < 1 && <p className="m-0 text-[13px] font-semibold">Add your text first.</p>}
           {marks > 0 && <p className="m-0 text-[13px] font-semibold">{marks === 1 ? "One place in your text is" : `${marks} places in your text are`} still marked ⟦ ⟧ for you to check. They would print with the marks.</p>}
         </div>
       )}
@@ -514,9 +514,9 @@ export function BookEditor({ id }: { id: number }) {
 
               {pasting && (
                 <div className="space-y-2.5 rounded-[14px] border border-line p-4">
-                  <h2 className="m-0 text-[15px] font-extrabold">Paste your sermon</h2>
+                  <h2 className="m-0 text-[15px] font-extrabold">Paste your text</h2>
                   <p className="m-0 text-[13px] text-muted">Paste the whole text. Lines like "Point 1", "1. Grace", a heading in capitals, or "# Heading" start a new chapter. Without headings it stays one chapter, which you can split later.</p>
-                  <textarea aria-label="Sermon text" value={pasted} onChange={(e) => setPasted(e.target.value)} rows={9} placeholder="Paste or type here" className="w-full rounded-[10px] border border-line-strong bg-card p-3 text-[14px] leading-relaxed focus:border-ink/40 focus:outline-none" />
+                  <textarea aria-label="Book text" value={pasted} onChange={(e) => setPasted(e.target.value)} rows={9} placeholder="Paste or type here" className="w-full rounded-[10px] border border-line-strong bg-card p-3 text-[14px] leading-relaxed focus:border-ink/40 focus:outline-none" />
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" disabled={!pasted.trim()} onClick={() => addPasted(false)} className={cn(smallButton, "bg-brand-500 text-white hover:bg-brand-500/90 border-transparent")}>{chapters.length ? "Add as new chapters" : "Make chapters"}</button>
                     {chapters.length > 0 && <button type="button" disabled={!pasted.trim()} onClick={() => addPasted(true)} className={smallButton}>Replace everything</button>}
@@ -559,7 +559,7 @@ export function BookEditor({ id }: { id: number }) {
                       <p className="m-0 text-[12px] text-muted">{words(cur.body).toLocaleString()} words in this chapter · {wordTotal.toLocaleString()} in the book</p>
                     </div>
                   ) : (
-                    <div className="rounded-[14px] border border-dashed border-line-strong p-8 text-center text-sm text-muted">No chapters yet. Paste your sermon or add a chapter.</div>
+                    <div className="rounded-[14px] border border-dashed border-line-strong p-8 text-center text-sm text-muted">No chapters yet. Paste your text or add a chapter.</div>
                   )}
                 </div>
               )}
@@ -576,7 +576,7 @@ export function BookEditor({ id }: { id: number }) {
                 <BackLayoutPicker cover={cover} back={book.back} onPick={(layout) => edit({ back: { ...book.back, layout } })} />
                 <BackField label="About this book" hint="Two or three sentences that make someone want to read it." value={book.back.blurb} max={700} area onChange={(v) => edit({ back: { ...book.back, blurb: v } })} />
                 <BackField label="About the author" hint="A short bio." value={book.back.bio} max={700} area onChange={(v) => edit({ back: { ...book.back, bio: v } })} />
-                <BackField label="Church or ministry" value={book.back.church} max={120} onChange={(v) => edit({ back: { ...book.back, church: v } })} />
+                <BackField label={book.settings.kind === "sermon" ? "Church or ministry" : "Publisher or organisation (optional)"} value={book.back.church} max={120} onChange={(v) => edit({ back: { ...book.back, church: v } })} />
                 <BackField label="Website or contact" hint="Shown at the bottom of the back cover." value={book.back.link} max={200} onChange={(v) => edit({ back: { ...book.back, link: v } })} />
                 <BackField label="Quote from a review or endorsement" hint="Shown large in the Quote first design." value={book.back.quote ?? ""} max={300} area onChange={(v) => edit({ back: { ...book.back, quote: v } })} />
                 <BackField label="Said by" value={book.back.quoteBy ?? ""} max={80} onChange={(v) => edit({ back: { ...book.back, quoteBy: v } })} />

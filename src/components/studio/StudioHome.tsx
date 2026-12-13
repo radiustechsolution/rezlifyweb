@@ -213,8 +213,8 @@ export function StudioHome() {
     },
     {
       label: "Books",
-      text: "Turn a sermon into a book with a cover, then share it with a link.",
-      meta: books === null ? "Sermon books" : books === 0 ? "Write your first book" : noun(books, "book", "books"),
+      text: "Turn your writing or a talk into a book with a cover, then share it with a link.",
+      meta: books === null ? "Your books" : books === 0 ? "Write your first book" : noun(books, "book", "books"),
       href: studioHref("/account/website/books"),
       art: <BooksArt />,
     },

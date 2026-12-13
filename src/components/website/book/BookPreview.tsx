@@ -133,7 +133,7 @@ export function BookPreview({ book, cover }: { book: PreviewBook; cover: CoverSp
           {item("Back cover", <div style={{ width: pageW, height: pageW * 1.5 }} className="overflow-hidden border border-line shadow-sm"><BackCover spec={cover} back={book.back} className="block h-full w-full" /></div>, "back")}
         </div>
       )}
-      {empty && <p className="mt-6 text-center text-sm text-muted">Add your sermon text in the Write tab and its pages appear here.</p>}
+      {empty && <p className="mt-6 text-center text-sm text-muted">Add your text in the Write tab and its pages appear here.</p>}
     </div>
   );
 }

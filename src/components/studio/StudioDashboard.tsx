@@ -91,7 +91,7 @@ export function StudioDashboard() {
     { label: "Gallery", icon: "photo", sub: projects === null ? "Client photos" : projects === 0 ? "Start your first project" : noun(projects, "project", "projects"), href: studioHref("/account/website/galleries") },
     { label: "Meet", icon: "video", sub: "Opens in a new tab", href: MEET_HOME_HREF, external: true },
     { label: "Audio", icon: "mic", sub: audios === null ? "Your recordings" : audios.length === 0 ? "Upload your first one" : noun(audios.length, "recording", "recordings"), href: studioHref("/account/website/audio") },
-    { label: "Books", icon: "book", sub: books === null ? "Sermon books" : books.length === 0 ? "Write your first book" : noun(books.length, "book", "books"), href: studioHref("/account/website/books") },
+    { label: "Books", icon: "book", sub: books === null ? "Your books" : books.length === 0 ? "Write your first book" : noun(books.length, "book", "books"), href: studioHref("/account/website/books") },
   ];
 
   const time = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() || 0 : 0);

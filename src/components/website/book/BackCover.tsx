@@ -219,7 +219,7 @@ export function BackCover({ spec, back: given, className }: { spec: CoverSpec; b
       <rect width={W} height={H} fill={c.bg} />
       {spec.background && <image href={spec.background.src} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid slice" opacity={0.22} />}
       {body}
-      {empty && <text x={ax} y={H - 150} textAnchor={anchor} fontFamily={bf.family} fontSize={13} fill={footInk} opacity={0.5}>Add the words, a short bio and your church in the Back cover tab.</text>}
+      {empty && <text x={ax} y={H - 150} textAnchor={anchor} fontFamily={bf.family} fontSize={13} fill={footInk} opacity={0.5}>Add the words, a short bio and your publisher in the Back cover tab.</text>}
       {churchFit && <Lines fit={churchFit} x={ax} y={footTop + churchFit.size} font={bf} fill={footInk} weight={700} anchor={anchor} />}
       {linkFit && <Lines fit={linkFit} x={ax} y={footTop + (churchFit ? height(churchFit) + 4 : 0) + linkFit.size} font={bf} fill={footInk} weight={400} opacity={0.75} anchor={anchor} />}
       {showBox && <Box x={boxX} y={boxY} isbn={back.isbn.trim()} price={back.price.trim()} />}
