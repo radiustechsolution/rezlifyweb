@@ -81,6 +81,11 @@ export function WebsiteBuilder() {
   const [theme, setTheme] = useState<Theme>(startTheme);
   const succeeded = useRef(false);
   const latest = useRef<MySite | null>(null);
+  const editorBox = useRef<HTMLDivElement>(null);
+  // Choosing another section starts its controls at the top.
+  useEffect(() => {
+    editorBox.current?.scrollTo({ top: 0 });
+  }, [selectedId]);
   const aiFill = useFeature("siteFill");
 
   useEffect(() => {
@@ -344,10 +349,10 @@ export function WebsiteBuilder() {
         </div>
 
         <div className={cn("min-h-0 lg:block", view !== "preview" && "hidden")}>
-          <PreviewPane version={version} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
+          <PreviewPane version={version} src={`/site-preview/${page.slug}`} device={device} onDevice={setDevice} selectedId={selected?.id ?? null} onSelectSection={select} address={site.name ? `${site.name}.rezlify.com${page.key === "home" ? "" : "/" + page.slug}` : undefined} />
         </div>
 
-        <div className={cn("min-h-0 overflow-y-auto lg:block", view !== "settings" && "hidden")}>
+        <div ref={editorBox} className={cn("min-h-0 overflow-y-auto lg:block", view !== "settings" && "hidden")}>
           {selected ? (
             <SectionEditor
               key={selected.id}

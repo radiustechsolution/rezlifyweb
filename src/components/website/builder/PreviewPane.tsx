@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { LoaderMark } from "./BuilderLoading";
+import { highlightSection, wirePreview } from "./previewBridge";
 
 export type Device = "desktop" | "tablet" | "phone";
 export const DEVICE_WIDTHS: Record<Device, number> = { desktop: 1280, tablet: 820, phone: 390 };
@@ -12,8 +13,14 @@ const LABELS: Record<Device, string> = { desktop: "Desktop", tablet: "Tablet", p
  * The website as visitors will see it, always on. The page is drawn at the chosen device's real width
  * and shrunk to fit, so a desktop page looks like a desktop page even in a narrow column.
  */
-export function PreviewPane({ src, version, device, onDevice, address }: { src: string; version: number; device: Device; onDevice: (d: Device) => void; address?: string }) {
+export function PreviewPane({ src, version, device, onDevice, address, selectedId = null, onSelectSection }: { src: string; version: number; device: Device; onDevice: (d: Device) => void; address?: string; selectedId?: number | null; onSelectSection?: (id: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
+  // Always the latest, so the listeners inside the preview never act on an old choice.
+  const live = useRef({ selectedId, onSelectSection });
+  live.current = { selectedId, onSelectSection };
+  // A tap in the preview already shows the section, so only a choice made elsewhere scrolls to it.
+  const tapped = useRef(false);
+  const stops = useRef(new Map<Document, () => void>());
   const [size, setSize] = useState({ w: 0, h: 0 });
   // What is on screen now, and what is loading behind it. A new version loads out of sight and only
   // replaces the old one once it is ready, so the preview never goes blank. Same scroll spot, too.
@@ -25,8 +32,29 @@ export function PreviewPane({ src, version, device, onDevice, address }: { src: 
   const pathOf = (key: string) => key.split("?")[0];
   const switching = pending !== null && shown !== "" && pathOf(pending) !== pathOf(shown);
 
+  function listen(loaded: HTMLIFrameElement) {
+    try {
+      const doc = loaded.contentDocument;
+      if (!doc || stops.current.has(doc)) return;
+      stops.current.set(doc, wirePreview(doc, () => ({ select: (id) => { tapped.current = true; live.current.onSelectSection?.(id); } })));
+      highlightSection(doc, live.current.selectedId);
+    } catch {
+      // A page we cannot read just keeps working as a plain preview.
+    }
+  }
+
+  // Show the chosen section in the page on screen; scroll to it when it was chosen from the list.
+  useEffect(() => {
+    const doc = box.current?.querySelector<HTMLIFrameElement>("iframe:not([data-pending])")?.contentDocument;
+    if (!doc) return;
+    const fromTap = tapped.current;
+    tapped.current = false;
+    highlightSection(doc, selectedId, selectedId !== null && !fromTap);
+  }, [selectedId, shown]);
+
   function ready(key: string, loaded: HTMLIFrameElement) {
     if (key !== target) return;
+    listen(loaded);
     try {
       const old = box.current?.querySelector<HTMLIFrameElement>("iframe:not([data-pending])");
       const y = old?.contentWindow?.scrollY ?? 0;

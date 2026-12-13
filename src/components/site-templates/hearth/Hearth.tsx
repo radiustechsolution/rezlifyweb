@@ -69,9 +69,9 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
         ) : (
           page.sections.map((section, i) =>
             floating && i === 0 ? (
-              <div key={section.id} className="cs-top"><div className="cs-float"><Header site={site} page={page} cs={cs} bc={bc} /></div><Section section={section} site={site} first /></div>
+              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} bc={bc} /></div><Section section={section} site={site} first /></div>
             ) : (
-              <Section key={section.id} section={section} site={site} first={i === 0} />
+              <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>
             ),
           )
         )}
