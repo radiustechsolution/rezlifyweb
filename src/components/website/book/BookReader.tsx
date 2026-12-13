@@ -335,7 +335,7 @@ function TextView({ book, chapter, onChapter }: { book: PublicBook; chapter: num
       </div>
       <article className="mx-auto w-full max-w-[34rem] flex-1 px-5 pb-6 pt-3" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: SIZES[size], lineHeight: 1.7 }}>
         <h1 className="m-0 mb-4 font-normal" style={{ fontSize: SIZES[size] * 1.35, lineHeight: 1.25 }}>{ch.title || `Chapter ${chapter + 1}`}</h1>
-        {paragraphsOf(ch.body).map((p, i) => <p key={i} className="m-0 mb-[0.9em]">{p}</p>)}
+        {paragraphsOf(ch.body).map((p, i) => p.startsWith("> ") ? <blockquote key={i} className="m-0 mb-[0.9em] border-l-2 border-current pl-4 italic opacity-90">{p.slice(2)}</blockquote> : <p key={i} className="m-0 mb-[0.9em]">{p}</p>)}
       </article>
       <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-3">
         <button type="button" onClick={() => move(chapter - 1)} disabled={chapter === 0} className={`${quiet} h-10 px-4`}>‹ Previous</button>

@@ -29,6 +29,8 @@ export type TidyDraft = {
   strength: "light" | "full";
   /** How many Bible passages were put in (only when asked for). */
   scriptures?: number;
+  /** How many lines were marked as worth quoting (only when asked for). */
+  quotes?: number;
 };
 
 export type SermonBook = {
@@ -161,7 +163,7 @@ export const startFromAudio = (input: { audioId: number; title?: string; author?
 export const retryTranscript = (id: number) => call<{ data: SermonBook }>(`/api/me/books/${id}/transcript/retry`, json("POST")).then((r) => r.data);
 
 /** Starts the AI tidy. light: fillers and repeats only; full: also the calls to the audience. */
-export const startTidy = (id: number, strength: "light" | "full", scripture = false) => call<{ data: SermonBook }>(`/api/me/books/${id}/tidy`, json("POST", { strength, scripture })).then((r) => r.data);
+export const startTidy = (id: number, strength: "light" | "full", opts: { scripture?: boolean; quotes?: boolean } = {}) => call<{ data: SermonBook }>(`/api/me/books/${id}/tidy`, json("POST", { strength, scripture: opts.scripture ?? false, quotes: opts.quotes ?? false })).then((r) => r.data);
 
 /** The tidied version waiting to be reviewed. */
 export const fetchTidy = (id: number) => call<{ data: TidyDraft }>(`/api/me/books/${id}/tidy`).then((r) => r.data);

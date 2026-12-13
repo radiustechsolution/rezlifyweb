@@ -43,6 +43,7 @@ export function BookEditor({ id }: { id: number }) {
   const [tidyOpen, setTidyOpen] = useState(false);
   const [strength, setStrength] = useState<"light" | "full">("full");
   const [scripture, setScripture] = useState(false);
+  const [quotes, setQuotes] = useState(true);
   const [draft, setDraft] = useState<TidyDraft | null>(null);
   const [tidyBusy, setTidyBusy] = useState(false);
   const pending = useRef<BookPatch>({});
@@ -235,7 +236,7 @@ export function BookEditor({ id }: { id: number }) {
     setTidyBusy(true);
     try {
       await settle();
-      setBook(await startTidy(id, strength, scripture));
+      setBook(await startTidy(id, strength, { scripture: scripture && book?.settings?.kind === "sermon", quotes }));
       setTidyOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The tidy could not be started.");
@@ -469,22 +470,39 @@ export function BookEditor({ id }: { id: number }) {
               {tidyOpen && !pasting && (
                 <div className="space-y-3 rounded-[14px] border border-line p-4">
                   <h2 className="m-0 text-[15px] font-extrabold">Tidy with AI</h2>
-                  <p className="m-0 text-[13px] text-muted">The AI removes the fillers and repeats, joins broken sentences, fixes punctuation, splits the text into chapters, and suggests a title and a back-cover blurb. It does not add anything. Nothing in your book changes until you have looked at the result and chosen to use it. The text is sent to an AI service to do this.</p>
+                  <p className="m-0 text-[13px] text-muted">The AI removes the fillers and repeats, joins broken sentences, fixes punctuation, splits the text into named chapters, marks the lines worth quoting, and suggests a title and a back-cover blurb. Everything stays in the author's own voice, and it adds no ideas of its own. Nothing in your book changes until you have looked at the result and chosen to use it. The text is sent to an AI service to do this.</p>
                   <div role="radiogroup" aria-label="How much to tidy" className="grid gap-2 sm:grid-cols-2">
-                    {([["full", "Full", "Also removes calls to the audience such as \"Are you following me?\". Best for a recording."], ["light", "Light", "Fillers and repeats only. Keeps everything the preacher asked the room."]] as const).map(([k, label, note]) => (
+                    {([["full", "Full", "Also removes calls to the audience such as \"Are you following me?\". Best for a recording."], ["light", "Light", "Fillers and repeats only. Keeps everything the speaker asked the room."]] as const).map(([k, label, note]) => (
                       <button key={k} type="button" role="radio" aria-checked={strength === k} onClick={() => setStrength(k)} className={cn("rounded-[12px] border-2 p-3 text-left", strength === k ? "border-brand-500 bg-brand-500/10" : "border-line hover:bg-sand")}>
                         <span className="block text-[14px] font-bold">{label}</span>
                         <span className="block text-[12px] text-muted">{note}</span>
                       </button>
                     ))}
                   </div>
+                  <label className="block text-[13px]"><span className="font-bold">What kind of book is this?</span>
+                    <select className="mt-1 block h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] text-ink" value={book.settings.kind ?? "general"} onChange={(e) => edit({ settings: { kind: e.target.value as NonNullable<SermonBook["settings"]["kind"]> } })}>
+                      <option value="general">General (a talk, speech, interview or story)</option>
+                      <option value="memoir">Life story or memoir</option>
+                      <option value="teaching">Teaching, business or self-help</option>
+                      <option value="sermon">Sermon or Christian teaching</option>
+                    </select>
+                  </label>
                   <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-line p-3 text-[13px]">
-                    <input type="checkbox" className="mt-0.5 size-4" checked={scripture} onChange={(e) => setScripture(e.target.checked)} />
+                    <input type="checkbox" className="mt-0.5 size-4" checked={quotes} onChange={(e) => setQuotes(e.target.checked)} />
                     <span>
-                      <span className="block font-bold">Put in the Bible passages the preacher opens</span>
-                      <span className="block text-muted">When the preacher says "open Genesis 1:1" and reads it, the King James text goes in with its reference, and the talk around it is tightened. Their points all stay. You will see everything before it is used.</span>
+                      <span className="block font-bold">Mark the lines worth quoting</span>
+                      <span className="block text-muted">Up to two short, memorable lines in each part are set apart as quotes. Each one is copied word for word from your text, never made up.</span>
                     </span>
                   </label>
+                  {book.settings.kind === "sermon" && (
+                    <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-line p-3 text-[13px]">
+                      <input type="checkbox" className="mt-0.5 size-4" checked={scripture} onChange={(e) => setScripture(e.target.checked)} />
+                      <span>
+                        <span className="block font-bold">Put in the Bible passages the preacher opens</span>
+                        <span className="block text-muted">When the preacher says "open Genesis 1:1" and reads it, the King James text goes in with its reference, and the talk around it is tightened. Their points all stay.</span>
+                      </span>
+                    </label>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" disabled={tidyBusy} onClick={() => void beginTidy()} className={gradientButton}>{tidyBusy ? "Starting…" : "Start tidying"}</button>
                     <button type="button" onClick={() => setTidyOpen(false)} className={smallButton}>Not now</button>

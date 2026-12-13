@@ -4,7 +4,7 @@
  */
 
 export type DesignKey = "classic" | "modern" | "study" | "devotional" | "bold" | "booklet";
-export type BookSettings = { accent: string; font: "auto" | "serif" | "sans"; size: 0 | 1 | 2 };
+export type BookSettings = { accent: string; font: "auto" | "serif" | "sans"; size: 0 | 1 | 2; /** What the book is, so the AI knows what to do with it. */ kind?: "general" | "memoir" | "teaching" | "sermon" };
 export type BookChapter = { id: string; title: string; body: string };
 
 /** 6 by 9 inch page (the same shape as the cover), drawn 420 wide. Text sizes below are in the same units, so 10.5 here is 10.5 pt on paper. */
@@ -208,6 +208,10 @@ export function paginateBook(input: { design: DesignKey; settings: BookSettings;
     const blocks: Block[] = [{ html: headHtml(st, i + 1, ch.title) }];
     paragraphs(ch.body).forEach((p, k) => {
       const first = k === 0;
+      if (p.startsWith("> ")) {
+        blocks.push({ html: quoteHtml(st, p.slice(2)) });
+        return;
+      }
       blocks.push({ html: pItem(st, p, first), text: p, make: (t) => pItem(st, t, false) });
     });
     const out = pour(blocks, st, max - pages.length);
@@ -218,6 +222,11 @@ export function paginateBook(input: { design: DesignKey; settings: BookSettings;
 }
 
 const pItem = (st: Style, text: string, first: boolean) => pHtml(st, text, first);
+
+/** A line the author marked to be quoted: set apart with a bar in the accent colour. */
+function quoteHtml(st: Style, text: string): string {
+  return `<blockquote style="margin:${st.lh * 0.5}px 0 ${st.lh * 0.8}px;padding:0 0 0 ${st.size * 1.1}px;border-left:2px solid ${st.s.accent};font-style:italic;text-align:left;color:#333">${esc(text)}</blockquote>`;
+}
 
 function contentsPages(st: Style, starts: PagedBook["starts"]): string[] {
   if (starts.length === 0) return [];

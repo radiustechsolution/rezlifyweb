@@ -39,6 +39,12 @@ export function TidyReview({ draft, busy, error, onUse, onKeep }: { draft: TidyD
         <Stat label="To check" value={String(draft.doubts)} note={draft.doubts ? "marked in yellow" : "none marked"} />
       </ul>
 
+      {(draft.quotes ?? 0) > 0 && (
+        <p role="status" className="m-0 rounded-[12px] border border-line bg-sand px-4 py-3 text-[13px]">
+          {draft.quotes === 1 ? "One line was" : `${draft.quotes} lines were`} marked as worth quoting. {draft.quotes === 1 ? "It appears" : "They appear"} as a set-apart quote after the paragraph {draft.quotes === 1 ? "it comes" : "they come"} from, in the book, the reader and the PDF. Every one is copied word for word from the text. Delete the &gt; at the start of a line to turn it back into normal text.
+        </p>
+      )}
+
       {(draft.scriptures ?? 0) > 0 && (
         <p role="status" className="m-0 rounded-[12px] border border-line bg-sand px-4 py-3 text-[13px]">
           {draft.scriptures === 1 ? "One Bible passage was" : `${draft.scriptures} Bible passages were`} put in from the King James Version, where the preacher opened {draft.scriptures === 1 ? "it" : "them"}, with the reference after each. The talk around {draft.scriptures === 1 ? "it was" : "them was"} tightened. Read it to be sure it still says what the preacher meant.
@@ -84,7 +90,7 @@ export function TidyReview({ draft, busy, error, onUse, onKeep }: { draft: TidyD
           {chapter && (
             <div className="max-h-[46vh] overflow-y-auto rounded-[12px] border border-line p-4">
               <p className="m-0 mb-2 text-[12px] text-muted">{wc(chapter.body).toLocaleString()} words</p>
-              {chapter.body.split(/\n\s*\n/).map((p, i) => <p key={i} className="m-0 mb-3 text-[14px] leading-relaxed"><Marked text={p} /></p>)}
+              {chapter.body.split(/\n\s*\n/).map((p, i) => p.startsWith("> ") ? <blockquote key={i} className="m-0 mb-3 border-l-2 border-brand-500 pl-3 text-[14px] italic leading-relaxed"><Marked text={p.slice(2)} /></blockquote> : <p key={i} className="m-0 mb-3 text-[14px] leading-relaxed"><Marked text={p} /></p>)}
             </div>
           )}
         </div>
