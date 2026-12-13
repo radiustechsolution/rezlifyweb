@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MAX_LIST_ITEMS, uploadSitePhoto, type ListKind } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ICONS, ICON_KEYS, Icon, isIconKey } from "../site-templates/shared/icons";
 import { LinkChooser, type PageChoice } from "./LinkChooser";
+import { fetchGalleries, type Gallery } from "@/lib/site-galleries";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -27,12 +28,49 @@ function Box({ label, long, value, busy, onCommit }: { label: string; long?: boo
   );
 }
 
+/** A row's link to its photos: one of the owner's albums, or a link they paste. */
+function AlbumLink({ label, value, galleries, busy, onPick }: { label: string; value: string; galleries: Gallery[] | null; busy: boolean; onPick: (value: string) => void }) {
+  const match = galleries?.find((g) => g.shareUrl === value);
+  const [pasting, setPasting] = useState(false);
+  const custom = pasting || (!!value && !match);
+  const chosen = match ? match.shareUrl : custom ? "__link" : "";
+  return (
+    <div className="space-y-1.5">
+      <label className="block">
+        <span className="text-[12px] text-muted">{label}</span>
+        <select className={cn(field, "mt-0.5")} value={chosen} disabled={busy || galleries === null} onChange={(e) => {
+          const v = e.target.value;
+          if (v === "__link") return setPasting(true);
+          setPasting(false);
+          if (v !== value) onPick(v);
+        }}>
+          <option value="">No photos link</option>
+          {(galleries ?? []).map((g) => (
+            <option key={g.id} value={g.shareUrl}>{g.title}{!g.isActive || g.isExpired ? " (its link is switched off)" : ""}</option>
+          ))}
+          <option value="__link">A link I paste</option>
+        </select>
+      </label>
+      {galleries !== null && galleries.length === 0 && <p className="m-0 text-[12px] text-muted">You have no albums yet. Make one in <a href="/account/website/galleries" className="font-semibold text-ink underline">Galleries</a>, then choose it here.</p>}
+      {custom && <Box key={value} label="Paste the link" value={match ? "" : value} busy={busy} onCommit={(v) => onPick(v)} />}
+    </div>
+  );
+}
+
 /** Add, change, reorder and remove the rows inside a section. */
 export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: ListKind; content: Record<string, unknown>; busy: boolean; pages?: PageChoice[]; onSave: (content: Record<string, unknown>) => Promise<void> }) {
   const rows: Row[] = Array.isArray(content.items) ? (content.items as unknown[]).filter((r): r is Row => !!r && typeof r === "object") : [];
   const [sending, setSending] = useState<number | null>(null);
   const [error, setError] = useState("");
   const locked = busy || sending !== null;
+  const wantsAlbums = kind.fields.some((f) => f.album);
+  const [galleries, setGalleries] = useState<Gallery[] | null>(null);
+  useEffect(() => {
+    if (!wantsAlbums) return;
+    let live = true;
+    fetchGalleries().then((g) => live && setGalleries(g)).catch(() => live && setGalleries([]));
+    return () => { live = false; };
+  }, [wantsAlbums]);
 
   const save = (items: Row[]) => onSave({ ...content, items });
   const change = (i: number, key: string, value: string) => save(rows.map((r, n) => (n === i ? { ...r, [key]: value } : r)));
@@ -73,7 +111,9 @@ export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: 
               </span>
             </div>
             {kind.fields.map((f) =>
-              f.key === "link" ? (
+              f.album ? (
+                <AlbumLink key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} galleries={galleries} busy={locked} onPick={(v) => void change(i, f.key, v)} />
+              ) : f.key === "link" ? (
                 <LinkChooser key={`${f.key}-${String(row[f.key] ?? "")}`} label={f.label.replace(/ \(leave empty[^)]*\)/, "")} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} pages={pages} onPick={(v) => void change(i, f.key, v)} />
               ) : f.icon ? (
                 <IconPicker key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onPick={(v) => void change(i, f.key, v)} />
