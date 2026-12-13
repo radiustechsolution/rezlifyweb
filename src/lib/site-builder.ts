@@ -1165,7 +1165,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
 export const MAX_SECTION_PHOTOS = 8;
 
 /** The rows inside a section (events, messages, questions…) and the boxes each row has. */
-export type ListField = { key: string; label: string; long?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean };
+export type ListField = { key: string; label: string; long?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean; /** Pick one of the owner's recordings (or upload one, or paste a link). */ audio?: boolean };
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
@@ -1228,7 +1228,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     books: { noun: "book", fields: [{ key: "title", label: "Book title" }, { key: "series", label: "Series, like Prayer" }, { key: "text", label: "What the book is about", long: true }, { key: "photo", label: "Cover picture (we make one if you leave this)", photo: true }, { key: "price", label: "Price, like ₦2,000 (write Free for a free book)" }, { key: "pages", label: "Size, like 64 pages" }, { key: "readUrl", label: "Link to read it online" }, { key: "pdfUrl", label: "Link to the PDF (free books)" }, { key: "buyUrl", label: "Link to buy it (priced books)" }] },
     ministries: { noun: "team", fields: [{ key: "name", label: "Team name" }, { key: "text", label: "One line about it", long: true }, { key: "photo", label: "Photo", photo: true }] },
     events: { noun: "event", fields: [{ key: "name", label: "Event name" }, { key: "day", label: "Day, like 14" }, { key: "month", label: "Month, like NOV" }, { key: "time", label: "Time" }, { key: "place", label: "Place" }, { key: "text", label: "A few words about it", long: true }, { key: "photo", label: "Photo", photo: true }, { key: "photosUrl", label: "Photos of this event", album: true }] },
-    sermons: { noun: "message", fields: [{ key: "title", label: "Title" }, { key: "speaker", label: "Speaker" }, { key: "date", label: "Date" }, { key: "length", label: "Length, like 48 min" }, { key: "text", label: "A few words about it (shown on the first message)", long: true }, { key: "photo", label: "Thumbnail (a YouTube video shows its own picture when you leave this empty)", photo: true }, { key: "videoUrl", label: "Video link (YouTube plays on the page)" }, { key: "audioUrl", label: "Audio link (plays on the page)" }] },
+    sermons: { noun: "message", fields: [{ key: "title", label: "Title" }, { key: "speaker", label: "Speaker" }, { key: "date", label: "Date" }, { key: "length", label: "Length, like 48 min" }, { key: "text", label: "A few words about it (shown on the first message)", long: true }, { key: "photo", label: "Thumbnail (a YouTube video shows its own picture when you leave this empty)", photo: true }, { key: "videoUrl", label: "Video link (YouTube plays on the page)" }, { key: "audioUrl", label: "Audio link (plays on the page)", audio: true }] },
     give: { noun: "gift", fields: [{ key: "title", label: "Kind of gift, like Tithe" }, { key: "text", label: "One line", long: true }] },
     reviews: { noun: "story", fields: [{ key: "name", label: "Name" }, { key: "text", label: "Their testimony", long: true }, { key: "role", label: "Where they are from" }, { key: "photo", label: "Their photo (optional)", photo: true }] },
   },
@@ -1258,7 +1258,7 @@ function baseListFor(type: string): ListKind | null {
         noun: "message",
         fields: [
           { key: "title", label: "Title" }, { key: "speaker", label: "Speaker" }, { key: "date", label: "Date" }, { key: "length", label: "Length" },
-          { key: "videoUrl", label: "Video link" }, { key: "audioUrl", label: "Audio download link" },
+          { key: "videoUrl", label: "Video link" }, { key: "audioUrl", label: "Audio download link", audio: true },
         ],
       };
     case "events":
