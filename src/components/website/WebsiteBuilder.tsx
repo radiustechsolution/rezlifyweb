@@ -25,6 +25,8 @@ import {
   savePage,
   switchDesign,
   undoDesign,
+  undoEdit,
+  redoEdit,
   SiteError,
   type MySite,
 } from "@/lib/site-builder";
@@ -181,6 +183,23 @@ export function WebsiteBuilder() {
     };
   }, [flash]);
 
+  // Undo and redo. Ctrl+Z / Cmd+Z goes back, Ctrl+Shift+Z or Ctrl+Y goes forward. Typing boxes keep the browser's own undo.
+  const stepRef = useRef<(dir: "undo" | "redo") => void>(() => {});
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const dir = k === "z" ? (e.shiftKey ? "redo" : "undo") : k === "y" && !e.shiftKey ? "redo" : null;
+      if (!dir) return;
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && (el.isContentEditable || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return;
+      e.preventDefault();
+      stepRef.current(dir);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (error) return <p className="p-6 text-center text-sm text-muted">{error}</p>;
   if (site === undefined) return <BuilderLoading label="Opening your website…" />;
   if (site === null)
@@ -215,6 +234,21 @@ export function WebsiteBuilder() {
   const progress = siteProgress(site);
   const live = !!site.publishedAt && !site.hasUnpublishedChanges;
   const readyShop = site.productCount > 0 ? site.pages.find((p) => !p.isVisible && p.sections.some((s) => s.type === "products")) : undefined;
+  const history = site.history ?? { undo: 0, redo: 0 };
+
+  /** One step back or forward. Typing in progress is saved first, and the page being worked on stays open. */
+  function stepHistory(dir: "undo" | "redo") {
+    if (busy || (dir === "undo" ? history.undo : history.redo) === 0) return;
+    const key = page.key;
+    endEditing();
+    window.setTimeout(() => {
+      void run(() => (dir === "undo" ? undoEdit() : redoEdit())).then(() => {
+        setPageId(latest.current?.pages.find((p) => p.key === key)?.id ?? null);
+        setSelectedId(null);
+      });
+    }, 400);
+  }
+  stepRef.current = stepHistory;
 
   function choosePage(id: number) {
     setPageId(id);
@@ -315,6 +349,14 @@ export function WebsiteBuilder() {
         </div>
 
         <div className="flex items-center justify-end gap-2">
+          <div className="inline-flex rounded-[12px] bg-sand p-1" role="group" aria-label="Undo and redo">
+            <button type="button" disabled={busy || history.undo === 0} onClick={() => stepHistory("undo")} aria-label="Undo" title="Undo (Ctrl+Z)" className="flex size-9 items-center justify-center rounded-[9px] text-ink hover:bg-card disabled:opacity-35 disabled:hover:bg-transparent">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            </button>
+            <button type="button" disabled={busy || history.redo === 0} onClick={() => stepHistory("redo")} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="flex size-9 items-center justify-center rounded-[9px] text-ink hover:bg-card disabled:opacity-35 disabled:hover:bg-transparent">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>
+            </button>
+          </div>
           <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch the builder to light mode" : "Switch the builder to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"} className="flex size-10 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
             <Ico name={theme === "dark" ? "sun" : "moon"} />
           </button>

@@ -42,6 +42,8 @@ export type SitePage = {
 
 export type MySite = {
   id: string;
+  /** How many changes can be undone and redone. Kept by the server, so it survives a reload. */
+  history?: { undo: number; redo: number };
   templateKey: string;
   mode: "light" | "dark";
   grain?: "off" | "subtle" | "film" | null;
@@ -154,6 +156,10 @@ export const switchDesign = (templateKey: string) => call<{ data: MySite; messag
 
 /** Back to the design before the last change, with the owner's words as they were. */
 export const undoDesign = () => call<{ data: MySite; message: string }>("/api/me/site/template/undo", json("POST"));
+
+/** One step back or forward in the builder (not just the design). The server keeps the history. */
+export const undoEdit = () => call<{ data: MySite; message: string }>("/api/me/site/undo", json("POST"));
+export const redoEdit = () => call<{ data: MySite; message: string }>("/api/me/site/redo", json("POST"));
 
 /** AI writes the website's empty [bracketed] parts from what the owner says about the business. Nothing is published. */
 export type AiFillResult = { data: MySite; filled: number; remaining: number; message: string };
