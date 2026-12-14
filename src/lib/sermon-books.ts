@@ -16,7 +16,7 @@ export type BookShare = { enabled: boolean; token: string | null; hasPin: boolea
 export type BookTranscript = { status: "working" | "ready" | "failed"; progress: number; error: string | null };
 
 /** The AI tidy of a book's text: how far it has got. */
-export type BookTidy = { status: "working" | "ready" | "failed"; progress: number; error: string | null };
+export type BookTidy = { status: "working" | "ready" | "failed"; progress: number; error: string | null; /** What the AI is doing: tidying the text, planning the chapters, or writing them. */ mode?: "tidy" | "planning" | "writing"; /** How many chapters are being written (writing only). */ chapters?: number };
 
 /** The tidied version, waiting for the author to accept it. Doubtful words are wrapped in ⟦ ⟧. */
 export type TidyDraft = {

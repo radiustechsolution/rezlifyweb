@@ -403,7 +403,8 @@ export function BookEditor({ id }: { id: number }) {
             </>
           ) : (
             <>
-              <h2 className="m-0 text-[17px] font-extrabold">{writing ? "Writing your book" : "Tidying your text"}</h2>
+              <h2 className="m-0 text-[17px] font-extrabold">{book.tidy.mode === "writing" || writing ? "Writing your book" : book.tidy.mode === "planning" ? "Planning your book" : "Tidying your text"}</h2>
+              {(book.tidy.mode === "writing" || writing) && <p className="m-0 mb-2 text-sm font-semibold">{book.tidy.chapters ? `${book.tidy.chapters} chapters, written one at a time.` : "Written one chapter at a time."} A full book can take 10 minutes or more.</p>}
               <p className="m-0 text-sm text-muted">This takes a few minutes for a long recording. You can leave this page and come back, and it keeps going. Your own text is not touched until you choose.</p>
               <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={book.tidy.progress} className="h-2 overflow-hidden rounded-full bg-sand">
                 <div className="h-2 rounded-full bg-brand-500 transition-all" style={{ width: `${Math.max(4, book.tidy.progress)}%` }} />
