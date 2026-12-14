@@ -35,7 +35,7 @@ import { PagesPanel } from "./builder/PagesPanel";
 import { PublishDialog } from "./PublishDialog";
 import { SharePreview } from "./SharePreview";
 import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
-import { wordsOf } from "./builder/previewBridge";
+import { endEditing, wordsOf } from "./builder/previewBridge";
 import { writeWords, type Run } from "@/lib/rich";
 import { Ico } from "./builder/icons";
 import { SectionEditor } from "./builder/SectionEditor";
@@ -152,6 +152,34 @@ export function WebsiteBuilder() {
     },
     [flash],
   );
+
+  // Ctrl+S (Cmd+S on a Mac): finish any typing, press the Save button of the panel being used, and say it is saved.
+  useEffect(() => {
+    const save = () => {
+      const active = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      endEditing();
+      active?.blur();
+      let pressed = false;
+      editorBox.current?.querySelectorAll<HTMLButtonElement>("[data-save]:not([disabled])").forEach((button) => {
+        if (button.dataset.save === "form" && !(active && button.closest("form")?.contains(active))) return;
+        button.click();
+        pressed = true;
+      });
+      if (!pressed) flash("All your changes are saved.");
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("rz-save", save);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("rz-save", save);
+    };
+  }, [flash]);
 
   if (error) return <p className="p-6 text-center text-sm text-muted">{error}</p>;
   if (site === undefined) return <BuilderLoading label="Opening your website…" />;

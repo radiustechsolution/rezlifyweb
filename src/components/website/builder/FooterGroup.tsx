@@ -151,7 +151,7 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
         )}
       </div>
 
-      <button type="submit" disabled={busy} className="inline-flex h-10 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+      <button type="submit" data-save="form" disabled={busy} className="inline-flex h-10 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
         {busy ? "Saving…" : "Save footer"}
       </button>
     </form>

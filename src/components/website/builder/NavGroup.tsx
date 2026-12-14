@@ -325,7 +325,7 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <button
           type="button"
-          disabled={busy || !dirty}
+          data-save="dirty" disabled={busy || !dirty}
           className="inline-flex h-10 items-center justify-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50"
           onClick={() => {
             const found = problem(ordered);

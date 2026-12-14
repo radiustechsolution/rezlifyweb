@@ -220,7 +220,7 @@ function DetailsForm({ site, busy, onSave }: { site: MySite; busy: boolean; onSa
           <input className={cn(fieldClass, "mt-1")} value={form[key]} placeholder={placeholder} onChange={set(key)} />
         </label>
       ))}
-      <button type="submit" disabled={busy || form.title.trim().length < 2} className="h-10 w-full rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+      <button type="submit" data-save="form" disabled={busy || form.title.trim().length < 2} className="h-10 w-full rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
         Save
       </button>
     </form>
@@ -244,7 +244,7 @@ function SocialForm({ site, busy, onSave }: { site: MySite; busy: boolean; onSav
           <input className={cn(fieldClass, "mt-1")} value={links[p.key] ?? ""} placeholder={p.hint} autoCapitalize="none" onChange={(e) => setLinks({ ...links, [p.key]: e.target.value })} />
         </label>
       ))}
-      <button type="submit" disabled={busy} className="h-10 w-full rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
+      <button type="submit" data-save="form" disabled={busy} className="h-10 w-full rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">
         Save
       </button>
     </form>

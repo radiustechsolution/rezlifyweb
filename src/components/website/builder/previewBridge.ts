@@ -505,8 +505,18 @@ export function wirePreview(doc: Document, handlers: () => Handlers): () => void
     }
   };
 
+  const onSaveKey = (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      window.dispatchEvent(new Event("rz-save"));
+    }
+  };
   doc.addEventListener("click", onClick, true);
-  return () => doc.removeEventListener("click", onClick, true);
+  doc.addEventListener("keydown", onSaveKey, true);
+  return () => {
+    doc.removeEventListener("click", onClick, true);
+    doc.removeEventListener("keydown", onSaveKey, true);
+  };
 }
 
 /** Outlines the chosen section in the preview. Answers whether the section is on this page. */
