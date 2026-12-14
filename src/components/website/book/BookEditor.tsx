@@ -601,7 +601,6 @@ export function BookEditor({ id }: { id: number }) {
                     <div className="flex flex-wrap gap-1.5">
                       <button type="button" onClick={() => { setChapters([...chapters, newChapter()]); setActive(chapters.length); }} className={smallButton}>Add chapter</button>
                       <button type="button" onClick={() => setPasting(true)} className={smallButton}>Paste text</button>
-                      {wordTotal >= 150 && <button type="button" onClick={() => setTidyOpen((o) => !o)} aria-expanded={tidyOpen} className={smallButton}>Tidy with AI</button>}
                       {wordTotal >= 150 && <button type="button" disabled={tidyBusy} onClick={() => void beginWrite()} title="The AI reads your text and writes it as a book with chapters" className={smallButton}>Write as a book</button>}
                     </div>
                   </div>
