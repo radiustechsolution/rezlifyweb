@@ -26,3 +26,6 @@ export async function fetchWaiting(id: number): Promise<{ plan: WritePlan } | { 
   }
   return { draft: d };
 }
+
+/** Carries on writing a book that stopped part-way, keeping the chapters already written. */
+export const retryWriteBook = (id: number) => call<{ data: SermonBook }>(`/api/me/books/${id}/write/retry`, json("POST")).then((r) => r.data);

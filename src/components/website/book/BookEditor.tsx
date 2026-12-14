@@ -15,7 +15,7 @@ import { ShareBox } from "./ShareBox";
 import { SellBox } from "./SellBox";
 import { TidyReview } from "./TidyReview";
 import { WritePlan } from "./WritePlan";
-import { fetchWaiting, startWriteBook, startWritePlan, type WritePlan as WritePlanData, type WriteChoices } from "@/lib/book-writing";
+import { fetchWaiting, retryWriteBook, startWriteBook, startWritePlan, type WritePlan as WritePlanData, type WriteChoices } from "@/lib/book-writing";
 import { BackLook } from "./BackLook";
 import { BackLayoutPicker } from "./BackLayouts";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
@@ -282,6 +282,20 @@ export function BookEditor({ id }: { id: number }) {
     }
   }
 
+  /** After a failure while writing a book: carry on, keeping the chapters already written. */
+  async function retryWrite() {
+    setError("");
+    setTidyBusy(true);
+    try {
+      setWriting(true);
+      setBook(await retryWriteBook(id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The book could not be carried on.");
+    } finally {
+      setTidyBusy(false);
+    }
+  }
+
   async function useTidy() {
     setError("");
     setTidyBusy(true);
@@ -388,11 +402,11 @@ export function BookEditor({ id }: { id: number }) {
         <div className="mx-auto w-full max-w-lg space-y-4 rounded-[18px] border border-line bg-card p-6 text-center shadow-card">
           {failed ? (
             <>
-              <h2 className="m-0 text-[17px] font-extrabold">The text could not be tidied</h2>
+              <h2 className="m-0 text-[17px] font-extrabold">{book.tidy.mode === "writing" ? "The book could not be finished" : "The text could not be tidied"}</h2>
               <p role="alert" className="m-0 text-sm text-muted">{book.tidy.error ?? "Something went wrong."} Your own text is safe and unchanged.</p>
               {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" disabled={tidyBusy} onClick={() => void beginTidy()} className={gradientButton}>Try again</button>
+                <button type="button" disabled={tidyBusy} onClick={() => void (book.tidy?.mode === "writing" ? retryWrite() : beginTidy())} className={gradientButton}>{book.tidy.mode === "writing" ? "Carry on writing" : "Try again"}</button>
                 <button type="button" disabled={tidyBusy} onClick={() => void keepMine()} className={smallButton}>Keep my text</button>
               </div>
             </>
