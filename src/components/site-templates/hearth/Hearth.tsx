@@ -139,7 +139,7 @@ function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site:
         links={links}
         actions={
           <div className="flex items-center gap-2">
-            <BasketButton />
+            {(site.pages.some((pg) => pg.sections.some((sec) => sec.type === "products")) || (site.products?.length ?? 0) > 0) && <BasketButton />}
             <span className={cn("contents", mm !== "strip" && mm !== "bottom" && "max-md:hidden")}>{buttons}</span>
             <MobileMenu style={mm} links={links} buttons={buttons} />
           </div>

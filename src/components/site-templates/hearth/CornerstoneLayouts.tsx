@@ -5,6 +5,8 @@ import { safeUrl, youtubeThumb } from "../anchor/helpers";
 import { Words } from "./Words";
 import { PlayVideo } from "../shared/PlayVideo";
 import { PlayInBar } from "../shared/SitePlayer";
+import { ShareButton, Spotlight } from "./Share";
+import { slugsOf } from "./slugs";
 
 const muted = { color: "var(--an-mu)" } as const;
 
@@ -120,6 +122,7 @@ export function SermonStack({ list, moving }: { list: StackMessage[]; moving: bo
   const box = useRef<HTMLDivElement>(null);
   const [sound, setSound] = useState<number | null>(null);
   const shown = list.slice(0, 5);
+  const slugs = slugsOf(list.map((x) => x.title), "message");
 
   useEffect(() => {
     const root = box.current;
@@ -156,12 +159,13 @@ export function SermonStack({ list, moving }: { list: StackMessage[]; moving: bo
 
   return (
     <div ref={box} className={moving ? "cs-stack" : "cs-stack cs-flat"}>
+      <Spotlight param="message" prefix="msg" slugs={slugs} />
       {shown.map((m, n) => {
         const video = safeUrl(m.videoUrl);
         const audio = safeUrl(m.audioUrl);
         const src = safeUrl(m.photo) ?? youtubeThumb(m.videoUrl, "hq");
         return (
-          <article key={n} data-cs-card className="cs-stack-card" style={{ ["--i" as string]: n }}>
+          <article key={n} id={`msg-${slugs[n]}`} data-cs-card className="cs-stack-card" style={{ ["--i" as string]: n }}>
             <div className="cs-stack-text">
               <div className="text-[13px]" style={muted}>{[m.date, m.speaker].filter(Boolean).join(" · ")}</div>
               <h3 className="hr-h m-0 mt-2 text-[clamp(24px,3.4vw,32px)] !leading-[1.12]">{m.title}</h3>
@@ -173,6 +177,7 @@ export function SermonStack({ list, moving }: { list: StackMessage[]; moving: bo
                   <button type="button" className="hr-btn hr-btn-fill cursor-pointer" onClick={() => setSound(sound === n ? null : n)}><span className="inline-flex items-center gap-2">Listen <Triangle size={14} /></span></button>
                 ) : null}
                 {m.length && <span className="text-[13px]" style={muted}>{m.length}</span>}
+                <ShareButton param="message" prefix="msg" slug={slugs[n]} title={m.title ?? "this message"} />
               </div>
               {audio && sound === n && <PlayInBar url={audio} label={m.title ?? "message"} speaker={m.speaker} onClose={() => setSound(null)} />}
             </div>

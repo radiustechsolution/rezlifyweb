@@ -7,6 +7,8 @@ import { PlayVideo } from "../shared/PlayVideo";
 import { SiteButton } from "../shared/btn";
 import { BeaconNotice } from "./BeaconClient";
 import type { Message } from "./Messages";
+import { ShareButton, Spotlight } from "./Share";
+import { slugsOf } from "./slugs";
 
 const muted = { color: "var(--an-mu)" } as const;
 const white: CSSProperties = { background: "#FFFFFF", color: "#0D0C1D", borderColor: "#FFFFFF" };
@@ -91,6 +93,7 @@ export function MissionMarquee({ c, site, moving }: { c: Record<string, unknown>
 export function LatestSermon({ list, c, site }: { list: Message[]; c: Record<string, unknown>; site: PublishedSite }) {
   const m = list[0];
   if (!m) return null;
+  const slug = slugsOf(list.map((x) => x.title), "message")[0];
   const bg = safeUrl(c.photo) ?? safeUrl(m.photo) ?? youtubeThumb(m.videoUrl, "max");
   const video = safeUrl(m.videoUrl);
   const audio = safeUrl(m.audioUrl);
@@ -99,7 +102,8 @@ export function LatestSermon({ list, c, site }: { list: Message[]; c: Record<str
   const btn = "hr-btn !min-h-[48px] !px-6";
 
   return (
-    <div className="bc-sermon hr-pic relative an-rv" style={{ color: "#fff" }}>
+    <div id={`msg-${slug}`} className="bc-sermon hr-pic relative an-rv" style={{ color: "#fff" }}>
+      <Spotlight param="message" prefix="msg" slugs={[slug]} />
       {bg && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={bg} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
@@ -116,6 +120,7 @@ export function LatestSermon({ list, c, site }: { list: Message[]; c: Record<str
             <a href={all} className={btn} style={{ ...accent, fontWeight: 700 }}>{label}</a>
           )}
           <a href={all} className={btn} style={{ ...white, fontWeight: 700 }}>All sermons</a>
+          <ShareButton param="message" prefix="msg" slug={slug} title={m.title ?? "this sermon"} className={btn} style={{ ...white, fontWeight: 700 }} />
         </div>
       </div>
     </div>
