@@ -6,7 +6,7 @@ import { AUDIO_ACCEPT, fetchAudios, formatLength, uploadAudio, waitForAudio, typ
 import { smallButton } from "./BookFrame";
 
 /** The longest recording that can become a book, in seconds (the server enforces the same limit). */
-export const MAX_RECORDING_SECONDS = 7200;
+export const MAX_RECORDING_SECONDS = 14400;
 
 /** Choose a recording from the audio library, or upload a new one. */
 export function RecordingPicker({ value, onPick }: { value: number | null; onPick: (audio: SiteAudio) => void }) {
@@ -64,7 +64,7 @@ export function RecordingPicker({ value, onPick }: { value: number | null; onPic
                   className={cn("flex w-full items-center justify-between gap-3 rounded-[10px] border px-3 py-2 text-left text-[14px] disabled:opacity-50", on ? "border-brand-500 bg-brand-500/10" : "border-line-strong bg-card hover:border-ink/40")}
                 >
                   <span className="min-w-0 truncate font-semibold">{a.title}</span>
-                  <span className="shrink-0 text-[12px] text-muted">{tooLong ? "Over 2 hours" : formatLength(a.seconds)}</span>
+                  <span className="shrink-0 text-[12px] text-muted">{tooLong ? "Over 4 hours" : formatLength(a.seconds)}</span>
                 </button>
               </li>
             );

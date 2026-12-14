@@ -115,7 +115,7 @@ export function BookWorkspace() {
             <form ref={formRef} onSubmit={start} className="space-y-3 rounded-[14px] border border-line p-4">
               {from === "recording" && (
                 <div className="space-y-1">
-                  <p className="m-0 text-[13px] text-muted">Choose a recording. Recordings up to 2 hours long, in English.</p>
+                  <p className="m-0 text-[13px] text-muted">Choose a recording. Recordings up to 4 hours long, in English.</p>
                   <RecordingPicker value={audio?.id ?? null} onPick={(a) => { setError(""); setAudio(a); setTitle((t) => t || a.title); }} />
                 </div>
               )}
