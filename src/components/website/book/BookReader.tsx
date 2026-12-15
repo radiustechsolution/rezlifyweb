@@ -171,7 +171,7 @@ export function BookReader({ token }: { token: string }) {
 
   if (!book || !paged) return null;
 
-  if (view === "start") return <StartScreen token={token} book={book} reads={meta?.reads} paged={paged} resume={index > 0} pin={pin.current} onStart={() => setView("pages")} onText={() => setView("text")} onJump={(i) => { setIndex(i); setView("pages"); }} />;
+  if (view === "start") return <StartScreen token={token} book={book} reads={meta?.reads} ai={meta?.madeWithAi} paged={paged} resume={index > 0} pin={pin.current} onStart={() => setView("pages")} onText={() => setView("text")} onJump={(i) => { setIndex(i); setView("pages"); }} />;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[640px] flex-col text-ink">
@@ -187,7 +187,7 @@ export function BookReader({ token }: { token: string }) {
   );
 }
 
-function StartScreen({ token, book, reads, paged, resume, pin, onStart, onText, onJump }: { token: string; book: PublicBook; reads?: number; paged: PagedBook; resume: boolean; pin: string; onStart: () => void; onText: () => void; onJump: (leaf: number) => void }) {
+function StartScreen({ token, book, reads, ai, paged, resume, pin, onStart, onText, onJump }: { token: string; book: PublicBook; reads?: number; ai?: boolean; paged: PagedBook; resume: boolean; pin: string; onStart: () => void; onText: () => void; onJump: (leaf: number) => void }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   async function pdf() {
@@ -217,6 +217,7 @@ function StartScreen({ token, book, reads, paged, resume, pin, onStart, onText, 
           <h1 className="m-0 font-serif text-2xl leading-tight">{book.title}</h1>
           {book.subtitle && <p className="m-0 mt-1 text-sm text-muted">{book.subtitle}</p>}
           <p className="m-0 mt-1 text-sm text-muted">{[book.author, `${paged.pages.length} ${paged.pages.length === 1 ? "page" : "pages"}`, readsText(reads)].filter(Boolean).join(" · ")}</p>
+          {ai && <p className="m-0 mt-1 text-xs text-muted">Written with AI. Please check any facts that matter to you.</p>}
         </div>
         <div className="flex w-full flex-col gap-2">
           <button type="button" onClick={onStart} className={primary}>{resume ? "Continue reading" : "Start reading"}</button>

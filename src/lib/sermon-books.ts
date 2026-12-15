@@ -57,6 +57,9 @@ export type SermonBook = {
   share: BookShare | null;
   /** How many different people have opened the shared book. */
   reads?: number;
+  /** The book was started from an idea and written by the AI. */
+  madeWithAi?: boolean;
+  fromIdea?: boolean;
   /** Null for a book that was not started from a recording. */
   transcript: BookTranscript | null;
   /** Null when no tidy is running or waiting. */

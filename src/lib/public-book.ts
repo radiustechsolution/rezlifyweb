@@ -2,7 +2,7 @@ import { call, SiteError } from "@/lib/site-builder";
 import type { BookChapter, BookSettings, DesignKey } from "@/lib/book-pages";
 
 /** What anyone with the link sees before a PIN. */
-export type PublicMeta = { title: string; subtitle: string | null; author: string | null; hasPin: boolean; reads: number; rating: number | null; ratingCount: number; hasCover: boolean; allowPdf: boolean; updatedAt: string };
+export type PublicMeta = { title: string; subtitle: string | null; author: string | null; hasPin: boolean; reads: number; madeWithAi?: boolean; rating: number | null; ratingCount: number; hasCover: boolean; allowPdf: boolean; updatedAt: string };
 
 /** The book itself. */
 export type PublicBook = { title: string; subtitle: string | null; author: string | null; design: DesignKey; settings: BookSettings; chapters: BookChapter[]; hasCover: boolean; allowPdf: boolean; updatedAt: string };

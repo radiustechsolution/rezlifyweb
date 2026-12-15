@@ -13,6 +13,7 @@ import { studioHref } from "@/lib/studio-host";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
 import { useCoverFonts } from "./BookPreview";
 import { RecordingPicker } from "./RecordingPicker";
+import { AiBookForm } from "./AiBookForm";
 
 /** The person's books: start one, open one, delete one. */
 export function BookWorkspace() {
@@ -25,7 +26,7 @@ export function BookWorkspace() {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [busy, setBusy] = useState(false);
-  const [from, setFrom] = useState<"text" | "recording">("text");
+  const [from, setFrom] = useState<"text" | "recording" | "ai">("text");
   const [audio, setAudio] = useState<SiteAudio | null>(null);
   const [kind, setKind] = useState<"general" | "memoir" | "teaching" | "sermon">("general");
   useCoverFonts();
@@ -37,7 +38,7 @@ export function BookWorkspace() {
     return () => { live = false; };
   }, [session]);
 
-  function choose(kind: "text" | "recording") {
+  function choose(kind: "text" | "recording" | "ai") {
     setFrom(kind);
     setMaking(true);
     setError("");
@@ -88,10 +89,11 @@ export function BookWorkspace() {
         <div className="mx-auto max-w-4xl space-y-5">
           {error && <p role="alert" className="m-0 rounded-[12px] border border-line bg-sand px-4 py-2.5 text-sm font-semibold">{error}</p>}
 
-          <div role="radiogroup" aria-label="How to start a book" className="grid gap-3 sm:grid-cols-2">
+          <div role="radiogroup" aria-label="How to start a book" className="grid gap-3 sm:grid-cols-3">
             {([
               ["recording", "mic", "From a recording", "We write the text from your talk or interview, and you check it.", "Quickest"],
               ["text", "clipboard", "Paste the text", "Start from words you already have.", ""],
+              ["ai", "spark", "Write with AI", "Describe your idea. AI plans and writes the book, and you check it.", "New"],
             ] as const).map(([key, icon, label, note, tag]) => {
               const on = making && from === key;
               return (
@@ -99,7 +101,7 @@ export function BookWorkspace() {
                   <span className="flex items-center justify-between">
                     <span className="flex size-10 items-center justify-center rounded-[11px] bg-sand text-ink">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
-                        {icon === "mic" ? <><rect x="9" y="4" width="6" height="9" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></> : <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 12h6M9 16h4" /></>}
+                        {icon === "spark" ? <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /> : icon === "mic" ? <><rect x="9" y="4" width="6" height="9" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></> : <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 12h6M9 16h4" /></>}
                       </svg>
                     </span>
                     {tag && <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-[12px] font-bold text-brand-500 [.builder-dark_&]:text-brand-400">{tag}</span>}
@@ -111,7 +113,9 @@ export function BookWorkspace() {
             })}
           </div>
 
-          {making && (
+          {making && from === "ai" && <AiBookForm onCancel={() => setMaking(false)} />}
+
+          {making && from !== "ai" && (
             <form ref={formRef} onSubmit={start} className="space-y-3 rounded-[14px] border border-line p-4">
               {from === "recording" && (
                 <div className="space-y-1">
