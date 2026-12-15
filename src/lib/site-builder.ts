@@ -1395,6 +1395,12 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = 
   DESIGN_LISTS.shelf = {
     ...DESIGN_LISTS.hearth,
     services: { noun: "promise", fields: [{ key: "label", label: "Short words, like Secure payment" }, { key: "value", label: "A few words under it (optional)" }] },
+    books: {
+      ...DESIGN_LISTS.hearth.books,
+      fields: DESIGN_LISTS.hearth.books.fields.flatMap((f) =>
+        f.key === "price" ? [f, { key: "oldPrice", label: "Old price, shown crossed out (optional)" }, { key: "badge", label: "Small tag on the cover, like 10% off (optional)" }] : [f],
+      ),
+    },
   };
 }
 

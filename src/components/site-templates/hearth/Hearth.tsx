@@ -50,6 +50,8 @@ import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./Beaco
 import { BeaconFooter } from "./BeaconFooter";
 import { ShelfHero } from "./ShelfHero";
 import { TrustStrip } from "./ShelfParts";
+import { ShelfGrid, Showcase } from "./ShelfBooks";
+import { ShelfBundle, ShelfBand } from "./ShelfBlocks";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -277,10 +279,11 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "books": {
       const list = items<Book>(c);
+      if (site.templateKey === "shelf" && section.variant === "showcase") return wrap(<Showcase c={c} site={site} />, "find");
       return wrap(
         <>
           <Heading c={c} title={text(c, "title", site.templateKey === "shelf" ? "Books" : "Sermon books")} intro={text(c, "intro", site.templateKey === "shelf" ? "Read a free sample, or get the whole book." : "Messages you can read, keep and share.")} />
-          <Books list={list} layout={section.variant ?? "shelf"} />
+          {site.templateKey === "shelf" && section.variant === "grid" ? <ShelfGrid list={list} /> : <Books list={list} layout={section.variant ?? "shelf"} />}
         </>,
         "books",
       );
@@ -492,6 +495,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "cta":
+      if (site.templateKey === "shelf" && section.variant === "bundle") return wrap(<ShelfBundle c={c} site={site} />, "bundle");
       return wrap(<div className={cs ? "cs-dark" : lu ? "lu-dark" : bc ? "bc-dark" : undefined}><CtaBanner c={c} site={site} variant={section.variant} /></div>, "join");
 
     case "social":
@@ -500,6 +504,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     case "signup": {
       const signupTitle = text(c, "title", "Stay in the loop");
       const form = (compact: boolean) => <SignupForm site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel", "Sign up")} thanks={text(c, "thanks", "Thank you. You are on the list.")} note={text(c, "note")} compact={compact} />;
+      if (site.templateKey === "shelf" && section.variant === "band") return wrap(<ShelfBand c={c} title={signupTitle}>{form(false)}</ShelfBand>, "signup");
       if (section.variant === "split") {
         return wrap(
           <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">

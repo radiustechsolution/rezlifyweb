@@ -5,7 +5,7 @@ import { ShareButton, Spotlight } from "./Share";
 import { slugsOf } from "./slugs";
 import { ShelfRating } from "./ShelfRating";
 
-export type Book = { title?: string; series?: string; text?: string; photo?: string; price?: string; pages?: string; readUrl?: string; pdfUrl?: string; buyUrl?: string };
+export type Book = { title?: string; series?: string; text?: string; photo?: string; price?: string; pages?: string; readUrl?: string; pdfUrl?: string; buyUrl?: string; oldPrice?: string; badge?: string };
 
 /** A book with no price, or the word Free, is free. */
 const isFree = (b: Book) => {
