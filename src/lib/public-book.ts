@@ -2,13 +2,13 @@ import { call, SiteError } from "@/lib/site-builder";
 import type { BookChapter, BookSettings, DesignKey } from "@/lib/book-pages";
 
 /** What anyone with the link sees before a PIN. */
-export type PublicMeta = { title: string; subtitle: string | null; author: string | null; hasPin: boolean; reads: number; hasCover: boolean; allowPdf: boolean; updatedAt: string };
+export type PublicMeta = { title: string; subtitle: string | null; author: string | null; hasPin: boolean; reads: number; rating: number | null; ratingCount: number; hasCover: boolean; allowPdf: boolean; updatedAt: string };
 
 /** The book itself. */
 export type PublicBook = { title: string; subtitle: string | null; author: string | null; design: DesignKey; settings: BookSettings; chapters: BookChapter[]; hasCover: boolean; allowPdf: boolean; updatedAt: string };
 
 /** A random id kept in this browser, so the same person opening the book again is counted once. */
-function readerHeader(): Record<string, string> {
+export function readerHeader(): Record<string, string> {
   try {
     let id = window.localStorage.getItem("rz_reader");
     if (!id || !/^[A-Za-z0-9_-]{16,64}$/.test(id)) {

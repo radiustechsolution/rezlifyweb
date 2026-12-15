@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PAGE_H, PAGE_W, paginateBook, type PagedBook } from "@/lib/book-pages";
+import { ReviewsBox } from "./ReviewsBox";
 import { downloadPublicPdf, fetchPublicContent, fetchPublicMeta, readsText, type PublicBook, type PublicMeta } from "@/lib/public-book";
 import { SiteError } from "@/lib/site-builder";
 import { PageView, TitlePage, useWidth } from "./BookPreview";
@@ -242,6 +243,7 @@ function StartScreen({ token, book, reads, paged, resume, pin, onStart, onText, 
           </ul>
         </nav>
       )}
+      <ReviewsBox token={token} pin={pin} />
     </main>
   );
 }

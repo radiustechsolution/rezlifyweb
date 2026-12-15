@@ -5,6 +5,7 @@ import { MAIN_ORIGIN } from "@/lib/meet-host";
 import { saveShare, type BookShare, type SermonBook } from "@/lib/sermon-books";
 import { readsText } from "@/lib/public-book";
 import { smallButton } from "./BookFrame";
+import { ReviewsManage } from "./ReviewsManage";
 
 const toggle = (on: boolean) =>
   `relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-line-strong transition-colors ${on ? "bg-brand-500" : "bg-card"}`;
@@ -107,6 +108,7 @@ export function ShareBox({ book, onChange }: { book: SermonBook; onChange: (shar
         </div>
       )}
 
+      {share.enabled && <ReviewsManage bookId={book.id} />}
       {error && <p role="alert" className="m-0 text-[13px] font-semibold">{error}</p>}
       {note && <p role="status" className="m-0 text-[13px] text-muted">{note}</p>}
     </section>
