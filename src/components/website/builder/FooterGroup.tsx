@@ -49,7 +49,7 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
         void onSave({
           footer: {
             bg: bg || undefined,
-            layout: site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon" ? layout : undefined,
+            layout: site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon" || site.templateKey === "shelf" ? layout : undefined,
             tagline: tagline.trim() || undefined,
             copyright: copyright.trim() || undefined,
             show,
@@ -59,7 +59,7 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
         });
       }}
     >
-      {(site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon") && (
+      {(site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon" || site.templateKey === "shelf") && (
         <div>
           <p className="m-0 text-sm font-semibold">Footer style</p>
           <div className="mt-2 flex flex-wrap gap-2">

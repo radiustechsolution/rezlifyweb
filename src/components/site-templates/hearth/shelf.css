@@ -1,0 +1,41 @@
+/* Shelf: an author's website. Flat and neutral: white or near-black, soft gray panels, rounded cards, and the brand green only on small things. */
+.sh-skin .hr-btn { border-radius: 999px; }
+.sh-skin .hr-cover { border-radius: 4px 8px 8px 4px; box-shadow: 0 0 0 .5px var(--an-line); }
+.sh-skin .hr-cover-bg { background: var(--hr-acc); filter: none !important; }
+.sh-skin .hr-cover-spine { background: rgba(0,0,0,.14); }
+.sh-skin .hr-card { border-radius: 20px; box-shadow: none; }
+
+.sh-hero { padding: 12px 0 8px; }
+.sh-panel { padding: 36px 24px 40px; background: var(--an-card2); border-radius: 28px; }
+.sh-grid { display: grid; gap: 36px; align-items: center; }
+.sh-eyebrow { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--an-mu); }
+.sh-name { margin: 0; font-size: clamp(34px, 5.6vw, 60px); font-weight: 600; line-height: 1.06; letter-spacing: -.03em; }
+.sh-acc { color: var(--hr-acc); }
+.sh-intro { margin: 18px 0 0; max-width: 480px; font-size: 17px; line-height: 1.65; color: var(--an-mu); }
+.sh-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.sh-buttons > * { flex: 1 1 100%; justify-content: center; }
+.sh-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 13px; font-weight: 600; color: var(--an-mu); }
+.sh-facts li + li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin-right: 16px; vertical-align: middle; border-radius: 50%; background: var(--an-mu); }
+.sh-stack { display: flex; align-items: center; justify-content: center; min-height: 220px; }
+.sh-stack > * + * { margin-left: -16px; }
+.sh-stack .hr-cover { box-shadow: 0 0 0 2px var(--an-card2); }
+.sh-stack .hr-cover.sh-c0 { width: 150px; position: relative; z-index: 3; }
+.sh-stack .hr-cover.sh-c1 { width: 100px; position: relative; z-index: 2; }
+.sh-stack .hr-cover.sh-c2 { width: 80px; position: relative; z-index: 1; }
+.sh-empty { display: grid; place-items: center; width: min(100%, 280px); aspect-ratio: 3 / 4; padding: 24px; border: 1.5px dashed var(--an-line); border-radius: 12px; text-align: center; font-size: 14px; color: var(--an-mu); }
+@media (min-width: 520px) { .sh-buttons > * { flex: 0 0 auto; } }
+@media (min-width: 860px) {
+  .sh-panel { padding: 56px 56px 60px; }
+  .sh-grid { grid-template-columns: 1.1fr 1fr; }
+  .sh-stack { min-height: 300px; }
+  .sh-stack .hr-cover.sh-c0 { width: 210px; }
+  .sh-stack .hr-cover.sh-c1 { width: 140px; }
+  .sh-stack .hr-cover.sh-c2 { width: 110px; }
+}
+
+.sh-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; margin: 0; padding: 4px 0; list-style: none; }
+.sh-ti { display: flex; align-items: flex-start; gap: 10px; }
+.sh-ti > svg { flex: none; margin-top: 2px; color: var(--hr-acc); }
+.sh-ti b { display: block; font-size: 14px; font-weight: 600; }
+.sh-ti span span { display: block; margin-top: 2px; font-size: 13px; color: var(--an-mu); }
+@media (min-width: 760px) { .sh-trust { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } }

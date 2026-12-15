@@ -48,6 +48,8 @@ import { MobileMenu, type MobileStyle } from "./MobileMenu";
 import { navLook } from "./navLook";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
+import { ShelfHero } from "./ShelfHero";
+import { TrustStrip } from "./ShelfParts";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -71,7 +73,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const nl: NavLayout = layout === "floating" && !overPhoto ? "classic" : layout;
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", site.templateKey === "shelf" && "sh-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} hide={bc && floating} />
         {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} />}
@@ -128,7 +130,7 @@ function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site:
   const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const look = navLook(site.nav);
   const buttons = (
-    custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
+    custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={site.templateKey === "shelf" ? "Books" : lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={site.templateKey === "shelf" ? pageHref(site, "books", "#books") : lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
   );
   return (
     <div className={cn("hr-bar", look.className)} {...look.attrs} style={look.style}>
@@ -194,7 +196,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
+      return site.templateKey === "shelf" && section.variant === "stack" ? <ShelfHero section={section} site={site} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
@@ -219,6 +221,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "services": {
       const rows = items<{ label?: string; value?: string }>(c);
+      if (site.templateKey === "shelf" && section.variant === "trust") return wrap(<TrustStrip rows={rows} />);
       return wrap(
         <div className="grid gap-4 md:grid-cols-3">
           {rows.map((r, i) => (
@@ -276,7 +279,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       const list = items<Book>(c);
       return wrap(
         <>
-          <Heading c={c} title={text(c, "title", "Sermon books")} intro={text(c, "intro", "Messages you can read, keep and share.")} />
+          <Heading c={c} title={text(c, "title", site.templateKey === "shelf" ? "Books" : "Sermon books")} intro={text(c, "intro", site.templateKey === "shelf" ? "Read a free sample, or get the whole book." : "Messages you can read, keep and share.")} />
           <Books list={list} layout={section.variant ?? "shelf"} />
         </>,
         "books",
