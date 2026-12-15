@@ -69,7 +69,7 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
       </Group>
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>
-          <HeroWidth hero={section.type === "hero"} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+          <HeroWidth hero={section.type === "hero" && template !== "shelf"} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}
       {menuOwnsButton && (

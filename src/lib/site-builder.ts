@@ -296,6 +296,7 @@ export function hasWidthChoice(type: string, variant: string, template: string):
   if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type !== "hero") return true;
+  if (template === "shelf") return true;
   if (variant === "slider") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech"].includes(template);
   if (variant === "banner") return ["bakery", "hush", "market", "glow", "swift", "home"].includes(template);
   if (variant === "spotlight") return template === "glow";

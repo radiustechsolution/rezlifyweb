@@ -21,12 +21,14 @@ export function ShelfHero({ section, site }: { section: PublishedSection; site: 
   const buy = buyLink(front, list);
   const read = safeUrl(front?.readUrl) || list;
   const photo = safeUrl(c.photo);
+  const edge = c.width === "edge";
   const facts = [front?.price && front.price.trim() ? (isFree(front) ? "Free" : front.price.trim()) : "", front?.pages?.trim() ?? "", safeUrl(front?.readUrl) ? "Free sample to read" : ""].filter(Boolean);
 
   return (
-    <section id="top" className="sh-hero">
-      <div className="an-wrap">
-        <div className={`sh-panel sh-${look}`}>
+    <section id="top" className={`sh-hero${edge ? " sh-edge" : ""}`}>
+      <div className={edge ? "an-bleed" : "an-wrap"}>
+        <div className={`sh-panel sh-${look}${edge ? " sh-panel-edge" : ""}`}>
+          <div className={edge ? "an-wrap sh-edge-in" : "sh-in"}>
           <div className="sh-grid">
             <div className="sh-copy">
               {eyebrow && <p className="sh-eyebrow">{eyebrow}</p>}
@@ -52,6 +54,7 @@ export function ShelfHero({ section, site }: { section: PublishedSection; site: 
                 {(look === "stack" ? stack : stack.slice(0, 1)).length ? (look === "stack" ? stack : stack.slice(0, 1)).map((b, i) => <Cover key={i} b={b} i={i} className={`sh-c${i}`} />) : <div className="sh-empty">Add a book to your shelf and its cover shows here.</div>}
               </div>
             )}
+          </div>
           </div>
         </div>
       </div>
