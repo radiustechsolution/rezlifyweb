@@ -49,6 +49,7 @@ import { navLook } from "./navLook";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
 import { ShelfFooter } from "./ShelfFooter";
+import { ShelfAbout } from "./ShelfAbout";
 import { ShelfHero } from "./ShelfHero";
 import { TrustStrip } from "./ShelfParts";
 import { ShelfGrid, Showcase } from "./ShelfBooks";
@@ -238,6 +239,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "about": {
+      if (site.templateKey === "shelf" && (section.variant === "card" || section.variant === "book")) return wrap(<ShelfAbout c={c} site={site} look={section.variant} />, "about");
       if (section.variant === "marquee") return <section id="about" className={first ? "pt-2" : pad}><MissionMarquee c={c} site={site} moving={isOn(section, "animations")} /></section>;
       if (["split", "band", "photoquote"].includes(section.variant)) return wrap(<MissionLayout c={c} site={site} layout={section.variant} />, "about");
       return wrap(

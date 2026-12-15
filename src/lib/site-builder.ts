@@ -1137,6 +1137,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
         : variant === "strip"
         ? [{ key: "photos", label: "Four photos in a row (the first four show)", many: true }]
+        : variant === "author"
+        ? [{ key: "photo", label: "Your photo (your main book sits on it)", many: false }]
         : variant === "message"
         ? [{ key: "photo", label: "Photo behind the latest message (leave empty to use the message's own picture)", many: false }]
         : variant === "night"
@@ -1155,7 +1157,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
+      return variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
       return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : variant === "latest" ? [{ key: "photo", label: "Photo on the latest sermon card (leave empty to use the message's own picture)", many: false }] : [];
     case "ministries":
@@ -1399,12 +1401,18 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = 
       { key: "showcase", label: "Four covers beside a few words" },
       ...h.books,
     ],
+    about: [
+      { key: "card", label: "A centred card with a round photo and a few numbers" },
+      { key: "book", label: "A large photo beside your words and your latest book" },
+      ...h.about,
+    ],
     cta: [{ key: "bundle", label: "A card for a bundle or an offer" }, ...h.cta],
     signup: [{ key: "band", label: "A coloured band with the email box inside" }, ...h.signup],
   };
   DESIGN_LISTS.shelf = {
     ...DESIGN_LISTS.hearth,
     services: { noun: "promise", fields: [{ key: "label", label: "Short words, like Secure payment" }, { key: "value", label: "A few words under it (optional)" }] },
+    "about:card": { noun: "number", fields: [{ key: "label", label: "The number, like 8,000+" }, { key: "value", label: "Its words, like Readers" }] },
     books: {
       ...DESIGN_LISTS.hearth.books,
       fields: DESIGN_LISTS.hearth.books.fields.flatMap((f) =>
