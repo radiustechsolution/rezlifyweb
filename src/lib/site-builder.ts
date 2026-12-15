@@ -1382,29 +1382,17 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = 
   const h = TEMPLATE_VARIANTS.hearth;
   TEMPLATE_VARIANTS.shelf = {
     ...h,
-    hero: [{ key: "stack", label: "Your words beside your latest books, stacked" }],
-    services: [{ key: "trust", label: "A strip of short promises, like Secure payment" }],
-    books: [
-      { key: "grid", label: "Best sellers in a grid, with prices" },
-      { key: "showcase", label: "Four covers beside a few words" },
-      ...h.books,
+    hero: [
+      { key: "stack", label: "Your words beside your latest books, stacked" },
+      { key: "center", label: "Your words in the middle, one large cover below" },
+      { key: "author", label: "Your photo with your main book on it, beside your words" },
+      { key: "spotlight", label: "A dark panel with your words and your main book" },
     ],
-    cta: [{ key: "bundle", label: "A card for a bundle or an offer" }, ...h.cta],
-    signup: [{ key: "band", label: "A coloured band with the email box inside" }, ...h.signup],
-  };
-  DESIGN_LISTS.shelf = {
-    ...DESIGN_LISTS.hearth,
-    services: { noun: "promise", fields: [{ key: "label", label: "Short words, like Secure payment" }, { key: "value", label: "A few words under it (optional)" }] },
-  };
-}
-
-/** Shelf (for authors) has every Hearth section, plus its own opening, a trust strip, book layouts, a bundle card and a signup band. */
-{
-  const h = TEMPLATE_VARIANTS.hearth;
-  TEMPLATE_VARIANTS.shelf = {
-    ...h,
-    hero: [{ key: "stack", label: "Your words beside your latest books, stacked" }],
-    services: [{ key: "trust", label: "A strip of short promises, like Secure payment" }],
+    services: [
+      { key: "trust", label: "A strip of short promises, like Secure payment" },
+      { key: "cards", label: "The same promises as small cards" },
+      { key: "numbers", label: "Big numbers on a soft band: the first line is the number, the second its words" },
+    ],
     books: [
       { key: "grid", label: "Best sellers in a grid, with prices" },
       { key: "showcase", label: "Four covers beside a few words" },

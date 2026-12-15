@@ -26,11 +26,23 @@ const iconFor = (label: string) =>
   /secure|pay|safe/i.test(label) ? "shield" : /download|instant|pdf|fast/i.test(label) ? "bolt" : /sample|read|preview|free/i.test(label) ? "book" : /discount|code|save|offer|bundle/i.test(label) ? "gift" : "check";
 
 /** A strip of short promises under the opening: what it costs to start, how you pay, what you get. */
-export function TrustStrip({ rows }: { rows: { label?: string; value?: string }[] }) {
+export function TrustStrip({ rows, look = "trust" }: { rows: { label?: string; value?: string }[]; look?: string }) {
   const list = rows.filter((r) => (r.label ?? "").trim() || (r.value ?? "").trim());
   if (!list.length) return null;
+  if (look === "numbers") {
+    return (
+      <ul className="sh-nums an-rv">
+        {list.map((r, i) => (
+          <li key={i}>
+            <b>{r.label}</b>
+            {r.value && <span>{r.value}</span>}
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
-    <ul className="sh-trust an-rv">
+    <ul className={`sh-trust an-rv${look === "cards" ? " sh-trust-cards" : ""}`}>
       {list.map((r, i) => (
         <li key={i} className="sh-ti">
           <Icon name={iconFor(`${r.label ?? ""} ${r.value ?? ""}`)} size={22} />

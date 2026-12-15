@@ -116,3 +116,38 @@
 .sh-badge.sh-badge-offer { color: var(--hr-onacc); background: var(--hr-acc); border-color: transparent; box-shadow: 0 0 0 2px var(--an-card2); }
 .sh-offer { margin-top: 4px; font-size: 12.5px; color: var(--an-mu); }
 .sh-offer b { font-weight: 600; letter-spacing: .04em; color: var(--an-tx); }
+
+/* Hero, centred: the words in the middle, one large cover below. */
+.sh-center .sh-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 28px; }
+.sh-center .sh-intro { margin-left: auto; margin-right: auto; }
+.sh-center .sh-buttons, .sh-center .sh-facts { justify-content: center; }
+.sh-one { display: flex; justify-content: center; }
+.sh-one .hr-cover { width: 170px; }
+@media (min-width: 860px) { .sh-center .sh-grid { grid-template-columns: 1fr; } .sh-one .hr-cover { width: 220px; } }
+
+/* Hero, with the author's photo and the book on it. */
+.sh-who { position: relative; min-height: 260px; margin-bottom: 14px; }
+.sh-photo { display: block; width: calc(100% - 36px); height: 280px; object-fit: cover; border-radius: 20px; background: var(--an-bg); }
+.sh-photo-empty { display: grid; place-items: center; font-size: 14px; color: var(--an-mu); }
+.sh-who .hr-cover.sh-onphoto { position: absolute; right: 0; bottom: -14px; width: 108px; box-shadow: 0 0 0 3px var(--an-card2); }
+@media (min-width: 860px) { .sh-photo { height: 340px; } .sh-who .hr-cover.sh-onphoto { width: 136px; } }
+
+/* Hero, dark spotlight: a near-black panel with white words, in light and dark mode. */
+.sh-panel.sh-spotlight { background: #101012; color: #fff; --an-mu: rgba(255,255,255,.72); --an-tx: #fff; --an-line: rgba(255,255,255,.22); }
+.sh-skin.hr-dark .sh-panel.sh-spotlight { background: #17171a; }
+.sh-spotlight .sh-acc { color: #5fd19b; }
+.sh-spotlight .sh-stack .hr-cover { box-shadow: 0 0 0 2px #101012; }
+.sh-spotlight .sh-one .hr-cover { box-shadow: none; }
+.sh-spotlight .hr-btn.hr-btn-outline, .sh-spotlight .sh-buttons a:not(.hr-btn-fill) { color: #fff; }
+
+/* Trust strip, as small cards. */
+.sh-trust-cards { gap: 10px; }
+.sh-trust-cards .sh-ti { padding: 14px 14px; background: var(--an-card2); border-radius: 16px; flex-direction: column; gap: 8px; }
+.sh-trust-cards .sh-ti > svg { margin-top: 0; }
+
+/* Trust strip, as big numbers on a soft band. */
+.sh-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; margin: 0; padding: 24px 16px; list-style: none; text-align: center; background: var(--an-card2); border-radius: 24px; }
+.sh-nums b { display: block; font-size: clamp(24px, 4vw, 34px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.sh-nums span { display: block; margin-top: 4px; font-size: 13px; color: var(--an-mu); }
+@media (min-width: 760px) { .sh-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 32px 24px; } }
+.sh-spotlight .hr-cover-bg { background: #1f7a52; }

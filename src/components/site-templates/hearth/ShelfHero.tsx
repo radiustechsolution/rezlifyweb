@@ -7,8 +7,9 @@ import { Cover } from "./Books";
 import { buyLink, isFree, shelfBooks } from "./ShelfParts";
 import "./shelf.css";
 
-/** Shelf's opening: the headline and two buttons beside the latest books, stacked so the first one is in front. */
+/** Shelf's opening, in four layouts: covers stacked beside the words, a centred title above one large cover, the author's photo with the book on it, or a dark spotlight panel. */
 export function ShelfHero({ section, site }: { section: PublishedSection; site: PublishedSite }): ReactNode {
+  const look = section.variant === "center" || section.variant === "author" || section.variant === "spotlight" ? section.variant : "stack";
   const c = section.content;
   const books = shelfBooks(site);
   const front = books[0] ?? null;
@@ -19,12 +20,13 @@ export function ShelfHero({ section, site }: { section: PublishedSection; site: 
   const list = pageHref(site, "books", "#books");
   const buy = buyLink(front, list);
   const read = safeUrl(front?.readUrl) || list;
+  const photo = safeUrl(c.photo);
   const facts = [front?.price && front.price.trim() ? (isFree(front) ? "Free" : front.price.trim()) : "", front?.pages?.trim() ?? "", safeUrl(front?.readUrl) ? "Free sample to read" : ""].filter(Boolean);
 
   return (
     <section id="top" className="sh-hero">
       <div className="an-wrap">
-        <div className="sh-panel">
+        <div className={`sh-panel sh-${look}`}>
           <div className="sh-grid">
             <div className="sh-copy">
               {eyebrow && <p className="sh-eyebrow">{eyebrow}</p>}
@@ -34,14 +36,22 @@ export function ShelfHero({ section, site }: { section: PublishedSection; site: 
               </h1>
               {intro && <p className="sh-intro"><Words c={c} k="intro" /></p>}
               <div className="sh-buttons">
-                <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Buy now" fallbackHref={buy} className="hr-btn" filled={{ background: "var(--an-btn)", color: "var(--an-btnt)" }} arrow={false} />
-                <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Read free sample" fallbackHref={read} defaultLook="outline" className="hr-btn" outline={{ borderColor: "var(--hr-btnline)" }} arrow={false} />
+                <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Buy now" fallbackHref={buy} className="hr-btn" filled={look === "spotlight" ? { background: "#fff", color: "#101012" } : { background: "var(--an-btn)", color: "var(--an-btnt)" }} arrow={false} />
+                <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="Read free sample" fallbackHref={read} defaultLook="outline" className="hr-btn" outline={{ borderColor: look === "spotlight" ? "rgba(255,255,255,.5)" : "var(--hr-btnline)" }} arrow={false} />
               </div>
               {facts.length > 0 && <ul className="sh-facts">{facts.map((f) => <li key={f}>{f}</li>)}</ul>}
             </div>
-            <div className="sh-stack">
-              {stack.length ? stack.map((b, i) => <Cover key={i} b={b} i={i} className={`sh-c${i}`} />) : <div className="sh-empty">Add a book to your shelf and its cover shows here.</div>}
-            </div>
+            {look === "author" ? (
+              <div className="sh-who">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {photo ? <img src={photo} alt="" className="sh-photo" /> : <div className="sh-photo sh-photo-empty">Your photo</div>}
+                {front && <Cover b={front} i={0} className="sh-onphoto" />}
+              </div>
+            ) : (
+              <div className={look === "stack" ? "sh-stack" : "sh-one"}>
+                {(look === "stack" ? stack : stack.slice(0, 1)).length ? (look === "stack" ? stack : stack.slice(0, 1)).map((b, i) => <Cover key={i} b={b} i={i} className={`sh-c${i}`} />) : <div className="sh-empty">Add a book to your shelf and its cover shows here.</div>}
+              </div>
+            )}
           </div>
         </div>
       </div>

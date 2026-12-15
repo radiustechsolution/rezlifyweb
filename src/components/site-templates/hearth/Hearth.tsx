@@ -199,7 +199,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return site.templateKey === "shelf" && section.variant === "stack" ? <ShelfHero section={section} site={site} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
+      return site.templateKey === "shelf" && ["stack", "center", "author", "spotlight"].includes(section.variant) ? <ShelfHero section={section} site={site} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
@@ -224,7 +224,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "services": {
       const rows = items<{ label?: string; value?: string }>(c);
-      if (site.templateKey === "shelf" && section.variant === "trust") return wrap(<TrustStrip rows={rows} />);
+      if (site.templateKey === "shelf" && ["trust", "cards", "numbers"].includes(section.variant)) return wrap(<TrustStrip rows={rows} look={section.variant} />);
       return wrap(
         <div className="grid gap-4 md:grid-cols-3">
           {rows.map((r, i) => (
