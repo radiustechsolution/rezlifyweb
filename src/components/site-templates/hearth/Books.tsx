@@ -3,6 +3,7 @@ import { safeUrl } from "../anchor/helpers";
 import { Words } from "./Words";
 import { ShareButton, Spotlight } from "./Share";
 import { slugsOf } from "./slugs";
+import { ShelfRating } from "./ShelfRating";
 
 export type Book = { title?: string; series?: string; text?: string; photo?: string; price?: string; pages?: string; readUrl?: string; pdfUrl?: string; buyUrl?: string };
 
@@ -52,7 +53,10 @@ function Actions({ b, slug }: { b: Book; slug: string }) {
 }
 
 const Tag = ({ b }: { b: Book }) => (
-  <span className="text-[13px] font-bold" style={{ color: isFree(b) ? "var(--hr-acc)" : "inherit" }}>{isFree(b) ? "Free" : b.price}</span>
+  <>
+    <span className="text-[13px] font-bold" style={{ color: isFree(b) ? "var(--hr-acc)" : "inherit" }}>{isFree(b) ? "Free" : b.price}</span>
+    <ShelfRating buyUrl={b.buyUrl} readUrl={b.readUrl} />
+  </>
 );
 
 const meta = (b: Book) => [b.series, b.pages].filter(Boolean).join(" · ");
