@@ -1,7 +1,7 @@
 import { call, json } from "./site-builder";
 
 /** What a reader sees before buying. */
-export type BookOffer = { title: string; subtitle: string | null; author: string | null; price: number; hasCover: boolean };
+export type BookOffer = { title: string; subtitle: string | null; author: string | null; price: number; hasCover: boolean; rating?: number | null; ratingCount?: number };
 export type SaleCheck = { status: string; paid: boolean; title: string | null; downloadPath: string | null };
 /** What the author sees about selling a book. */
 export type MySale = { price: number | null; buyPath: string | null; sold: number; earned: number; recent: { paidAt: string | null; buyer: string; authorAmount: number }[] };

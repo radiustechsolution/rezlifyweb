@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Stars } from "./Stars";
 import { checkSale, fetchOffer, naira, startBuying, type BookOffer, type SaleCheck } from "@/lib/book-sales";
 
 type Phase = { k: "loading" } | { k: "missing" } | { k: "offer"; offer: BookOffer } | { k: "error"; message: string };
@@ -82,6 +83,12 @@ export function BuyBook({ token, paid }: { token: string; paid: string | null })
           {offer.subtitle && <p className="mt-1 text-[15px] text-muted">{offer.subtitle}</p>}
           {offer.author && <p className="mt-1 text-[14px] font-semibold">By {offer.author}</p>}
 
+          {offer.rating != null && (offer.ratingCount ?? 0) > 0 && (
+            <p className="m-0 mt-3 flex items-center gap-2 text-[13px] text-muted">
+              <Stars value={offer.rating} size={16} />
+              <span>{offer.rating.toFixed(1)} · {offer.ratingCount} {offer.ratingCount === 1 ? "review" : "reviews"}</span>
+            </p>
+          )}
           {paid ? (
             <div className="mt-6 space-y-3 rounded-[14px] border border-line p-4">
               {checking ? (
