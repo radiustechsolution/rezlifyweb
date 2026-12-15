@@ -49,6 +49,7 @@ import { navLook } from "./navLook";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
 import { FolioHero } from "./FolioHero";
+import { FactsStrip, ChapterList } from "./FolioParts";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -199,6 +200,9 @@ function Section({ section, site, first, page }: { section: PublishedSection; si
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
+      if (site.templateKey === "folio" && section.variant === "list") {
+        return wrap(<><Heading c={c} title={text(c, "title", "What is inside")} intro={text(c, "intro")} /><ChapterList steps={steps} /></>, "inside");
+      }
       return wrap(
         <>
           <Heading c={c} title={text(c, "title", "Start here")} intro={text(c, "intro", "Not sure where to begin? These are good first steps.")} />
@@ -220,6 +224,7 @@ function Section({ section, site, first, page }: { section: PublishedSection; si
 
     case "services": {
       const rows = items<{ label?: string; value?: string }>(c);
+      if (site.templateKey === "folio" && section.variant === "facts") return <FactsStrip rows={rows} />;
       return wrap(
         <div className="grid gap-4 md:grid-cols-3">
           {rows.map((r, i) => (
@@ -277,7 +282,7 @@ function Section({ section, site, first, page }: { section: PublishedSection; si
       const list = items<Book>(c);
       return wrap(
         <>
-          <Heading c={c} title={text(c, "title", "Sermon books")} intro={text(c, "intro", "Messages you can read, keep and share.")} />
+          <Heading c={c} title={text(c, "title", site.templateKey === "folio" ? "Books" : "Sermon books")} intro={text(c, "intro", site.templateKey === "folio" ? "Read online, or keep a copy." : "Messages you can read, keep and share.")} />
           <Books list={list} layout={section.variant ?? "shelf"} />
         </>,
         "books",
