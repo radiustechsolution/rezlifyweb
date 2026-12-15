@@ -1,5 +1,6 @@
 "use client";
 
+import { isFolio } from "@/lib/folio";
 import { useState } from "react";
 import type { MySite, saveSite } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
         void onSave({
           footer: {
             bg: bg || undefined,
-            layout: site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon" || site.templateKey === "folio" ? layout : undefined,
+            layout: site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon" || isFolio(site.templateKey) ? layout : undefined,
             tagline: tagline.trim() || undefined,
             copyright: copyright.trim() || undefined,
             show,
@@ -59,7 +60,7 @@ export function FooterGroup({ site, busy, onSave }: { site: MySite; busy: boolea
         });
       }}
     >
-      {(site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon" || site.templateKey === "folio") && (
+      {(site.templateKey === "hearth" || site.templateKey === "cornerstone" || site.templateKey === "lumen" || site.templateKey === "beacon" || isFolio(site.templateKey)) && (
         <div>
           <p className="m-0 text-sm font-semibold">Footer style</p>
           <div className="mt-2 flex flex-wrap gap-2">

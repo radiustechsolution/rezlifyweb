@@ -1,3 +1,4 @@
+import { isFolio } from "@/lib/folio";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
@@ -73,7 +74,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const nl: NavLayout = layout === "floating" && !overPhoto ? "classic" : layout;
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", site.templateKey === "folio" && "fo-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", isFolio(site.templateKey) && "fo-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} hide={bc && floating} />
         {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} />}
@@ -130,7 +131,7 @@ function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site:
   const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const look = navLook(site.nav);
   const buttons = (
-    custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={site.templateKey === "folio" ? "Books" : lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={site.templateKey === "folio" ? pageHref(site, "books", "#books") : lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
+    custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={isFolio(site.templateKey) ? "Books" : lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={isFolio(site.templateKey) ? pageHref(site, "books", "#books") : lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
   );
   return (
     <div className={cn("hr-bar", look.className)} {...look.attrs} style={look.style}>
@@ -196,11 +197,11 @@ function Section({ section, site, first, page }: { section: PublishedSection; si
 
   switch (section.type) {
     case "hero":
-      return site.templateKey === "folio" && ["book", "shelf", "launch", "editorial"].includes(section.variant ?? "") ? <FolioHero section={section} site={site} page={page} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
+      return isFolio(site.templateKey) && ["book", "shelf", "launch", "editorial"].includes(section.variant ?? "") ? <FolioHero section={section} site={site} page={page} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
-      if (site.templateKey === "folio" && section.variant === "list") {
+      if (isFolio(site.templateKey) && section.variant === "list") {
         return wrap(<><Heading c={c} title={text(c, "title", "What is inside")} intro={text(c, "intro")} /><ChapterList steps={steps} /></>, "inside");
       }
       return wrap(
@@ -224,7 +225,7 @@ function Section({ section, site, first, page }: { section: PublishedSection; si
 
     case "services": {
       const rows = items<{ label?: string; value?: string }>(c);
-      if (site.templateKey === "folio" && section.variant === "facts") return <FactsStrip rows={rows} />;
+      if (isFolio(site.templateKey) && section.variant === "facts") return <FactsStrip rows={rows} />;
       return wrap(
         <div className="grid gap-4 md:grid-cols-3">
           {rows.map((r, i) => (
@@ -282,7 +283,7 @@ function Section({ section, site, first, page }: { section: PublishedSection; si
       const list = items<Book>(c);
       return wrap(
         <>
-          <Heading c={c} title={text(c, "title", site.templateKey === "folio" ? "Books" : "Sermon books")} intro={text(c, "intro", site.templateKey === "folio" ? "Read online, or keep a copy." : "Messages you can read, keep and share.")} />
+          <Heading c={c} title={text(c, "title", isFolio(site.templateKey) ? "Books" : "Sermon books")} intro={text(c, "intro", isFolio(site.templateKey) ? "Read online, or keep a copy." : "Messages you can read, keep and share.")} />
           <Books list={list} layout={section.variant ?? "shelf"} />
         </>,
         "books",

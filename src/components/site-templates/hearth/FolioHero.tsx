@@ -6,11 +6,15 @@ import { Words } from "./Words";
 import { Cover, type Book } from "./Books";
 import "./folio.css";
 
-/** The book the hero shows is the first one on the shelf of the same page, so the owner keeps one list of books. */
-function latestBook(page?: PublishedPage): Book | null {
-  const shelf = page?.sections.find((s) => s.type === "books");
-  const list = shelf ? items<Book>(shelf.content) : [];
-  return list.find((b) => (b.title ?? "").trim() !== "") ?? null;
+/** The shelf the hero draws from: the books on the same page, or else the books on any other page of the site, so a page without a shelf still shows the latest book. */
+function shelfOf(site: PublishedSite, page?: PublishedPage): Book[] {
+  const pages = [page, ...site.pages.filter((p) => p !== page && p.key !== page?.key)];
+  for (const pg of pages) {
+    const shelf = pg?.sections.find((s) => s.type === "books");
+    const list = shelf ? items<Book>(shelf.content).filter((b) => (b.title ?? "").trim() !== "") : [];
+    if (list.length) return list;
+  }
+  return [];
 }
 
 const isFree = (b: Book) => ["", "free", "0"].includes((b.price ?? "").trim().toLowerCase());
@@ -52,13 +56,14 @@ const Facts = ({ list }: { list: string[] }) => (list.length ? <ul className="fo
 /** Folio's four ways to open the page: book first, a shelf, one book sold like a launch, and editorial. */
 export function FolioHero({ section, site, page }: { section: PublishedSection; site: PublishedSite; page?: PublishedPage }): ReactNode {
   const c = section.content;
-  const book = latestBook(page);
+  const shelfBooks = shelfOf(site, page);
+  const book: Book | null = shelfBooks[0] ?? null;
   const eyebrow = text(c, "eyebrow").trim();
   const v = section.variant;
   const intro = text(c, "intro").trim();
 
   if (v === "shelf") {
-    const shelf = (page?.sections.find((s) => s.type === "books") ? items<Book>(page!.sections.find((s) => s.type === "books")!.content) : []).filter((b) => (b.title ?? "").trim()).slice(0, 4);
+    const shelf = shelfBooks.slice(0, 4);
     const books = pageHref(site, "books", "#books");
     return (
       <section id="top" className="fo-hero fo-shelf">
@@ -106,8 +111,7 @@ export function FolioHero({ section, site, page }: { section: PublishedSection; 
   }
 
   if (v === "editorial") {
-    const shelf = page?.sections.find((s) => s.type === "books");
-    const list = (shelf ? items<Book>(shelf.content) : []).filter((b) => (b.title ?? "").trim()).slice(0, 5);
+    const list = shelfBooks.slice(0, 5);
     const photo = safeUrl(c.photo);
     const video = safeUrl(c.videoUrl);
     const books = pageHref(site, "books", "#books");

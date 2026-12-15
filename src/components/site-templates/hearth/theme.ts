@@ -1,3 +1,4 @@
+import { isFolio } from "@/lib/folio";
 import type { PublishedSite } from "@/lib/server/sites";
 
 /** Hearth's colours for light or dark, with the owner's choices over them. Named like Anchor's (--an-*) so the shared pieces work. */
@@ -60,6 +61,12 @@ const FO = {
   },
 } as const;
 
+/** Vellum: Folio on warmer paper, and a warm near-black at night. */
+const VE = {
+  dark: { ...FO.dark, bg: "#16130F", card: "#1F1B16", card2: "#1A1713", phBg: "#2C2720", mu: "#ADA699", line: "rgba(255,245,230,.12)", hover: "rgba(255,245,230,.07)" },
+  light: { ...FO.light, bg: "#F4EEE2", card: "#FBF8F1", card2: "#EBE3D3", phBg: "#E0D6C2", mu: "#6E675A", line: "rgba(40,30,15,.14)", hover: "rgba(40,30,15,.05)" },
+} as const;
+
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const hex = (c: number[]) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
@@ -87,8 +94,8 @@ export function hearthVars(site: PublishedSite): Record<string, string> {
   const cs = site.templateKey === "cornerstone";
   const lu = site.templateKey === "lumen";
   const bc = site.templateKey === "beacon";
-  const fo = site.templateKey === "folio";
-  const t = (cs ? CS : lu ? LU : bc ? BC : fo ? FO : THEMES)[mode];
+  const fo = isFolio(site.templateKey);
+  const t = (cs ? CS : lu ? LU : bc ? BC : fo ? (site.templateKey === "vellum" ? VE : FO) : THEMES)[mode];
   const c = site.colors ?? {};
   const pick = (key: string, fallback: string) => (HEX.test(c[key] ?? "") ? c[key] : fallback);
   // Folio's deep green would vanish on its dark page, so a very dark accent is lifted there.
