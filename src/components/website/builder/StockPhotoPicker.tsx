@@ -14,7 +14,7 @@ export function StockPhotoPicker({ onPicked, onClose }: { onPicked: (url: string
   const [page, setPage] = useState(1);
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [taking, setTaking] = useState<number | null>(null);
+  const [taking, setTaking] = useState<number | string | null>(null);
   const [error, setError] = useState("");
   const [off, setOff] = useState(false);
   const latest = useRef(0);
@@ -75,7 +75,7 @@ export function StockPhotoPicker({ onPicked, onClose }: { onPicked: (url: string
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <h2 className="m-0 text-[17px] font-bold">Free photos</h2>
-            <p className="m-0 text-[12px] text-muted">From Pixabay. Free to use on your website.</p>
+            <p className="m-0 text-[12px] text-muted">From Pixabay and Pexels. Free to use on your website.</p>
           </div>
           <button type="button" onClick={onClose} disabled={taking !== null} aria-label="Close" className="flex size-9 items-center justify-center rounded-full border border-line text-[18px] leading-none hover:bg-sand">×</button>
         </div>

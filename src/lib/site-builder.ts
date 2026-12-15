@@ -213,14 +213,14 @@ export async function uploadSitePhoto(file: File): Promise<string> {
   return body.data.url as string;
 }
 
-export type StockPhoto = { id: number; thumb: string; alt: string; photographer: string; pageUrl: string | null; width: number | null; height: number | null };
+export type StockPhoto = { id: number | string; thumb: string; alt: string; photographer: string; pageUrl: string | null; width: number | null; height: number | null };
 
 /** One page of free photos. With no search it gives the picks of the day. A 503 means free photos are not switched on. */
 export const searchStockPhotos = (q: string, page: number) =>
   call<{ data: StockPhoto[]; page: number; hasMore: boolean }>(`/api/me/site/stock-photos?${new URLSearchParams({ ...(q ? { q } : {}), page: String(page) })}`);
 
 /** Copies one free photo to the website's own storage and answers with its address, like an upload does. */
-export const pickStockPhoto = (id: number) =>
+export const pickStockPhoto = (id: number | string) =>
   call<{ data: { url: string } }>("/api/me/site/stock-photos/use", json("POST", { id })).then((r) => r.data.url);
 
 export const deleteSection = (id: number) => call<{ data: MySite }>(`/api/me/site/sections/${id}`, json("DELETE")).then(site);
