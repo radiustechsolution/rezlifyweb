@@ -1395,6 +1395,27 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = 
   DESIGN_LISTS.shelf = {
     ...DESIGN_LISTS.hearth,
     services: { noun: "promise", fields: [{ key: "label", label: "Short words, like Secure payment" }, { key: "value", label: "A few words under it (optional)" }] },
+  };
+}
+
+/** Shelf (for authors) has every Hearth section, plus its own opening, a trust strip, book layouts, a bundle card and a signup band. */
+{
+  const h = TEMPLATE_VARIANTS.hearth;
+  TEMPLATE_VARIANTS.shelf = {
+    ...h,
+    hero: [{ key: "stack", label: "Your words beside your latest books, stacked" }],
+    services: [{ key: "trust", label: "A strip of short promises, like Secure payment" }],
+    books: [
+      { key: "grid", label: "Best sellers in a grid, with prices" },
+      { key: "showcase", label: "Four covers beside a few words" },
+      ...h.books,
+    ],
+    cta: [{ key: "bundle", label: "A card for a bundle or an offer" }, ...h.cta],
+    signup: [{ key: "band", label: "A coloured band with the email box inside" }, ...h.signup],
+  };
+  DESIGN_LISTS.shelf = {
+    ...DESIGN_LISTS.hearth,
+    services: { noun: "promise", fields: [{ key: "label", label: "Short words, like Secure payment" }, { key: "value", label: "A few words under it (optional)" }] },
     books: {
       ...DESIGN_LISTS.hearth.books,
       fields: DESIGN_LISTS.hearth.books.fields.flatMap((f) =>
