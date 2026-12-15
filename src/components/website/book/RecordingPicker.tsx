@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AUDIO_ACCEPT, fetchAudios, formatLength, uploadAudio, waitForAudio, type SiteAudio } from "@/lib/site-audio";
 import { smallButton } from "./BookFrame";
+import { compressForSpeech, needsCompressing } from "@/lib/compress-audio";
 
 /** The longest recording that can become a book, in seconds (the server enforces the same limit). */
 export const MAX_RECORDING_SECONDS = 14400;
@@ -13,6 +14,8 @@ export function RecordingPicker({ value, onPick }: { value: number | null; onPic
   const [list, setList] = useState<SiteAudio[] | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [message, setMessage] = useState("");
+  const [squeeze, setSqueeze] = useState<number | null>(null);
+  const stopper = useRef<AbortController | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -25,7 +28,16 @@ export function RecordingPicker({ value, onPick }: { value: number | null; onPic
     setMessage("");
     setProgress(0);
     try {
-      let made = await uploadAudio(f, { onProgress: setProgress });
+      let toSend = f;
+      if (needsCompressing(f)) {
+        setMessage("This recording is large, so it is being made smaller first. Keep this page open.");
+        stopper.current = new AbortController();
+        setSqueeze(0);
+        toSend = await compressForSpeech(f, { onProgress: setSqueeze, signal: stopper.current.signal });
+        setSqueeze(null);
+        setMessage("");
+      }
+      let made = await uploadAudio(toSend, { onProgress: setProgress });
       setList((l) => [made, ...(l ?? [])]);
       if (made.status === "processing") {
         setMessage("Getting it ready…");
@@ -39,6 +51,8 @@ export function RecordingPicker({ value, onPick }: { value: number | null; onPic
       setMessage(e instanceof Error ? e.message : "The upload did not finish. Please try again.");
     } finally {
       setProgress(null);
+      setSqueeze(null);
+      stopper.current = null;
     }
   }
 
@@ -73,7 +87,8 @@ export function RecordingPicker({ value, onPick }: { value: number | null; onPic
       )}
       <div className="flex flex-wrap items-center gap-2">
         <input ref={file} type="file" accept={AUDIO_ACCEPT} className="sr-only" aria-label="Upload a recording" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void send(f); }} />
-        <button type="button" disabled={progress !== null} onClick={() => file.current?.click()} className={smallButton}>{progress !== null ? `Uploading ${Math.round(progress * 100)}%` : "Upload a new recording"}</button>
+        <button type="button" disabled={progress !== null} onClick={() => file.current?.click()} className={smallButton}>{squeeze !== null ? `Making it smaller ${Math.round(squeeze * 100)}%` : progress !== null ? `Uploading ${Math.round(progress * 100)}%` : "Upload a new recording"}</button>
+        {squeeze !== null && <button type="button" onClick={() => stopper.current?.abort()} className={smallButton}>Cancel</button>}
         {message && <span role="status" className="text-[13px] text-muted">{message}</span>}
       </div>
     </div>
