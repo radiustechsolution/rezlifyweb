@@ -8,7 +8,7 @@ import { SiteError } from "@/lib/site-builder";
 import { PageView, TitlePage, useWidth } from "./BookPreview";
 
 type Phase = { k: "loading" } | { k: "missing" } | { k: "pin"; error: string } | { k: "ready" } | { k: "error"; message: string };
-type Leaf = { key: string; html?: string; folio?: number; opening?: boolean; title?: boolean };
+type Leaf = { key: string; html?: string; folio?: number; opening?: boolean; title?: boolean; end?: boolean };
 
 const button = "inline-flex h-11 items-center justify-center rounded-[12px] px-5 text-[15px] font-bold disabled:opacity-50";
 const primary = `${button} bg-ink text-card hover:opacity-90`;
@@ -114,9 +114,9 @@ export function BookReader({ token }: { token: string }) {
   const leaves = useMemo<Leaf[]>(
     () =>
       paged
-        ? [{ key: "title", title: true }, ...paged.contents.map((html, i) => ({ key: `c${i}`, html })), ...paged.pages.map((p) => ({ key: `p${p.folio}`, html: p.html, folio: p.folio, opening: p.opening }))]
+        ? [{ key: "title", title: true }, ...paged.contents.map((html, i) => ({ key: `c${i}`, html })), ...paged.pages.map((p) => ({ key: `p${p.folio}`, html: p.html, folio: p.folio, opening: p.opening })), ...(book?.locked ? [{ key: "end", end: true }] : [])]
         : [],
-    [paged],
+    [paged, book],
   );
 
   useEffect(() => {
@@ -182,7 +182,7 @@ export function BookReader({ token }: { token: string }) {
           <button type="button" aria-pressed={view === "text"} onClick={() => setView("text")} className={`h-8 rounded-[8px] px-3 ${view === "text" ? "bg-ink text-card" : "text-muted"}`}>Text</button>
         </div>
       </header>
-      {view === "pages" ? <PagesView book={book} leaves={leaves} index={Math.min(index, leaves.length - 1)} onIndex={setIndex} /> : <TextView book={book} chapter={Math.min(chapter, book.chapters.length - 1)} onChapter={setChapter} />}
+      {view === "pages" ? <PagesView token={token} book={book} leaves={leaves} index={Math.min(index, leaves.length - 1)} onIndex={setIndex} /> : <TextView token={token} book={book} chapter={Math.min(chapter, book.chapters.length - 1)} onChapter={setChapter} />}
     </main>
   );
 }
@@ -218,6 +218,7 @@ function StartScreen({ token, book, reads, ai, paged, resume, pin, onStart, onTe
           {book.subtitle && <p className="m-0 mt-1 text-sm text-muted">{book.subtitle}</p>}
           <p className="m-0 mt-1 text-sm text-muted">{[book.author, `${paged.pages.length} ${paged.pages.length === 1 ? "page" : "pages"}`, readsText(reads)].filter(Boolean).join(" · ")}</p>
           {ai && <p className="m-0 mt-1 text-xs text-muted">Written with AI. Please check any facts that matter to you.</p>}
+          {book.locked && <p className="m-0 mt-1 text-xs font-semibold text-muted">Free sample: the first {book.chapters.length} of {book.totalChapters ?? book.chapters.length} chapters</p>}
         </div>
         <div className="flex w-full flex-col gap-2">
           <button type="button" onClick={onStart} className={primary}>{resume ? "Continue reading" : "Start reading"}</button>
@@ -225,6 +226,7 @@ function StartScreen({ token, book, reads, ai, paged, resume, pin, onStart, onTe
             <button type="button" onClick={onText} className={`${quiet} flex-1`}>Read as text</button>
             {book.allowPdf && <button type="button" onClick={() => void pdf()} disabled={busy} className={`${quiet} flex-1`}>{busy ? "Preparing…" : "Download PDF"}</button>}
           </div>
+          {book.locked && <a href={`/buy/${token}`} className={primary}>Buy the full book</a>}
           {err && <p role="alert" className="m-0 text-sm font-semibold">{err}</p>}
         </div>
       </div>
@@ -249,7 +251,7 @@ function StartScreen({ token, book, reads, ai, paged, resume, pin, onStart, onTe
   );
 }
 
-function PagesView({ book, leaves, index, onIndex }: { book: PublicBook; leaves: Leaf[]; index: number; onIndex: (i: number) => void }) {
+function PagesView({ token, book, leaves, index, onIndex }: { token: string; book: PublicBook; leaves: Leaf[]; index: number; onIndex: (i: number) => void }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [vh, setVh] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -289,7 +291,7 @@ function PagesView({ book, leaves, index, onIndex }: { book: PublicBook; leaves:
       }}
     >
       <div className="flex w-full flex-1 items-center justify-center">
-        {scale > 0 && leaf && (leaf.title
+        {scale > 0 && leaf && (leaf.end ? <SampleEnd token={token} book={book} /> : leaf.title
           ? <TitlePage facts={facts} design={book.design} settings={book.settings} scale={scale} />
           : <PageView html={leaf.html ?? ""} folio={leaf.folio} opening={leaf.opening} design={book.design} settings={book.settings} title={book.title} scale={scale} />)}
       </div>
@@ -297,7 +299,7 @@ function PagesView({ book, leaves, index, onIndex }: { book: PublicBook; leaves:
         <div className="h-[3px] rounded-full bg-line"><div className="h-[3px] rounded-full bg-ink" style={{ width: `${((index + 1) / Math.max(1, leaves.length)) * 100}%` }} /></div>
         <div className="flex items-center justify-between gap-2">
           <button type="button" onClick={() => go(-1)} disabled={index === 0} className={`${quiet} h-10 px-4`} aria-label="Previous page">‹ Back</button>
-          <span aria-live="polite" className="text-[13px] text-muted">{leaf?.folio ? `Page ${leaf.folio} of ${leaves.filter((l) => l.folio).length}` : leaf?.title ? "Title page" : "Contents"}</span>
+          <span aria-live="polite" className="text-[13px] text-muted">{leaf?.folio ? `Page ${leaf.folio} of ${leaves.filter((l) => l.folio).length}` : leaf?.title ? "Title page" : leaf?.end ? "End of the free sample" : "Contents"}</span>
           <button type="button" onClick={() => go(1)} disabled={index >= leaves.length - 1} className={`${quiet} h-10 px-4`} aria-label="Next page">Next ›</button>
         </div>
       </div>
@@ -305,9 +307,20 @@ function PagesView({ book, leaves, index, onIndex }: { book: PublicBook; leaves:
   );
 }
 
+/** Shown where a free sample stops. */
+function SampleEnd({ token, book }: { token: string; book: PublicBook }) {
+  return (
+    <div className="mx-auto w-full max-w-[34rem] rounded-[14px] border border-line bg-card p-5 text-center text-ink">
+      <p className="m-0 font-serif text-lg">That is the end of the free sample</p>
+      <p className="m-0 mt-1 text-sm text-muted">You have read {book.chapters.length} of {book.totalChapters ?? book.chapters.length} chapters. Buy the book to read the rest and keep a PDF.</p>
+      <a href={`/buy/${token}`} className={`${primary} mt-4`}>Buy the full book</a>
+    </div>
+  );
+}
+
 const SIZES = [16, 18, 20, 22, 25, 28];
 
-function TextView({ book, chapter, onChapter }: { book: PublicBook; chapter: number; onChapter: (c: number) => void }) {
+function TextView({ token, book, chapter, onChapter }: { token: string; book: PublicBook; chapter: number; onChapter: (c: number) => void }) {
   const [size, setSize] = useState(1);
   const top = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -341,6 +354,7 @@ function TextView({ book, chapter, onChapter }: { book: PublicBook; chapter: num
         <h1 className="m-0 mb-4 font-normal" style={{ fontSize: SIZES[size] * 1.35, lineHeight: 1.25 }}>{ch.title || `Chapter ${chapter + 1}`}</h1>
         {paragraphsOf(ch.body, book.design === "poetry").map((p, i) => /^_{3,}$/.test(p) ? <div key={i} aria-hidden="true" className="mb-[0.9em]">{[0, 1, 2, 3, 4].map((n) => <div key={n} className="h-8 border-b border-current opacity-25" />)}</div> : book.design === "poetry" && !p.startsWith("> ") ? <p key={i} className="m-0 mb-[1.2em] whitespace-pre-line text-center">{p}</p> : p.startsWith("> ") ? <blockquote key={i} className="m-0 mb-[0.9em] border-l-2 border-current pl-4 italic opacity-90">{p.slice(2)}</blockquote> : <p key={i} className="m-0 mb-[0.9em]">{p}</p>)}
       </article>
+      {book.locked && chapter >= book.chapters.length - 1 && <div className="px-4 pb-4"><SampleEnd token={token} book={book} /></div>}
       <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-3">
         <button type="button" onClick={() => move(chapter - 1)} disabled={chapter === 0} className={`${quiet} h-10 px-4`}>‹ Previous</button>
         <span className="text-[13px] text-muted">{chapter + 1} of {book.chapters.length}</span>

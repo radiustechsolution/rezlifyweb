@@ -10,7 +10,7 @@ export type BookBack = { blurb: string; bio: string; church: string; link: strin
 
 /** One sermon book, as the API sends it. */
 /** The share link of a published book, as its owner sees it. */
-export type BookShare = { enabled: boolean; token: string | null; hasPin: boolean; allowPdf: boolean };
+export type BookShare = { enabled: boolean; token: string | null; hasPin: boolean; allowPdf: boolean; freeChapters?: number | null };
 
 /** A book started from a recording: how far turning it into text has got. */
 export type BookTranscript = { status: "working" | "ready" | "failed"; progress: number; error: string | null };
@@ -159,8 +159,8 @@ export async function downloadBookPdf(id: number, name: string): Promise<void> {
 }
 
 /** Changes how a published book is shared. pin: 4 digits to set one, "" to remove it. */
-export const saveShare = (id: number, change: { enabled?: boolean; allowPdf?: boolean; pin?: string; newLink?: boolean }) =>
-  call<{ data: SermonBook }>(`/api/me/books/${id}/share`, json("PUT", { enabled: change.enabled, allow_pdf: change.allowPdf, pin: change.pin, new_link: change.newLink })).then((r) => r.data);
+export const saveShare = (id: number, change: { enabled?: boolean; allowPdf?: boolean; pin?: string; newLink?: boolean; freeChapters?: number | null }) =>
+  call<{ data: SermonBook }>(`/api/me/books/${id}/share`, json("PUT", { enabled: change.enabled, allow_pdf: change.allowPdf, pin: change.pin, new_link: change.newLink, free_chapters: change.freeChapters })).then((r) => r.data);
 
 /** Starts a book from a recording in the audio library. The text arrives in the background. */
 export const startFromAudio = (input: { audioId: number; title?: string; author?: string }) =>

@@ -89,8 +89,29 @@ export function ShareBox({ book, onChange }: { book: SermonBook; onChange: (shar
             </div>
           </div>
 
+          <div className="space-y-1.5">
+            <label htmlFor="free-chapters" className="block text-[13px] font-semibold">What readers can read for free</label>
+            {Math.max(book.chapters.length - 1, share.freeChapters ?? 0) >= 1 ? (
+              <select
+                id="free-chapters"
+                value={share.freeChapters ?? ""}
+                disabled={busy}
+                onChange={(e) => void change({ freeChapters: e.target.value === "" ? null : Number(e.target.value) }, e.target.value === "" ? "The whole book is open to readers." : "Readers will read these chapters, then see a Buy button.")}
+                className="h-9 w-full rounded-[10px] border border-line-strong bg-card px-2 text-[13px] text-ink sm:w-auto"
+              >
+                <option value="">The whole book</option>
+                {Array.from({ length: Math.min(20, Math.max(book.chapters.length - 1, share.freeChapters ?? 0)) }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>{n === 1 ? "The first chapter only" : `The first ${n} chapters`}</option>
+                ))}
+              </select>
+            ) : (
+              <p className="m-0 text-[13px] text-muted">Split your book into two or more chapters to offer a free sample.</p>
+            )}
+            {share.freeChapters != null && <p className="m-0 text-[13px] text-muted">The PDF is off while only part of the book is free. Readers buy the full book from your Buy button.</p>}
+          </div>
+
           <label className="flex items-start gap-2 text-[13px]">
-            <input type="checkbox" checked={share.allowPdf} disabled={busy} onChange={(e) => void change({ allowPdf: e.target.checked })} className="mt-0.5" />
+            <input type="checkbox" checked={share.allowPdf} disabled={busy || share.freeChapters != null} onChange={(e) => void change({ allowPdf: e.target.checked })} className="mt-0.5" />
             <span>Let readers download the PDF <span className="text-muted">(they will also need the PIN, if you set one)</span></span>
           </label>
 
