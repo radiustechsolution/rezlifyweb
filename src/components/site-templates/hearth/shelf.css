@@ -111,3 +111,8 @@
 
 /* Headings in sentence case everywhere, the contact page's included. */
 .sh-skin h2.an-big { text-transform: none; letter-spacing: -.02em; }
+
+/* A discount the author shows on a book: the tag turns brand green, and the code sits under the price. */
+.sh-badge.sh-badge-offer { color: var(--hr-onacc); background: var(--hr-acc); border-color: transparent; box-shadow: 0 0 0 2px var(--an-card2); }
+.sh-offer { margin-top: 4px; font-size: 12.5px; color: var(--an-mu); }
+.sh-offer b { font-weight: 600; letter-spacing: .04em; color: var(--an-tx); }

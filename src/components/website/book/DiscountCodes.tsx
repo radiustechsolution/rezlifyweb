@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchCodes, makeCode, removeCode, type MyCode } from "@/lib/book-discounts";
+import { fetchCodes, makeCode, removeCode, showCode, type MyCode } from "@/lib/book-discounts";
 import { fieldClass, gradientButton, smallButton } from "./BookFrame";
 
 /** Discount codes for a book on sale, like LAUNCH20 for 20% off until Friday. */
@@ -35,6 +35,18 @@ export function DiscountCodes({ bookId }: { bookId: number }) {
       setMaxUses("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "The code could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function show(id: number, on: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      setCodes(await showCode(bookId, id, on));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The code could not be changed.");
     } finally {
       setBusy(false);
     }
@@ -85,7 +97,15 @@ export function DiscountCodes({ bookId }: { bookId: number }) {
                 {` · used ${c.used}${c.maxUses ? ` of ${c.maxUses}` : ""}`}
                 {!c.working ? " · not working" : ""}
               </span>
-              <button type="button" disabled={busy} className={smallButton} onClick={() => void remove(c.id)}>Delete</button>
+              <span className="flex flex-wrap items-center gap-3">
+                {c.working && (
+                  <label className="flex items-center gap-1.5 text-[12px] text-muted" title="Everyone who visits your website will see this code, the percent off and the new price.">
+                    <input type="checkbox" checked={Boolean(c.showOnSite)} disabled={busy} onChange={(e) => void show(c.id, e.target.checked)} />
+                    Show on my website
+                  </label>
+                )}
+                <button type="button" disabled={busy} className={smallButton} onClick={() => void remove(c.id)}>Delete</button>
+              </span>
             </li>
           ))}
         </ul>

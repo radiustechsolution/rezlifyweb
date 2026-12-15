@@ -8,6 +8,7 @@ import { slugsOf } from "./slugs";
 import { ShelfRating } from "./ShelfRating";
 import { Cover, type Book } from "./Books";
 import { isFree, shelfBooks } from "./ShelfParts";
+import { OfferNote, OfferPrice, OfferScope, OfferTag } from "./ShelfOffer";
 import "./shelf.css";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
@@ -39,18 +40,20 @@ export function ShelfGrid({ list }: { list: Book[] }): ReactNode {
       <Spotlight param="book" prefix="book" slugs={slugs} />
       {list.map((b, i) => (
         <div key={i} id={`book-${slugs[i]}`} className="an-rv">
+          <OfferScope buyUrl={b.buyUrl} readUrl={b.readUrl}>
           <div className="sh-tile">
             <Cover b={b} i={i} />
-            {(b.badge ?? "").trim() && <span className="sh-badge">{b.badge}</span>}
+            <OfferTag typed={b.badge} />
           </div>
           <div className="sh-title"><Words c={b} k="title" /></div>
           {meta(b) && <div className="sh-meta">{meta(b)}</div>}
           <div className="sh-price">
-            <span style={{ color: isFree(b) ? "var(--hr-acc)" : "inherit" }}>{isFree(b) ? "Free" : b.price}</span>
-            {!isFree(b) && (b.oldPrice ?? "").trim() && <s>{b.oldPrice}</s>}
+            <OfferPrice price={b.price} oldPrice={b.oldPrice} free={isFree(b)} />
             <ShelfRating buyUrl={b.buyUrl} readUrl={b.readUrl} />
           </div>
+          <OfferNote />
           <Actions b={b} slug={slugs[i]} />
+          </OfferScope>
         </div>
       ))}
     </div>
