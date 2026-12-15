@@ -55,6 +55,8 @@ export type SermonBook = {
   price: number;
   /** Null until the book is published. */
   share: BookShare | null;
+  /** How many different people have opened the shared book. */
+  reads?: number;
   /** Null for a book that was not started from a recording. */
   transcript: BookTranscript | null;
   /** Null when no tidy is running or waiting. */

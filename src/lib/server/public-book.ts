@@ -8,6 +8,8 @@ import { API_URL, clientIp } from "./laravel";
 export async function fetchPublicBook(request: NextRequest, path: string, pin: string | null, accept = "application/json"): Promise<Response | null> {
   const headers: Record<string, string> = { Accept: accept };
   if (pin) headers["X-Book-Pin"] = pin;
+  const reader = request.headers.get("x-reader");
+  if (reader && /^[A-Za-z0-9_-]{16,64}$/.test(reader)) headers["X-Reader"] = reader;
   const ip = clientIp(request.headers);
   if (ip && process.env.API_PROXY_KEY) {
     headers["X-Client-IP"] = ip;

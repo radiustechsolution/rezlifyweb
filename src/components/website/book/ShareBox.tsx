@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MAIN_ORIGIN } from "@/lib/meet-host";
 import { saveShare, type BookShare, type SermonBook } from "@/lib/sermon-books";
+import { readsText } from "@/lib/public-book";
 import { smallButton } from "./BookFrame";
 
 const toggle = (on: boolean) =>
@@ -61,6 +62,7 @@ export function ShareBox({ book, onChange }: { book: SermonBook; onChange: (shar
         <div>
           <h2 className="m-0 text-[15px] font-extrabold">Share link</h2>
           <p className="m-0 text-[13px] text-muted">Anyone with the link can read the book on their phone. Turn it off any time.</p>
+          {readsText(book.reads) && <p className="m-0 mt-0.5 text-[13px] font-semibold text-ink">{readsText(book.reads)}</p>}
         </div>
         <button type="button" role="switch" aria-checked={share.enabled} aria-label="Share link on" disabled={busy} onClick={() => void change({ enabled: !share.enabled })} className={toggle(share.enabled)}>
           <span className={knob(share.enabled)} />
