@@ -128,7 +128,7 @@ function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site:
   const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const look = navLook(site.nav);
   const buttons = (
-    custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
+    custom ? <NavButtons buttons={custom.buttons} /> : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={site.templateKey === "folio" ? "Books" : lu ? "Visit" : bc ? "Watch" : "Give"} fallbackHref={site.templateKey === "folio" ? pageHref(site, "books", "#books") : lu ? pageHref(site, "visit", "#visit") : bc ? pageHref(site, "messages", "#watch") : pageHref(site, "give", "#give")} className="hr-btn min-h-[42px] !px-5" filled={fill} arrow={false} />
   );
   return (
     <div className={cn("hr-bar", look.className)} {...look.attrs} style={look.style}>

@@ -20,6 +20,7 @@ const HEADER_BUTTON: Record<string, [string, string, string]> = {
   cornerstone: ["Give", "give", "#give"],
   lumen: ["Visit", "visit", "#visit"],
   beacon: ["Watch", "messages", "#watch"],
+  folio: ["Books", "books", "#books"],
 };
 
 /** The designs with drop-downs and a choice of how the bar looks. The others keep their own bar and take everything else. */

@@ -276,10 +276,10 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 
 /** Sections only some designs have. Each lists itself here, and only those offer them. */
 /** Hearth and the designs built on its sections. */
-export const HEARTH_FAMILY: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
-export const BOOK_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
-export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
-export const SOCIAL_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon"];
+export const HEARTH_FAMILY: string[] = ["hearth", "cornerstone", "lumen", "beacon", "folio"];
+export const BOOK_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon", "folio"];
+export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon", "folio"];
+export const SOCIAL_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon", "folio"];
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
 export const STORE_SECTION_TYPES = ["categories", "promos", "sale", "logos"];
@@ -288,8 +288,8 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "lens", "aura", "volt", "hearth", "cornerstone", "lumen", "beacon"];
-const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "lens", "aura", "volt", "hearth", "cornerstone", "lumen", "beacon", "folio"];
+const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "folio", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
@@ -329,6 +329,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
   cornerstone: ["Give", "your giving section"],
   lumen: ["Visit", "your visit section"],
   beacon: ["Watch", "your messages page"],
+  folio: ["Books", "your books page"],
 };
 
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
@@ -354,6 +355,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     cornerstone: ["Plan your visit", "Watch a message"],
     lumen: ["Watch now", "More sermons"],
     beacon: ["I’m new", "Watch"],
+    folio: ["Buy the book", "Read a free sample"],
   };
   if (type === "hero" && HERO_BUTTONS[template]) {
     return [
@@ -361,7 +363,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
       { key: "secondaryLabel", title: "Second button", usual: HERO_BUTTONS[template][1], look: "outline" },
     ];
   }
-  if (type === "give" && ["hearth", "cornerstone", "lumen", "beacon"].includes(template)) {
+  if (type === "give" && ["hearth", "cornerstone", "lumen", "beacon", "folio"].includes(template)) {
     return [
       { key: "primaryLabel", title: "Button", usual: "the giving page", look: "filled" },
     ];
@@ -1175,7 +1177,7 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
+const ICON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "folio", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
@@ -1373,4 +1375,25 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; hint: string }[] = 
     faq: [...h.faq, { key: "carousel", label: "Cards that slide sideways, like What we believe" }],
   };
   DESIGN_LISTS.beacon = DESIGN_LISTS.hearth;
+}
+
+/** Folio (for authors) has every Hearth section and row, plus its own opening layouts, a facts strip and a chapter list. */
+{
+  const h = TEMPLATE_VARIANTS.hearth;
+  TEMPLATE_VARIANTS.folio = {
+    ...h,
+    hero: [
+      { key: "book", label: "Your name big, with the book beside it" },
+      { key: "shelf", label: "A welcome, then your books in a row" },
+      { key: "launch", label: "One book, sold like a launch page" },
+      { key: "editorial", label: "Paper tones, a welcome video and numbered books" },
+    ],
+    services: [{ key: "facts", label: "A strip of short facts, like Read online" }],
+    steps: [{ key: "list", label: "A numbered list, like What is inside" }],
+  };
+  DESIGN_LISTS.folio = {
+    ...DESIGN_LISTS.hearth,
+    services: { noun: "fact", fields: [{ key: "label", label: "Small words, like Read" }, { key: "value", label: "The fact, like Online, on any phone" }] },
+    steps: { noun: "chapter", fields: [{ key: "title", label: "Chapter or point" }, { key: "text", label: "A line about it (optional)", long: true }] },
+  };
 }

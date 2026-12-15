@@ -48,6 +48,18 @@ const BC = {
   },
 } as const;
 
+/** Folio: warm paper or near-black, soft hairlines, the green of the brand, and a gentle film grain. Same keys as Hearth's, so every shared piece works. */
+const FO = {
+  dark: {
+    bg: "#121311", tx: "#ECEBE6", mu: "#A9AAA2", ink2: "#CFCFC8", card: "#1B1C1A", card2: "#171816", line: "rgba(255,255,255,.11)", btnline: "rgba(255,255,255,.3)",
+    hover: "rgba(255,255,255,.07)", phBg: "#2A2B28", phDot: "rgba(255,255,255,.06)", shadow: "0 24px 60px rgba(0,0,0,.4)", accent: "#2F9E6A", onAcc: "#0E1410", glow: "0", glow2: "0", speck: "0", grain: ".07",
+  },
+  light: {
+    bg: "#FAF8F4", tx: "#1B1A17", mu: "#6A675F", ink2: "#3D3B35", card: "#FFFFFF", card2: "#F1EEE7", line: "rgba(27,26,23,.12)", btnline: "rgba(27,26,23,.35)",
+    hover: "rgba(27,26,23,.05)", phBg: "#E8E4DB", phDot: "rgba(27,26,23,.07)", shadow: "0 24px 60px rgba(27,26,23,.12)", accent: "#054F31", onAcc: "#FFFFFF", glow: "0", glow2: "0", speck: "0", grain: ".06",
+  },
+} as const;
+
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const hex = (c: number[]) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
@@ -75,13 +87,15 @@ export function hearthVars(site: PublishedSite): Record<string, string> {
   const cs = site.templateKey === "cornerstone";
   const lu = site.templateKey === "lumen";
   const bc = site.templateKey === "beacon";
-  const t = (cs ? CS : lu ? LU : bc ? BC : THEMES)[mode];
+  const fo = site.templateKey === "folio";
+  const t = (cs ? CS : lu ? LU : bc ? BC : fo ? FO : THEMES)[mode];
   const c = site.colors ?? {};
   const pick = (key: string, fallback: string) => (HEX.test(c[key] ?? "") ? c[key] : fallback);
-  const chosen = pick("accent", t.accent);
+  // Folio's deep green would vanish on its dark page, so a very dark accent is lifted there.
+  const chosen = fo && mode === "dark" && luminance(pick("accent", t.accent)) < 0.3 ? t.accent : pick("accent", t.accent);
   // A pale accent would be hard to read on a light page, so it is darkened there.
   const act = mode === "light" && luminance(chosen) > 0.45 ? dim(chosen, 0.5) : chosen;
-  const act2 = shifted(act, cs ? 15 : lu ? 8 : bc ? 10 : mode === "light" ? 35 : 50);
+  const act2 = shifted(act, cs ? 15 : lu ? 8 : bc ? 10 : fo ? 12 : mode === "light" ? 35 : 50);
   const btn = pick("button", cs ? (mode === "light" ? "#232322" : "#ECECEA") : act);
   return {
     "--an-bg": pick("background", t.bg),
