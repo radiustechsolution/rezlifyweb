@@ -6,6 +6,7 @@ import { MAIN_ORIGIN } from "@/lib/meet-host";
 import { fetchMySale, naira, nairaFromKobo, saveSalePrice, type MySale } from "@/lib/book-sales";
 import { studioHref } from "@/lib/studio-host";
 import { fieldClass, gradientButton, smallButton } from "./BookFrame";
+import { DiscountCodes } from "./DiscountCodes";
 
 /** Sell a published book: the price, the link readers buy from, and what has sold. */
 export function SellBox({ bookId }: { bookId: number }) {
@@ -85,6 +86,7 @@ export function SellBox({ bookId }: { bookId: number }) {
         Money is paid into the bank account you add on the{" "}
         <Link href={studioHref("/account/website/payouts")} className="font-semibold underline">Get paid</Link> page. {sale?.price ? `Your price is ${naira(sale.price)}.` : ""}
       </p>
+      {sale?.price ? <DiscountCodes bookId={bookId} /> : null}
       {note && <p role="status" className="m-0 text-[13px] font-semibold">{note}</p>}
       {error && <p role="alert" className="m-0 text-[13px] font-semibold">{error}</p>}
     </section>

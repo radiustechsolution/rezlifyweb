@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Stars } from "./Stars";
-import { checkSale, fetchOffer, naira, startBuying, type BookOffer, type SaleCheck } from "@/lib/book-sales";
+import { checkSale, fetchOffer, naira, nairaFromKobo, startBuying, type BookOffer, type SaleCheck } from "@/lib/book-sales";
+import type { CodeCheck } from "@/lib/book-discounts";
+import { CodeBox } from "./CodeBox";
 
 type Phase = { k: "loading" } | { k: "missing" } | { k: "offer"; offer: BookOffer } | { k: "error"; message: string };
 
@@ -14,6 +16,7 @@ export function BuyBook({ token, paid }: { token: string; paid: string | null })
   const [phase, setPhase] = useState<Phase>({ k: "loading" });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [applied, setApplied] = useState<CodeCheck | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sale, setSale] = useState<SaleCheck | null>(null);
@@ -52,7 +55,7 @@ export function BuyBook({ token, paid }: { token: string; paid: string | null })
     setBusy(true);
     setError("");
     try {
-      const { url } = await startBuying(token, { name: name.trim(), email: email.trim() });
+      const { url } = await startBuying(token, { name: name.trim(), email: email.trim(), code: applied?.code });
       window.location.assign(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The payment could not be started.");
@@ -118,7 +121,8 @@ export function BuyBook({ token, paid }: { token: string; paid: string | null })
                 <input className={input} type="email" value={email} maxLength={190} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
               </label>
               {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
-              <button type="submit" disabled={busy} className={primary}>{busy ? "Opening Paystack…" : `Buy for ${naira(offer.price)}`}</button>
+              {offer.hasCodes && <CodeBox token={token} price={offer.price} applied={applied} onApplied={setApplied} />}
+              <button type="submit" disabled={busy} className={primary}>{busy ? "Opening Paystack…" : `Buy for ${applied ? nairaFromKobo(applied.final) : naira(offer.price)}`}</button>
               <p className="m-0 text-[12px] text-muted">You pay on Paystack, with a card or bank transfer. When it is done you can download the book as a PDF straight away.</p>
             </form>
           )}

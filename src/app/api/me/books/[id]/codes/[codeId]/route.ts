@@ -1,0 +1,11 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { forwardToLaravel } from "@/lib/server/proxy";
+
+const bad = (v: string) => !/^\d{1,12}$/.test(v);
+
+/** DELETE /api/me/books/{id}/codes/{codeId} : delete a code. */
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string; codeId: string }> }) {
+  const { id, codeId } = await params;
+  if (bad(id) || bad(codeId)) return NextResponse.json({ message: "Not found." }, { status: 404 });
+  return forwardToLaravel(request, `/me/books/${id}/codes/${codeId}`, { method: "DELETE" });
+}
