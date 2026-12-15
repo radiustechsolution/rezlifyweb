@@ -8,7 +8,7 @@ import { gradientButton, smallButton } from "./BookFrame";
 const wc = (n: number) => n.toLocaleString();
 
 /** The chapter plan for "Write it as a book". The author can rename, reorder and remove chapters, and chooses how it is written. */
-export function WritePlan({ plan, busy, error, onWrite, onCancel }: { plan: Plan; busy: boolean; error: string; onWrite: (choices: WriteChoices) => void; onCancel: () => void }) {
+export function WritePlan({ plan, busy, error, onWrite, onCancel, fromIdea = false, onReplan }: { plan: Plan; busy: boolean; error: string; onWrite: (choices: WriteChoices) => void; onCancel: () => void; /** The book was started from an idea, not a recording. */ fromIdea?: boolean; onReplan?: () => void }) {
   const [chapters, setChapters] = useState<PlanChapter[]>(plan.chapters);
   const [scripture, setScripture] = useState(false);
   const [length, setLength] = useState<"shorter" | "fuller">("fuller");
@@ -31,14 +31,14 @@ export function WritePlan({ plan, busy, error, onWrite, onCancel }: { plan: Plan
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <header className="space-y-1">
         <h2 className="m-0 text-[18px] font-extrabold">Here is how your book can be arranged</h2>
-        <p className="m-0 text-sm text-muted">Nothing has been written yet. Rename, move or remove chapters, then choose how to write it. Your own text stays as it is until you accept the result.</p>
+        <p className="m-0 text-sm text-muted">{fromIdea ? "Nothing has been written yet. Rename, move or remove chapters, then choose how to write it. You will read the result and decide before it becomes your book." : "Nothing has been written yet. Rename, move or remove chapters, then choose how to write it. Your own text stays as it is until you accept the result."}</p>
       </header>
 
       {(plan.title || plan.subtitle) && (
         <p className="m-0 rounded-[12px] border border-line p-3 text-[13px]">
           <span className="text-muted">A title for the book: </span><span className="font-semibold">{plan.title}</span>
           {plan.subtitle && <span className="text-muted">, {plan.subtitle}</span>}
-          <span className="text-muted">. Your own title stays as it is.</span>
+          {!fromIdea && <span className="text-muted">. Your own title stays as it is.</span>}
         </p>
       )}
 
@@ -61,7 +61,7 @@ export function WritePlan({ plan, busy, error, onWrite, onCancel }: { plan: Plan
         ))}
       </ol>
 
-      {left > 0 && (
+      {!fromIdea && left > 0 && (
         <p role="status" className="m-0 rounded-[12px] border border-line bg-sand px-4 py-2.5 text-[13px]">
           {left === 1 ? "One part" : `${left} parts`} of your talk would be left out, because the chapters that used {left === 1 ? "it were" : "them were"} removed.
         </p>
@@ -73,11 +73,11 @@ export function WritePlan({ plan, busy, error, onWrite, onCancel }: { plan: Plan
           {([["fuller", "Fuller", "Keeps most of what was said, written as a book."], ["shorter", "Shorter", "About half the length: the main points and stories."]] as const).map(([key, name, hint]) => (
             <button key={key} type="button" role="radio" aria-checked={length === key} disabled={busy} onClick={() => setLength(key)} className={cn("rounded-[12px] border p-3 text-left", length === key ? "border-brand-500 bg-brand-500/10" : "border-line-strong hover:bg-sand")}>
               <span className="block text-[14px] font-bold">{name}</span>
-              <span className="block text-[13px] text-muted">{hint}</span>
+              <span className="block text-[13px] text-muted">{fromIdea ? (key === "fuller" ? "Full chapters, at the length you chose." : "Tighter chapters, about 70% of that length.") : hint}</span>
             </button>
           ))}
         </div>
-        <label className="flex cursor-pointer items-start gap-3">
+        <label className={cn("flex cursor-pointer items-start gap-3", fromIdea && "hidden")}>
           <input type="checkbox" checked={scripture} disabled={busy} onChange={(e) => setScripture(e.target.checked)} className="mt-1 size-4 accent-[#054f31]" />
           <span className="text-[13px]">
             <span className="block text-[14px] font-bold">Add supporting Bible verses</span>
@@ -86,12 +86,13 @@ export function WritePlan({ plan, busy, error, onWrite, onCancel }: { plan: Plan
         </label>
       </section>
 
-      <p className="m-0 text-[13px] text-muted">Writing about {wc(plan.words)} words into chapters can take several minutes. You can leave this page and come back.</p>
+      <p className="m-0 text-[13px] text-muted">{fromIdea ? "Writing a whole book can take 10 minutes or more." : `Writing about ${wc(plan.words)} words into chapters can take several minutes.`} You can leave this page and come back.</p>
 
       {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy || !ready} onClick={() => onWrite({ scripture, length, chapters })} className={gradientButton}>{busy ? "Starting…" : "Write the book"}</button>
-        <button type="button" disabled={busy} onClick={onCancel} className={smallButton}>Keep my text</button>
+        <button type="button" disabled={busy} onClick={onCancel} className={smallButton}>{fromIdea ? "Discard plan" : "Keep my text"}</button>
+        {fromIdea && onReplan && <button type="button" disabled={busy} onClick={onReplan} className={smallButton}>Plan again</button>}
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import { SellBox } from "./SellBox";
 import { TidyReview } from "./TidyReview";
 import { WritePlan } from "./WritePlan";
 import { fetchWaiting, retryWriteBook, startWriteBook, startWritePlan, type WritePlan as WritePlanData, type WriteChoices } from "@/lib/book-writing";
+import { replanIdeaBook } from "@/lib/book-ideas";
 import { BackLook } from "./BackLook";
 import { BackLayoutPicker } from "./BackLayouts";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
@@ -268,6 +269,20 @@ export function BookEditor({ id }: { id: number }) {
     }
   }
 
+  /** A book started from an idea has no text to tidy: planning again means asking the AI for a new plan. */
+  async function replan() {
+    setError("");
+    setTidyBusy(true);
+    try {
+      setPlan(null);
+      setBook(await replanIdeaBook(id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The book could not be planned again.");
+    } finally {
+      setTidyBusy(false);
+    }
+  }
+
   async function writeBook(choices: WriteChoices) {
     setError("");
     setTidyBusy(true);
@@ -390,7 +405,7 @@ export function BookEditor({ id }: { id: number }) {
     return (
       <BookFrame title={book.title} sub="Write it as a book" backHref="/account/website/books" backLabel="Back to books" next={`/account/website/books/${id}`}>
         <div className="min-h-0 flex-1 overflow-y-auto rounded-[18px] border border-line bg-card p-4 shadow-card sm:p-6">
-          <WritePlan plan={plan} busy={tidyBusy} error={error} onWrite={(c) => void writeBook(c)} onCancel={() => void keepMine()} />
+          <WritePlan plan={plan} busy={tidyBusy} error={error} onWrite={(c) => void writeBook(c)} onCancel={() => void keepMine()} fromIdea={!!book.fromIdea} onReplan={() => void replan()} />
         </div>
       </BookFrame>
     );
@@ -402,11 +417,11 @@ export function BookEditor({ id }: { id: number }) {
         <div className="mx-auto w-full max-w-lg space-y-4 rounded-[18px] border border-line bg-card p-6 text-center shadow-card">
           {failed ? (
             <>
-              <h2 className="m-0 text-[17px] font-extrabold">{book.tidy.mode === "writing" ? "The book could not be finished" : "The text could not be tidied"}</h2>
-              <p role="alert" className="m-0 text-sm text-muted">{book.tidy.error ?? "Something went wrong."} Your own text is safe and unchanged.</p>
+              <h2 className="m-0 text-[17px] font-extrabold">{book.tidy.mode === "writing" ? "The book could not be finished" : book.fromIdea ? "The book could not be planned" : "The text could not be tidied"}</h2>
+              <p role="alert" className="m-0 text-sm text-muted">{book.tidy.error ?? "Something went wrong."}{book.fromIdea ? "" : " Your own text is safe and unchanged."}</p>
               {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" disabled={tidyBusy} onClick={() => void (book.tidy?.mode === "writing" ? retryWrite() : beginTidy())} className={gradientButton}>{book.tidy.mode === "writing" ? "Carry on writing" : "Try again"}</button>
+                <button type="button" disabled={tidyBusy} onClick={() => void (book.tidy?.mode === "writing" ? retryWrite() : book.fromIdea ? replan() : beginTidy())} className={gradientButton}>{book.tidy.mode === "writing" ? "Carry on writing" : "Try again"}</button>
                 <button type="button" disabled={tidyBusy} onClick={() => void keepMine()} className={smallButton}>Keep my text</button>
               </div>
             </>
