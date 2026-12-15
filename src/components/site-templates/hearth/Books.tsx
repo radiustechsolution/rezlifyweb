@@ -16,7 +16,7 @@ const isFree = (b: Book) => {
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 /** The cover: the owner's picture, or a plain cover made from the book's title in the design's colours. */
-export function Cover({ b, i, className }: { b: Book; i: number; className?: string }) {
+function Cover({ b, i, className }: { b: Book; i: number; className?: string }) {
   const src = safeUrl(b.photo);
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
