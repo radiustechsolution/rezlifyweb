@@ -7,7 +7,9 @@ export const VIDEO_H = 1280;
 export const END_SECONDS = 3;
 const BRAND = "#054f31";
 
-export type RenderScene = { text: string; by: string | null; seconds: number; clipUrl: string | null };
+export type Media = HTMLVideoElement | HTMLImageElement;
+export type MediaMap = Map<string, Media>;
+export type RenderScene = { text: string; by: string | null; seconds: number; mediaUrl: string | null; mediaKind: "clip" | "photo" | null; credit: string | null };
 export type RenderProject = { scenes: RenderScene[]; end: string; signature: string; style: StyleKey };
 
 /** Where a clip's file is fetched from: our own address, so the picture can be drawn and recorded. */
@@ -45,6 +47,30 @@ export async function loadClips(urls: (string | null)[], source: (url: string) =
   return out;
 }
 
+/** Photos are drawn straight from the photo service. If the browser will not let a canvas use them, they come through our own address. */
+export async function loadPhotos(urls: (string | null)[], proxy: (url: string) => string = (u) => `/api/video-photo?u=${encodeURIComponent(u)}`): Promise<Map<string, HTMLImageElement>> {
+  const out = new Map<string, HTMLImageElement>();
+  const attempt = (src: string, cors: boolean) =>
+    new Promise<HTMLImageElement | null>((resolve) => {
+      const img = new Image();
+      if (cors) img.crossOrigin = "anonymous";
+      const timer = window.setTimeout(() => resolve(null), 20000);
+      img.onload = () => { window.clearTimeout(timer); resolve(img); };
+      img.onerror = () => { window.clearTimeout(timer); resolve(null); };
+      img.src = src;
+    });
+  await Promise.all(
+    [...new Set(urls.filter((u): u is string => Boolean(u)))].map(async (url) => {
+      const img = (await attempt(url, true)) ?? (await attempt(proxy(url), false));
+      if (img) out.set(url, img);
+    }),
+  );
+  return out;
+}
+
+const isVideo = (m: Media): m is HTMLVideoElement => typeof HTMLVideoElement !== "undefined" && m instanceof HTMLVideoElement;
+const ready = (m: Media) => (isVideo(m) ? m.readyState >= 2 : m.complete && m.naturalWidth > 0);
+
 function lines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const out: string[] = [];
   for (const para of text.split("\n")) {
@@ -73,13 +99,13 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function cover(ctx: CanvasRenderingContext2D, v: HTMLVideoElement) {
-  const vw = v.videoWidth || VIDEO_W;
-  const vh = v.videoHeight || VIDEO_H;
-  const scale = Math.max(VIDEO_W / vw, VIDEO_H / vh);
+function cover(ctx: CanvasRenderingContext2D, m: Media, zoom = 1) {
+  const vw = (isVideo(m) ? m.videoWidth : m.naturalWidth) || VIDEO_W;
+  const vh = (isVideo(m) ? m.videoHeight : m.naturalHeight) || VIDEO_H;
+  const scale = Math.max(VIDEO_W / vw, VIDEO_H / vh) * zoom;
   const w = vw * scale;
   const h = vh * scale;
-  ctx.drawImage(v, (VIDEO_W - w) / 2, (VIDEO_H - h) / 2, w, h);
+  ctx.drawImage(m, (VIDEO_W - w) / 2, (VIDEO_H - h) / 2, w, h);
 }
 
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -169,7 +195,7 @@ function caption(ctx: CanvasRenderingContext2D, style: StyleKey, text: string, b
 }
 
 /** One picture of the video at second t. */
-export function drawFrame(ctx: CanvasRenderingContext2D, project: RenderProject, clips: Map<string, HTMLVideoElement>, t: number) {
+export function drawFrame(ctx: CanvasRenderingContext2D, project: RenderProject, clips: MediaMap, t: number) {
   let start = 0;
   let index = -1;
   for (let i = 0; i < project.scenes.length; i++) {
@@ -199,6 +225,13 @@ export function drawFrame(ctx: CanvasRenderingContext2D, project: RenderProject,
       ctx.fillStyle = "rgba(255,255,255,.85)";
       ctx.fillText(project.signature.trim(), VIDEO_W / 2, top + l.length * lh + 80);
     }
+    const names = [...new Set(project.scenes.map((x) => x.credit).filter((c): c is string => Boolean(c)))];
+    if (names.length) {
+      ctx.font = `500 24px ${SANS}`;
+      ctx.fillStyle = "rgba(255,255,255,.7)";
+      const text = `Photos: ${names.slice(0, 3).join(", ")}${names.length > 3 ? " and others" : ""} on Unsplash`;
+      ctx.fillText(text, VIDEO_W / 2, VIDEO_H - 150);
+    }
     ctx.restore();
     return;
   }
@@ -207,8 +240,8 @@ export function drawFrame(ctx: CanvasRenderingContext2D, project: RenderProject,
   const local = t - start;
   ctx.fillStyle = "#1d2125";
   ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
-  const clip = scene.clipUrl ? clips.get(scene.clipUrl) : undefined;
-  if (clip && clip.readyState >= 2) cover(ctx, clip);
+  const clip = scene.mediaUrl ? clips.get(scene.mediaUrl) : undefined;
+  if (clip && ready(clip)) cover(ctx, clip, scene.mediaKind === "photo" ? 1 + 0.12 * Math.min(1, local / Math.max(1, scene.seconds)) : 1);
   if (project.style === "story") {
     ctx.fillStyle = "rgba(0,0,0,.5)";
     ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
@@ -224,14 +257,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, project: RenderProject,
 }
 
 /** Shows the first picture of a scene without playing the video. */
-export async function drawStill(canvas: HTMLCanvasElement, project: RenderProject, clips: Map<string, HTMLVideoElement>, sceneIndex: number) {
+export async function drawStill(canvas: HTMLCanvasElement, project: RenderProject, clips: MediaMap, sceneIndex: number) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   let t = 0;
   for (let i = 0; i < sceneIndex && i < project.scenes.length; i++) t += project.scenes[i].seconds;
   const scene = project.scenes[sceneIndex];
-  const clip = scene?.clipUrl ? clips.get(scene.clipUrl) : undefined;
-  if (clip && Math.abs(clip.currentTime - 0.1) > 0.05) {
+  const clip = scene?.mediaUrl ? clips.get(scene.mediaUrl) : undefined;
+  if (clip && isVideo(clip) && Math.abs(clip.currentTime - 0.1) > 0.05) {
     await new Promise<void>((resolve) => {
       const done = () => { clip.removeEventListener("seeked", done); resolve(); };
       clip.addEventListener("seeked", done);
@@ -254,7 +287,7 @@ export const recordingType = () => {
 export async function playVideo(
   canvas: HTMLCanvasElement,
   project: RenderProject,
-  clips: Map<string, HTMLVideoElement>,
+  clips: MediaMap,
   opts: { record: boolean; onProgress?: (seconds: number, total: number) => void; signal?: AbortSignal },
 ): Promise<{ blob: Blob; type: string } | null> {
   const ctx = canvas.getContext("2d");
@@ -286,11 +319,11 @@ export async function playVideo(
       if (opts.signal?.aborted || t >= total) return resolve();
       const index = project.scenes.findIndex((_, i) => t >= startTimes[i] && t < startTimes[i] + project.scenes[i].seconds);
       if (index !== playing) {
-        if (playing >= 0) { const prev = project.scenes[playing]?.clipUrl; if (prev) clips.get(prev)?.pause(); }
+        if (playing >= 0) { const prev = project.scenes[playing]?.mediaUrl; const pm = prev ? clips.get(prev) : undefined; if (pm && isVideo(pm)) pm.pause(); }
         playing = index;
-        const url = index >= 0 ? project.scenes[index].clipUrl : null;
+        const url = index >= 0 ? project.scenes[index].mediaUrl : null;
         const v = url ? clips.get(url) : undefined;
-        if (v) { v.currentTime = 0; void v.play().catch(() => undefined); }
+        if (v && isVideo(v)) { v.currentTime = 0; void v.play().catch(() => undefined); }
       }
       drawFrame(ctx, project, clips, t);
       opts.onProgress?.(Math.min(t, total), total);
@@ -299,7 +332,7 @@ export async function playVideo(
     requestAnimationFrame(tick);
   });
 
-  for (const v of clips.values()) v.pause();
+  for (const v of clips.values()) if (isVideo(v)) v.pause();
   drawFrame(ctx, project, clips, Math.max(0, total - 0.05));
   if (!recorder) return null;
   await new Promise((r) => window.setTimeout(r, 250));

@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
-import { VIDEO_KINDS, VIDEO_LENGTHS, VIDEO_STYLES, searchClips, writeScript, type Clip, type StyleKey } from "@/lib/video-maker";
-import { VIDEO_H, VIDEO_W, drawStill, loadClips, playVideo, recordingType, totalSeconds, type RenderProject } from "@/lib/video-render";
+import { VIDEO_KINDS, VIDEO_LENGTHS, VIDEO_STYLES, searchClips, searchPhotos, trackPhoto, writeScript, type Clip, type Photo, type StyleKey } from "@/lib/video-maker";
+import { VIDEO_H, VIDEO_W, drawStill, loadClips, loadPhotos, playVideo, recordingType, totalSeconds, type MediaMap, type RenderProject } from "@/lib/video-render";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "../book/BookFrame";
 import { ClipPicker } from "./ClipPicker";
 
-type Scene = { id: number; text: string; by: string | null; seconds: number; search: string; clip: Clip | null };
+type Scene = { id: number; text: string; by: string | null; seconds: number; search: string; clip: Clip | null; photo: Photo | null };
 
 let nextId = 1;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "video";
@@ -31,12 +31,13 @@ export function VideoWorkspace() {
   const [progress, setProgress] = useState<{ t: number; total: number; recording: boolean } | null>(null);
   const [result, setResult] = useState<{ url: string; type: string } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const clips = useRef(new Map<string, HTMLVideoElement>());
+  const clips = useRef<MediaMap>(new Map());
+  const told = useRef(new Set<string>());
   const abort = useRef<AbortController | null>(null);
   const current = VIDEO_KINDS.find((k) => k.key === kind) ?? VIDEO_KINDS[0];
 
   const project: RenderProject | null = useMemo(
-    () => (scenes ? { scenes: scenes.map((s) => ({ text: s.text, by: s.by, seconds: s.seconds, clipUrl: s.clip?.url ?? null })), end, signature, style } : null),
+    () => (scenes ? { scenes: scenes.map((s) => ({ text: s.text, by: s.by, seconds: s.seconds, mediaUrl: s.photo?.url ?? s.clip?.url ?? null, mediaKind: s.photo ? ("photo" as const) : s.clip ? ("clip" as const) : null, credit: s.photo?.photographer || null })), end, signature, style } : null),
     [scenes, end, signature, style],
   );
 
@@ -57,33 +58,53 @@ export function VideoWorkspace() {
     try {
       setBusy("Writing your video…");
       const script = await writeScript({ kind, prompt: prompt.trim(), length });
-      const list: Scene[] = script.scenes.map((s) => ({ id: nextId++, text: s.text, by: s.by, seconds: s.seconds, search: s.search, clip: null }));
+      const list: Scene[] = script.scenes.map((s) => ({ id: nextId++, text: s.text, by: s.by, seconds: s.seconds, search: s.search, clip: null, photo: null }));
 
-      setBusy("Finding clips…");
-      const used = new Set<number>();
-      let off = false;
+      setBusy("Finding pictures…");
+      const used = new Set<string>();
+      let photos = true;
+      let stock = true;
       for (let i = 0; i < list.length; i += 3) {
         await Promise.all(
-          list.slice(i, i + 3).map(async (scene) => {
-            try {
-              const found = await searchClips(scene.search, 1);
-              const pick = found.data.find((c) => !used.has(c.id)) ?? found.data[0];
-              if (pick) { used.add(pick.id); scene.clip = pick; }
-            } catch (err) {
-              if ((err as { status?: number }).status === 503) off = true;
-            }
+          list.slice(i, i + 3).map(async (scene, k) => {
+            // Photos of people on one scene, a moving clip on the next. Whichever is missing, the other fills in.
+            const photoTurn = (i + k) % 2 === 0;
+            const tryPhoto = async () => {
+              if (!photos) return false;
+              try {
+                const found = await searchPhotos(scene.search, 1);
+                const pick = found.data.find((x) => !used.has(`p${x.id}`)) ?? found.data[0];
+                if (pick) { used.add(`p${pick.id}`); scene.photo = pick; return true; }
+              } catch (err) {
+                if ((err as { status?: number }).status === 503) photos = false;
+              }
+              return false;
+            };
+            const tryClip = async () => {
+              if (!stock) return false;
+              try {
+                const found = await searchClips(scene.search, 1);
+                const pick = found.data.find((x) => !used.has(`c${x.id}`)) ?? found.data[0];
+                if (pick) { used.add(`c${pick.id}`); scene.clip = pick; return true; }
+              } catch (err) {
+                if ((err as { status?: number }).status === 503) stock = false;
+              }
+              return false;
+            };
+            if (photoTurn) { if (!(await tryPhoto())) await tryClip(); } else if (!(await tryClip())) await tryPhoto();
           }),
         );
-        setBusy(`Finding clips… ${Math.min(i + 3, list.length)} of ${list.length}`);
+        setBusy(`Finding pictures… ${Math.min(i + 3, list.length)} of ${list.length}`);
       }
 
-      setBusy("Loading clips…");
-      clips.current = await loadClips(list.map((s) => s.clip?.url ?? null));
+      setBusy("Loading pictures…");
+      const [videos, images] = await Promise.all([loadClips(list.map((s) => s.clip?.url ?? null)), loadPhotos(list.map((s) => s.photo?.url ?? null))]);
+      clips.current = new Map<string, HTMLVideoElement | HTMLImageElement>([...videos, ...images]);
       setTitle(script.title);
       setEnd(script.end || "");
       setSelected(0);
       setScenes(list);
-      if (off) setError("Stock clips are not switched on yet, so the scenes have a plain background.");
+      if (!photos && !stock) setError("Photos and clips are not switched on yet, so the scenes have a plain background.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "The video could not be written.");
     } finally {
@@ -97,7 +118,14 @@ export function VideoWorkspace() {
     setPicking(null);
     const got = await loadClips([clip.url]);
     got.forEach((v, k) => clips.current.set(k, v));
-    update(sceneId, { clip });
+    update(sceneId, { clip, photo: null });
+  }
+
+  async function choosePhoto(sceneId: number, photo: Photo) {
+    setPicking(null);
+    const got = await loadPhotos([photo.url]);
+    got.forEach((v, k) => clips.current.set(k, v));
+    update(sceneId, { photo, clip: null });
   }
 
   async function run(record: boolean) {
@@ -105,6 +133,7 @@ export function VideoWorkspace() {
     setError("");
     setResult(null);
     abort.current = new AbortController();
+    if (record && scenes) for (const sc of scenes) if (sc.photo && !told.current.has(sc.photo.id)) { told.current.add(sc.photo.id); void trackPhoto(sc.photo.downloadLocation); }
     setProgress({ t: 0, total: totalSeconds(project), recording: record });
     try {
       const out = await playVideo(canvas.current, project, clips.current, { record, signal: abort.current.signal, onProgress: (t, total) => setProgress({ t, total, recording: record }) });
@@ -193,13 +222,14 @@ export function VideoWorkspace() {
                     <li key={s.id} className={cn("space-y-2 rounded-[12px] border bg-card p-3", selected === i ? "border-ink" : "border-line")} onClick={() => setSelected(i)}>
                       <div className="flex gap-3">
                         <div className="w-24 shrink-0">
-                          {s.clip ? (
+                          {s.photo || s.clip ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={s.clip.thumb} alt="" className="aspect-video w-full rounded-[8px] object-cover" />
+                            <img src={s.photo?.thumb ?? s.clip?.thumb} alt="" className="aspect-video w-full rounded-[8px] object-cover" />
                           ) : (
                             <div className="flex aspect-video w-full items-center justify-center rounded-[8px] bg-sand text-[11px] text-muted">No clip</div>
                           )}
-                          <button type="button" onClick={() => setPicking(picking === s.id ? null : s.id)} className={cn(smallButton, "mt-1.5 w-full")}>Change clip</button>
+                          {s.photo && <p className="m-0 mt-1 truncate text-[11px] text-muted">Photo: {s.photo.photographer}</p>}
+                          <button type="button" onClick={() => setPicking(picking === s.id ? null : s.id)} className={cn(smallButton, "mt-1.5 w-full")}>Change picture</button>
                         </div>
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <textarea aria-label={`Scene ${i + 1} words`} rows={2} maxLength={220} value={s.text} onChange={(e) => update(s.id, { text: e.target.value })} className={cn(fieldClass, "h-auto min-h-[60px] resize-y py-2 text-ink")} />
@@ -211,7 +241,7 @@ export function VideoWorkspace() {
                           </div>
                         </div>
                       </div>
-                      {picking === s.id && <ClipPicker start={s.search} onPick={(c) => void chooseClip(s.id, c)} onClose={() => setPicking(null)} />}
+                      {picking === s.id && <ClipPicker start={s.search} photosFirst={!s.clip} onPickClip={(c) => void chooseClip(s.id, c)} onPickPhoto={(ph) => void choosePhoto(s.id, ph)} onClose={() => setPicking(null)} />}
                     </li>
                   ))}
                 </ol>

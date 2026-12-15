@@ -44,3 +44,12 @@ export const writeScript = (input: { kind: string; prompt: string; length: numbe
 /** One page of free stock clips. A 503 means they are not switched on. */
 export const searchClips = (q: string, page = 1) =>
   call<{ data: Clip[]; page: number; hasMore: boolean }>(`/api/me/videos/clips?${new URLSearchParams({ ...(q ? { q } : {}), page: String(page) })}`);
+
+export type Photo = { id: string; thumb: string; url: string; alt: string; photographer: string; photographerUrl: string | null; pageUrl: string | null; downloadLocation: string };
+
+/** One page of free photos of people and places. A 503 means they are not switched on. */
+export const searchPhotos = (q: string, page = 1) =>
+  call<{ data: Photo[]; page: number; hasMore: boolean }>(`/api/me/videos/photos?${new URLSearchParams({ ...(q ? { q } : {}), page: String(page) })}`);
+
+/** The photo service asks to be told when a photo is used. */
+export const trackPhoto = (downloadLocation: string) => call<unknown>("/api/me/videos/photos/track", json("POST", { download_location: downloadLocation })).catch(() => undefined);
