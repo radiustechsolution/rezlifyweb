@@ -48,6 +48,7 @@ import { MobileMenu, type MobileStyle } from "./MobileMenu";
 import { navLook } from "./navLook";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
+import { FolioHero } from "./FolioHero";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -71,7 +72,7 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
   const nl: NavLayout = layout === "floating" && !overPhoto ? "classic" : layout;
 
   return (
-    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
+    <div className={cn("an-root hr-root", dark ? "hr-dark" : "hr-light", still && "an-still", cs && "cs-skin", lu && "lu-skin", bc && "bc-skin", site.templateKey === "folio" && "fo-skin", site.nav?.mobile === "bottom" && "hr-mbar", richFontClass)} style={hearthVars(site) as CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <Announcement site={site} hide={bc && floating} />
         {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} />}
@@ -82,9 +83,9 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
         ) : (
           page.sections.map((section, i) =>
             floating && i === 0 ? (
-              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} over={clear} /></div><Section section={section} site={site} first /></div>
+              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} over={clear} /></div><Section section={section} site={site} first page={page} /></div>
             ) : (
-              <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>
+              <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} page={page} /></div>
             ),
           )
         )}
@@ -179,7 +180,7 @@ function Heading({ c, title, intro, right }: { c?: Record<string, unknown>; titl
   );
 }
 
-function Section({ section, site, first }: { section: PublishedSection; site: PublishedSite; first: boolean }): ReactNode {
+function Section({ section, site, first, page }: { section: PublishedSection; site: PublishedSite; first: boolean; page?: PublishedPage }): ReactNode {
   const c = section.content;
   const cs = site.templateKey === "cornerstone";
   const lu = site.templateKey === "lumen";
@@ -194,7 +195,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
+      return site.templateKey === "folio" && ["book", "shelf", "launch", "editorial"].includes(section.variant ?? "") ? <FolioHero section={section} site={site} page={page} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
     case "steps": {
       const steps = items<{ icon?: string; title?: string; text?: string }>(c);
