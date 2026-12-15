@@ -85,3 +85,29 @@
 .sh-band button[type="submit"] { background: var(--an-tx) !important; color: var(--an-bg) !important; }
 .sh-band [role="status"], .sh-band form span { color: inherit !important; }
 @media (min-width: 860px) { .sh-band { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; padding: 48px; } }
+
+/* Footer: one soft panel, like the welcome. */
+.sh-foot { margin-top: 64px; padding-bottom: 8px; }
+.sh-foot-panel { padding: 32px 24px 28px; background: var(--an-card2); border-radius: 28px; }
+.sh-foot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+.sh-foot-about { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
+.sh-foot-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 18px 6px 22px; font-size: 13px; }
+@media (min-width: 860px) {
+  .sh-foot { margin-top: 96px; }
+  .sh-foot-panel { padding: 48px 48px 40px; }
+  .sh-foot-grid { grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .sh-foot-grid[data-cols="2"] { grid-template-columns: 1.6fr repeat(2, minmax(0, 1fr)); }
+  .sh-foot-grid[data-cols="1"] { grid-template-columns: 1.6fr 1fr; }
+  .sh-foot-grid[data-cols="0"] { grid-template-columns: 1fr; }
+  .sh-foot-about { grid-column: auto; }
+}
+
+/* The covers behind the front one only peek out: their words would be cut off, so they stay plain. */
+.sh-stack .hr-cover.sh-c1 .hr-cover-text, .sh-stack .hr-cover.sh-c2 .hr-cover-text { display: none; }
+
+/* In dark mode the brand green is light, so white words on it are hard to read: the band takes a deeper green. */
+.sh-skin.hr-dark .sh-band { background: #1f7a52; }
+.sh-skin.hr-dark .sh-band-intro { opacity: 1; }
+
+/* Headings in sentence case everywhere, the contact page's included. */
+.sh-skin h2.an-big { text-transform: none; letter-spacing: -.02em; }

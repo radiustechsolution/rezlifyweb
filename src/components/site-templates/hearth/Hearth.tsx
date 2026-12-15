@@ -48,6 +48,7 @@ import { MobileMenu, type MobileStyle } from "./MobileMenu";
 import { navLook } from "./navLook";
 import { BeaconHero, MissionMarquee, LatestSermon, MinistryNames } from "./BeaconParts";
 import { BeaconFooter } from "./BeaconFooter";
+import { ShelfFooter } from "./ShelfFooter";
 import { ShelfHero } from "./ShelfHero";
 import { TrustStrip } from "./ShelfParts";
 import { ShelfGrid, Showcase } from "./ShelfBooks";
@@ -655,6 +656,7 @@ function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite })
 
 function Footer({ site }: { site: PublishedSite }) {
   const layout = site.footer?.layout;
+  if (site.templateKey === "shelf" && layout !== "centered" && layout !== "big") return <ShelfFooter site={site} logo={<Logo site={site} />} />;
   if (site.templateKey === "beacon" && layout !== "centered" && layout !== "big") return <BeaconFooter site={site} logo={<Logo site={site} />} />;
   if (site.templateKey === "lumen" && layout !== "centered" && layout !== "big") return <LumenFooter site={site} logo={<Logo site={site} />} />;
   if (layout === "centered" || layout === "big") return <FooterAlt site={site} layout={layout} />;
