@@ -1308,10 +1308,11 @@ function baseListFor(type: string): ListKind | null {
 export const MAX_LIST_ITEMS = 30;
 
 /** Moving parts the owner can switch off. Each applies to the sections that have it. */
-export const MOVING_PARTS: { key: string; label: string; hint: string; when?: (type: string, variant: string) => boolean }[] = [
+export const MOVING_PARTS: { key: string; label: string; hint: string; when?: (type: string, variant: string, template: string) => boolean }[] = [
   { key: "slides", label: "Sliding photos", hint: "Photos or slides take turns by themselves. Off keeps the first one showing.", when: (type, variant) => type === "hero" && (variant === "banner" || variant === "slider" || variant === "slides") },
   { key: "marquee", label: "Moving strips", hint: "Logos and photos that slide by themselves." },
   { key: "animations", label: "Animations", hint: "Things rising and fading in as you scroll." },
+  { key: "lookinside", label: "Look inside windows", hint: "A button on each book that opens its first page. Off hides the button.", when: (type, variant, template) => template === "shelf" && type === "books" && variant === "grid" },
   { key: "rail", label: "Sideways scrolling", hint: "Rows you swipe left and right. Off shows them stacked." },
 ];
 

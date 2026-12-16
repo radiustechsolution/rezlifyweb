@@ -16,7 +16,7 @@ const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 const meta = (b: Book) => [b.series, b.pages].filter(Boolean).join(" · ");
 
 /** Buy for a priced book, Download for a free one, and a sample to read when the book has one. */
-function Actions({ b, slug }: { b: Book; slug: string }) {
+function Actions({ b, slug, look }: { b: Book; slug: string; look: boolean }) {
   const read = safeUrl(b.readUrl);
   const pdf = safeUrl(b.pdfUrl);
   const buy = safeUrl(b.buyUrl);
@@ -27,14 +27,14 @@ function Actions({ b, slug }: { b: Book; slug: string }) {
     <div className="sh-actions">
       {primary && <a href={primary.href} {...ext} className="hr-btn hr-btn-fill">{primary.label}</a>}
       {secondary && <a href={secondary.href} {...ext} className="hr-btn">{secondary.label}</a>}
-      {read && <LookInside buyUrl={b.buyUrl} readUrl={b.readUrl} title={b.title ?? "this book"} keepHref={read} keepLabel={free ? "Keep reading" : "Read the free sample"} />}
+      {read && look && <LookInside buyUrl={b.buyUrl} readUrl={b.readUrl} title={b.title ?? "this book"} keepHref={read} keepLabel={free ? "Keep reading" : "Read the free sample"} />}
       <ShareButton param="book" prefix="book" slug={slug} title={b.title ?? "this book"} />
     </div>
   );
 }
 
 /** Best sellers: each book on a soft gray tile, with its price, an optional old price and tag, its stars, and its buttons. */
-export function ShelfGrid({ list }: { list: Book[] }): ReactNode {
+export function ShelfGrid({ list, look = true }: { list: Book[]; look?: boolean }): ReactNode {
   if (list.length === 0) return null;
   const slugs = slugsOf(list.map((b) => b.title), "book");
   return (
@@ -54,7 +54,7 @@ export function ShelfGrid({ list }: { list: Book[] }): ReactNode {
             <ShelfRating buyUrl={b.buyUrl} readUrl={b.readUrl} />
           </div>
           <OfferNote />
-          <Actions b={b} slug={slugs[i]} />
+          <Actions b={b} slug={slugs[i]} look={look} />
           </OfferScope>
         </div>
       ))}

@@ -286,7 +286,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading c={c} title={text(c, "title", site.templateKey === "shelf" ? "Books" : "Sermon books")} intro={text(c, "intro", site.templateKey === "shelf" ? "Read a free sample, or get the whole book." : "Messages you can read, keep and share.")} />
-          {site.templateKey === "shelf" && section.variant === "grid" ? <ShelfGrid list={list} /> : <Books list={list} layout={section.variant ?? "shelf"} />}
+          {site.templateKey === "shelf" && section.variant === "grid" ? <ShelfGrid list={list} look={isOn(section, "lookinside")} /> : <Books list={list} layout={section.variant ?? "shelf"} />}
         </>,
         "books",
       );

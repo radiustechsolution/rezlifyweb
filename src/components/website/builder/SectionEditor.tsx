@@ -129,7 +129,7 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
         <fieldset className={cn(variants.length > 1 && "mt-4")}>
           <legend className="text-[13px] font-semibold">Moving parts</legend>
           <div className="mt-1.5 space-y-1.5">
-            {MOVING_PARTS.filter((part) => !part.when || part.when(section.type, section.variant)).map((part) => {
+            {MOVING_PARTS.filter((part) => !part.when || part.when(section.type, section.variant, template)).map((part) => {
               const on = section.settings[part.key] !== false;
               return (
                 <label key={part.key} className="flex items-start gap-2.5 text-[13px]">
