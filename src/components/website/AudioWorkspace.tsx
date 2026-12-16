@@ -5,8 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
 import { studioHref } from "@/lib/studio-host";
+import { MAIN_ORIGIN } from "@/lib/meet-host";
 import { fetchMySite, type MySite } from "@/lib/site-builder";
-import { AUDIO_ACCEPT, audioDownload, deleteAudio, fetchAudios, formatBytes, formatLength, renameAudio, uploadAudio, waitForAudio, type AudioLibrary, type SiteAudio } from "@/lib/site-audio";
+import { AUDIO_ACCEPT, audioDownload, deleteAudio, shareAudio, fetchAudios, formatBytes, formatLength, renameAudio, uploadAudio, waitForAudio, type AudioLibrary, type SiteAudio } from "@/lib/site-audio";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { Ico } from "./builder/icons";
 
@@ -133,6 +134,38 @@ export function AudioWorkspace() {
     }
   }
 
+  async function share(a: SiteAudio) {
+    try {
+      const token = a.shareToken ?? (await shareAudio(a.id, true));
+      if (!token) return say("We couldn't make a link for that recording.");
+      patch({ ...a, shareToken: token });
+      const link = `${MAIN_ORIGIN}/listen/${token}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: a.title, url: link });
+          return;
+        } catch (e) {
+          if (e instanceof DOMException && e.name === "AbortError") return;
+        }
+      }
+      await navigator.clipboard.writeText(link);
+      say("Link copied. Anyone with it can listen to this recording and download it.");
+    } catch (e) {
+      say(e instanceof Error ? e.message : "We couldn't share that recording.");
+    }
+  }
+
+  async function stopSharing(a: SiteAudio) {
+    if (!window.confirm(`Stop sharing "${a.title}"? Its link will stop working.`)) return;
+    try {
+      await shareAudio(a.id, false);
+      patch({ ...a, shareToken: null });
+      say("Sharing is off. The link no longer works.");
+    } catch (e) {
+      say(e instanceof Error ? e.message : "We couldn't turn sharing off.");
+    }
+  }
+
   async function remove(a: SiteAudio) {
     if (!window.confirm(`Delete "${a.title}"? If it is on your website, the player there stops working. This cannot be undone.`)) return;
     try {
@@ -253,6 +286,8 @@ export function AudioWorkspace() {
                 {a.status === "failed" && <p className="m-0 mt-2 text-[13px] text-red-600">{a.error || "This recording could not be used. Try another file."}</p>}
 
                 <div className="mt-2.5 flex flex-wrap gap-2">
+                  {a.status === "ready" && <button type="button" className={smallButton} onClick={() => void share(a)}><Ico name="share" /> Share</button>}
+                  {a.shareToken && <button type="button" className={smallButton} onClick={() => void stopSharing(a)}>Stop sharing</button>}
                   {a.status === "ready" && <a className={smallButton} href={audioDownload(a.id, "play")}><Ico name="download" /> MP3</a>}
                   {a.hasOriginal && <a className={smallButton} href={audioDownload(a.id, "original")}><Ico name="download" /> Original</a>}
                   <button type="button" className={cn(smallButton, "text-red-600")} onClick={() => void remove(a)}><Ico name="trash" /> Delete</button>

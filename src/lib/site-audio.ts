@@ -17,6 +17,8 @@ export type SiteAudio = {
   url: string | null;
   /** The upload and the playing copy are different files, so both can be downloaded. */
   hasOriginal: boolean;
+  /** Set while the recording has a public page. It is the end of its link. */
+  shareToken?: string | null;
   createdAt: string;
 };
 
@@ -32,6 +34,9 @@ export async function fetchAudios(): Promise<AudioLibrary> {
 
 export const renameAudio = (id: number, title: string) => call<{ data: SiteAudio }>(`/api/me/site/audios/${id}`, json("PATCH", { title })).then((r) => r.data);
 export const deleteAudio = (id: number) => call<unknown>(`/api/me/site/audios/${id}`, json("DELETE"));
+/** Turns the public page of a recording on or off. */
+export const shareAudio = (id: number, on: boolean) => call<{ data: Record<string, unknown> }>(`/api/me/site/audios/${id}/share`, json("PUT", { on })).then((r) => (r.data.shareToken ?? r.data.share_token ?? null) as string | null);
+
 export const getAudio = (id: number) => call<{ data: SiteAudio }>(`/api/me/site/audios/${id}`).then((r) => r.data);
 
 /** Where a recording downloads from: its MP3 (play) or exactly what was uploaded (original). */
