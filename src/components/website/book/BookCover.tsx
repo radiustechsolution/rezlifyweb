@@ -17,13 +17,28 @@ const mix = (hex: string, other: string, t: number) => {
 type TextProps = { fit: FittedText; x: number; y: number; font: CoverFont; fill: string; anchor?: "start" | "middle"; tracking?: number; italic?: boolean; opacity?: number; clip?: string; lastFill?: string };
 
 /** Lines of text; y is the baseline of the first line. */
-function Lines({ fit, x, y, font, fill, anchor = "middle", tracking = 0, italic, opacity, clip, lastFill }: TextProps) {
+function Block({ fit, x, y, font, fill, anchor = "middle", tracking = 0, italic, opacity, clip, lastFill }: TextProps) {
   return (
     <text x={x} y={y} textAnchor={anchor} fontFamily={font.family} fontWeight={font.weight} fontSize={fit.size} letterSpacing={(tracking / 1000) * fit.size} fontStyle={italic ? "italic" : "normal"} fill={fill} opacity={opacity} clipPath={clip ? `url(#${clip})` : undefined}>
       {fit.lines.map((l, i) => (
         <tspan key={i} x={x} dy={i === 0 ? 0 : fit.size * fit.lineHeight} fill={lastFill && i === fit.lines.length - 1 && fit.lines.length > 1 ? lastFill : undefined}>{l}</tspan>
       ))}
     </text>
+  );
+}
+
+/** Lines of text, and the second subtitle right under them when there is one. */
+function Lines(p: TextProps) {
+  const extra = p.fit.extra;
+  if (!extra) return <Block {...p} />;
+  const gap = (Math.max(1, p.fit.lines.length) - 1) * p.fit.size * p.fit.lineHeight + extra.size * extra.lineHeight + 4;
+  /* Near the bottom, above the name, the pair moves up by as much as it would hang past the line, so the two never touch the name. */
+  const lift = Math.max(0, p.y + gap - 822);
+  return (
+    <>
+      <Block {...p} y={p.y - lift} />
+      <Block {...p} fit={extra} y={p.y - lift + gap} />
+    </>
   );
 }
 
@@ -139,11 +154,21 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
 
   const move = `translate(${spec.authorX ?? 0} ${spec.authorY ?? 0})`;
   const kicker = spec.kicker.trim() ? small(spec.kicker, bf, 15, 480, 1, true, 250) : null;
-  const sub = (w: number, size = 19, lines = 2) => {
-    if (!spec.subtitle.trim()) return null;
-    if (sScale <= 1) return small(spec.subtitle, bf, size * sScale, w, lines);
-    const f = fitText(spec.subtitle, bf, { width: w, maxLines: lines, maxSize: Math.round(size * sScale), minSize: size, lineHeight: 1.35 });
-    return f.lines.length <= lines ? f : small(spec.subtitle, bf, size, w, lines);
+  const s2Scale = Math.min(1.2, Math.max(0.7, (spec.subtitle2Size ?? 100) / 100));
+  const subOf = (value: string, scale: number, w: number, size: number, lines: number): FittedText | null => {
+    if (!value.trim()) return null;
+    if (scale <= 1) return small(value, bf, size * scale, w, lines);
+    const f = fitText(value, bf, { width: w, maxLines: lines, maxSize: Math.round(size * scale), minSize: size, lineHeight: 1.35 });
+    return f.lines.length <= lines ? f : small(value, bf, size, w, lines);
+  };
+  /* The subtitle is a little wider than before (not beside a picture), and a second subtitle sits right under it, taking one line of the room the subtitle had. */
+  const sub = (w0: number, size = 19, lines = 2) => {
+    const w = w0 >= 400 ? Math.min(Math.round(w0 * 1.15), 520) : w0;
+    const two = (spec.subtitle2 ?? "").trim() !== "" && spec.subtitle.trim() !== "";
+    const main = subOf(spec.subtitle, sScale, w, size, two ? Math.max(1, lines - 1) : lines);
+    const second = subOf(spec.subtitle2 ?? "", s2Scale, w, Math.round(size * 0.95), two ? 1 : 2);
+    if (!main) return second;
+    return second ? { ...main, extra: second } : main;
   };
   const author = spec.author.trim() ? small(spec.author, bf, 21, 480, 1, true, 300) : null;
 

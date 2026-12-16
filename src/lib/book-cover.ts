@@ -97,6 +97,9 @@ export type CoverSpec = {
   /** How big the title and the subtitle are drawn, as a percentage of their usual size (70 to 120). */
   titleSize: number;
   subtitleSize: number;
+  /** A second line of words under the subtitle, with its own size. */
+  subtitle2: string;
+  subtitle2Size: number;
   background: (Placed & { dim: number }) | null;
   photo: Placed | null;
   showPhoto: boolean;
@@ -117,6 +120,8 @@ export const DEFAULT_COVER: CoverSpec = {
   bodyFont: "montserrat",
   titleSize: 100,
   subtitleSize: 100,
+  subtitle2: "",
+  subtitle2Size: 100,
   background: null,
   photo: null,
   showPhoto: true,
@@ -173,6 +178,8 @@ export function normalizeCover(raw: unknown): CoverSpec {
     bodyFont: COVER_FONTS.some((f) => f.key === r.bodyFont) ? (r.bodyFont as string) : d.bodyFont,
     titleSize: clamp(r.titleSize, 70, 120, 100),
     subtitleSize: clamp(r.subtitleSize, 70, 120, 100),
+    subtitle2: text(r.subtitle2, 120, ""),
+    subtitle2Size: clamp(r.subtitle2Size, 70, 120, 100),
     background: bg ? { ...bg, dim: clamp(bgRaw.dim, -80, 90, 30) } : null,
     photo: placed(r.photo),
     showPhoto: r.showPhoto !== false,
@@ -212,7 +219,7 @@ function measure(textValue: string, font: CoverFont, size: number, tracking: num
   return textValue.length * size * 0.56 + tracking * Math.max(0, textValue.length - 1);
 }
 
-export type FittedText = { lines: string[]; size: number; lineHeight: number };
+export type FittedText = { lines: string[]; size: number; lineHeight: number; extra?: FittedText };
 
 /** Breaks a title into lines that fit the width and picks the biggest size that keeps it within the allowed lines and height. */
 export function fitText(value: string, font: CoverFont, opts: { width: number; maxLines: number; maxSize: number; minSize: number; tracking?: number; italic?: boolean; caps?: boolean; lineHeight?: number; maxHeight?: number }): FittedText {

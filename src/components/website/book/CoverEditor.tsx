@@ -146,6 +146,8 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
           <Text label="Line above the title" value={value.kicker} max={60} onChange={(v) => set({ kicker: v })} />
           <Text label="Title" value={value.title} max={90} onChange={(v) => set({ title: v })} />
           <Text label="Subtitle" value={value.subtitle} max={120} onChange={(v) => set({ subtitle: v })} />
+          <Text label="Second subtitle, right under the first" value={value.subtitle2 ?? ""} max={120} onChange={(v) => set({ subtitle2: v })} />
+          {(value.subtitle2 ?? "").trim() !== "" && ["behind", "split", "fullphoto", "arch", "minimal"].includes(value.layout) && <p className="m-0 text-[12px] text-muted">This layout has little room under the title. Two subtitles fit better on the other layouts.</p>}
           <Text label="Name on the cover" value={value.author} max={60} onChange={(v) => set({ author: v })} />
           <div className="space-y-1.5">
             <Slider label="Name left and right" value={value.authorX} min={-300} max={300} onChange={(authorX) => set({ authorX })} />
@@ -169,7 +171,8 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
           <div className="space-y-1.5">
             <Slider label="Title size" value={value.titleSize ?? 100} min={70} max={120} step={5} onChange={(titleSize) => set({ titleSize })} />
             <Slider label="Subtitle size" value={value.subtitleSize ?? 100} min={70} max={120} step={5} onChange={(subtitleSize) => set({ subtitleSize })} />
-            {((value.titleSize ?? 100) !== 100 || (value.subtitleSize ?? 100) !== 100) && <button type="button" className={small} onClick={() => set({ titleSize: 100, subtitleSize: 100 })}>Put the sizes back</button>}
+            {(value.subtitle2 ?? "").trim() !== "" && <Slider label="Second subtitle size" value={value.subtitle2Size ?? 100} min={70} max={120} step={5} onChange={(subtitle2Size) => set({ subtitle2Size })} />}
+            {((value.titleSize ?? 100) !== 100 || (value.subtitleSize ?? 100) !== 100 || (value.subtitle2Size ?? 100) !== 100) && <button type="button" className={small} onClick={() => set({ titleSize: 100, subtitleSize: 100, subtitle2Size: 100 })}>Put the sizes back</button>}
           </div>
         </Section>
 
