@@ -91,15 +91,16 @@ export function ShareBox({ book, onChange }: { book: SermonBook; onChange: (shar
 
           <div className="space-y-1.5">
             <label htmlFor="free-chapters" className="block text-[13px] font-semibold">What readers can read for free</label>
-            {Math.max(book.chapters.length - 1, share.freeChapters ?? 0) >= 1 ? (
+            {book.chapters.length >= 1 || share.freeChapters != null ? (
               <select
                 id="free-chapters"
                 value={share.freeChapters ?? ""}
                 disabled={busy}
-                onChange={(e) => void change({ freeChapters: e.target.value === "" ? null : Number(e.target.value) }, e.target.value === "" ? "The whole book is open to readers." : "Readers will read these chapters, then see a Buy button.")}
+                onChange={(e) => void change({ freeChapters: e.target.value === "" ? null : Number(e.target.value) }, e.target.value === "" ? "The whole book is open to readers." : e.target.value === "0" ? "Nothing is free. Readers will only see a Buy button." : "Readers will read these chapters, then see a Buy button.")}
                 className="h-9 w-full rounded-[10px] border border-line-strong bg-card px-2 text-[13px] text-ink sm:w-auto"
               >
                 <option value="">The whole book</option>
+                <option value="0">None, readers buy first</option>
                 {Array.from({ length: Math.min(20, Math.max(book.chapters.length - 1, share.freeChapters ?? 0)) }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>{n === 1 ? "The first chapter only" : `The first ${n} chapters`}</option>
                 ))}
@@ -107,7 +108,8 @@ export function ShareBox({ book, onChange }: { book: SermonBook; onChange: (shar
             ) : (
               <p className="m-0 text-[13px] text-muted">Split your book into two or more chapters to offer a free sample.</p>
             )}
-            {share.freeChapters != null && <p className="m-0 text-[13px] text-muted">The PDF is off while only part of the book is free. Readers buy the full book from your Buy button.</p>}
+            {share.freeChapters === 0 && <p className="m-0 text-[13px] text-muted">Nothing is free to read, and the PDF is off. Readers buy the book from your Buy button.</p>}
+            {share.freeChapters != null && share.freeChapters > 0 && <p className="m-0 text-[13px] text-muted">The PDF is off while only part of the book is free. Readers buy the full book from your Buy button.</p>}
           </div>
 
           <label className="flex items-start gap-2 text-[13px]">

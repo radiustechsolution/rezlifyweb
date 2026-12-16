@@ -6,6 +6,7 @@ import { ReviewsBox } from "./ReviewsBox";
 import { downloadPublicPdf, fetchPublicContent, fetchPublicMeta, readsText, type PublicBook, type PublicMeta } from "@/lib/public-book";
 import { SiteError } from "@/lib/site-builder";
 import { PageView, TitlePage, useWidth } from "./BookPreview";
+import { BookForSale } from "./BookForSale";
 
 type Phase = { k: "loading" } | { k: "missing" } | { k: "pin"; error: string } | { k: "ready" } | { k: "error"; message: string };
 type Leaf = { key: string; html?: string; folio?: number; opening?: boolean; title?: boolean; end?: boolean };
@@ -170,6 +171,8 @@ export function BookReader({ token }: { token: string }) {
     );
 
   if (!book || !paged) return null;
+
+  if (book.locked && book.chapters.length === 0) return <BookForSale token={token} book={book} />;
 
   if (view === "start") return <StartScreen token={token} book={book} reads={meta?.reads} ai={meta?.madeWithAi} paged={paged} resume={index > 0} pin={pin.current} onStart={() => setView("pages")} onText={() => setView("text")} onJump={(i) => { setIndex(i); setView("pages"); }} />;
 
