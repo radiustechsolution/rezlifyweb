@@ -165,8 +165,9 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
   const sub = (w0: number, size = 19, lines = 2) => {
     const w = w0 >= 400 ? Math.min(Math.round(w0 * 1.15), 520) : w0;
     const two = (spec.subtitle2 ?? "").trim() !== "" && spec.subtitle.trim() !== "";
-    const main = subOf(spec.subtitle, sScale, w, size, two ? Math.max(1, lines - 1) : lines);
-    const second = subOf(spec.subtitle2 ?? "", s2Scale, w, Math.round(size * 0.95), two ? 1 : 2);
+    const secondLines = lines >= 4 ? 2 : 1;
+    const main = subOf(spec.subtitle, sScale, w, size, two ? Math.max(1, lines - secondLines) : lines);
+    const second = subOf(spec.subtitle2 ?? "", s2Scale, w, Math.round(size * 0.95), two ? secondLines : 2);
     if (!main) return second;
     return second ? { ...main, extra: second } : main;
   };
@@ -342,7 +343,9 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         const fit = tfit(spec.title, tf, { width: 488, maxLines: 4, maxSize: 112, minSize: 48, italic, caps, maxHeight: 340 });
         const y = 150 + fit.size;
         const end = bottomOf(fit, y);
-        const sb = sub(300, 19, 4);
+        const room = 556 - (end + 66);
+        const wide = room > 90;
+        const sb = wide ? sub(488, 19, Math.max(4, Math.min(6, Math.floor(room / 27)))) : sub(276, 19, 4);
         return (
           <>
             {kicker && <Lines fit={kicker} x={56} y={90} anchor="start" font={bf} fill={c.accent} tracking={250} />}
