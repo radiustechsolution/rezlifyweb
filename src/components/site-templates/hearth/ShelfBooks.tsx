@@ -9,6 +9,7 @@ import { ShelfRating } from "./ShelfRating";
 import { Cover, type Book } from "./Books";
 import { isFree, shelfBooks } from "./ShelfParts";
 import { OfferNote, OfferPrice, OfferScope, OfferTag } from "./ShelfOffer";
+import { LookInside } from "./ShelfLook";
 import "./shelf.css";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
@@ -26,6 +27,7 @@ function Actions({ b, slug }: { b: Book; slug: string }) {
     <div className="sh-actions">
       {primary && <a href={primary.href} {...ext} className="hr-btn hr-btn-fill">{primary.label}</a>}
       {secondary && <a href={secondary.href} {...ext} className="hr-btn">{secondary.label}</a>}
+      {read && <LookInside buyUrl={b.buyUrl} readUrl={b.readUrl} title={b.title ?? "this book"} keepHref={read} keepLabel={free ? "Keep reading" : "Read the free sample"} />}
       <ShareButton param="book" prefix="book" slug={slug} title={b.title ?? "this book"} />
     </div>
   );

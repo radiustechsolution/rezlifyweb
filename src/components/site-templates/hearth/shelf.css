@@ -187,3 +187,16 @@
   .sh-ab-photo { min-height: 380px; }
   .sh-ab-side { align-self: center; padding: 44px; }
 }
+
+/* Look inside: a quiet text button on the tile, and a small reading window. */
+.sh-look { align-self: center; padding: 4px 2px; font: inherit; font-size: 14px; font-weight: 500; color: var(--an-tx); background: none; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; cursor: pointer; }
+.sh-dlg { position: fixed; inset: 0; margin: auto; text-align: left; white-space: normal; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; color: var(--an-tx); background: var(--an-bg); border: 1px solid var(--an-line); border-radius: 24px; }
+.sh-dlg::backdrop { background: rgba(9, 9, 11, .55); }
+.sh-dlg-in { position: relative; padding: 28px 24px 22px; }
+.sh-dlg-x { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; font-size: 24px; line-height: 1; color: var(--an-mu); background: none; border: 0; cursor: pointer; }
+.sh-dlg-eye { margin: 0 32px 0 0; font-size: 13px; color: var(--an-mu); }
+.sh-dlg-h { margin: 6px 0 14px; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.sh-dlg-page { overflow-wrap: anywhere; max-height: min(50vh, 420px); overflow: auto; font-family: Georgia, "Times New Roman", serif; font-size: 16.5px; line-height: 1.75; }
+.sh-dlg-page p { margin: 0 0 1em; }
+.sh-dlg-page.sh-fade { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.sh-dlg-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
