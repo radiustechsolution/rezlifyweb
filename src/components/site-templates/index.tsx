@@ -79,6 +79,12 @@ function Plain({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   );
 }
 
+/** One book's own page, inside the Shelf design. */
+export function renderBook(site: PublishedSite, slug: string): ReactNode {
+  const page: PublishedPage = { key: "book", slug: "book", title: "Book", showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };
+  return <Hearth site={site} page={page} bookSlug={slug} />;
+}
+
 /** One product's own page, inside the website's design. */
 export function renderProduct(site: PublishedSite, product: PublishedProduct): ReactNode {
   const shop: PublishedPage = { key: "shop", slug: "shop", title: product.name ?? "Shop", showInMenu: false, seoTitle: null, seoDescription: null, sections: [] };

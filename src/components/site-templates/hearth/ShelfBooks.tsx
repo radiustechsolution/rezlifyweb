@@ -4,19 +4,20 @@ import { pageHref, safeUrl, text } from "../anchor/helpers";
 import { SiteButton } from "../shared/btn";
 import { Words } from "./Words";
 import { ShareButton, Spotlight } from "./Share";
+import { ShareBook } from "./ShelfShare";
 import { slugsOf } from "./slugs";
 import { ShelfRating } from "./ShelfRating";
 import { Cover, type Book } from "./Books";
 import { isFree, shelfBooks } from "./ShelfParts";
-import { OfferNote, OfferPrice, OfferScope, OfferTag } from "./ShelfOffer";
 import { LookInside } from "./ShelfLook";
+import { OfferNote, OfferPrice, OfferScope, OfferTag } from "./ShelfOffer";
 import "./shelf.css";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 const meta = (b: Book) => [b.series, b.pages].filter(Boolean).join(" · ");
 
 /** Buy for a priced book, Download for a free one, and a sample to read when the book has one. */
-function Actions({ b, slug, look }: { b: Book; slug: string; look: boolean }) {
+export function Actions({ b, slug, look, basePath = "" }: { b: Book; slug: string; look: boolean; basePath?: string }) {
   const read = safeUrl(b.readUrl);
   const pdf = safeUrl(b.pdfUrl);
   const buy = safeUrl(b.buyUrl);
@@ -28,14 +29,20 @@ function Actions({ b, slug, look }: { b: Book; slug: string; look: boolean }) {
       {primary && <a href={primary.href} {...ext} className="hr-btn hr-btn-fill">{primary.label}</a>}
       {secondary && <a href={secondary.href} {...ext} className="hr-btn">{secondary.label}</a>}
       {read && look && <LookInside buyUrl={b.buyUrl} readUrl={b.readUrl} title={b.title ?? "this book"} keepHref={read} keepLabel={free ? "Keep reading" : "Read the free sample"} />}
-      <ShareButton param="book" prefix="book" slug={slug} title={b.title ?? "this book"} />
+      {basePath ? <ShareButton param="book" prefix="book" slug={slug} title={b.title ?? "this book"} /> : <ShareBook slug={slug} title={b.title ?? "this book"} />}
     </div>
   );
 }
 
+/** A link to the book's own page, or just the tile when the page is not reachable (the builder's preview). */
+function Tag({ href, label, children }: { href: string | null; label: string; children: ReactNode }) {
+  return href ? <a href={href} className="sh-link" aria-label={`Open ${label}`}>{children}</a> : <>{children}</>;
+}
+
 /** Best sellers: each book on a soft gray tile, with its price, an optional old price and tag, its stars, and its buttons. */
-export function ShelfGrid({ list, look = true }: { list: Book[]; look?: boolean }): ReactNode {
+export function ShelfGrid({ list, look = true, basePath = "" }: { list: Book[]; look?: boolean; basePath?: string }): ReactNode {
   if (list.length === 0) return null;
+  const link = basePath === "";
   const slugs = slugsOf(list.map((b) => b.title), "book");
   return (
     <div className="sh-books">
@@ -43,18 +50,22 @@ export function ShelfGrid({ list, look = true }: { list: Book[]; look?: boolean 
       {list.map((b, i) => (
         <div key={i} id={`book-${slugs[i]}`} className="an-rv">
           <OfferScope buyUrl={b.buyUrl} readUrl={b.readUrl}>
-          <div className="sh-tile">
-            <Cover b={b} i={i} />
-            <OfferTag typed={b.badge} />
-          </div>
-          <div className="sh-title"><Words c={b} k="title" /></div>
+          <Tag href={link ? `${basePath}/book/${slugs[i]}` : null} label={b.title ?? "this book"}>
+            <div className="sh-tile">
+              <Cover b={b} i={i} />
+              <OfferTag typed={b.badge} />
+            </div>
+          </Tag>
+          <Tag href={link ? `${basePath}/book/${slugs[i]}` : null} label={b.title ?? "this book"}>
+            <div className="sh-title"><Words c={b} k="title" /></div>
+          </Tag>
           {meta(b) && <div className="sh-meta">{meta(b)}</div>}
           <div className="sh-price">
             <OfferPrice price={b.price} oldPrice={b.oldPrice} free={isFree(b)} />
             <ShelfRating buyUrl={b.buyUrl} readUrl={b.readUrl} />
           </div>
           <OfferNote />
-          <Actions b={b} slug={slugs[i]} look={look} />
+          <Actions b={b} slug={slugs[i]} look={look} basePath={basePath} />
           </OfferScope>
         </div>
       ))}

@@ -115,7 +115,7 @@ function shareSignIn(request: NextRequest, response: NextResponse): NextResponse
 }
 
 /** The pages a business website has: its home, and one level of pages like /about or /give. */
-const SITE_PAGE = /^\/(shop\/)?[a-z0-9]+(-[a-z0-9]+)*$/;
+const SITE_PAGE = /^\/((shop|book)\/)?[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** A client gallery's private link: /gallery/ then the 24-character code the photographer shares. */
 const GALLERY_LINK = /^\/gallery\/[a-z0-9]{24}\/?$/;

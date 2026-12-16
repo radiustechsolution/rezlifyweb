@@ -52,6 +52,7 @@ import { ShelfFooter } from "./ShelfFooter";
 import { ShelfAbout } from "./ShelfAbout";
 import { ShelfHero } from "./ShelfHero";
 import { TrustStrip } from "./ShelfParts";
+import { ShelfBookPage } from "./ShelfBookPage";
 import { ShelfGrid, Showcase } from "./ShelfBooks";
 import { ShelfBundle, ShelfBand } from "./ShelfBlocks";
 
@@ -61,7 +62,7 @@ const pad = "pt-[64px] md:pt-[96px]";
 const fill = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
 
 /** Hearth: a calm, modern church website in light or dark, with a film grain behind everything. Draws one page of a published site. */
-export function Hearth({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
+export function Hearth({ site, page, product, lookup, bookSlug }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean; bookSlug?: string }) {
   const still = page.sections.some((s) => !isOn(s, "animations"));
   const dark = site.mode !== "light";
   const cs = site.templateKey === "cornerstone";
@@ -83,6 +84,8 @@ export function Hearth({ site, page, product, lookup }: { site: PublishedSite; p
         {floating ? null : <Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} />}
         {lookup ? (
           <div className="an-wrap"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
+        ) : bookSlug ? (
+          <div className="an-wrap"><ShelfBookPage site={site} slug={bookSlug} /></div>
         ) : product ? (
           <div className="an-wrap"><ProductPage site={site} product={product} /></div>
         ) : (
@@ -286,7 +289,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(
         <>
           <Heading c={c} title={text(c, "title", site.templateKey === "shelf" ? "Books" : "Sermon books")} intro={text(c, "intro", site.templateKey === "shelf" ? "Read a free sample, or get the whole book." : "Messages you can read, keep and share.")} />
-          {site.templateKey === "shelf" && section.variant === "grid" ? <ShelfGrid list={list} look={isOn(section, "lookinside")} /> : <Books list={list} layout={section.variant ?? "shelf"} />}
+          {site.templateKey === "shelf" && section.variant === "grid" ? <ShelfGrid list={list} look={isOn(section, "lookinside")} basePath={site.basePath ?? ""} /> : <Books list={list} layout={section.variant ?? "shelf"} />}
         </>,
         "books",
       );

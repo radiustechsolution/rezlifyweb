@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BOOK_PAGE_PARTS, BOOK_PAGE_STYLES } from "@/lib/book-page-parts";
 import { buttonsFor, hasWidthChoice, listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
@@ -125,6 +126,36 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
               ))}
             </select>
           </label>
+        )}
+        {template === "shelf" && section.type === "books" && section.variant === "grid" && (
+          <div className={cn(variants.length > 1 && "mt-4", "mb-4")}>
+            <label className="block">
+              <span className="text-[13px] font-semibold">Book page style</span>
+              <span className="block text-[13px] text-muted">Each book opens on its own page that can be shared.</span>
+              <select className={cn(fieldClass, "mt-1")} value={BOOK_PAGE_STYLES.some((s) => s.key === section.content.pageStyle) ? String(section.content.pageStyle) : "side"} disabled={busy} onChange={(e) => void onChange({ content: { ...section.content, pageStyle: e.target.value } })}>
+                {BOOK_PAGE_STYLES.map((s) => (
+                  <option key={s.key} value={s.key}>{s.label}</option>
+                ))}
+              </select>
+            </label>
+            <fieldset className="mt-3">
+              <legend className="text-[13px] font-semibold">Parts of the book page</legend>
+              <div className="mt-1.5 space-y-1.5">
+                {BOOK_PAGE_PARTS.map((part) => {
+                  const on = section.settings[part.key] !== false;
+                  return (
+                    <label key={part.key} className="flex items-start gap-2.5 text-[13px]">
+                      <input type="checkbox" className="mt-0.5 size-4" checked={on} disabled={busy} onChange={() => void onChange({ settings: { [part.key]: !on } })} />
+                      <span>
+                        <span className="font-semibold">{part.label}</span>
+                        <span className="block text-muted">{part.hint}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </div>
         )}
         <fieldset className={cn(variants.length > 1 && "mt-4")}>
           <legend className="text-[13px] font-semibold">Moving parts</legend>

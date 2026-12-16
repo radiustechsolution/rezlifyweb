@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { renderOrderLookup, renderCategory, renderProduct, renderTemplate } from "@/components/site-templates";
+import { renderBook, renderOrderLookup, renderCategory, renderProduct, renderTemplate } from "@/components/site-templates";
+import { findShelfBook } from "@/components/site-templates/hearth/shelfFind";
+import { safeUrl } from "@/components/site-templates/anchor/helpers";
 import { categorySlug, findCategory } from "@/components/site-templates/anchor/helpers";
 import { publishedSource, withCategory, withProduct, withStoreData } from "@/lib/server/store-data";
 import { findPage, getPublishedProduct, getPublishedSite } from "@/lib/server/sites";
@@ -28,6 +30,19 @@ async function pageMetadata({ params }: Props): Promise<Metadata> {
       description,
       alternates: { canonical: `https://${found.site.name}.rezlify.com/shop/${product.slug}` },
       openGraph: { type: "website", siteName: found.site.title, title: product.name, description, images: product.photos[0] ? [product.photos[0].url] : undefined },
+    };
+  }
+
+  if (parts.length === 2 && parts[0] === "book") {
+    const hit = findShelfBook(found.site, parts[1]);
+    if (!hit) return { title: { absolute: found.site.title }, robots: { index: false } };
+    const description = (hit.book.text ?? "").trim().slice(0, 160) || `${hit.book.title} from ${found.site.title}`;
+    const cover = safeUrl(hit.book.photo);
+    return {
+      title: { absolute: `${hit.book.title} · ${found.site.title}` },
+      description,
+      alternates: { canonical: `https://${found.site.name}.rezlify.com/book/${hit.slug}` },
+      openGraph: { type: "website", siteName: found.site.title, title: hit.book.title ?? found.site.title, description, images: cover ? [cover] : undefined },
     };
   }
 
@@ -97,6 +112,11 @@ export default async function BusinessSite({ params }: Props) {
     const view = await withProduct(found.site, publishedSource(name), parts[1]);
     if (!view) notFound();
     return renderProduct(view.site, view.product);
+  }
+
+  if (parts.length === 2 && parts[0] === "book") {
+    if (!findShelfBook(found.site, parts[1])) notFound();
+    return renderBook(found.site, parts[1]);
   }
 
   if (parts.length === 2 && parts[0] === "category") {
