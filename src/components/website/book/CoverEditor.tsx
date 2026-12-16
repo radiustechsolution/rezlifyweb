@@ -166,6 +166,11 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
               </select>
             </label>
           </div>
+          <div className="space-y-1.5">
+            <Slider label="Title size" value={value.titleSize ?? 100} min={70} max={120} step={5} onChange={(titleSize) => set({ titleSize })} />
+            <Slider label="Subtitle size" value={value.subtitleSize ?? 100} min={70} max={120} step={5} onChange={(subtitleSize) => set({ subtitleSize })} />
+            {((value.titleSize ?? 100) !== 100 || (value.subtitleSize ?? 100) !== 100) && <button type="button" className={small} onClick={() => set({ titleSize: 100, subtitleSize: 100 })}>Put the sizes back</button>}
+          </div>
         </Section>
 
         <Section title="Colours">

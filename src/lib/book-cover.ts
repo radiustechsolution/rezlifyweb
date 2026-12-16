@@ -94,6 +94,9 @@ export type CoverSpec = {
   authorY: number;
   titleFont: string;
   bodyFont: string;
+  /** How big the title and the subtitle are drawn, as a percentage of their usual size (70 to 120). */
+  titleSize: number;
+  subtitleSize: number;
   background: (Placed & { dim: number }) | null;
   photo: Placed | null;
   showPhoto: boolean;
@@ -112,6 +115,8 @@ export const DEFAULT_COVER: CoverSpec = {
   authorY: 0,
   titleFont: "cinzel",
   bodyFont: "montserrat",
+  titleSize: 100,
+  subtitleSize: 100,
   background: null,
   photo: null,
   showPhoto: true,
@@ -166,6 +171,8 @@ export function normalizeCover(raw: unknown): CoverSpec {
     authorY: clamp(r.authorY, -420, 420, 0),
     titleFont: COVER_FONTS.some((f) => f.key === r.titleFont) ? (r.titleFont as string) : d.titleFont,
     bodyFont: COVER_FONTS.some((f) => f.key === r.bodyFont) ? (r.bodyFont as string) : d.bodyFont,
+    titleSize: clamp(r.titleSize, 70, 120, 100),
+    subtitleSize: clamp(r.subtitleSize, 70, 120, 100),
     background: bg ? { ...bg, dim: clamp(bgRaw.dim, -80, 90, 30) } : null,
     photo: placed(r.photo),
     showPhoto: r.showPhoto !== false,

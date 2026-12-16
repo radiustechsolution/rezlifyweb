@@ -118,6 +118,16 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
   const c = coverColours(spec);
   const tf = fontOf(spec.titleFont);
   const bf = fontOf(spec.bodyFont);
+  const tScale = Math.min(1.2, Math.max(0.7, (spec.titleSize ?? 100) / 100));
+  const sScale = Math.min(1.2, Math.max(0.7, (spec.subtitleSize ?? 100) / 100));
+  /* Smaller always fits. Bigger grows only as far as the room the layout was drawn with (a little more when it has no set limit), so the title never runs into the picture or the name. */
+  const tfit = (value: string, font: CoverFont, o: Parameters<typeof fitText>[2]) => {
+    if (tScale <= 1) return fitText(value, font, { ...o, maxSize: o.maxSize * tScale, minSize: Math.max(12, o.minSize * tScale) });
+    const base = fitText(value, font, o);
+    const room = (o.maxHeight ?? base.lines.length * base.size * base.lineHeight * 1.2) * (1 + (tScale - 1) * 0.4);
+    const grown = fitText(value, font, { ...o, maxSize: o.maxSize * tScale, maxHeight: room });
+    return grown.size >= base.size ? grown : base;
+  };
   const caps = !!tf.caps;
   const photo = spec.showPhoto ? spec.photo : null;
   const wantsFrame = (photo !== null || preview) && spec.layout !== "abstract" && spec.showPhoto;
@@ -129,13 +139,18 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
 
   const move = `translate(${spec.authorX ?? 0} ${spec.authorY ?? 0})`;
   const kicker = spec.kicker.trim() ? small(spec.kicker, bf, 15, 480, 1, true, 250) : null;
-  const sub = (w: number, size = 19, lines = 2) => (spec.subtitle.trim() ? small(spec.subtitle, bf, size, w, lines) : null);
+  const sub = (w: number, size = 19, lines = 2) => {
+    if (!spec.subtitle.trim()) return null;
+    if (sScale <= 1) return small(spec.subtitle, bf, size * sScale, w, lines);
+    const f = fitText(spec.subtitle, bf, { width: w, maxLines: lines, maxSize: Math.round(size * sScale), minSize: size, lineHeight: 1.35 });
+    return f.lines.length <= lines ? f : small(spec.subtitle, bf, size, w, lines);
+  };
   const author = spec.author.trim() ? small(spec.author, bf, 21, 480, 1, true, 300) : null;
 
   const content = (() => {
     switch (spec.layout) {
       case "goldblack": {
-        const fit = fitText(spec.title, tf, { width: 500, maxLines: 3, maxSize: 96, minSize: 40, tracking: 4, caps: true, maxHeight: 280 });
+        const fit = tfit(spec.title, tf, { width: 500, maxLines: 3, maxSize: 96, minSize: 40, tracking: 4, caps: true, maxHeight: 280 });
         const y = 130 + fit.size;
         const end = bottomOf(fit, y);
         const sb = sub(440, 19, 2);
@@ -161,8 +176,8 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         const words = spec.title.trim().split(/\s+/);
         const head = words.length > 1 ? words.slice(0, -1).join(" ") : "";
         const last = words[words.length - 1] ?? "";
-        const hf = head ? fitText(head, tf, { width: 480, maxLines: 2, maxSize: 66, minSize: 32, caps }) : null;
-        const lf = fitText(last, tf, { width: 480, maxLines: 1, maxSize: 150, minSize: 54, caps });
+        const hf = head ? tfit(head, tf, { width: 480, maxLines: 2, maxSize: 66, minSize: 32, caps }) : null;
+        const lf = tfit(last, tf, { width: 480, maxLines: 1, maxSize: 150, minSize: 54, caps });
         const hy = 160 + (hf?.size ?? 0);
         const ly = (hf ? bottomOf(hf, hy) : 150) + lf.size * 0.95;
         const sb = sub(480, 20, 3);
@@ -193,7 +208,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "block": {
-        const fit = fitText(spec.title, tf, { width: 488, maxLines: 4, maxSize: 96, minSize: 40, caps, maxHeight: 260 });
+        const fit = tfit(spec.title, tf, { width: 488, maxLines: 4, maxSize: 96, minSize: 40, caps, maxHeight: 260 });
         const y = 120 + fit.size;
         const sb = sub(488, 18, 2);
         const w = author ? Math.min(520, author.lines[0].length * 15 + 56) : 0;
@@ -219,7 +234,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "minimal": {
-        const fit = fitText(spec.title, tf, { width: 500, maxLines: 3, maxSize: 124, minSize: 52, caps: true, maxHeight: 300 });
+        const fit = tfit(spec.title, tf, { width: 500, maxLines: 3, maxSize: 124, minSize: 52, caps: true, maxHeight: 300 });
         const y = 140 + fit.size;
         const sb = sub(440, 17, 2);
         return (
@@ -242,9 +257,9 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         const words = spec.title.trim().split(/\s+/).filter(Boolean);
         const big = words.length ? words[words.length - 1] : "";
         const head = words.slice(0, -1).join(" ");
-        const bigFit = fitText(big, tf, { width: 560, maxLines: 1, maxSize: 240, minSize: 90, caps: true });
+        const bigFit = tfit(big, tf, { width: 560, maxLines: 1, maxSize: 240, minSize: 90, caps: true });
         const by = 150 + bigFit.size * 0.8;
-        const headFit = head ? fitText(head, tf, { width: 500, maxLines: 2, maxSize: 38, minSize: 22, caps: true, tracking: 3, maxHeight: 90 }) : null;
+        const headFit = head ? tfit(head, tf, { width: 500, maxLines: 2, maxSize: 38, minSize: 22, caps: true, tracking: 3, maxHeight: 90 }) : null;
         const sb = sub(480, 16, 1);
         let figure: React.ReactNode = null;
         if (spec.showPhoto && photo?.cut) {
@@ -274,7 +289,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "split": {
-        const fit = fitText(spec.title, tf, { width: 520, maxLines: 4, maxSize: 100, minSize: 42, caps, maxHeight: 330 });
+        const fit = tfit(spec.title, tf, { width: 520, maxLines: 4, maxSize: 100, minSize: 42, caps, maxHeight: 330 });
         const y = 110 + fit.size;
         const a = author ? { ...author, size: 18 } : null;
         const sb = sub(460, 16, 1);
@@ -299,7 +314,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
       }
       case "editorial": {
         const italic = tf.kind === "serif" && !caps;
-        const fit = fitText(spec.title, tf, { width: 488, maxLines: 4, maxSize: 112, minSize: 48, italic, caps, maxHeight: 340 });
+        const fit = tfit(spec.title, tf, { width: 488, maxLines: 4, maxSize: 112, minSize: 48, italic, caps, maxHeight: 340 });
         const y = 150 + fit.size;
         const end = bottomOf(fit, y);
         const sb = sub(300, 19, 4);
@@ -322,7 +337,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "arch": {
-        const fit = fitText(spec.title, tf, { width: 480, maxLines: 3, maxSize: 76, minSize: 36, caps, maxHeight: 190 });
+        const fit = tfit(spec.title, tf, { width: 480, maxLines: 3, maxSize: 76, minSize: 36, caps, maxHeight: 190 });
         const y = 104 + fit.size;
         const sb = sub(440, 17, 1);
         const arch = "M110 790V520a190 190 0 01380 0v270z";
@@ -340,7 +355,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "bigtype": {
-        const fit = fitText(spec.title, tf, { width: 490, maxLines: 5, maxSize: 150, minSize: 60, caps, maxHeight: 560 });
+        const fit = tfit(spec.title, tf, { width: 490, maxLines: 5, maxSize: 150, minSize: 60, caps, maxHeight: 560 });
         const y = 150 + fit.size * 0.85;
         const end = bottomOf(fit, y);
         const sb = sub(480, 20, 3);
@@ -355,7 +370,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "fullphoto": {
-        const fit = fitText(spec.title, tf, { width: 480, maxLines: 3, maxSize: 88, minSize: 38, caps, maxHeight: 230 });
+        const fit = tfit(spec.title, tf, { width: 480, maxLines: 3, maxSize: 88, minSize: 38, caps, maxHeight: 230 });
         const sb = sub(480, 18, 2);
         const top = 560;
         const y = top + 56 + fit.size;
@@ -378,7 +393,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "stripes": {
-        const fit = fitText(spec.title, tf, { width: 460, maxLines: 4, maxSize: 92, minSize: 40, caps, maxHeight: 300 });
+        const fit = tfit(spec.title, tf, { width: 460, maxLines: 4, maxSize: 92, minSize: 40, caps, maxHeight: 300 });
         const y = 360 + fit.size;
         const end = bottomOf(fit, y);
         const sb = sub(440, 19, 3);
@@ -398,7 +413,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "frame": {
-        const fit = fitText(spec.title, tf, { width: 380, maxLines: 4, maxSize: 78, minSize: 34, caps, maxHeight: 280 });
+        const fit = tfit(spec.title, tf, { width: 380, maxLines: 4, maxSize: 78, minSize: 34, caps, maxHeight: 280 });
         const y = 330 + fit.size;
         const end = bottomOf(fit, y);
         const sb = sub(360, 18, 3);
@@ -417,7 +432,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "circle": {
-        const fit = fitText(spec.title, tf, { width: 480, maxLines: 3, maxSize: 76, minSize: 34, caps, maxHeight: 220 });
+        const fit = tfit(spec.title, tf, { width: 480, maxLines: 3, maxSize: 76, minSize: 34, caps, maxHeight: 220 });
         const y = 560 + fit.size;
         const end = bottomOf(fit, y);
         const sb = sub(460, 18, 2);
@@ -439,7 +454,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         );
       }
       case "siderule": {
-        const fit = fitText(spec.title, tf, { width: 430, maxLines: 5, maxSize: 96, minSize: 42, caps, maxHeight: 440 });
+        const fit = tfit(spec.title, tf, { width: 430, maxLines: 5, maxSize: 96, minSize: 42, caps, maxHeight: 440 });
         const y = 230 + fit.size;
         const end = bottomOf(fit, y);
         const sb = sub(420, 19, 3);
@@ -456,7 +471,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
       }
       case "abstract":
       default: {
-        const fit = fitText(spec.title, tf, { width: 488, maxLines: 4, maxSize: 124, minSize: 52, caps, maxHeight: 360 });
+        const fit = tfit(spec.title, tf, { width: 488, maxLines: 4, maxSize: 124, minSize: 52, caps, maxHeight: 360 });
         const y = 360 + fit.size;
         const end = bottomOf(fit, y);
         const sb = sub(488, 19, 3);
