@@ -6,6 +6,7 @@ import { COVER_EFFECTS, COVER_FONTS, COVER_LAYOUTS, COVER_PALETTES, DEFAULT_COVE
 import { cutOut, swapCutout, withCutout } from "@/lib/cutout";
 import { BookCover } from "./BookCover";
 import { CutoutEditor } from "./CutoutEditor";
+import { StockPhotoPicker } from "../builder/StockPhotoPicker";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-9 items-center justify-center rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -71,6 +72,7 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
   const [note, setNote] = useState("");
   const [cutting, setCutting] = useState(false);
   const [touching, setTouching] = useState(false);
+  const [stock, setStock] = useState(false);
   const bgInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const colours = coverColours(value);
@@ -100,6 +102,18 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
     }
   }
 
+
+  /** A free photo the person chose: fetched through Rezlify's own address so the cover can be drawn and saved with it. */
+  async function fromStock(url: string) {
+    setNote("");
+    const res = await fetch(`/api/cover-photo?u=${encodeURIComponent(url)}`).catch(() => null);
+    if (!res || !res.ok) {
+      setNote("That photo could not be loaded. Try another one.");
+      return;
+    }
+    const blob = await res.blob();
+    await pick(new File([blob], "stock.jpg", { type: blob.type || "image/jpeg" }), "background");
+  }
 
   async function removeBackground() {
     const photo = value.photo;
@@ -229,6 +243,7 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
         <Section title="Background picture" hint="Your own picture goes behind everything. The words and photo stay on top.">
           <div className="flex flex-wrap gap-2">
             <button type="button" className={small} onClick={() => bgInput.current?.click()}>{value.background ? "Change picture" : "Upload a picture"}</button>
+            <button type="button" className={small} onClick={() => setStock(true)}>Choose a free photo</button>
             {value.background && <button type="button" className={small} onClick={() => set({ background: null })}>Remove</button>}
             <input ref={bgInput} type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0], "background"); e.target.value = ""; }} />
           </div>
@@ -256,6 +271,7 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
           <button type="button" className={small} onClick={() => onChange({ ...DEFAULT_COVER })}>Start again</button>
         </div>
       </div>
+      {stock && <StockPhotoPicker onPicked={fromStock} onClose={() => setStock(false)} />}
       {touching && value.photo && <CutoutEditor photo={value.photo} onClose={() => setTouching(false)} onDone={(src) => { set({ photo: { ...(value.photo as Placed), src } }); setTouching(false); }} />}
     </div>
   );
