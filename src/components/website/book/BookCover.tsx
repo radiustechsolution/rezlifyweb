@@ -226,7 +226,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             )}
             {author && (
               <g transform={move}>
-                <rect x="60" y="822" width={nameW} height="52" fill="none" stroke={text} strokeWidth="1.4" />
+                {spec.borders !== false && <rect x="60" y="822" width={nameW} height="52" fill="none" stroke={text} strokeWidth="1.4" />}
                 <Lines fit={{ ...author, size: Math.min(author.size, nameSize) }} x={60 + nameW / 2} y={855} font={bf} fill={text} tracking={150} />
               </g>
             )}
@@ -354,7 +354,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
             {sb && <Lines fit={sb} x={56} y={end + 66} anchor="start" font={bf} fill={c.ink} opacity={0.8} />}
             {wantsFrame && (
               <>
-                <rect x="352" y="570" width="196" height="268" fill="none" stroke={c.accent} strokeWidth="1.4" />
+                {spec.borders !== false && <rect x="352" y="570" width="196" height="268" fill="none" stroke={c.accent} strokeWidth="1.4" />}
                 <clipPath id={`${uid}p`}><rect x="340" y="582" width="196" height="268" /></clipPath>
                 <rect x="340" y="582" width="196" height="268" fill={mix(c.bg, "#808890", 0.4)} />
                 {photo ? <Pic p={photo} x={340} y={582} w={196} h={268} clip={`${uid}p`} /> : <Silhouette x={340} y={582} w={196} h={268} tone={tone} />}
@@ -447,8 +447,12 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
         const sb = sub(360, 18, 3);
         return (
           <>
-            <rect x="34" y="34" width="532" height="832" fill="none" stroke={c.accent} strokeWidth="3" />
-            <rect x="48" y="48" width="504" height="804" fill="none" stroke={c.accent} strokeWidth="1" />
+            {spec.borders !== false && (
+              <>
+                <rect x="34" y="34" width="532" height="832" fill="none" stroke={c.accent} strokeWidth="3" />
+                <rect x="48" y="48" width="504" height="804" fill="none" stroke={c.accent} strokeWidth="1" />
+              </>
+            )}
             {kicker && <Lines fit={kicker} x={300} y={250} font={bf} fill={c.accent} tracking={300} />}
             <rect x="270" y="272" width="60" height="2" fill={c.accent} />
             <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} />
@@ -473,7 +477,7 @@ export function BookCover({ spec, preview = false, className }: { spec: CoverSpe
                 {photo ? <Pic p={photo} x={110} y={80} w={380} h={380} clip={`${uid}p`} /> : <Silhouette x={110} y={110} w={380} h={350} tone={tone} />}
               </>
             )}
-            <circle cx="300" cy="270" r="206" fill="none" stroke={c.accent} strokeWidth="2" />
+            {spec.borders !== false && <circle cx="300" cy="270" r="206" fill="none" stroke={c.accent} strokeWidth="2" />}
             {kicker && <Lines fit={kicker} x={300} y={520} font={bf} fill={c.accent} tracking={300} />}
             <Lines fit={fit} x={300} y={y} font={tf} fill={c.ink} />
             {sb && <Lines fit={sb} x={300} y={end + 40} font={bf} fill={c.ink} opacity={0.82} />}

@@ -100,6 +100,8 @@ export type CoverSpec = {
   /** A second line of words under the subtitle, with its own size. */
   subtitle2: string;
   subtitle2Size: number;
+  /** Draws the border lines (frames, rings and boxes) on the layouts that have them. */
+  borders: boolean;
   background: (Placed & { dim: number }) | null;
   photo: Placed | null;
   showPhoto: boolean;
@@ -122,6 +124,7 @@ export const DEFAULT_COVER: CoverSpec = {
   subtitleSize: 100,
   subtitle2: "",
   subtitle2Size: 100,
+  borders: true,
   background: null,
   photo: null,
   showPhoto: true,
@@ -180,6 +183,7 @@ export function normalizeCover(raw: unknown): CoverSpec {
     subtitleSize: clamp(r.subtitleSize, 70, 120, 100),
     subtitle2: text(r.subtitle2, 240, ""),
     subtitle2Size: clamp(r.subtitle2Size, 70, 120, 100),
+    borders: r.borders !== false,
     background: bg ? { ...bg, dim: clamp(bgRaw.dim, -80, 90, 30) } : null,
     photo: placed(r.photo),
     showPhoto: r.showPhoto !== false,

@@ -172,6 +172,11 @@ export function CoverEditor({ value, onChange }: { value: CoverSpec; onChange: (
             <Slider label="Title size" value={value.titleSize ?? 100} min={70} max={120} step={5} onChange={(titleSize) => set({ titleSize })} />
             <Slider label="Subtitle size" value={value.subtitleSize ?? 100} min={70} max={120} step={5} onChange={(subtitleSize) => set({ subtitleSize })} />
             {(value.subtitle2 ?? "").trim() !== "" && <Slider label="Second subtitle size" value={value.subtitle2Size ?? 100} min={70} max={120} step={5} onChange={(subtitle2Size) => set({ subtitle2Size })} />}
+            {["frame", "cream", "arch", "circle"].includes(value.layout) && (
+              <label className="inline-flex h-9 items-center gap-2 text-[13px]">
+                <input type="checkbox" checked={value.borders !== false} onChange={(ev) => set({ borders: ev.target.checked })} /> Border lines
+              </label>
+            )}
             {((value.titleSize ?? 100) !== 100 || (value.subtitleSize ?? 100) !== 100 || (value.subtitle2Size ?? 100) !== 100) && <button type="button" className={small} onClick={() => set({ titleSize: 100, subtitleSize: 100, subtitle2Size: 100 })}>Put the sizes back</button>}
           </div>
         </Section>
