@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import { safeUrl } from "../anchor/helpers";
 import { Words } from "./Words";
 import { ShareButton, Spotlight } from "./Share";
@@ -15,11 +16,26 @@ const isFree = (b: Book) => {
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
+/** cv1-optimised: covers from our own storage go through the image optimiser, so a phone gets a small file, not the full print size. */
+const OWN_HOSTS = ["api.rezlify.com", "cdn.rezlify.com"];
+function optimisable(src: string): boolean {
+  try {
+    const u = new URL(src);
+    if (u.protocol !== "https:") return false;
+    return OWN_HOSTS.includes(u.hostname) && (u.hostname !== "api.rezlify.com" || u.pathname.startsWith("/storage/"));
+  } catch {
+    return false;
+  }
+}
+
 /** The cover: the owner's picture, or a plain cover made from the book's title in the design's colours. */
 export function Cover({ b, i, className }: { b: Book; i: number; className?: string }) {
   const src = safeUrl(b.photo);
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
+    if (optimisable(src)) {
+      return <div className={`hr-cover ${className ?? ""}`}><Image src={src} alt={b.title ?? "Book cover"} fill sizes="(min-width: 860px) 260px, 45vw" quality={70} /></div>;
+    }
     return <div className={`hr-cover ${className ?? ""}`}><img src={src} alt={b.title ?? "Book cover"} loading="lazy" /></div>;
   }
   const tilt: CSSProperties = { filter: `hue-rotate(${(i % 4) * 7}deg) saturate(.85)` };
