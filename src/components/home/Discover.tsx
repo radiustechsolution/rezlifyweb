@@ -2,6 +2,7 @@ import { homepageShelves } from "@/lib/server/listings";
 import { CategorySidebar } from "./CategorySidebar";
 import { HeroBanner } from "./HeroBanner";
 import { ProductShelves } from "./ProductShelves";
+import { StudioInvite } from "./StudioInvite";
 
 /**
  * Top of the homepage: category menu on the left (desktop),
@@ -17,6 +18,7 @@ export async function Discover() {
         <CategorySidebar />
         <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
           <HeroBanner />
+          <StudioInvite />
           {shelfData ? <ProductShelves data={shelfData} /> : null}
         </div>
       </div>
