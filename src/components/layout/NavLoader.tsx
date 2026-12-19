@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/Logo";
+import { useFeature } from "@/lib/features-client";
 
 /**
  * Phones only: while a new page is loading, a see-through layer with the animated logo
@@ -116,6 +117,9 @@ function Loader() {
 }
 
 export function NavLoader() {
+  // Hidden unless an admin turns on "Loading screen" in Settings. While off, nothing listens for taps.
+  const on = useFeature("loadingScreen");
+  if (!on) return null;
   // useSearchParams needs a Suspense boundary so pages can still be pre-rendered.
   return (
     <Suspense fallback={null}>

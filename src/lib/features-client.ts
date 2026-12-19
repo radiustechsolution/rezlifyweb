@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 /** Which optional parts are on, for components in the browser (asked once per visit). */
-type Features = { photoSearch?: boolean; photoFill?: boolean; aiWriting?: boolean; verification?: boolean; feed?: boolean; siteFill?: boolean };
+type Features = { photoSearch?: boolean; photoFill?: boolean; aiWriting?: boolean; verification?: boolean; feed?: boolean; siteFill?: boolean; loadingScreen?: boolean };
 
 const NONE: Features = {};
 let features: Features = NONE;
