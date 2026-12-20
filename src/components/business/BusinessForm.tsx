@@ -410,17 +410,35 @@ export function BusinessForm({
     const uploadMb = totalMb([...photos.map((p) => p.file), cacFile]);
     setSending(true);
     try {
-      const res = await fetch("/api/me/business", {
-        method: "POST",
-        body: data,
-        headers: { Accept: "application/json" },
-        // Give slow connections time, but don't spin forever.
-        signal: AbortSignal.timeout(120_000),
-      });
+      // bf1-retry: on a weak connection the phone sometimes drops the upload before any answer comes back.
+      // Try again up to twice, a moment apart. (Sending twice is safe: the server refuses a second request.)
+      let res!: Response;
+      let retried = false;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          res = await fetch("/api/me/business", {
+            method: "POST",
+            body: data,
+            headers: { Accept: "application/json" },
+            // Give slow connections time, but don't spin forever.
+            signal: AbortSignal.timeout(120_000),
+          });
+          break;
+        } catch (error) {
+          if (!(error instanceof TypeError) || attempt >= 2) throw error;
+          retried = true;
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        }
+      }
       const body = (await res.json().catch(() => ({}))) as {
         message?: string;
         errors?: Record<string, string[]>;
       };
+      // A first try may have reached us even though the answer was lost: "already being reviewed" then means it worked.
+      if (retried && res.status === 409) {
+        onDone();
+        return;
+      }
       if (!res.ok) {
         const next: Errors = {};
         // Field problems (422) point at the field; anything else gets a clear reason.
