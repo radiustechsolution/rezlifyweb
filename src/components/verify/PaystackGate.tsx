@@ -87,7 +87,15 @@ export function PaystackGate({
     );
   }
 
-  return <CheckForm hasBusiness={hasBusiness} reason={check.state === "failed" ? check.reason : null} onStarted={setCheck} />;
+  function started(c: CheckState) {
+    if (c.state === "passed") {
+      getStatus().then(onDone).catch(() => setCheck(c));
+    } else {
+      setCheck(c);
+    }
+  }
+
+  return <CheckForm hasBusiness={hasBusiness} reason={check.state === "failed" ? check.reason : null} onStarted={started} />;
 }
 
 function CheckForm({ hasBusiness, reason, onStarted }: { hasBusiness: boolean; reason: string | null; onStarted: (c: CheckState) => void }) {
@@ -136,11 +144,38 @@ function CheckForm({ hasBusiness, reason, onStarted }: { hasBusiness: boolean; r
     if (!selfie || !bank) return;
     setBusy(true);
     setError("");
+
+    // The reply can be lost (a phone that switched apps while waiting): ask the server now and then, and when the tab is back.
+    let done = false;
+    const recover = () => {
+      if (done) return;
+      getCheck()
+        .then((c) => {
+          if (!done && (c.state === "checking" || c.state === "passed")) {
+            done = true;
+            onStarted(c);
+          }
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(recover, 5000);
+    const onVisible = () => document.visibilityState === "visible" && recover();
+    document.addEventListener("visibilitychange", onVisible);
+
     try {
-      onStarted(await submitCheck({ bvn, firstName, lastName, bankCode: bank.code, accountNumber }, selfie));
+      const c = await submitCheck({ bvn, firstName, lastName, bankCode: bank.code, accountNumber }, selfie);
+      if (!done) {
+        done = true;
+        onStarted(c);
+      }
     } catch (e) {
-      setError(e instanceof VerifyError ? e.message : "Something went wrong. Please try again.");
-      setBusy(false);
+      if (!done) {
+        setError(e instanceof VerifyError ? e.message : "Something went wrong. Please try again.");
+        setBusy(false);
+      }
+    } finally {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     }
   }
 
