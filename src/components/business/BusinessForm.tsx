@@ -13,7 +13,7 @@ import {
   type MyShop,
 } from "@/lib/business";
 import { failureMessage } from "@/lib/request-error";
-import { shrinkImage, totalMb } from "@/lib/shrink-image";
+import { inMemory, shrinkImage, totalMb } from "@/lib/shrink-image";
 import { rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
 import { findTrade } from "@/lib/trades";
@@ -360,6 +360,18 @@ export function BusinessForm({
       }
     }
 
+    // bf2-memory: read every photo into memory first. A picked photo is only a pointer to a file on the phone; if the phone
+    // has moved or changed it since, the browser can't send it and the whole upload fails with no answer.
+    let photoFiles: File[];
+    let cacCopy: File | null = null;
+    try {
+      photoFiles = await Promise.all(photos.map((p) => inMemory(p.file)));
+      if (cacFile) cacCopy = await inMemory(cacFile);
+    } catch {
+      setErrors({ form: "One of your photos or documents can't be read any more. Your phone may have moved or changed it. Remove it, add it again, then send." });
+      return;
+    }
+
     const data = new FormData();
     data.set("kind", kind);
     data.set("name", name.trim());
@@ -380,9 +392,9 @@ export function BusinessForm({
     }
     if (showCac && cacNumber.trim()) {
       data.set("cac_number", cacNumber.trim());
-      if (cacFile) data.set("cac_document", cacFile);
+      if (cacCopy) data.set("cac_document", cacCopy);
     }
-    photos.forEach((p) => data.append("photos[]", p.file));
+    photoFiles.forEach((f) => data.append("photos[]", f));
     data.set(
       "cover",
       String(
