@@ -233,6 +233,11 @@ export function paginateBook(input: { design: DesignKey; settings: BookSettings;
     const blocks: Block[] = [{ html: headHtml(st, i + 1, ch.title) }];
     paragraphs(ch.body, CFG[input.design].lines).forEach((p, k) => {
       const first = k === 0;
+      const sub = input.design === "poetry" ? null : p.match(/^#{1,3}\s+(.+)$/);
+      if (sub) {
+        blocks.push({ html: subheadHtml(st, sub[1].trim()) });
+        return;
+      }
       if (/^_{3,}$/.test(p)) {
         blocks.push({ html: ruledHtml(st) });
         return;
@@ -255,6 +260,11 @@ export function paginateBook(input: { design: DesignKey; settings: BookSettings;
 }
 
 const pItem = (st: Style, text: string, first: boolean) => pHtml(st, text, first);
+
+/** A heading the author put inside a chapter (a line starting with ## ). */
+function subheadHtml(st: Style, text: string): string {
+  return `<div style="margin:${st.lh * 1}px 0 ${st.lh * 0.45}px;font-weight:700;font-size:${st.size * 1.08}px;line-height:1.3;text-align:left;color:#1c1c1c;break-after:avoid">${esc(text)}</div>`;
+}
 
 /** Lines to write on, for a paragraph that is just underscores. */
 function ruledHtml(st: Style): string {

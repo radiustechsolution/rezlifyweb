@@ -21,6 +21,7 @@ import { replanIdeaBook } from "@/lib/book-ideas";
 import { BackLook } from "./BackLook";
 import { BackLayoutPicker } from "./BackLayouts";
 import { BookFrame, fieldClass, gradientButton, smallButton } from "./BookFrame";
+import { FormatBar } from "./FormatBar";
 
 const FROM_RECORDING = "This text was written from your recording. Read it through and fix any names, numbers or quotes before you publish.";
 
@@ -41,6 +42,7 @@ export function BookEditor({ id }: { id: number }) {
   const [status, setStatus] = useState<Status>("saved");
   const [active, setActive] = useState(0);
   const [pasting, setPasting] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [pasted, setPasted] = useState("");
   const [arranging, setArranging] = useState(false);
   const [arranged, setArranged] = useState<ArrangedChapter[] | null>(null);
@@ -687,7 +689,8 @@ export function BookEditor({ id }: { id: number }) {
                         <button type="button" onClick={() => move(1)} disabled={curIndex === chapters.length - 1} className={smallButton} aria-label="Move chapter down">Down</button>
                         <button type="button" className={smallButton} onClick={() => { if (window.confirm(`Delete "${cur.title || "this chapter"}"?`)) { setChapters(chapters.filter((c) => c !== cur)); setActive(Math.max(0, curIndex - 1)); } }}>Delete</button>
                       </div>
-                      <textarea aria-label="Chapter text" value={cur.body} onChange={(e) => patchChapter({ body: e.target.value })} onBlur={() => patchChapter({ body: tidyText(cur.body) })} rows={18} placeholder="Write or paste this chapter. A blank line starts a new paragraph." className="min-h-[50vh] w-full rounded-[10px] border border-line-strong bg-card p-3 text-[15px] leading-relaxed focus:border-ink/40 focus:outline-none" />
+                      <FormatBar body={cur.body} textareaRef={bodyRef} onChange={(body) => patchChapter({ body })} />
+                      <textarea ref={bodyRef} aria-label="Chapter text" value={cur.body} onChange={(e) => patchChapter({ body: e.target.value })} onBlur={() => patchChapter({ body: tidyText(cur.body) })} rows={18} placeholder="Write or paste this chapter. A blank line starts a new paragraph." className="min-h-[50vh] w-full rounded-[10px] border border-line-strong bg-card p-3 text-[15px] leading-relaxed focus:border-ink/40 focus:outline-none" />
                       <p className="m-0 text-[12px] text-muted">{words(cur.body).toLocaleString()} words in this chapter · {wordTotal.toLocaleString()} in the book</p>
                     </div>
                   ) : (
