@@ -56,7 +56,7 @@ export function studioHref(page: string): string {
   if (!LIVE) return page;
   const [path, query] = page.split("?");
   const short = studioPathForPage(path);
-  return short ? (query ? `${short}?${query}` : short) : page;
+  return short ? `${STUDIO_ORIGIN}${short}${query ? `?${query}` : ""}` : page;
 }
 
 /** A link to a page on the marketplace (rezlify.com) from the Studio. */
