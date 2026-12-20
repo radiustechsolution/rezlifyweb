@@ -19,6 +19,7 @@ import {
 } from "@/lib/verification";
 import { BankPicker } from "./BankPicker";
 import { SelfieCamera } from "./SelfieCamera";
+import { PaystackGate } from "./PaystackGate";
 
 const input =
   "h-12 w-full rounded-[10px] border border-line-strong bg-card px-3.5 text-base tracking-[0.08em] text-ink tabular-nums placeholder:tracking-normal placeholder:text-subtle transition-colors hover:border-ink/25 focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/5 sm:text-[15px]";
@@ -315,7 +316,9 @@ export function VerifyFlow({ studio = false, next = "/verify", doneHref = "/acco
       <Steps step={step} />
 
       <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-7">
-        {step === 1 ? <IdentityStep previous={status.identity} hasBusiness={!!status.hasBusiness} onDone={update} /> : null}
+        {step === 1 ? (
+          <PaystackGate hasBusiness={!!status.hasBusiness} onDone={update} fallback={<IdentityStep previous={status.identity} hasBusiness={!!status.hasBusiness} onDone={update} />} />
+        ) : null}
 
         {step === 2 && named ? (
           <>

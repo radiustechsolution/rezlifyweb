@@ -4,8 +4,8 @@ import { forwardToLaravel } from "@/lib/server/proxy";
 type Ctx = { params: Promise<{ path?: string[] }> };
 
 /** Only these verification paths are passed on to Laravel. */
-const GET_PATHS = new Set(["", "banks"]);
-const POST_PATHS = new Set(["identity", "account", "account/lookup"]);
+const GET_PATHS = new Set(["", "banks", "check"]);
+const POST_PATHS = new Set(["identity", "account", "account/lookup", "check"]);
 
 /** GET /api/verification, /api/verification/banks */
 export async function GET(request: NextRequest, { params }: Ctx) {
