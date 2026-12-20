@@ -14,3 +14,20 @@ export type Earnings = {
 };
 
 export const fetchEarnings = () => call<{ data: Earnings }>("/api/me/site/earnings").then((r) => r.data);
+
+/** Everything the person earns: website orders and book sales together. Money is in kobo. */
+export type AllEarnings = {
+  waiting: number;
+  onItsWay: number;
+  paidOut: number;
+  hasBankAccount: boolean;
+  hasWebsite: boolean;
+  refundsDue: number;
+  releaseHours: number;
+  bookReleaseHours: number;
+  website: { waiting: number; onItsWay: number; paidOut: number };
+  books: { waiting: number; onItsWay: number; paidOut: number; sold: number };
+  recent: { source: "website" | "book"; label: string | null; amount: number; status: "processing" | "successful" | "failed"; at: string | null }[];
+};
+
+export const fetchAllEarnings = () => call<{ data: AllEarnings }>("/api/me/earnings").then((r) => r.data);
