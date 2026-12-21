@@ -11,6 +11,7 @@ type ApiSitemap = {
   listings: { id: string; slug: string; updatedAt: string | null }[];
   sellers: { id: string; updatedAt: string | null }[];
   shops?: { slug: string; updatedAt: string | null }[];
+  books?: { token: string; updatedAt: string | null }[];
 };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -65,5 +66,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...pages, ...categories, ...trades, ...ads, ...shops, ...sellers];
+  const books: MetadataRoute.Sitemap = (data.books ?? []).filter((b) => /^[a-z0-9]{10}$/.test(b.token)).map((b) => ({
+    url: `${base}/buy/${b.token}`,
+    lastModified: b.updatedAt ? new Date(b.updatedAt) : undefined,
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+  }));
+
+  return [...pages, ...categories, ...trades, ...ads, ...shops, ...books, ...sellers];
 }
