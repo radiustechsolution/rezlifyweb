@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ContentPage, CtaBox, Prose } from "@/components/content/ContentPage";
 import { site } from "@/lib/site";
+import { FounderBlock, founderJsonLd } from "@/components/content/FounderBlock";
 
 export const metadata: Metadata = {
   title: `About ${site.name}`,
@@ -16,6 +17,8 @@ const points = [
 
 export default function AboutPage() {
   return (
+    <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(founderJsonLd()) }} />
     <ContentPage eyebrow="About" title={`${site.headline.lead} ${site.headline.accent}`} intro={site.description}>
       <div className="grid gap-3 sm:grid-cols-3">
         {points.map((p) => (
@@ -42,7 +45,9 @@ export default function AboutPage() {
         </p>
       </Prose>
 
+      <FounderBlock />
       <CtaBox title="Got something to sell?" body="Posting is free." href="/sell" label="Post an ad" />
     </ContentPage>
+    </>
   );
 }
