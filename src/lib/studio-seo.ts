@@ -48,3 +48,12 @@ export const studioJsonLd = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "NGN" },
   publisher: { "@type": "Organization", name: "Rezlify", url: "https://rezlify.com" },
 };
+
+/** Questions people ask before they start. Shown on the Studio home and given to search engines as an FAQ. */
+export const studioFaq: [string, string][] = [
+  ["Is Rezlify Studio free?", "Yes. You can sign up, build a website and write a book for free. Some extras, such as publishing a book for sale, have a small fee that is shown before you pay."],
+  ["Can I turn a sermon recording into a book?", "Yes. Upload your recording, choose Sermon, and Rezlify writes out the message, arranges it into chapters and writes it as a book. You check it before anything changes."],
+  ["Do I need to know how to build websites?", "No. Pick a design, change the words and pictures, and publish. Your website gets its own address on rezlify.com."],
+  ["How do buyers pay?", "Buyers pay safely through Paystack, and you can follow every order in the Studio."],
+  ["Can I use it on my phone?", "Yes. The Studio works in the browser on phones and computers, in light or dark mode."],
+];

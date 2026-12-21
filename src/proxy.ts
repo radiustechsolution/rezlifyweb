@@ -90,6 +90,11 @@ function studioAddress(request: NextRequest, path: string): NextResponse {
   // owner's websites is open belongs to this address, so on rezlify.com the preview would show the oldest one.
   if (path === "/site-preview" || path.startsWith("/site-preview/")) return NextResponse.next();
 
+  // Not signed in (and search engines): the Studio home shows what the Studio is, with a way to sign up.
+  if ((path === "/" || path === "") && !request.cookies.get(TOKEN_COOKIE)?.value) {
+    return NextResponse.rewrite(new URL(`/studio-welcome${search}`, request.url));
+  }
+
   const page = pageForStudioPath(path);
   if (page) return NextResponse.rewrite(new URL(`${page}${search}`, request.url));
 
