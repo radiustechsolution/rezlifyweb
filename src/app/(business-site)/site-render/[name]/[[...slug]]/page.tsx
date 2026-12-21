@@ -29,7 +29,7 @@ async function pageMetadata({ params }: Props): Promise<Metadata> {
       title: { absolute: `${product.name} · ${found.site.title}` },
       description,
       alternates: { canonical: `https://${found.site.name}.rezlify.com/shop/${product.slug}` },
-      openGraph: { type: "website", siteName: found.site.title, title: product.name, description, images: product.photos[0] ? [product.photos[0].url] : undefined },
+      openGraph: { type: "website", siteName: found.site.title, title: product.name, description, images: product.photos[0] ? [product.photos[0].url] : [`/site-share/${found.site.name}`] },
     };
   }
 
@@ -42,7 +42,7 @@ async function pageMetadata({ params }: Props): Promise<Metadata> {
       title: { absolute: `${hit.book.title} · ${found.site.title}` },
       description,
       alternates: { canonical: `https://${found.site.name}.rezlify.com/book/${hit.slug}` },
-      openGraph: { type: "website", siteName: found.site.title, title: hit.book.title ?? found.site.title, description, images: cover ? [cover] : undefined },
+      openGraph: { type: "website", siteName: found.site.title, title: hit.book.title ?? found.site.title, description, images: cover ? [cover] : [`/site-share/${found.site.name}`] },
     };
   }
 
@@ -50,7 +50,7 @@ async function pageMetadata({ params }: Props): Promise<Metadata> {
     const slice = await publishedSource(name)({ limit: 1 });
     const real = findCategory({ productCategories: slice?.categories }, parts[1]);
     if (!real) return { title: { absolute: found.site.title }, robots: { index: false } };
-    return { title: { absolute: `${real} · ${found.site.title}` }, description: `${real} from ${found.site.title}`, alternates: { canonical: `https://${found.site.name}.rezlify.com/category/${categorySlug(real)}` } };
+    return { title: { absolute: `${real} · ${found.site.title}` }, description: `${real} from ${found.site.title}`, alternates: { canonical: `https://${found.site.name}.rezlify.com/category/${categorySlug(real)}` }, openGraph: { type: "website", siteName: found.site.title, title: `${real} · ${found.site.title}`, images: [{ url: `/site-share/${found.site.name}`, width: 1200, height: 630 }] } };
   }
 
   const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
@@ -64,7 +64,8 @@ async function pageMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: title },
     description,
     alternates: { canonical: `https://${site.name}.rezlify.com${page.slug ? `/${page.slug}` : ""}` },
-    openGraph: { type: "website", siteName: site.title, title, description },
+    openGraph: { type: "website", siteName: site.title, title, description, url: `https://${site.name}.rezlify.com${page.slug ? `/${page.slug}` : ""}`, images: [{ url: `/site-share/${site.name}`, width: 1200, height: 630, alt: site.title }] },
+    twitter: { card: "summary_large_image", title, description, images: [`/site-share/${site.name}`] },
   };
 }
 

@@ -131,6 +131,9 @@ const GALLERY_LINK = /^\/gallery\/[a-z0-9]{24}\/?$/;
 
 /** name.rezlify.com: a business website. Anything that isn't one of its pages goes back to its home. */
 function businessSite(request: NextRequest, name: string, path: string): NextResponse {
+  // Each website has its own robots.txt and sitemap, so search engines find all its pages.
+  if (path === "/robots.txt") return NextResponse.rewrite(new URL(`/site-robots/${name}`, request.url));
+  if (path === "/sitemap.xml") return NextResponse.rewrite(new URL(`/site-sitemap/${name}`, request.url));
   if (isAsset(path) || GALLERY_LINK.test(path)) return NextResponse.next();
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
   if (clean !== "/" && !SITE_PAGE.test(clean)) return NextResponse.redirect(new URL("/", request.url), 307);
