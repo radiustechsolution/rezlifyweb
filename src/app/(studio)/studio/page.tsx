@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { studioMetadata } from "@/lib/studio-seo";
 import { StudioDashboard } from "@/components/studio/StudioDashboard";
 
 export const metadata: Metadata = {
-  title: "Rezlify Studio",
-  robots: { index: false, follow: false },
+  ...studioMetadata("/"),
 };
 
 export default function StudioPage() {

@@ -80,6 +80,10 @@ function meetAddress(request: NextRequest, path: string): NextResponse {
 function studioAddress(request: NextRequest, path: string): NextResponse {
   const { search } = request.nextUrl;
 
+  // The Studio has its own robots.txt and sitemap, so search engines find its public pages.
+  if (path === "/robots.txt") return NextResponse.rewrite(new URL("/studio-robots", request.url));
+  if (path === "/sitemap.xml") return NextResponse.rewrite(new URL("/studio-sitemap", request.url));
+
   if (isAsset(path)) return NextResponse.next();
 
   // The live preview beside the editor must load from this address too: the cookie that says which of the
