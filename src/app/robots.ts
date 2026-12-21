@@ -32,6 +32,6 @@ export default function robots(): MetadataRoute.Robots {
         }
       : // Preview and test addresses (e.g. *.vercel.app) are never indexed.
         { userAgent: "*", disallow: "/" },
-    sitemap: isLive ? `${base}/sitemap.xml` : undefined,
+    sitemap: isLive ? [`${base}/sitemap.xml`, `${base}/sites-sitemap.xml`] : undefined,
   };
 }
