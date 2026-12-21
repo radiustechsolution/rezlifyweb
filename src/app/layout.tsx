@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { RemoveServiceWorker } from "@/components/pwa/RemoveServiceWorker";
+import { PageTracker } from "@/components/analytics/PageTracker";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh antialiased">
         {children}
         <RemoveServiceWorker />
+        <PageTracker />
       </body>
     </html>
   );
