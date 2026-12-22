@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { site } from "@/lib/site";
 
-const FOUNDER_NAME = "Oludowole Olumide";
+const FOUNDER_NAME = "Olumide Oludowole";
 const FOUNDER_PAGE = `${site.owner.url}/oludowole-olumide`;
+const LINKEDIN = "https://www.linkedin.com/in/olumide-oludowole-164318218/";
 const FACEBOOK = "https://www.facebook.com/oludowoleolumide";
 
 /** Google data that ties Rezlify, its founder and Radius Tech Solutions together. */
@@ -16,21 +17,23 @@ export function founderJsonLd() {
     url: base,
     logo: `${base}/icon-512.png`,
     description: site.description,
+    sameAs: ["https://www.linkedin.com/company/rezlify/"],
     founder: {
       "@type": "Person",
       "@id": `${FOUNDER_PAGE}#person`,
       name: FOUNDER_NAME,
-      alternateName: ["Olumide Oludowole"],
+      alternateName: ["Oludowole Olumide"],
       url: FOUNDER_PAGE,
       image: `${base}/founder/oludowole-olumide.jpg`,
       jobTitle: "Founder and CEO",
-      sameAs: [FACEBOOK],
+      sameAs: [LINKEDIN, FACEBOOK],
     },
     parentOrganization: {
       "@type": "Organization",
       "@id": `${site.owner.url}/#organization`,
       name: site.owner.legalName,
       url: site.owner.url,
+      sameAs: ["https://www.linkedin.com/company/radius-tech-solutions-ltd/"],
     },
   };
 }
@@ -52,6 +55,14 @@ export function FounderBlock() {
           {FOUNDER_NAME} is the Founder of {site.name} and CEO of {site.owner.legalName}. He started {site.name} to make digital opportunities more
           accessible, so people can build, grow, create and earn without being limited by technical skills or resources.
         </p>
+        <a
+          href={LINKEDIN}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mr-5 mt-3 inline-block text-sm font-semibold underline underline-offset-4"
+        >
+          LinkedIn
+        </a>
         <a
           href={FOUNDER_PAGE}
           target="_blank"

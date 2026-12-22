@@ -33,6 +33,7 @@ export const site = {
   },
 
   socials: {
+    linkedin: "https://www.linkedin.com/company/rezlify/",
     instagram: "https://instagram.com/rezlify",
     tiktok: "https://tiktok.com/@rezlify",
     x: "https://x.com/rezlify",

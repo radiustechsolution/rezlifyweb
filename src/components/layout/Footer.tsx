@@ -46,6 +46,7 @@ const columns = [
 ] as const;
 
 const socials = [
+  { label: "LinkedIn", href: site.socials.linkedin },
   { label: "Instagram", href: site.socials.instagram },
   { label: "TikTok", href: site.socials.tiktok },
   { label: "X", href: site.socials.x },
