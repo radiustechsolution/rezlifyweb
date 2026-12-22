@@ -12,6 +12,7 @@ const TOOLS = [
   ["globe", "Websites", "Ready designs for businesses and churches. Change the words and pictures, then publish."],
   ["book", "Books", "Turn a recording or your writing into a book with chapters, a cover and a PDF."],
   ["photo", "Galleries", "Share photos with clients through a private link."],
+  ["ticket", "Events and forms", "Free registration pages and forms, with tickets and check-in."],
   ["bag", "Orders", "Sell products and books, and follow every order."],
 ] as const;
 

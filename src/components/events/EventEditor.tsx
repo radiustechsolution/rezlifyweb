@@ -1,0 +1,181 @@
+"use client";
+
+import { useState } from "react";
+import { ACCENTS, DESIGNS, eventLink, removeEvent, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket } from "@/lib/events";
+import { shrinkImage } from "@/lib/shrink-image";
+import { cn } from "@/lib/utils";
+import { EventHero, paint } from "./EventDesigns";
+import { area, btn, card, input, label, primary, problem } from "./ui";
+
+const TYPES: [QuestionType, string][] = [
+  ["text", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["checkboxes", "Pick several"],
+  ["number", "Number"], ["date", "Date"], ["email", "Email"], ["phone", "Phone"],
+];
+
+/** "2027-03-13T10:00" in Lagos time, which is what a date box shows. */
+const toBox = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() + 3600_000).toISOString().slice(0, 16) : "");
+const fromBox = (value: string) => (value ? `${value}:00+01:00` : null);
+
+type Draft = Question & { typed: string };
+
+export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; onSaved: (message: string) => Promise<void>; onDeleted: () => Promise<void> }) {
+  const [f, setF] = useState({
+    title: event.title,
+    description: event.description ?? "",
+    venue: event.venue ?? "",
+    city: event.city ?? "",
+    startsAt: toBox(event.startsAt),
+    endsAt: toBox(event.endsAt),
+    capacity: event.capacity ? String(event.capacity) : "",
+  });
+  const [design, setDesign] = useState(event.design);
+  const [theme, setTheme] = useState<Theme>({ accent: "#054f31", dark: false, rounded: true, header: true, ...event.theme });
+  const [tickets, setTickets] = useState<Ticket[]>(event.tickets);
+  const [questions, setQuestions] = useState<Draft[]>(event.questions.map((q) => ({ ...q, typed: q.options.join("\n") })));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const isEvent = event.kind === "event";
+
+  const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
+  const question = (i: number, change: Partial<Draft>) => setQuestions(questions.map((q, n) => (n === i ? { ...q, ...change } : q)));
+
+  async function save(status?: OwnerEvent["status"]) {
+    setBusy(true);
+    setError("");
+    try {
+      await saveEvent(event.id, {
+        title: f.title,
+        description: f.description || null,
+        venue: f.venue || null,
+        city: f.city || null,
+        starts_at: fromBox(f.startsAt),
+        ends_at: fromBox(f.endsAt),
+        capacity: f.capacity ? Number(f.capacity) : null,
+        design,
+        theme,
+        tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: 0, capacity: t.capacity || null })),
+        questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n") })),
+        ...(status ? { status } : {}),
+      });
+      await onSaved(status === "open" ? "Your page is live. Share the link." : status === "closed" ? "Registration is closed." : "Saved.");
+    } catch (e) {
+      setError(problem(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function picture(kind: "banner" | "logo", file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      // A logo keeps its see-through background.
+      await uploadImage(event.id, kind, kind === "logo" ? file : await shrinkImage(file));
+      await onSaved("Picture added.");
+    } catch (e) {
+      setError(problem(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const preview = { ...event, ...f, design, theme, startsAt: fromBox(f.startsAt), endsAt: fromBox(f.endsAt), closedReason: null };
+  const p = paint(preview);
+
+  return (
+    <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-4">
+        <section className={cn(card, "grid gap-3")}>
+          <label className={label}>Name<input className={input} value={f.title} onChange={set("title")} maxLength={120} /></label>
+          <label className={label}>Description<textarea className={area} rows={4} value={f.description} onChange={set("description")} maxLength={5000} /></label>
+          {isEvent && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className={label}>Venue<input className={input} value={f.venue} onChange={set("venue")} maxLength={160} /></label>
+              <label className={label}>City<input className={input} value={f.city} onChange={set("city")} maxLength={80} /></label>
+              <label className={label}>Starts<input type="datetime-local" className={input} value={f.startsAt} onChange={set("startsAt")} /></label>
+              <label className={label}>Ends<input type="datetime-local" className={input} value={f.endsAt} onChange={set("endsAt")} /></label>
+            </div>
+          )}
+          <label className={label}>Most {isEvent ? "guests" : "responses"} (leave empty for no limit)<input type="number" min={1} className={input} value={f.capacity} onChange={set("capacity")} /></label>
+        </section>
+
+        {isEvent && (
+          <section className={cn(card, "grid gap-2")}>
+            <h2 className="m-0 text-[15px] font-extrabold">Tickets</h2>
+            <p className="m-0 text-[13px] text-muted">Free for now. Paid tickets are coming.</p>
+            {tickets.map((t, i) => (
+              <div key={t.id ?? `new-${i}`} className="flex gap-2">
+                <input aria-label="Ticket name" className={input} value={t.name} maxLength={60} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} />
+                <input aria-label="Number available" type="number" min={1} placeholder="No limit" className={cn(input, "w-28")} value={t.capacity ?? ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, capacity: Number(e.target.value) || null } : x)))} />
+                <button type="button" className={btn} aria-label="Remove ticket" onClick={() => setTickets(tickets.filter((_, n) => n !== i))}>✕</button>
+              </div>
+            ))}
+            {tickets.length < 10 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setTickets([...tickets, { name: "", priceNaira: 0 }])}>Add ticket</button>}
+          </section>
+        )}
+
+        <section className={cn(card, "grid gap-3")}>
+          <h2 className="m-0 text-[15px] font-extrabold">Questions</h2>
+          {isEvent && <p className="m-0 text-[13px] text-muted">Name, phone and email are already asked.</p>}
+          {questions.map((q, i) => (
+            <div key={q.id || `new-${i}`} className="grid gap-2 rounded-[12px] border border-line p-3">
+              <input aria-label="Question" placeholder="Your question" className={input} value={q.label} maxLength={200} onChange={(e) => question(i, { label: e.target.value })} />
+              <div className="flex flex-wrap items-center gap-2">
+                <select aria-label="Answer type" className={cn(input, "w-44")} value={q.type} onChange={(e) => question(i, { type: e.target.value as QuestionType })}>
+                  {TYPES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                </select>
+                <label className="flex items-center gap-1.5 text-[13px] font-semibold"><input type="checkbox" checked={q.required} onChange={(e) => question(i, { required: e.target.checked })} />Required</label>
+                <button type="button" className={cn(btn, "ml-auto")} onClick={() => setQuestions(questions.filter((_, n) => n !== i))}>Remove</button>
+              </div>
+              {(q.type === "choice" || q.type === "checkboxes") && <textarea aria-label="Options, one on each line" placeholder="One option on each line" rows={3} className={area} value={q.typed} onChange={(e) => question(i, { typed: e.target.value })} />}
+            </div>
+          ))}
+          {questions.length < 30 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setQuestions([...questions, { id: "", label: "", type: "text", required: false, options: [], typed: "" }])}>Add question</button>}
+        </section>
+
+        <section className={cn(card, "grid gap-3")}>
+          <h2 className="m-0 text-[15px] font-extrabold">Design</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {DESIGNS.map(([key, name, hint]) => (
+              <button key={key} type="button" aria-pressed={design === key} onClick={() => setDesign(key)} className={cn("rounded-[12px] border-2 p-3 text-left", design === key ? "border-brand-500 bg-brand-500/10" : "border-line")}>
+                <span className="block text-sm font-extrabold">{name}</span>
+                <span className="block text-[12px] text-muted">{hint}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {ACCENTS.map((hex) => <button key={hex} type="button" aria-label={`Colour ${hex}`} aria-pressed={theme.accent === hex} onClick={() => setTheme({ ...theme, accent: hex })} className={cn("size-10 rounded-full border-4", theme.accent === hex ? "border-ink" : "border-card")} style={{ background: hex }} />)}
+            <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="color" value={theme.accent} onChange={(e) => setTheme({ ...theme, accent: e.target.value })} className="size-10 cursor-pointer border-0 bg-transparent p-0" />Your colour</label>
+          </div>
+          <div className="flex flex-wrap gap-4 text-[13px] font-semibold">
+            {([["dark", "Dark page"], ["rounded", "Rounded corners"], ["header", "Colour header"]] as const).map(([key, name]) => (
+              <label key={key} className="flex items-center gap-1.5"><input type="checkbox" checked={Boolean(theme[key])} onChange={(e) => setTheme({ ...theme, [key]: e.target.checked })} />{name}</label>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={label}>Banner picture<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void picture("banner", e.target.files?.[0])} /></label>
+            <label className={label}>Logo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void picture("logo", e.target.files?.[0])} /></label>
+          </div>
+          <p className="m-0 text-[12px] text-muted">Save your changes before adding a picture.</p>
+        </section>
+
+        {error && <p role="alert" className="m-0 text-sm font-bold text-red-600">{error}</p>}
+        <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-card py-3">
+          <button type="button" disabled={busy} className={primary} onClick={() => void save(event.status === "open" ? undefined : "open")}>{event.status === "open" ? "Save changes" : "Publish"}</button>
+          {event.status !== "open" && <button type="button" disabled={busy} className={btn} onClick={() => void save()}>Save draft</button>}
+          {event.status === "open" && <button type="button" disabled={busy} className={btn} onClick={() => void save("closed")}>Close registration</button>}
+          {event.status !== "draft" && <a className={btn} href={eventLink(event.slug)} target="_blank" rel="noopener">View page</a>}
+          {event.registered === 0 && <button type="button" disabled={busy} className={cn(btn, "ml-auto text-red-600")} onClick={() => { if (window.confirm("Delete this for good?")) void removeEvent(event.id).then(onDeleted).catch((e) => setError(problem(e))); }}>Delete</button>}
+        </div>
+      </div>
+
+      <aside aria-label="Preview" className="lg:sticky lg:top-6">
+        <p className="m-0 mb-2 text-[13px] font-bold text-muted">Preview</p>
+        <div className="max-h-[75vh] overflow-y-auto rounded-[20px] border border-line p-3" style={{ background: p.page, color: p.ink }}>
+          <EventHero event={preview} action={<span className="flex h-12 items-center justify-center rounded-full text-sm font-extrabold" style={{ background: p.accent, color: p.onAccent }}>{isEvent ? "Get ticket" : "Send"}</span>} />
+        </div>
+      </aside>
+    </div>
+  );
+}

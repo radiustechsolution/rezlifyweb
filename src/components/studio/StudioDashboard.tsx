@@ -91,6 +91,7 @@ export function StudioDashboard() {
     { label: "Audio", icon: "mic", sub: audios === null ? "Your recordings" : audios.length === 0 ? "Upload your first one" : noun(audios.length, "recording", "recordings"), href: studioHref("/account/website/audio") },
     { label: "Books", icon: "book", sub: books === null ? "Your books" : books.length === 0 ? "Write your first book" : noun(books.length, "book", "books"), href: studioHref("/account/website/books") },
     { label: "Videos", icon: "spark", sub: "Make a short video", href: studioHref("/account/website/videos") },
+    { label: "Events", icon: "ticket", sub: "Registrations and forms", href: studioHref("/account/events") },
     { label: "Gallery", icon: "photo", sub: projects === null ? "Client photos" : projects === 0 ? "Start your first project" : noun(projects, "project", "projects"), href: studioHref("/account/website/galleries") },
     { label: "Meet", icon: "video", sub: "Opens in a new tab", href: MEET_HOME_HREF, external: true },
   ];

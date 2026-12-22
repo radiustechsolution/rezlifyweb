@@ -1,0 +1,81 @@
+import { call, json } from "./site-builder";
+
+export type Design = "poster" | "editorial" | "photo" | "night" | "ticket";
+export type Theme = { accent?: string; dark?: boolean; rounded?: boolean; header?: boolean };
+export type QuestionType = "text" | "long" | "email" | "phone" | "number" | "date" | "choice" | "checkboxes";
+export type Question = { id: string; label: string; type: QuestionType; required: boolean; options: string[] };
+export type Ticket = { id?: number; name: string; priceNaira: number; capacity?: number | null; soldOut?: boolean; registrationsCount?: number };
+
+export type EventView = {
+  slug: string;
+  kind: "event" | "form";
+  title: string;
+  description: string | null;
+  venue: string | null;
+  city: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  design: Design;
+  theme: Theme | null;
+  bannerUrl: string | null;
+  logoUrl: string | null;
+  questions: Question[];
+  tickets: Ticket[];
+  registered: number;
+  seatsLeft: number | null;
+  closedReason: string | null;
+};
+
+export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean };
+export type MyTicket = { code: string; name: string | null; ticket: string | null; checkedIn: boolean };
+export type Person = { id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
+export type People = { data: Person[]; total: number; page: number; lastPage: number; checkedIn: number };
+
+export const DESIGNS: [Design, string, string][] = [
+  ["poster", "Poster", "Giant date and tiles"],
+  ["editorial", "Editorial", "Clean and elegant"],
+  ["photo", "Photo", "Your picture first"],
+  ["night", "Night", "Dark, huge lettering"],
+  ["ticket", "Ticket", "Like an admission pass"],
+];
+
+export const ACCENTS = ["#054f31", "#1d3fbf", "#6b1f5c", "#b3261e", "#0b0f0e"];
+
+/** Where guests open a page. */
+export const eventLink = (slug: string) => (process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? `https://www.rezlify.com/e/${slug}` : `/e/${slug}`);
+
+/** Black or white, whichever can be read on this colour. */
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#0b0f0e" : "#ffffff";
+}
+
+const lagos = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", ...options }).format(new Date(iso));
+export const dayNumber = (iso: string) => lagos(iso, { day: "numeric" });
+export const monthShort = (iso: string) => lagos(iso, { month: "short" }).toUpperCase();
+export const yearOf = (iso: string) => lagos(iso, { year: "numeric" });
+export const longDate = (iso: string) => lagos(iso, { weekday: "long", day: "numeric", month: "long" });
+export const timeOf = (iso: string) => lagos(iso, { hour: "numeric", minute: "2-digit", hour12: true });
+
+/* The organiser's calls. */
+const base = "/api/me/events";
+export const fetchEvents = () => call<{ data: OwnerEvent[] }>(base).then((r) => r.data);
+export const fetchEvent = (id: string) => call<{ data: OwnerEvent }>(`${base}/${id}`).then((r) => r.data);
+export const createEvent = (body: unknown) => call<{ data: OwnerEvent }>(base, json("POST", body)).then((r) => r.data);
+export const saveEvent = (id: string, body: unknown) => call<{ data: OwnerEvent }>(`${base}/${id}`, json("PATCH", body)).then((r) => r.data);
+export const removeEvent = (id: string) => call(`${base}/${id}`, json("DELETE"));
+export const hostAgain = (id: string) => call<{ data: OwnerEvent }>(`${base}/${id}/duplicate`, json("POST")).then((r) => r.data);
+export const fetchPeople = (id: string, page: number, search: string) => call<People>(`${base}/${id}/registrations?page=${page}&search=${encodeURIComponent(search)}`);
+export const checkIn = (id: string, code: string) => call<{ firstTime: boolean; data: Person }>(`${base}/${id}/checkin`, json("POST", { code }));
+
+export async function uploadImage(id: string, kind: "banner" | "logo", photo: File): Promise<void> {
+  const form = new FormData();
+  form.append("kind", kind);
+  form.append("photo", photo);
+  const res = await fetch(`${base}/${id}/images`, { method: "POST", body: form, headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? "That picture did not upload.");
+}

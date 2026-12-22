@@ -1,0 +1,237 @@
+"use client";
+
+import QRCode from "qrcode";
+import { useEffect, useState, type FormEvent } from "react";
+import { camelKeys } from "@/lib/camel";
+import { eventLink, type EventView, type MyTicket, type Question } from "@/lib/events";
+import { studioHref } from "@/lib/studio-host";
+import { EventHero, paint, type Paint } from "./EventDesigns";
+
+/** The page guests get from the link: the event, its registration form, then their ticket. */
+export function PublicEvent({ event, code }: { event: EventView; code: string | null }) {
+  const p = paint(event);
+  const key = `rz-ticket-${event.slug}`;
+  const [ticket, setTicket] = useState<MyTicket | null>(null);
+  const [filling, setFilling] = useState(event.kind === "form");
+  const [done, setDone] = useState(false);
+
+  // Coming back: show the ticket from the link, or the one kept on this phone.
+  useEffect(() => {
+    let kept = code;
+    try {
+      kept ??= window.localStorage.getItem(key);
+    } catch {}
+    if (!kept || event.kind === "form") return;
+    let live = true;
+    fetch(`/api/events/${event.slug}/tickets/${kept}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => live && r && setTicket(camelKeys<MyTicket>(r.data)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [code, event.slug, event.kind, key]);
+
+  function registered(mine: MyTicket | null) {
+    if (mine && event.kind === "event") {
+      setTicket(mine);
+      try {
+        window.localStorage.setItem(key, mine.code);
+      } catch {}
+    } else setDone(true);
+    window.scrollTo({ top: 0 });
+  }
+
+  const button = "flex h-14 w-full items-center justify-center rounded-full text-[16px] font-extrabold disabled:opacity-50";
+  const action = event.closedReason ? (
+    <p className="m-0 py-3 text-center font-bold">{event.closedReason}</p>
+  ) : filling ? null : (
+    <button type="button" onClick={() => setFilling(true)} className={button} style={{ background: p.accent, color: p.onAccent }}>
+      {event.tickets.length ? "Get ticket" : "Register"}
+    </button>
+  );
+
+  return (
+    <div className="min-h-dvh px-3 py-4" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
+      <main className="mx-auto grid max-w-md gap-4">
+        {ticket ? (
+          <TicketView event={event} ticket={ticket} p={p} onAnother={() => { setTicket(null); setFilling(true); try { window.localStorage.removeItem(key); } catch {} }} />
+        ) : done ? (
+          <div className="grid gap-3 py-24 text-center">
+            <h1 className="m-0 text-3xl font-extrabold">Thank you</h1>
+            <p className="m-0" style={{ color: p.soft }}>Your response to {event.title} has been sent.</p>
+          </div>
+        ) : (
+          <>
+            <EventHero event={event} action={action} />
+            {filling && !event.closedReason && <RegisterForm event={event} p={p} onDone={registered} />}
+          </>
+        )}
+        <a href="https://www.rezlify.com" className="py-4 text-center text-[12px] no-underline" style={{ color: p.soft }}>Powered by Rezlify</a>
+      </main>
+    </div>
+  );
+}
+
+function RegisterForm({ event, p, onDone }: { event: EventView; p: Paint; onDone: (t: MyTicket | null) => void }) {
+  const open = event.tickets.filter((t) => !t.soldOut);
+  const [ticketId, setTicketId] = useState(open[0]?.id ?? null);
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const isEvent = event.kind === "event";
+  const draftKey = `rz-form-${event.slug}`;
+  const [who, setWho] = useState({ name: "", phone: "", email: "", wantsUpdates: false, website: "" });
+
+  // What was typed is kept on the phone, so a dropped network or a closed tab loses nothing.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const kept = JSON.parse(window.localStorage.getItem(draftKey) ?? "null");
+        if (kept) {
+          setWho((w) => ({ ...w, ...kept.who }));
+          setAnswers(kept.answers ?? {});
+        }
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [draftKey]);
+  useEffect(() => {
+    if (!who.name && !who.phone && !who.email && Object.keys(answers).length === 0) return;
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify({ who, answers }));
+    } catch {}
+  }, [who, answers, draftKey]);
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/events/${event.slug}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, answers }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
+      try {
+        window.localStorage.removeItem(draftKey);
+      } catch {}
+      onDone(body?.data ? camelKeys<MyTicket>(body.data) : null);
+    } catch (err) {
+      setError(err instanceof TypeError ? "No internet connection. Your answers are kept: try again." : err instanceof Error ? err.message : "That did not send.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = "w-full rounded-[14px] border bg-transparent px-4 py-3.5 text-[16px]";
+  const style = { borderColor: p.line, color: p.ink };
+  const label = "grid gap-1.5 text-sm font-bold";
+
+  return (
+    <form onSubmit={send} className="grid gap-4 p-5" style={{ background: p.card, borderRadius: p.radius }} ref={(el) => { if (el && isEvent && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
+      {event.tickets.length > 0 && (
+        <fieldset className="m-0 grid gap-2 border-0 p-0">
+          <legend className="mb-2 text-sm font-bold">Ticket</legend>
+          {event.tickets.map((t) => (
+            <label key={t.id} className="flex items-center justify-between gap-3 rounded-[14px] border-2 px-4 py-3.5" style={{ borderColor: ticketId === t.id ? p.ink : p.line, opacity: t.soldOut ? 0.5 : 1 }}>
+              <span className="flex items-center gap-2.5 font-bold"><input type="radio" name="ticket" checked={ticketId === t.id} disabled={t.soldOut} onChange={() => setTicketId(t.id ?? null)} />{t.name}</span>
+              <span className="font-bold">{t.soldOut ? "Sold out" : "Free"}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {isEvent && (
+        <>
+          <label className={label}>Your name<input required minLength={2} maxLength={80} autoComplete="name" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} className={field} style={style} /></label>
+          <label className={label}>Phone number<input type="tel" autoComplete="tel" inputMode="tel" placeholder="0803 123 4567" value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} className={field} style={style} /></label>
+          <label className={label}>Email (or instead of phone)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
+        </>
+      )}
+      {event.questions.map((q) => (
+        <QuestionField key={q.id} q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} className={field} style={style} />
+      ))}
+      {isEvent && (
+        <label className="flex items-start gap-2.5 text-[13px]"><input type="checkbox" className="mt-0.5" checked={who.wantsUpdates} onChange={(e) => setWho({ ...who, wantsUpdates: e.target.checked })} />Tell me about this organiser&apos;s future events</label>
+      )}
+      <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} className="absolute -left-[9999px]" />
+      {error && <p role="alert" className="m-0 text-sm font-bold" style={{ color: p.dark ? "#ffb4ab" : "#b3261e" }}>{error}</p>}
+      <button type="submit" disabled={busy} className="h-14 rounded-full text-[16px] font-extrabold disabled:opacity-50" style={{ background: p.accent, color: p.onAccent }}>
+        {busy ? "Sending…" : isEvent ? "Complete registration" : "Send"}
+      </button>
+      <p className="m-0 text-center text-[12px]" style={{ color: p.soft }}>What you enter goes to the organiser. Never share passwords or PINs.</p>
+    </form>
+  );
+}
+
+function QuestionField({ q, value, onChange, className, style }: { q: Question; value: string | string[] | undefined; onChange: (v: string | string[]) => void; className: string; style: React.CSSProperties }) {
+  const text = typeof value === "string" ? value : "";
+  const picked = Array.isArray(value) ? value : [];
+  const title = <>{q.label}{q.required ? " *" : ""}</>;
+
+  if (q.type === "choice" || q.type === "checkboxes") {
+    const many = q.type === "checkboxes";
+    return (
+      <fieldset className="m-0 grid gap-2 border-0 p-0">
+        <legend className="mb-2 text-sm font-bold">{title}</legend>
+        {q.options.map((o) => (
+          <label key={o} className="flex items-center gap-2.5 text-[15px]">
+            <input type={many ? "checkbox" : "radio"} name={q.id} required={!many && q.required} checked={many ? picked.includes(o) : text === o} onChange={(e) => onChange(many ? (e.target.checked ? [...picked, o] : picked.filter((x) => x !== o)) : o)} />
+            {o}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+
+  const type = { email: "email", phone: "tel", number: "number", date: "date", text: "text", long: "text" }[q.type];
+  return (
+    <label className="grid gap-1.5 text-sm font-bold">
+      <span>{title}</span>
+      {q.type === "long" ? (
+        <textarea required={q.required} rows={4} maxLength={2000} value={text} onChange={(e) => onChange(e.target.value)} className={className} style={style} />
+      ) : (
+        <input type={type} required={q.required} maxLength={300} value={text} onChange={(e) => onChange(e.target.value)} className={className} style={style} />
+      )}
+    </label>
+  );
+}
+
+function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket: MyTicket; p: Paint; onAnother: () => void }) {
+  const [qr, setQr] = useState("");
+
+  useEffect(() => {
+    const url = new URL(eventLink(event.slug), window.location.origin);
+    url.searchParams.set("t", ticket.code);
+    let live = true;
+    QRCode.toDataURL(url.toString(), { width: 480, margin: 1 }).then((d) => live && setQr(d)).catch(() => undefined);
+    // The address now opens this ticket again.
+    window.history.replaceState(null, "", `?t=${ticket.code}`);
+    return () => {
+      live = false;
+    };
+  }, [event.slug, ticket.code]);
+
+  return (
+    <div className="grid gap-4">
+      <h1 className="m-0 pt-4 text-center text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
+      <div className="overflow-hidden" style={{ background: p.card, borderRadius: p.radius }}>
+        <div className="p-6" style={{ background: p.accent, color: p.onAccent }}>
+          <p className="m-0 text-[13px] font-extrabold uppercase">{ticket.ticket ?? "Ticket"}</p>
+          <p className="m-0 mt-2 text-[26px] font-extrabold leading-tight">{event.title}</p>
+        </div>
+        <div className="grid justify-items-center gap-2 border-t-[3px] border-dashed p-6 text-center" style={{ borderColor: p.line }}>
+          {qr ? <img src={qr} alt="Your ticket QR code" className="size-52 rounded-[12px]" /> : <div className="size-52" />}
+          <p className="m-0 font-mono text-xl font-bold tracking-widest">{ticket.code}</p>
+          <p className="m-0 text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : "Screenshot this, and show it at the door."}</p>
+          {qr && <a href={qr} download={`ticket-${ticket.code}.png`} className="text-sm font-bold underline">Save QR code</a>}
+        </div>
+      </div>
+      <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${eventLink(event.slug)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
+      <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>
+      <a href={`${studioHref("/account/events")}?checkin=${ticket.code}&slug=${event.slug}`} className="text-center text-[13px]" style={{ color: p.soft }}>Organiser? Check this guest in</a>
+    </div>
+  );
+}
