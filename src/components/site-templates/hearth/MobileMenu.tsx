@@ -9,11 +9,12 @@ import type { NavLinkView } from "./navItems";
 export type MobileStyle = "strip" | "full" | "drawer" | "dropdown" | "bottom";
 
 /** What a link in the bottom bar shows when the owner has not picked an icon. */
-const USUAL: Record<string, string> = { home: "home", about: "users", messages: "book", events: "calendar", groups: "users", give: "heart", visit: "pin", contact: "phone" };
+const USUAL: Record<string, string> = { home: "home", about: "users", messages: "book", events: "calendar", groups: "users", give: "heart", visit: "pin", contact: "phone", shop: "cart", delivery: "truck" };
 
 const iconFor = (l: NavLinkView): string => {
   if (isIconKey(l.icon)) return l.icon;
   if (l.pageKey && USUAL[l.pageKey]) return USUAL[l.pageKey];
+  if (/\/shop([/?#]|$)/.test(l.href)) return "cart";
   if (/wa\.me|whatsapp|chat/i.test(l.href)) return "chat";
   return "star";
 };

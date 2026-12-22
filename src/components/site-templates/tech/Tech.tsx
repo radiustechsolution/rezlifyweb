@@ -79,7 +79,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
         <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
       </div>
-      {menu.length > 1 && (
+      {menu.length > (nav.buttons ? 0 : 1) && (
         <nav aria-label="Pages" className={`flex w-full gap-1 overflow-x-auto border-t pt-1 text-[15px] font-semibold md:order-last${mm !== "strip" ? " max-md:hidden" : ""}`} style={{ ...lineBorder, scrollbarWidth: "none" }}>
           {menu.map((p) => (
             <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)" } : muted} aria-current={p.current ? "page" : undefined}>

@@ -71,7 +71,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         <a href={slugHref(site, "")} className="an-big flex items-center gap-2 text-2xl no-underline md:text-[26px]">
           <SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark>
         </a>
-        {menu.length > 1 && (
+        {menu.length > (nav.buttons ? 0 : 1) && (
           <nav aria-label="Pages" className="hidden items-center gap-1 text-[15px] font-semibold md:flex">
             {menu.map((p) => (
               <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)" } : undefined} aria-current={p.current ? "page" : undefined}>
@@ -86,7 +86,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
           <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
         </div>
       </div>
-      {menu.length > 1 && (
+      {menu.length > (nav.buttons ? 0 : 1) && (
         <nav aria-label="Pages" className={`mt-2 flex gap-1 overflow-x-auto text-[15px] font-semibold md:hidden${mm !== "strip" ? " max-md:hidden" : ""}`} style={{ scrollbarWidth: "none" }}>
           {menu.map((p) => (
             <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)", textDecoration: "underline", textUnderlineOffset: 6 } : undefined} aria-current={p.current ? "page" : undefined}>

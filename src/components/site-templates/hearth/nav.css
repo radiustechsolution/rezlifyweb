@@ -134,3 +134,9 @@
 .hr-bar.nv-d[data-caps="on"] nav[aria-label="Pages"] a { text-transform: uppercase !important; letter-spacing: .06em !important; }
 .hr-bar.nv-d[data-wide] { width: 100vw; margin-left: calc(50% - 50vw); padding-inline: 12px; box-sizing: border-box; }
 @media (min-width: 1024px) { .hr-bar.nv-d[data-wide] { padding-inline: 40px; } }
+
+/* store-header */
+.nv-flat a.hr-btn[data-look="outline"], .an-root:not(.hr-root) .hr-mm a.hr-btn[data-look="outline"] { border: 1.5px solid currentColor; }
+@media (max-width: 767px) {
+  .hr-bar.nv-flat header a.hr-btn { min-height: 38px; padding-inline: 12px; font-size: 13px; }
+}

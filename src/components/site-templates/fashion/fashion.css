@@ -36,3 +36,6 @@
 }
 .fa-root .st-input:focus { outline: 2px solid var(--an-act); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .fa-root .fa-card { transition: none; } }
+
+/* fa-search-phone */
+@media (max-width: 767px) { .fa-root .fa-search.hidden { display: none; } }
