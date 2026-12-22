@@ -251,6 +251,16 @@ export function BuyBox({ product, askHref, chatHref }: { product: PublishedProdu
 
 /* ---------------------------------- panel ---------------------------------- */
 
+/** The product's picture beside its line in the basket; its first letter when it has none. */
+function LinePhoto({ src, name }: { src?: string | null; name: string }) {
+  return (
+    <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border text-xl font-extrabold md:size-[72px]" style={{ background: "var(--an-card)", color: "var(--an-mu)", ...lineBorder }} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src ? <img src={src} alt="" loading="lazy" className="size-full object-cover" /> : name.trim().charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
 function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slots?: boolean; basket: Basket; setBasket: (b: Basket) => void; onClose: () => void }) {
   const [view, setView] = useState<View>("basket");
   const [placed, setPlaced] = useState<{ order: PlacedOrder | null; message: string } | null>(null);
@@ -303,8 +313,9 @@ function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slot
               <ul className="m-0 flex list-none flex-col p-0">
                 {basket.lines.map((line) => (
                   <li key={line.id} className="flex flex-col gap-2 border-b py-4" style={lineBorder}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
+                    <div className="flex items-start gap-3">
+                      <LinePhoto src={line.image} name={line.name} />
+                      <div className="min-w-0 flex-1">
                         <div className="text-base font-bold">{line.name}</div>
                         {line.variant && <div className="text-[13px]" style={muted}>{line.variant}</div>}
                         {line.choices && line.choices.length > 0 && <div className="text-[13px]" style={muted}>{choiceText(line.choices)}</div>}

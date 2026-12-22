@@ -10,6 +10,8 @@ export type BasketLine = {
   variant: string | null;
   quantity: number;
   quantityLabel: string;
+  /** The product's main photo, when it has one. */
+  image?: string | null;
   unitPrice: number;
   lineTotal: number;
   inStock: boolean;
