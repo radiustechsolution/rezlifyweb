@@ -27,7 +27,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   const when = event.startsAt ? `${longDate(event.startsAt)} · ${timeOf(event.startsAt)}` : "";
   const head: CSSProperties = p.header ? { background: p.accent, color: p.onAccent } : { background: p.card, color: p.ink };
   const logo = event.logoUrl ? <img src={event.logoUrl} alt="" className="h-11 w-auto max-w-40 self-start object-contain" /> : null;
-  const banner = event.bannerUrl ? <img src={event.bannerUrl} alt="" className="block aspect-[4/3] w-full object-cover" style={{ borderRadius: p.radius }} /> : null;
+  const banner = event.bannerUrl ? <img src={event.bannerUrl} alt="" className={`block w-full object-cover ${event.kind === "form" ? "aspect-[4/1]" : "aspect-[4/3]"}`} style={{ borderRadius: p.radius }} /> : null;
   const about = event.description ? <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed">{event.description}</p> : null;
   const facts = [
     when && ["When", when],
@@ -69,7 +69,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   if (event.design === "photo") {
     return (
       <div className="grid gap-4">
-        {event.bannerUrl ? <img src={event.bannerUrl} alt="" className="block aspect-[4/5] w-full object-cover" style={{ borderRadius: p.radius }} /> : <div className="aspect-[4/5] w-full" style={{ background: p.header ? p.accent : p.line, borderRadius: p.radius }} />}
+        {event.kind === "form" ? banner : event.bannerUrl ? <img src={event.bannerUrl} alt="" className="block aspect-[4/5] w-full object-cover" style={{ borderRadius: p.radius }} /> : <div className="aspect-[4/5] w-full" style={{ background: p.header ? p.accent : p.line, borderRadius: p.radius }} />}
         {logo}
         {event.startsAt && <p className="m-0 text-sm font-extrabold">{when}</p>}
         <h1 className="m-0 break-words text-[36px] font-extrabold leading-[1.05] tracking-tight">{event.title}</h1>

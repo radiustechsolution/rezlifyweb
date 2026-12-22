@@ -8,7 +8,7 @@ import { EventHero, paint } from "./EventDesigns";
 import { area, btn, card, input, label, primary, problem } from "./ui";
 
 const TYPES: [QuestionType, string][] = [
-  ["text", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["checkboxes", "Pick several"],
+  ["text", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["checkboxes", "Pick several"], ["dropdown", "Dropdown list"], ["rating", "Star rating"], ["scale", "Scale 1 to 5"], ["time", "Time"], ["agree", "I agree (tick)"],
   ["number", "Number"], ["date", "Date"], ["email", "Email"], ["phone", "Phone"],
 ];
 
@@ -120,15 +120,15 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           {isEvent && <p className="m-0 text-[13px] text-muted">Name, phone and email are already asked.</p>}
           {questions.map((q, i) => (
             <div key={q.id || `new-${i}`} className="grid gap-2 rounded-[12px] border border-line p-3">
-              <input aria-label="Question" placeholder="Your question" className={input} value={q.label} maxLength={200} onChange={(e) => question(i, { label: e.target.value })} />
+              <input aria-label="Question" placeholder={q.type === "agree" ? "What they agree to" : "Your question"} className={input} value={q.label} maxLength={200} onChange={(e) => question(i, { label: e.target.value })} />
               <div className="flex flex-wrap items-center gap-2">
                 <select aria-label="Answer type" className={cn(input, "w-44")} value={q.type} onChange={(e) => question(i, { type: e.target.value as QuestionType })}>
                   {TYPES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
                 </select>
-                <label className="flex items-center gap-1.5 text-[13px] font-semibold"><input type="checkbox" checked={q.required} onChange={(e) => question(i, { required: e.target.checked })} />Required</label>
+                <label className="flex items-center gap-1.5 text-[13px] font-semibold"><input type="checkbox" checked={q.required || q.type === "agree"} disabled={q.type === "agree"} onChange={(e) => question(i, { required: e.target.checked })} />Required</label>
                 <button type="button" className={cn(btn, "ml-auto")} onClick={() => setQuestions(questions.filter((_, n) => n !== i))}>Remove</button>
               </div>
-              {(q.type === "choice" || q.type === "checkboxes") && <textarea aria-label="Options, one on each line" placeholder="One option on each line" rows={3} className={area} value={q.typed} onChange={(e) => question(i, { typed: e.target.value })} />}
+              {(q.type === "choice" || q.type === "checkboxes" || q.type === "dropdown") && <textarea aria-label="Options, one on each line" placeholder="One option on each line" rows={3} className={area} value={q.typed} onChange={(e) => question(i, { typed: e.target.value })} />}
             </div>
           ))}
           {questions.length < 30 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setQuestions([...questions, { id: "", label: "", type: "text", required: false, options: [], typed: "" }])}>Add question</button>}

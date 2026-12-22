@@ -3,7 +3,7 @@ import { call, json } from "./site-builder";
 
 export type Design = "poster" | "editorial" | "photo" | "night" | "ticket";
 export type Theme = { accent?: string; dark?: boolean; rounded?: boolean; header?: boolean };
-export type QuestionType = "text" | "long" | "email" | "phone" | "number" | "date" | "choice" | "checkboxes";
+export type QuestionType = "text" | "long" | "email" | "phone" | "number" | "date" | "choice" | "checkboxes" | "dropdown" | "rating" | "scale" | "time" | "agree";
 export type Question = { id: string; label: string; type: QuestionType; required: boolean; options: string[] };
 export type Ticket = { id?: number; name: string; priceNaira: number; capacity?: number | null; soldOut?: boolean; registrationsCount?: number };
 

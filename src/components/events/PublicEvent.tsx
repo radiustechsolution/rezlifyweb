@@ -48,14 +48,18 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   const action = event.closedReason ? (
     <p className="m-0 py-3 text-center font-bold">{event.closedReason}</p>
   ) : filling ? null : (
-    <button type="button" onClick={() => setFilling(true)} className={button} style={{ background: p.accent, color: p.onAccent }}>
+    <button type="button" onClick={() => setFilling(true)} className={`${button} lg:hidden`} style={{ background: p.accent, color: p.onAccent }}>
       {event.tickets.length ? "Get ticket" : "Register"}
     </button>
   );
 
+  // On a computer an event sits beside its form; a form, a ticket or a thank-you is one column.
+  const split = event.kind === "event" && !ticket && !done && !event.closedReason;
+  const width = split ? "max-w-md lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:gap-x-10" : event.kind === "form" && !done ? "max-w-[640px]" : "max-w-md";
+
   return (
-    <div className="min-h-dvh px-3 py-4" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
-      <main className="mx-auto grid max-w-md gap-4">
+    <div className="min-h-dvh px-3 py-4 lg:py-10" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
+      <main className={`mx-auto grid gap-4 ${width}`}>
         {ticket ? (
           <TicketView event={event} ticket={ticket} p={p} onAnother={() => { setTicket(null); setFilling(true); try { window.localStorage.removeItem(key); } catch {} }} />
         ) : done ? (
@@ -67,16 +71,20 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           <>
             <EventHero event={event} action={action} />
             {event.flyer && !filling && <Link href={`/e/${event.slug}/flyer`} className="py-2 text-center text-sm font-bold underline">Make your &quot;I will be attending&quot; flyer</Link>}
-            {filling && !event.closedReason && <RegisterForm event={event} p={p} onDone={registered} />}
+            {!event.closedReason && (
+              <div className={filling ? "" : "hidden lg:block"}>
+                <RegisterForm event={event} p={p} jump={filling} onDone={registered} />
+              </div>
+            )}
           </>
         )}
-        <a href="https://www.rezlify.com" className="py-4 text-center text-[12px] no-underline" style={{ color: p.soft }}>Powered by Rezlify</a>
+        <a href="https://www.rezlify.com" className={`py-4 text-center text-[12px] no-underline ${split ? "lg:col-span-2" : ""}`} style={{ color: p.soft }}>Powered by Rezlify</a>
       </main>
     </div>
   );
 }
 
-function RegisterForm({ event, p, onDone }: { event: EventView; p: Paint; onDone: (t: MyTicket | null) => void }) {
+function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; jump: boolean; onDone: (t: MyTicket | null) => void }) {
   const open = event.tickets.filter((t) => !t.soldOut);
   const [ticketId, setTicketId] = useState(open[0]?.id ?? null);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
@@ -134,7 +142,7 @@ function RegisterForm({ event, p, onDone }: { event: EventView; p: Paint; onDone
   const label = "grid gap-1.5 text-sm font-bold";
 
   return (
-    <form onSubmit={send} className="grid gap-4 p-5" style={{ background: p.card, borderRadius: p.radius }} ref={(el) => { if (el && isEvent && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
+    <form onSubmit={send} className={isEvent ? "grid gap-4 p-5" : "grid gap-3"} style={isEvent ? { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` } : undefined} ref={(el) => { if (el && isEvent && jump && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
       {event.tickets.length > 0 && (
         <fieldset className="m-0 grid gap-2 border-0 p-0">
           <legend className="mb-2 text-sm font-bold">Ticket</legend>
@@ -153,8 +161,11 @@ function RegisterForm({ event, p, onDone }: { event: EventView; p: Paint; onDone
           <label className={label}>Email (or instead of phone)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
         </>
       )}
+      {/* A form gives every question its own card. */}
       {event.questions.map((q) => (
-        <QuestionField key={q.id} q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} className={field} style={style} />
+        <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
+          <QuestionField q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} className={field} style={style} />
+        </div>
       ))}
       {isEvent && (
         <label className="flex items-start gap-2.5 text-[13px]"><input type="checkbox" className="mt-0.5" checked={who.wantsUpdates} onChange={(e) => setWho({ ...who, wantsUpdates: e.target.checked })} />Tell me about this organiser&apos;s future events</label>
@@ -189,7 +200,48 @@ function QuestionField({ q, value, onChange, className, style }: { q: Question; 
     );
   }
 
-  const type = { email: "email", phone: "tel", number: "number", date: "date", text: "text", long: "text" }[q.type];
+  if (q.type === "agree") {
+    return (
+      <label className="flex items-start gap-2.5 text-[15px] font-bold">
+        <input type="checkbox" className="mt-1" required checked={text === "Yes"} onChange={(e) => onChange(e.target.checked ? "Yes" : "")} />
+        <span>{title}</span>
+      </label>
+    );
+  }
+
+  if (q.type === "rating" || q.type === "scale") {
+    const stars = q.type === "rating";
+    return (
+      <fieldset className="m-0 border-0 p-0">
+        <legend className="mb-2 text-sm font-bold">{title}</legend>
+        <div className="flex gap-2">
+          {["1", "2", "3", "4", "5"].map((n) => {
+            const on = stars ? Number(n) <= Number(text) : n === text;
+            return (
+              <label key={n} className={`relative flex h-12 flex-1 cursor-pointer items-center justify-center rounded-[14px] border-2 font-bold has-focus-visible:outline-2 ${stars ? "text-2xl" : "text-base"}`} style={{ borderColor: on ? (style.color as string) : (style.borderColor as string) }}>
+                <input type="radio" name={q.id} value={n} required={q.required} checked={n === text} onChange={() => onChange(n)} className="absolute inset-0 cursor-pointer opacity-0" aria-label={stars ? `${n} out of 5 stars` : n} />
+                <span aria-hidden="true">{stars ? (on ? "★" : "☆") : n}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    );
+  }
+
+  if (q.type === "dropdown") {
+    return (
+      <label className="grid gap-1.5 text-sm font-bold">
+        <span>{title}</span>
+        <select required={q.required} value={text} onChange={(e) => onChange(e.target.value)} className={className} style={style}>
+          <option value="">Choose…</option>
+          {q.options.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+      </label>
+    );
+  }
+
+  const type = { email: "email", phone: "tel", number: "number", date: "date", time: "time", text: "text", long: "text" }[q.type];
   return (
     <label className="grid gap-1.5 text-sm font-bold">
       <span>{title}</span>
