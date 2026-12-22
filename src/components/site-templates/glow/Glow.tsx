@@ -1,3 +1,4 @@
+import { StoreHeader } from "../shared/StoreHeader";
 import { MapBox } from "../shared/MapBox";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
@@ -7,9 +8,6 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
-import { ext, navFor } from "../shared/navFor";
-import { navLook } from "../hearth/navLook";
-import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import { EdgeInner, heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./glow.css";
@@ -55,48 +53,7 @@ export function Glow({ site, page, product, lookup }: { site: PublishedSite; pag
 /* --------------------------------- header --------------------------------- */
 
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
-  const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu));
-  const menu = nav.links;
-  const mm: MobileStyle = site.nav?.mobile ?? "strip";
-  const hasShop = (site.products?.length ?? 0) > 0;
-  const buttons = (
-    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel={hasShop ? "Shop now" : "Chat on Rezlify"} fallbackHref={hasShop ? shopLink(site) : chatHref(site)} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel={hasShop ? "Shop now" : "Chat on Rezlify"} fallbackHref={hasShop ? shopLink(site) : chatHref(site)} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
-  );
-  const look = navLook(site.nav);
-  return (
-    <div className={cn("hr-bar nv-d nv-flat", look.className)} {...look.attrs} style={look.style}>
-    <header className="py-3 md:py-5">
-      <div className="flex items-center justify-between gap-3">
-        <a href={slugHref(site, "")} className="an-big flex items-center gap-2 text-2xl no-underline md:text-[26px]">
-          <SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark>
-        </a>
-        {menu.length > (nav.buttons ? 0 : 1) && (
-          <nav aria-label="Pages" className="hidden items-center gap-1 text-[15px] font-semibold md:flex">
-            {menu.map((p) => (
-              <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)" } : undefined} aria-current={p.current ? "page" : undefined}>
-                {p.label}
-              </a>
-            ))}
-          </nav>
-        )}
-        <div className="flex items-center justify-end gap-2">
-          <BasketButton />
-          <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
-          <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
-        </div>
-      </div>
-      {menu.length > (nav.buttons ? 0 : 1) && (
-        <nav aria-label="Pages" className={`mt-2 flex gap-1 overflow-x-auto text-[15px] font-semibold md:hidden${mm !== "strip" ? " max-md:hidden" : ""}`} style={{ scrollbarWidth: "none" }}>
-          {menu.map((p) => (
-            <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)", textDecoration: "underline", textUnderlineOffset: 6 } : undefined} aria-current={p.current ? "page" : undefined}>
-              {p.label}
-            </a>
-          ))}
-        </nav>
-      )}
-    </header>
-    </div>
-  );
+  return <StoreHeader site={site} page={page} kind="inline" button="shop" />;
 }
 
 /* --------------------------------- sections -------------------------------- */

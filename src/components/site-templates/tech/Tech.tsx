@@ -1,3 +1,4 @@
+import { StoreHeader } from "../shared/StoreHeader";
 import { MapBox } from "../shared/MapBox";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
@@ -7,9 +8,6 @@ import type { ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
-import { ext, navFor } from "../shared/navFor";
-import { navLook } from "../hearth/navLook";
-import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import { heroEdge } from "../shared/hero-width";
 import "../anchor/anchor.css";
 import "./tech.css";
@@ -56,41 +54,7 @@ export function Tech({ site, page, product, lookup }: { site: PublishedSite; pag
 /* --------------------------------- header --------------------------------- */
 
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
-  const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu));
-  const menu = nav.links;
-  const mm: MobileStyle = site.nav?.mobile ?? "strip";
-  const chat = chatHref(site);
-  const buttons = (
-    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Chat on Rezlify" fallbackHref={chat} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Chat on Rezlify" fallbackHref={chat} className="hr-btn min-h-[42px] whitespace-nowrap rounded-full px-4 text-sm font-bold md:min-h-[46px] md:px-[22px] md:text-[15px]" filled={accentBg} />
-  );
-  const look = navLook(site.nav);
-  return (
-    <div className={cn("hr-bar nv-d nv-flat", look.className)} {...look.attrs} style={look.style}>
-    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 py-3 md:gap-x-6 md:py-5">
-      <a href={slugHref(site, "")} className="an-big flex items-center gap-2 text-xl no-underline md:text-2xl">
-        <SiteMark site={site}><span className="block size-3 rounded-full" style={{ background: "var(--an-act)" }} /></SiteMark>
-      </a>
-      <form action={shopLink(site)} method="get" role="search" className="tc-search order-last w-full md:order-none md:max-w-[460px] md:flex-1">
-        <input name="q" type="search" maxLength={80} placeholder="Search products" aria-label="Search products" />
-        <button type="submit">Search</button>
-      </form>
-      <div className="flex items-center gap-2">
-        <BasketButton />
-        <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
-        <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
-      </div>
-      {menu.length > (nav.buttons ? 0 : 1) && (
-        <nav aria-label="Pages" className={`flex w-full gap-1 overflow-x-auto border-t pt-1 text-[15px] font-semibold md:order-last${mm !== "strip" ? " max-md:hidden" : ""}`} style={{ ...lineBorder, scrollbarWidth: "none" }}>
-          {menu.map((p) => (
-            <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 shrink-0 items-center px-3.5 no-underline" style={p.current ? { color: "var(--an-act)" } : muted} aria-current={p.current ? "page" : undefined}>
-              {p.label}
-            </a>
-          ))}
-        </nav>
-      )}
-    </header>
-    </div>
-  );
+  return <StoreHeader site={site} page={page} kind="search" button="chat" search="tc-search" />;
 }
 
 /* --------------------------------- sections -------------------------------- */

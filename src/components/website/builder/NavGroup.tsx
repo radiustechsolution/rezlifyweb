@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { NavChild, NavItem } from "@/lib/server/sites";
 import type { MySite, saveSite } from "@/lib/site-builder";
+import { STORE_DESIGNS } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { IconPicker } from "../ListEditor";
 import { LinkChooser, type PageChoice } from "../LinkChooser";
@@ -25,6 +26,9 @@ const HEADER_BUTTON: Record<string, [string, string, string]> = {
 
 /** The designs with drop-downs and a choice of how the bar looks. The others keep their own bar and take everything else. */
 export const NAV_DESIGNS = Object.keys(HEADER_BUTTON);
+
+/** Designs that take drop-downs and a choice of menu style: the church designs and the shops. */
+const STYLED = [...NAV_DESIGNS, ...STORE_DESIGNS];
 
 /** The button at the top of each of the other designs: its usual words, and where it usually goes (shop, chat, or a page of that name). */
 const OTHER_BUTTON: Record<string, [string, string]> = {
@@ -290,7 +294,7 @@ function MenuItems({ site, busy, onSave }: { site: MySite; busy: boolean; onSave
   const drop = (id: string) => set(items.filter((i) => i.id !== id));
 
   const renderList = (list: NavItem[]) => list.map((it, i) => (
-    <Entry key={it.id} drops={NAV_DESIGNS.includes(site.templateKey)} icons={site.nav?.mobile === "bottom"} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} index={i} onReorder={(to) => reorderIn(list, i, to)} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
+    <Entry key={it.id} drops={STYLED.includes(site.templateKey)} icons={site.nav?.mobile === "bottom"} row={it} pages={site.pages} choices={choices} busy={busy} open={open} setOpen={setOpen} first={i === 0} last={i === list.length - 1} index={i} onReorder={(to) => reorderIn(list, i, to)} onChange={change} onMove={(by) => swap(list, i, by)} onRemove={() => drop(it.id)} />
   ));
 
   return (
@@ -509,7 +513,7 @@ function LookPicker({ site, busy, onSave, other = false }: { site: MySite; busy:
 export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
   return (
     <div className="space-y-6">
-      {NAV_DESIGNS.includes(site.templateKey) && <LayoutPicker site={site} busy={busy} onSave={onSave} />}
+      {STYLED.includes(site.templateKey) && <LayoutPicker site={site} busy={busy} onSave={onSave} />}
       <LookPicker site={site} busy={busy} onSave={onSave} other={!NAV_DESIGNS.includes(site.templateKey)} />
       <PhonePicker site={site} busy={busy} onSave={onSave} />
       <MenuItems site={site} busy={busy} onSave={onSave} />

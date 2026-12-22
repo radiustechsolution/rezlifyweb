@@ -1,0 +1,31 @@
+/* The shop designs' menu on a computer: links, their drop-downs, and the pill style. */
+.sn-links { gap: 4px; }
+.sn-links > a, .sn-links .hr-dd > a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; text-decoration: none; white-space: nowrap; }
+.sn-links .hr-dd { position: relative; display: inline-flex; align-items: center; }
+.sn-links .hr-dd > a { padding-right: 4px; }
+.sn-links .hr-dd-btn { background: none; border: 0; padding: 8px 10px 8px 2px; line-height: 0; cursor: pointer; color: inherit; }
+.sn-links .hr-dd-panel { position: absolute; left: 0; top: 100%; z-index: 50; min-width: 210px; padding-top: 6px; }
+.sn-links .hr-dd-panel > div { background: var(--an-card); border: 1px solid var(--an-line); border-radius: 12px; padding: 6px; box-shadow: 0 14px 34px rgba(0, 0, 0, .16); }
+.sn-links .hr-dd-panel a { display: block; padding: 9px 12px; border-radius: 8px; color: var(--an-tx); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap; }
+.sn-links .hr-dd-panel a:hover, .sn-links .hr-dd-panel a[aria-current] { background: color-mix(in srgb, var(--an-tx) 8%, transparent); }
+/* A tinted bar colours its words; the open drop-down is a card of its own and keeps the page's text colour. */
+.hr-bar.nv-d.hr-ink nav.sn-links .hr-dd-panel a { color: var(--an-tx) !important; }
+.hr-bar.nv-d.hr-ink .sn-links .hr-dd-btn { color: var(--nv-ink); }
+/* The open drop-down must sit over the page below. */
+.hr-bar.nv-d:has(.sn-links .hr-dd):not([data-sticky]) { z-index: 30; }
+
+.sn-pill { border: 1px solid var(--an-line); background: var(--an-card); border-radius: 999px; padding: 8px 10px 8px 22px; }
+.nv-pillbar a.hr-btn[data-look="outline"] { border: 1.5px solid currentColor; }
+@media (max-width: 767px) {
+  .sn-pill { padding: 8px 8px 8px 16px; border-radius: 24px; }
+  .hr-bar.nv-pillbar header a.hr-btn { min-height: 38px; padding-inline: 12px; font-size: 13px; }
+}
+/* A tablet has less room: the links sit closer so they stay on one line. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sn-links { gap: 0; font-size: 13.5px; }
+  .sn-links > a, .sn-links .hr-dd > a { padding: 0 7px; }
+  .sn-links .hr-dd > a { padding-right: 2px; }
+  .sn-links .hr-dd-btn { padding-right: 4px; }
+  .hr-bar.nv-d header a.hr-btn { padding-inline: 14px; font-size: 13px; }
+  .sn-pill { padding-left: 14px; }
+}
