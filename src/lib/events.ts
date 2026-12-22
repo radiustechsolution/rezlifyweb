@@ -1,3 +1,4 @@
+import type { Flyer } from "./flyer";
 import { call, json } from "./site-builder";
 
 export type Design = "poster" | "editorial" | "photo" | "night" | "ticket";
@@ -24,9 +25,11 @@ export type EventView = {
   registered: number;
   seatsLeft: number | null;
   closedReason: string | null;
+  /** Set when the organiser lets guests make a flyer. */
+  flyer?: Flyer | null;
 };
 
-export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean };
+export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number };
 export type MyTicket = { code: string; name: string | null; ticket: string | null; checkedIn: boolean };
 export type Person = { id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
 export type People = { data: Person[]; total: number; page: number; lastPage: number; checkedIn: number };
@@ -77,5 +80,14 @@ export async function uploadImage(id: string, kind: "banner" | "logo", photo: Fi
   form.append("kind", kind);
   form.append("photo", photo);
   const res = await fetch(`${base}/${id}/images`, { method: "POST", body: form, headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? "That picture did not upload.");
+}
+
+export const removeFlyerArt = (id: string) => call(`${base}/${id}/flyer`, json("DELETE"));
+export async function uploadFlyerArt(id: string, photo: File): Promise<void> {
+  if (photo.size > 4 * 1024 * 1024) throw new Error("That file is over 4 MB. Export it as a JPG and try again.");
+  const form = new FormData();
+  form.append("photo", photo);
+  const res = await fetch(`${base}/${id}/flyer`, { method: "POST", body: form, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? "That picture did not upload.");
 }

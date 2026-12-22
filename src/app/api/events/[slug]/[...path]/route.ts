@@ -7,7 +7,7 @@ type Ctx = { params: Promise<{ slug: string; path: string[] }> };
 async function pass(request: NextRequest, { params }: Ctx) {
   const { slug, path } = await params;
   const rest = path.join("/");
-  const allowed = request.method === "POST" ? rest === "register" : /^tickets\/[A-Za-z0-9]{10}$/.test(rest);
+  const allowed = request.method === "POST" ? rest === "register" || rest === "flyer-made" : /^tickets\/[A-Za-z0-9]{10}$/.test(rest);
   if (!/^[a-z0-9-]{3,90}$/.test(slug) || !allowed) return NextResponse.json({ message: "Not found." }, { status: 404 });
 
   const headers: Record<string, string> = { Accept: "application/json" };

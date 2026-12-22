@@ -9,9 +9,9 @@ type Ctx = { params: Promise<{ path?: string[] }> };
 const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
   GET: new RegExp(`^(|${ID}|${ID}/registrations(\\.csv)?)$`),
-  POST: new RegExp(`^(|${ID}/(duplicate|images|checkin))$`),
+  POST: new RegExp(`^(|${ID}/(duplicate|images|checkin|flyer))$`),
   PATCH: new RegExp(`^${ID}$`),
-  DELETE: new RegExp(`^${ID}$`),
+  DELETE: new RegExp(`^${ID}(/flyer)?$`),
 };
 
 async function pass(request: NextRequest, { params }: Ctx) {
@@ -31,7 +31,7 @@ async function pass(request: NextRequest, { params }: Ctx) {
     });
   }
 
-  if (rest.endsWith("/images")) return forwardToLaravel(request, path, { method, body: await request.formData() });
+  if (method === "POST" && (rest.endsWith("/images") || rest.endsWith("/flyer"))) return forwardToLaravel(request, path, { method, body: await request.formData() });
   const body = method === "POST" || method === "PATCH" ? await request.text() : undefined;
   return forwardToLaravel(request, `${path}${method === "GET" ? request.nextUrl.search : ""}`, { method, body: body || undefined });
 }

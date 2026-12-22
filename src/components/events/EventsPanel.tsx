@@ -7,6 +7,7 @@ import { useSessionStatus } from "@/lib/session";
 import { studioHref } from "@/lib/studio-host";
 import { EventEditor } from "./EventEditor";
 import { EventPeople } from "./EventPeople";
+import { FlyerSetup } from "./FlyerSetup";
 import { btn, card, input, primary, problem } from "./ui";
 
 /** Studio → Events and forms: the list, and one event's editor and guest list. */
@@ -14,7 +15,7 @@ export function EventsPanel() {
   const session = useSessionStatus();
   const [list, setList] = useState<OwnerEvent[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"edit" | "people">("edit");
+  const [tab, setTab] = useState<"edit" | "people" | "flyer">("edit");
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<"event" | "form">("event");
   const [note, setNote] = useState("");
@@ -101,12 +102,15 @@ export function EventsPanel() {
           <div className="flex gap-2">
             <button type="button" className={tab === "edit" ? primary : btn} onClick={() => setTab("edit")}>Edit</button>
             <button type="button" className={tab === "people" ? primary : btn} onClick={() => setTab("people")}>{open.kind === "event" ? "Guests" : "Responses"} ({open.registered})</button>
+            {open.kind === "event" && <button type="button" className={tab === "flyer" ? primary : btn} onClick={() => setTab("flyer")}>Flyer</button>}
             {open.status !== "draft" && <button type="button" className={btn} onClick={() => void share(open)}>Share link</button>}
           </div>
         </div>
         {open.suspended && <p className="mt-3 text-sm font-bold text-red-600">This page has been taken down. Contact Rezlify support.</p>}
         {messages}
-        {tab === "edit" ? (
+        {tab === "flyer" ? (
+          <FlyerSetup key={`${open.id}:${open.flyer?.artUrl}`} event={open} onChanged={async (message) => { await load(); setNote(message); }} />
+        ) : tab === "edit" ? (
           <EventEditor key={`${open.id}:${open.tickets.map((t) => t.id).join()}:${open.questions.map((q) => q.id).join()}`} event={open} onSaved={async (message) => { await load(); setNote(message); }} onDeleted={async () => { setOpenId(null); await load(); }} />
         ) : (
           <EventPeople event={open} />

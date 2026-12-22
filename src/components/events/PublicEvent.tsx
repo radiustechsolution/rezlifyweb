@@ -1,6 +1,7 @@
 "use client";
 
 import QRCode from "qrcode";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
 import { eventLink, type EventView, type MyTicket, type Question } from "@/lib/events";
@@ -37,6 +38,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
       setTicket(mine);
       try {
         window.localStorage.setItem(key, mine.code);
+        window.localStorage.setItem(`rz-name-${event.slug}`, mine.name ?? "");
       } catch {}
     } else setDone(true);
     window.scrollTo({ top: 0 });
@@ -64,6 +66,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
         ) : (
           <>
             <EventHero event={event} action={action} />
+            {event.flyer && !filling && <Link href={`/e/${event.slug}/flyer`} className="py-2 text-center text-sm font-bold underline">Make your &quot;I will be attending&quot; flyer</Link>}
             {filling && !event.closedReason && <RegisterForm event={event} p={p} onDone={registered} />}
           </>
         )}
@@ -229,6 +232,7 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
           {qr && <a href={qr} download={`ticket-${ticket.code}.png`} className="text-sm font-bold underline">Save QR code</a>}
         </div>
       </div>
+      {event.flyer && <Link href={`/e/${event.slug}/flyer`} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
       <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${eventLink(event.slug)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>
       <a href={`${studioHref("/account/events")}?checkin=${ticket.code}&slug=${event.slug}`} className="text-center text-[13px]" style={{ color: p.soft }}>Organiser? Check this guest in</a>
