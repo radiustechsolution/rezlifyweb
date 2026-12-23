@@ -21,6 +21,11 @@ const fromBox = (value: string) => (value ? `${value}:00+01:00` : null);
 
 type Draft = Question & { typed: string };
 
+const newId = () => Array.from({ length: 8 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("");
+const picks = (type: QuestionType) => type === "choice" || type === "checkboxes" || type === "dropdown";
+/** The answers a follow-up question can wait for. */
+const answersOf = (q: Draft) => (q.type === "agree" ? ["Yes"] : picks(q.type) ? q.typed.split("\n").map((o) => o.trim().slice(0, 100)).filter(Boolean) : []);
+
 export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; onSaved: (message: string) => Promise<void>; onDeleted: () => Promise<void> }) {
   const [f, setF] = useState({
     title: event.title,
@@ -69,7 +74,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         theme,
         send_email: sendEmail,
         tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.capacity || null })),
-        questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n") })),
+        questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n"), show_if: q.showIf ?? null })),
         ...(status ? { status } : {}),
       });
       await onSaved(status === "open" ? "Your page is live. Share the link." : status === "closed" ? "Registration is closed." : "Saved.");
@@ -204,9 +209,42 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
                 <button type="button" className={cn(btn, "ml-auto")} onClick={() => setQuestions(questions.filter((_, n) => n !== i))}>Remove</button>
               </div>
               {(q.type === "choice" || q.type === "checkboxes" || q.type === "dropdown") && <textarea aria-label="Options, one on each line" placeholder="One option on each line" rows={3} className={area} value={q.typed} onChange={(e) => question(i, { typed: e.target.value })} />}
+              {picks(q.type) && (
+                <div className="flex flex-wrap gap-2">
+                  {!q.typed.trim() && <button type="button" className={btn} onClick={() => question(i, { typed: "Yes\nNo" })}>Use Yes / No</button>}
+                  {answersOf(q).length > 0 && questions.length < 30 && (
+                    <button type="button" className={btn} onClick={() => setQuestions([...questions.slice(0, i + 1), { id: newId(), label: "", type: "text", required: false, options: [], typed: "", showIf: { id: q.id, is: answersOf(q)[0] } }, ...questions.slice(i + 1)])}>Add follow-up</button>
+                  )}
+                </div>
+              )}
+              {(q.showIf || questions.slice(0, i).some((p) => answersOf(p).length > 0)) && (
+                <label className="grid gap-1 text-[13px] font-semibold">
+                  When to show it
+                  <select
+                    className={input}
+                    value={q.showIf ? JSON.stringify([q.showIf.id, q.showIf.is]) : ""}
+                    onChange={(e) => {
+                      const [id, is] = e.target.value ? (JSON.parse(e.target.value) as [string, string]) : ["", ""];
+                      question(i, { showIf: id ? { id, is } : null });
+                    }}
+                  >
+                    <option value="">Always</option>
+                    {q.showIf && !questions.slice(0, i).some((p) => p.id === q.showIf?.id && answersOf(p).includes(q.showIf.is)) && (
+                      <option value={JSON.stringify([q.showIf.id, q.showIf.is])}>That answer changed: choose again</option>
+                    )}
+                    {questions.slice(0, i).flatMap((p, n) =>
+                      answersOf(p).map((o) => (
+                        <option key={`${p.id}:${o}`} value={JSON.stringify([p.id, o])}>
+                          Only if “{p.label || `Question ${n + 1}`}” is {o}
+                        </option>
+                      )),
+                    )}
+                  </select>
+                </label>
+              )}
             </div>
           ))}
-          {questions.length < 30 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setQuestions([...questions, { id: "", label: "", type: "text", required: false, options: [], typed: "" }])}>Add question</button>}
+          {questions.length < 30 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setQuestions([...questions, { id: newId(), label: "", type: "text", required: false, options: [], typed: "" }])}>Add question</button>}
         </section>
 
         <section className={cn(card, "grid gap-6")}>

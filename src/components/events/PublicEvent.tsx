@@ -192,6 +192,19 @@ function WhoFields({ who, setWho, price, isEvent, className, style }: { who: Who
   );
 }
 
+/** The questions to show for what has been answered so far. A follow-up waits for its answer. */
+function visible(questions: Question[], answers: Record<string, string | string[]>) {
+  const given: Record<string, string | string[]> = {};
+  return questions.filter((q) => {
+    if (q.showIf) {
+      const value = given[q.showIf.id];
+      if (!(Array.isArray(value) ? value.includes(q.showIf.is) : value === q.showIf.is)) return false;
+    }
+    if (answers[q.id] !== undefined) given[q.id] = answers[q.id];
+    return true;
+  });
+}
+
 function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; jump: boolean; onDone: (t: MyTicket | null) => void }) {
   const open = event.tickets.filter((t) => !t.soldOut);
   const [ticketId, setTicketId] = useState(open[0]?.id ?? null);
@@ -233,7 +246,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       const res = await fetch(`/api/events/${event.slug}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, answers }),
+        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
@@ -277,7 +290,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
         </div>
       )}
       {/* A form gives every question its own card. */}
-      {event.questions.map((q) => (
+      {visible(event.questions, answers).map((q) => (
         <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
           <QuestionField q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} className={field} style={style} />
         </div>
