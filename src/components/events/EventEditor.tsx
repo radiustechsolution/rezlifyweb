@@ -33,6 +33,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [f, setF] = useState({
     title: event.title,
     subtitle: event.subtitle ?? "",
+    senderName: event.senderName ?? "",
+    replyTo: event.replyTo ?? "",
     shortCode: event.shortCode ?? "",
     contactPhone: event.contactPhone ?? "",
     description: event.description ?? "",
@@ -73,6 +75,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
       await saveEvent(event.id, {
         title: f.title,
         subtitle: f.subtitle.trim() || null,
+        sender_name: f.senderName.trim() || null,
+        reply_to: f.replyTo.trim() || null,
         short_code: f.shortCode.replace(/^-+|-+$/g, "") || null,
         contact_phone: contactOn ? f.contactPhone.trim() || null : null,
         ...(isEvent ? { max_per_booking: maxPerBooking, group_fields: groupFields } : {}),
@@ -347,6 +351,17 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
             <span>{isEvent ? "Email the ticket to guests who give an email address" : "Email a confirmation to people who respond"}</span>
           </label>
+          {sendEmail && (
+            <div className="grid gap-3 rounded-[12px] border border-line p-3">
+              <label className={label}>Emails come from
+                <input className={input} value={f.senderName} onChange={set("senderName")} maxLength={60} placeholder="Your name or organisation" />
+                <span className="text-[12px] font-normal text-muted">{f.senderName.trim() ? `Guests see “${f.senderName.trim()}${f.senderName.toLowerCase().includes("rezlify") ? "" : " via Rezlify"}”.` : "Left empty, guests see Rezlify."}</span>
+              </label>
+              <label className={label}>Replies go to
+                <input className={input} type="email" value={f.replyTo} onChange={set("replyTo")} maxLength={160} placeholder="you@example.com" />
+              </label>
+            </div>
+          )}
           {isEvent && !onePerPerson && (
             <label className={label}>Most tickets one person can book
               <select className={input} value={maxPerBooking} onChange={(e) => setMaxPerBooking(Number(e.target.value))}>
