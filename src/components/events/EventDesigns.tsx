@@ -64,6 +64,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
           <span>{event.startsAt ? `${longDate(event.startsAt)} ${yearOf(event.startsAt)}` : ""}</span>
         </div>
         <h1 className="m-0 break-words font-serif text-[52px] font-semibold leading-none tracking-tight">{event.title}</h1>
+        <Subtitle text={event.subtitle} />
         {about}
         {rows}
         {map}
@@ -79,6 +80,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         {logo}
         {event.startsAt && <p className="m-0 text-sm font-extrabold">{when}</p>}
         <h1 className="m-0 break-words text-[36px] font-extrabold leading-[1.05] tracking-tight">{event.title}</h1>
+        <Subtitle text={event.subtitle} />
         {where && <p className="m-0 text-[15px]" style={{ color: p.soft }}>{where}</p>}
         {map}
         {about}
@@ -94,6 +96,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         {logo}
         {event.startsAt && <p className="m-0 text-[13px] font-extrabold uppercase" style={{ color: p.soft }}>{when}</p>}
         <h1 className="m-0 break-words text-[64px] font-extrabold uppercase leading-[0.9] tracking-[-0.04em]">{event.title}</h1>
+        <Subtitle text={event.subtitle} />
         <div className="h-2 w-24" style={{ background: p.accent === "#0b0f0e" ? "#ffffff" : p.accent }} />
         {about}
         {rows}
@@ -111,6 +114,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         <div className="flex min-h-56 flex-col justify-between gap-8 p-6" style={head}>
           {logo ?? <span className="text-[13px] font-extrabold uppercase">Admit one</span>}
           <h1 className="m-0 break-words text-[42px] font-extrabold leading-none tracking-tight">{event.title}</h1>
+          <Subtitle text={event.subtitle} />
         </div>
         <dl className="m-0 grid grid-cols-2 gap-5 p-6">
           {facts.map(([k, v]) => (
@@ -144,6 +148,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
           </div>
         )}
         <h1 className="m-0 break-words text-[40px] font-extrabold leading-none tracking-tight">{event.title}</h1>
+        <Subtitle text={event.subtitle} />
       </div>
       {(where || event.startsAt) && (
         <div className="grid grid-cols-2 gap-2.5">
@@ -161,4 +166,8 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
       {action}
     </div>
   );
+}
+
+function Subtitle({ text }: { text?: string | null }) {
+  return text ? <p className="m-0 break-words text-[17px] font-semibold leading-snug opacity-75">{text}</p> : null;
 }

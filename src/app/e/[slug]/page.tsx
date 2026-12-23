@@ -9,7 +9,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ t?: st
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const event = await getEvent((await params).slug);
   if (!event || event === "down") return { title: "Event", robots: { index: false } };
-  const description = (event.description ? plain(event.description).slice(0, 160) : null) ?? (event.kind === "event" ? `Register for ${event.title}.` : event.title);
+  const description = event.subtitle || ((event.description ? plain(event.description).slice(0, 160) : null) ?? (event.kind === "event" ? `Register for ${event.title}.` : event.title));
   return {
     title: event.title,
     description,

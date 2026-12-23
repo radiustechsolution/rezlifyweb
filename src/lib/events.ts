@@ -13,6 +13,7 @@ export type EventView = {
   slug: string;
   kind: "event" | "form" | "flyer";
   title: string;
+  subtitle?: string | null;
   description: string | null;
   venue: string | null;
   city: string | null;

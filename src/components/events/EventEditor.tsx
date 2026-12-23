@@ -32,6 +32,7 @@ const answersOf = (q: Draft) => (q.type === "agree" ? ["Yes"] : picks(q.type) ? 
 export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; onSaved: (message: string) => Promise<void>; onDeleted: () => Promise<void> }) {
   const [f, setF] = useState({
     title: event.title,
+    subtitle: event.subtitle ?? "",
     description: event.description ?? "",
     venue: event.venue ?? "",
     joinUrl: event.joinUrl ?? "",
@@ -66,6 +67,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     try {
       await saveEvent(event.id, {
         title: f.title,
+        subtitle: f.subtitle.trim() || null,
         description: f.description || null,
         is_online: online,
         thanks_message: f.thanksMessage.trim() || null,
@@ -159,6 +161,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
       <div className="grid gap-4">
         <section className={cn(card, "grid gap-3")}>
           <label className={label}>Name<input className={input} value={f.title} onChange={set("title")} maxLength={120} /></label>
+          <label className={label}>Subtitle (optional)<input className={input} value={f.subtitle} onChange={set("subtitle")} maxLength={160} placeholder="One short line under the name" /></label>
           <div className={label}>Description<DescriptionBox className={area} value={f.description} onChange={(description) => setF((now) => ({ ...now, description }))} /></div>
           {isEvent && (
             <div className="grid gap-3 sm:grid-cols-2">
