@@ -80,6 +80,25 @@ export function FlyerSetup({ event, onChanged }: { event: OwnerEvent; onChanged:
 
   return (
     <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 [&_*]:min-w-0 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+      <section className={cn(card, "grid gap-3 lg:col-span-2")}>
+        <h2 className="m-0 text-[15px] font-extrabold">Your flyer design</h2>
+        <p className="m-0 text-[13px] text-muted">Upload your own artwork so the flyer looks like your event. Leave room on it for a photo and a name.</p>
+        <label className={cn("flex min-h-40 cursor-pointer items-center justify-center overflow-hidden rounded-[12px] border-2 border-dashed border-line-strong p-3 text-center text-sm font-bold focus-within:border-brand-500", busy && "opacity-50")}>
+          {artUrl ? (
+            <img src={artUrl} alt="Your flyer artwork" className="max-h-56 w-auto max-w-full object-contain" />
+          ) : (
+            <span className="grid justify-items-center gap-1">
+              <span className="text-[15px]">+ Add your own design</span>
+              <span className="text-[12px] font-normal text-muted">JPG or PNG. Best: 1080 × 1350</span>
+            </span>
+          )}
+          <input type="file" className="sr-only" aria-label="Upload artwork" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void run(() => uploadFlyerArt(event.id, file), "Artwork added. Now place the photo and name."); e.target.value = ""; }} />
+        </label>
+        <span className="text-[12px] text-muted">{artUrl ? "Tap the picture to change it. Then drag the boxes below to place the photo and name." : "No design yet? Guests get our ready-made flyer, shown below."}</span>
+        {artUrl && <button type="button" className={cn(btn, "justify-self-start")} disabled={busy} onClick={() => void run(() => removeFlyerArt(event.id), "Back to the ready-made flyer.")}>Remove</button>}
+        {error && <p role="alert" className="m-0 text-sm font-bold text-red-600">{error}</p>}
+      </section>
+
       <div className="relative" onPointerMove={move} onPointerUp={() => (grab.current = null)} onPointerCancel={() => (grab.current = null)}>
         <canvas ref={canvas} role="img" aria-label="Flyer preview" className="block w-full rounded-[12px] border border-line" />
         {shownArt && (
@@ -114,13 +133,6 @@ export function FlyerSetup({ event, onChanged }: { event: OwnerEvent; onChanged:
 
         <FlyerGuests event={event} />
 
-        <section className={cn(card, "grid gap-3")}>
-          <h2 className="m-0 text-[15px] font-extrabold">Artwork</h2>
-          <p className="m-0 text-[13px] text-muted">Use the ready-made flyer, or upload your designer&apos;s artwork (JPG or PNG) with room left for a photo and a name.</p>
-          <input type="file" aria-label="Upload artwork" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void run(() => uploadFlyerArt(event.id, file), "Artwork added. Now place the photo and name."); e.target.value = ""; }} />
-          {artUrl && <button type="button" className={cn(btn, "justify-self-start")} disabled={busy} onClick={() => void run(() => removeFlyerArt(event.id), "Back to the ready-made flyer.")}>Remove artwork</button>}
-        </section>
-
         {shownArt && (
           <section className={cn(card, "grid gap-3")}>
             <p className="m-0 text-[13px] text-muted">Drag the dashed boxes on the artwork. Pull the green dot to resize.</p>
@@ -139,7 +151,6 @@ export function FlyerSetup({ event, onChanged }: { event: OwnerEvent; onChanged:
             <button type="button" className={primary} disabled={busy} onClick={() => void run(() => saveEvent(event.id, { flyer_config: config, flyer_on: true }), "Flyer saved.")}>Save places</button>
           </section>
         )}
-        {error && <p role="alert" className="m-0 text-sm font-bold text-red-600">{error}</p>}
       </div>
     </div>
   );
