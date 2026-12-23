@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { EventView } from "@/lib/events";
 import { DEFAULT_CONFIG, drawFlyer, loadImage, type Crop } from "@/lib/flyer";
 import { paint } from "./EventDesigns";
+import { TopBar } from "./TopBar";
 
 /** Guests add their photo and name, then save or share their flyer. No app, no sign-up. */
 export function FlyerMaker({ event }: { event: EventView }) {
   const p = paint(event);
+  const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [art, setArt] = useState<HTMLImageElement | null>(null);
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
@@ -99,8 +101,16 @@ export function FlyerMaker({ event }: { event: EventView }) {
 
   return (
     <div className="min-h-dvh px-3 py-4" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
+      <TopBar
+        event={event}
+        p={p}
+        width="max-w-md"
+        path={`/e/${event.slug}/flyer`}
+        home={event.kind === "flyer" ? undefined : `/e/${event.slug}`}
+        action={event.kind === "flyer" ? null : registered ? (event.kind === "event" ? "My ticket" : null) : event.closedReason ? null : event.kind === "event" && event.tickets.length ? "Get ticket" : "Register"}
+        onAction={() => router.push(`/e/${event.slug}`)}
+      />
       <main className="mx-auto grid max-w-md gap-4">
-        {event.kind === "flyer" ? <p className="m-0 text-sm font-bold">{event.title}</p> : <Link href={`/e/${event.slug}`} className="text-sm font-bold underline">← {event.title}</Link>}
         <h1 className="m-0 text-[30px] font-extrabold leading-tight tracking-tight">Tell people you&apos;ll be there</h1>
         <canvas
           ref={canvas}
