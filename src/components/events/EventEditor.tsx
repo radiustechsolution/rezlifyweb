@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TicketStyles } from "./TicketStyles";
 import { removeLogoBackground } from "@/lib/logo-bg";
 import { ACCENTS, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
@@ -232,6 +233,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
               </label>
             </div>
           </div>
+
+          {isEvent && <TicketStyles event={preview} value={theme.ticket ?? "pass"} onChange={(ticket) => setTheme({ ...theme, ticket })} />}
 
           <div className="grid gap-1 border-t border-line pt-5">
             {([["dark", "Dark page"], ["rounded", "Rounded corners"], ["header", "Colour header"]] as const).map(([key, name]) => (

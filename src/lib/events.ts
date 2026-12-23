@@ -2,7 +2,8 @@ import type { Flyer } from "./flyer";
 import { call, json } from "./site-builder";
 
 export type Design = "poster" | "editorial" | "photo" | "night" | "ticket";
-export type Theme = { accent?: string; dark?: boolean; rounded?: boolean; header?: boolean };
+export type TicketStyle = "pass" | "badge" | "date";
+export type Theme = { accent?: string; dark?: boolean; rounded?: boolean; header?: boolean; ticket?: TicketStyle };
 export type QuestionType = "text" | "long" | "email" | "phone" | "number" | "date" | "choice" | "checkboxes" | "dropdown" | "rating" | "scale" | "time" | "agree";
 export type Question = { id: string; label: string; type: QuestionType; required: boolean; options: string[] };
 export type Ticket = { id?: number; name: string; priceNaira: number; capacity?: number | null; soldOut?: boolean; registrationsCount?: number };
@@ -44,7 +45,7 @@ export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "c
 export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean };
 export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 export type After = { message: string | null; url: string | null; label: string | null };
-export type MyTicket = { after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
+export type MyTicket = { paidNaira?: number; after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
 export type Person = { id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
 export type People = { data: Person[]; total: number; page: number; lastPage: number; checkedIn: number };
 

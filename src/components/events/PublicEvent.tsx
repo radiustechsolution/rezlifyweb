@@ -2,10 +2,13 @@
 
 import QRCode from "qrcode";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
 import { eventLink, naira, type EventView, type After, type MyTicket, type Question } from "@/lib/events";
+import { loadImage } from "@/lib/flyer";
 import { studioHref } from "@/lib/studio-host";
+import { drawTicket } from "@/lib/ticket-image";
+import { ticketData } from "./ticket-data";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
 /** The page guests get from the link: the event, its registration form, then their ticket. */
@@ -367,35 +370,49 @@ function QuestionField({ q, value, onChange, className, style }: { q: Question; 
 }
 
 function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket: MyTicket; p: Paint; onAnother: () => void }) {
-  const [qr, setQr] = useState("");
+  const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const url = new URL(eventLink(event.slug), window.location.origin);
     url.searchParams.set("t", ticket.code);
     let live = true;
-    QRCode.toDataURL(url.toString(), { width: 480, margin: 1 }).then((d) => live && setQr(d)).catch(() => undefined);
+    void (async () => {
+      const [qr, logo] = await Promise.all([
+        QRCode.toDataURL(url.toString(), { width: 640, margin: 1 }).then(loadImage).catch(() => null),
+        event.logoUrl ? loadImage(`/api/events/${event.slug}/logo`).catch(() => null) : null,
+        document.fonts.ready,
+      ]);
+      if (live && canvas.current) drawTicket(canvas.current, ticketData(event, ticket, p.accent, qr, logo));
+    })();
     // The address now opens this ticket again.
     window.history.replaceState(null, "", `?t=${ticket.code}`);
     return () => {
       live = false;
     };
-  }, [event.slug, ticket.code]);
+  }, [event, ticket, p.accent]);
+
+  async function keep() {
+    const blob = await new Promise<Blob | null>((done) => canvas.current?.toBlob(done, "image/png"));
+    if (!blob) return;
+    const file = new File([blob], `ticket-${ticket.code}.png`, { type: "image/png" });
+    // A phone offers "Save image" from its share sheet; a computer just downloads.
+    if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] }).catch(() => undefined);
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = file.name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  }
 
   return (
     <div className="grid gap-4">
       <h1 className="m-0 pt-4 text-center text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
-      <div className="overflow-hidden" style={{ background: p.card, borderRadius: p.radius }}>
-        <div className="p-6" style={{ background: p.accent, color: p.onAccent }}>
-          <p className="m-0 text-[13px] font-extrabold uppercase">{ticket.ticket ?? "Ticket"}</p>
-          <p className="m-0 mt-2 text-[26px] font-extrabold leading-tight">{event.title}</p>
-        </div>
-        <div className="grid justify-items-center gap-2 border-t-[3px] border-dashed p-6 text-center" style={{ borderColor: p.line }}>
-          {qr ? <img src={qr} alt="Your ticket QR code" className="size-52 rounded-[12px]" /> : <div className="size-52" />}
-          <p className="m-0 font-mono text-xl font-bold tracking-widest">{ticket.code}</p>
-          <p className="m-0 text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Screenshot this to keep your ticket code." : "Screenshot this, and show it at the door."}</p>
-          {qr && <a href={qr} download={`ticket-${ticket.code}.png`} className="text-sm font-bold underline">Save QR code</a>}
-        </div>
-      </div>
+      <canvas ref={canvas} role="img" aria-label={`Your ticket for ${event.title}. Code ${ticket.code}`} className="block w-full border" style={{ borderColor: p.line, borderRadius: p.radius, aspectRatio: (event.theme?.ticket ?? "pass") === "pass" ? "1080 / 1620" : "1080 / 1680" }} />
+      <button type="button" onClick={() => void keep()} className="h-14 rounded-full text-[16px] font-extrabold" style={{ background: p.ink, color: p.page }}>Save my ticket</button>
+      <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>
       {ticket.after?.message && <p className="m-0 whitespace-pre-line text-center text-[15px] font-semibold">{ticket.after.message}</p>}
       {ticket.after && <Next after={ticket.after} p={p} />}
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")
