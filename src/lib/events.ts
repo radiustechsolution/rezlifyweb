@@ -35,6 +35,8 @@ export type EventView = {
   flyer?: Flyer | null;
   /** "after": offered once they register. "both": on the event page too. */
   flyerWhen?: "after" | "both";
+  /** Whether a confirmation is emailed. */
+  sendEmail?: boolean;
 };
 
 export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number; money: Money };

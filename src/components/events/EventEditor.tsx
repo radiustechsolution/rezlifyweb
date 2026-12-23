@@ -42,6 +42,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
+  const [sendEmail, setSendEmail] = useState(event.sendEmail ?? isEvent);
 
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
   const question = (i: number, change: Partial<Draft>) => setQuestions(questions.map((q, n) => (n === i ? { ...q, ...change } : q)));
@@ -65,6 +66,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         capacity: f.capacity ? Number(f.capacity) : null,
         design,
         theme,
+        send_email: sendEmail,
         tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.capacity || null })),
         questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n") })),
         ...(status ? { status } : {}),
@@ -264,6 +266,11 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
 
         <section className={cn(card, "grid gap-4")}>
           <h2 className="m-0 text-[15px] font-extrabold">{isEvent ? "After someone registers" : "After someone submits"}</h2>
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
+            <span>{isEvent ? "Email the ticket to guests who give an email address" : "Email a confirmation to people who respond"}</span>
+          </label>
+          {!sendEmail && tickets.some((t) => t.priceNaira > 0) && <p className="m-0 text-[13px] font-bold">People who pay will get no email from you, so they must keep what they see on screen.</p>}
           <label className={label}>Thank-you message<textarea className={area} rows={3} maxLength={500} value={f.thanksMessage} onChange={set("thanksMessage")} placeholder={isEvent ? "We look forward to seeing you." : "Your response has been sent."} /></label>
           <label className={label}>Send them to a link (optional)<input type="url" inputMode="url" className={input} maxLength={500} value={f.redirectUrl} onChange={set("redirectUrl")} placeholder="https://" /></label>
           <label className={label}>Button text<input className={input} maxLength={40} value={f.redirectLabel} onChange={set("redirectLabel")} placeholder="Continue" /></label>

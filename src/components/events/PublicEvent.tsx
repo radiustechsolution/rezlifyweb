@@ -268,6 +268,11 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
         </div>
       )}
       {isEvent && <WhoFields who={who} setWho={setWho} price={price} isEvent={isEvent} className={field} style={style} />}
+      {!isEvent && !price && event.sendEmail && !event.questions.some((q) => q.type === "email") && (
+        <div className="p-5" style={{ background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
+          <label className={label}>Email (we&apos;ll send you a confirmation)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
+        </div>
+      )}
       {/* A form gives every question its own card. */}
       {event.questions.map((q) => (
         <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
