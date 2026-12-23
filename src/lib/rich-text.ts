@@ -49,3 +49,68 @@ export const plain = (source: string) =>
     .map((b) => (b.type === "heading" ? b.text : b.type === "list" ? b.items.join(", ") : b.lines.join(" ")))
     .join(" ")
     .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, "$1");
+
+const SHORT = 120;
+
+/**
+ * "Format for me": turns ordinary pasted text into headings and lists. A short line ending in ":" becomes a
+ * heading, the short lines under it become a list, and WhatsApp's *bold* becomes bold. No words are changed.
+ */
+export function tidy(source: string): string {
+  const lines = source
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.trim().replace(/(^|[\s(])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?=$|[\s.,!?;:)])/g, "$1**$2**"))
+    // Other people's bullets (ticks, arrows, dots) become ordinary ones.
+    .map((l) => l.replace(/^(?:[•●▪◦‣➤➢►✓✔✅☑👉🔹🔸]\uFE0F?|[-–—])\s*/u, "- "));
+
+  const out: string[] = [];
+  const blank = () => {
+    if (out.length && out[out.length - 1] !== "") out.push("");
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) {
+      blank();
+      continue;
+    }
+    const bare = line.replace(/^\*\*(.+)\*\*$/, "$1");
+    if (!(bare.endsWith(":") && bare.length <= 90 && !BULLET.test(line) && !HEADING.test(line))) {
+      out.push(line);
+      continue;
+    }
+
+    // What follows the heading: short lines, until a long one, another heading or the end.
+    const items: string[] = [];
+    let end = i;
+    for (let j = i + 1; j < lines.length; j++) {
+      const next = lines[j];
+      if (!next) continue;
+      const item = next.match(BULLET)?.[1] ?? next.match(NUMBER)?.[1] ?? next;
+      if (item.length > SHORT || HEADING.test(next) || item.endsWith(":") || item.endsWith("?")) break;
+      items.push(NUMBER.test(next) ? next : `- ${item}`);
+      end = j;
+    }
+
+    blank();
+    out.push(`## ${bare.slice(0, -1).trim()}`);
+    if (items.length >= 2) {
+      out.push(...items);
+      blank();
+      i = end;
+    }
+  }
+
+  return out.join("\n").trim();
+}
+
+export const EXAMPLE = `Say in a line or two what this is about, and why someone should care.
+
+## What you will get
+- The first thing
+- The second thing
+- The third thing
+
+## Who it's for
+Say who should join or fill this. **Put the most important words in bold.**`;

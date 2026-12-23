@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { EXAMPLE, tidy } from "@/lib/rich-text";
 import { RichText } from "./RichText";
 
 const tool = "h-9 rounded-[10px] border border-line-strong px-3 text-[13px] font-semibold";
@@ -9,6 +10,17 @@ const tool = "h-9 rounded-[10px] border border-line-strong px-3 text-[13px] font
 export function DescriptionBox({ value, onChange, className, maxLength = 5000 }: { value: string; onChange: (v: string) => void; className: string; maxLength?: number }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState(false);
+  // What was there before "Format for me", for as long as nothing else has been typed.
+  const [before, setBefore] = useState<{ was: string; became: string } | null>(null);
+  const canUndo = before !== null && before.became === value;
+  const tidied = value.trim() ? tidy(value) : value;
+  const canTidy = tidied !== value.trim() && tidied.length <= maxLength;
+
+  function format() {
+    setBefore({ was: value, became: tidied });
+    onChange(tidied);
+    setPreview(true);
+  }
 
   function put(next: string, from: number, to: number) {
     if (next.length > maxLength) return;
@@ -68,6 +80,17 @@ export function DescriptionBox({ value, onChange, className, maxLength = 5000 }:
         ))}
         <button type="button" className={`${tool} ml-auto`} aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
       </div>
+      {!value.trim() && !preview && (
+        <button type="button" className={`${tool} justify-self-start`} onClick={() => onChange(EXAMPLE)}>Use an example</button>
+      )}
+      {(canTidy || canUndo) && (
+        <div className="flex flex-wrap gap-1.5">
+          {canTidy && <button type="button" className="h-10 rounded-[10px] bg-brand-500 px-4 text-[13px] font-bold text-white" onClick={format}>Format for me</button>}
+          {canUndo && (
+            <button type="button" className={tool} onClick={() => { onChange(before.was); setBefore(null); setPreview(false); }}>Undo formatting</button>
+          )}
+        </div>
+      )}
       {preview ? (
         <div className="min-h-[9rem] rounded-[12px] border border-line p-3 text-[15px] font-normal leading-relaxed">
           {value.trim() ? <RichText text={value} /> : <p className="m-0 text-muted">Nothing to show yet.</p>}
@@ -75,7 +98,7 @@ export function DescriptionBox({ value, onChange, className, maxLength = 5000 }:
       ) : (
         <textarea ref={box} aria-label="Description" className={`${className} font-normal`} rows={9} value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
       )}
-      <p className="m-0 text-[12px] font-normal text-muted">Select words and tap Bold. For a list, select the lines and tap a list button.</p>
+      <p className="m-0 text-[12px] font-normal text-muted">Type or paste your text, then tap Format for me. To make words bold, select them and tap Bold.</p>
     </div>
   );
 }
