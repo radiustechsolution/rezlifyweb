@@ -12,6 +12,7 @@ import { OtherPeople, OtherTickets, ID_NOTE } from "./GroupTickets";
 import { TopBar } from "./TopBar";
 import { ContactOrganiser } from "./ContactOrganiser";
 import { ThankYou } from "./ThankYou";
+import { PageGlow } from "./PageGlow";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
 /** The page guests get from the link: the event, its registration form, then their ticket. */
@@ -119,7 +120,8 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   const width = split ? "max-w-md lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:gap-x-10" : event.kind === "form" && !done ? "max-w-[640px]" : "max-w-md";
 
   return (
-    <div className="min-h-dvh px-3 py-4 lg:py-10" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
+    <div className="relative isolate min-h-dvh px-3 py-4 lg:py-10" style={{ background: p.dark ? p.page : "#f6f6f7", color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
+      <PageGlow accent={p.accent} dark={p.dark} />
       <TopBar
         event={event}
         p={p}

@@ -1,0 +1,22 @@
+/* The backdrop of a guest's event or form page. --pg is the organiser's colour. */
+.pg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.pg::after { content: ""; position: absolute; inset: 0; background-size: 220px 220px; opacity: .065; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.pg-dark::after { opacity: .08; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* Bulbs: round, brightest in the middle, fading to nothing. */
+.pg-bulb { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle closest-side, var(--pg), color-mix(in srgb, var(--pg) 45%, transparent) 40%, transparent); opacity: .17; }
+.pg-bulb-1 { left: 13%; top: 380px; width: 620px; height: 620px; }
+.pg-bulb-2 { left: 84%; top: 290px; width: 700px; height: 700px; }
+.pg-bulb-3 { left: 46%; top: 1150px; width: 640px; height: 640px; opacity: .1; }
+.pg-dark .pg-bulb { opacity: .34; }
+.pg-dark .pg-bulb-3 { opacity: .22; }
+
+.pg-speck { position: absolute; border-radius: 50%; background: var(--pg); opacity: .5; box-shadow: 0 0 10px 3px color-mix(in srgb, var(--pg) 55%, transparent); }
+.pg-dark .pg-speck { background: color-mix(in srgb, var(--pg) 45%, #fff); opacity: .85; }
+
+@media (max-width: 767px) {
+  .pg-bulb { width: 440px; height: 440px; }
+  .pg-bulb-1 { left: 0; top: 300px; }
+  .pg-bulb-2 { left: 100%; top: 640px; }
+  .pg-speck:nth-of-type(even) { display: none; }
+}

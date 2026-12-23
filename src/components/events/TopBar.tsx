@@ -24,7 +24,7 @@ export function TopBar({ event, p, width, action, onAction, path, home }: { even
   }
 
   return (
-    <header className="sticky top-0 z-30 -mx-3 -mt-4 mb-4 border-b px-3 lg:-mt-10 lg:mb-10" style={{ background: p.page, color: p.ink, borderColor: p.line }}>
+    <header className="sticky top-0 z-30 backdrop-blur-xl -mx-3 -mt-4 mb-4 border-b px-3 lg:-mt-10 lg:mb-10" style={{ background: `color-mix(in srgb, ${p.dark ? p.page : "#f6f6f7"} 72%, transparent)`, color: p.ink, borderColor: p.line }}>
       <div className={`mx-auto flex h-16 items-center gap-2.5 ${width}`}>
         {event.logoUrl && <img src={event.logoUrl} alt="" className="h-9 w-auto max-w-24 shrink-0 rounded-[8px] object-contain" />}
         <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{home ? <a href={home} className="text-inherit no-underline">{event.title}</a> : event.title}</span>
