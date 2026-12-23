@@ -216,6 +216,8 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const draftKey = `rz-form-${event.slug}`;
   // Paying needs a name and an email, on a form as much as on an event.
   const asksWho = isEvent || price > 0;
+  // A form limited to one each needs something to tell people apart, unless it already insists on an email.
+  const asksIdentity = !asksWho && Boolean(event.onePerPerson) && !event.questions.some((q) => q.type === "email" && q.required && !q.showIf);
   const [who, setWho] = useState({ name: "", phone: "", email: "", wantsUpdates: false, website: "" });
 
   // What was typed is kept on the phone, so a dropped network or a closed tab loses nothing.
@@ -284,7 +286,15 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
         </div>
       )}
       {isEvent && <WhoFields who={who} setWho={setWho} price={price} isEvent={isEvent} className={field} style={style} />}
-      {!isEvent && !price && event.sendEmail && !event.questions.some((q) => q.type === "email") && (
+      {asksIdentity && (
+        <div className="grid gap-3 p-5" style={{ background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
+          <p className="m-0 text-sm font-bold">Your email or phone number *</p>
+          <p className="m-0 text-[13px]" style={{ color: p.soft }}>One response per person. Fill at least one.</p>
+          <label className={label}>Email<input type="email" autoComplete="email" required={!who.phone} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
+          <label className={label}>Phone number<input type="tel" autoComplete="tel" required={!who.email} value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} className={field} style={style} /></label>
+        </div>
+      )}
+      {!asksIdentity && !isEvent && !price && event.sendEmail && !event.questions.some((q) => q.type === "email") && (
         <div className="p-5" style={{ background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
           <label className={label}>Email (we&apos;ll send you a confirmation)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
         </div>

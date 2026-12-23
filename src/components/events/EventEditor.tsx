@@ -51,6 +51,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
   const [sendEmail, setSendEmail] = useState(event.sendEmail ?? isEvent);
+  const [onePerPerson, setOnePerPerson] = useState(event.onePerPerson ?? false);
 
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
   const question = (i: number, change: Partial<Draft>) => setQuestions(questions.map((q, n) => (n === i ? { ...q, ...change } : q)));
@@ -75,6 +76,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         design,
         theme,
         send_email: sendEmail,
+        one_per_person: onePerPerson,
         tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.capacity || null })),
         questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n"), show_if: q.showIf ?? null })),
         ...(status ? { status } : {}),
@@ -314,6 +316,17 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
             <span>{isEvent ? "Email the ticket to guests who give an email address" : "Email a confirmation to people who respond"}</span>
           </label>
+          {(!isEvent || tickets.some((t) => t.priceNaira > 0)) && (
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={onePerPerson} onChange={(e) => setOnePerPerson(e.target.checked)} />
+              <span>
+                {isEvent ? "One ticket per person" : "One response per person"}
+                <span className="block text-[13px] font-normal text-muted">
+                  {isEvent ? "The same email or phone number can’t pay twice. Free registrations are always one each." : "People are told apart by email or phone number, so the form asks for one of them."}
+                </span>
+              </span>
+            </label>
+          )}
           {!sendEmail && tickets.some((t) => t.priceNaira > 0) && <p className="m-0 text-[13px] font-bold">People who pay will get no email from you, so they must keep what they see on screen.</p>}
           <label className={label}>Thank-you message<textarea className={area} rows={3} maxLength={500} value={f.thanksMessage} onChange={set("thanksMessage")} placeholder={isEvent ? "We look forward to seeing you." : "Your response has been sent."} /></label>
           <label className={label}>Send them to a link (optional)<input type="url" inputMode="url" className={input} maxLength={500} value={f.redirectUrl} onChange={set("redirectUrl")} placeholder="https://" /></label>
