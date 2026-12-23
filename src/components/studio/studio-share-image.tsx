@@ -21,7 +21,7 @@ export function studioShareImage() {
               </g>
             </svg>
             <div style={{ display: "flex", fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>
-              rezlify<span style={{ color: "#054f31", marginLeft: 12 }}>studio</span>
+              rezlify<span style={{ color: "#0a7a55", marginLeft: 12 }}>studio</span>
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
@@ -49,7 +49,7 @@ export function studioShareImage() {
                 fontWeight: 700,
               }}
             >
-              <div style={{ width: 18, height: 18, borderRadius: 9, background: i === 1 ? "#22d3a0" : "#054f31" }} />
+              <div style={{ width: 18, height: 18, borderRadius: 9, background: i === 1 ? "#22d3a0" : "#0a7a55" }} />
               {t}
             </div>
           ))}

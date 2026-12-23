@@ -13,7 +13,7 @@ const SAMPLE = { code: "AB12CD34EF", name: "Ada Bello", ticket: "Regular", check
 /** The organiser picks how guests' tickets look, seeing each with their own event on it. */
 export function TicketStyles({ event, value, onChange }: { event: EventView; value: TicketStyle; onChange: (style: TicketStyle) => void }) {
   const boxes = useRef<Partial<Record<TicketStyle, HTMLCanvasElement | null>>>({});
-  const accent = event.theme?.accent ?? "#054f31";
+  const accent = event.theme?.accent ?? "#0a7a55";
 
   useEffect(() => {
     let live = true;

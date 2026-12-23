@@ -41,7 +41,7 @@ export default function Image() {
 
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 92, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>
-            {site.headline.lead}&nbsp;<span style={{ color: "#054f31" }}>{site.headline.accent}</span>
+            {site.headline.lead}&nbsp;<span style={{ color: "#0a7a55" }}>{site.headline.accent}</span>
           </div>
           <div style={{ marginTop: 24, fontSize: 32, color: "#2b312f", maxWidth: 900, lineHeight: 1.35 }}>
             Phones, laptops, books, generators and more across Nigeria. Verified sellers, and your money is held until you confirm.

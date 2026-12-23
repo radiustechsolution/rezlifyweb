@@ -11,7 +11,7 @@ import { mockListings } from "@/lib/mock/listings";
  */
 
 const swatches = [
-  { name: "Primary green", token: "primary / brand-500", hex: "#054F31", className: "bg-brand-500" },
+  { name: "Primary green", token: "primary / brand-500", hex: "#0a7a55", className: "bg-brand-500" },
   { name: "Green mid", token: "brand-400", hex: "#3A8A60", className: "bg-brand-400" },
   { name: "Green soft", token: "brand-200", hex: "#A3CDB4", className: "bg-brand-200" },
   { name: "Green tint", token: "brand-50", hex: "#EAF4EE", className: "bg-brand-50" },

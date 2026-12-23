@@ -3,7 +3,7 @@ import { dayNumber, inkOn, longDate, monthShort, timeOf, yearOf, type EventView 
 
 /** The colours a page uses, worked out from the organiser's choices. */
 export function paint(event: Pick<EventView, "design" | "theme">) {
-  const accent = /^#[0-9a-fA-F]{6}$/.test(event.theme?.accent ?? "") ? event.theme!.accent! : "#054f31";
+  const accent = /^#[0-9a-fA-F]{6}$/.test(event.theme?.accent ?? "") ? event.theme!.accent! : "#0a7a55";
   const dark = event.design === "night" || Boolean(event.theme?.dark);
   return {
     accent,

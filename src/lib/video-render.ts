@@ -5,7 +5,7 @@ import type { StyleKey } from "./video-maker";
 export const VIDEO_W = 720;
 export const VIDEO_H = 1280;
 export const END_SECONDS = 3;
-const BRAND = "#054f31";
+const BRAND = "#0a7a55";
 
 export type Media = HTMLVideoElement | HTMLImageElement;
 export type MediaMap = Map<string, Media>;

@@ -3,33 +3,33 @@
 
 /* ------------------------------------------------------------------ */
 /* Rezlify design tokens                                               */
-/* Deep green (#054F31) is the primary colour for trust and brand,     */
+/* Deep green (#0a7a55) is the primary colour for trust and brand,     */
 /* ink for text and buttons, warm whites, amber only for Buy now.      */
 /* ------------------------------------------------------------------ */
 
 @theme {
-  /* Brand: deep green. brand-500 (#054F31) is the site's primary colour. */
-  --color-brand-50: #eaf4ee;
-  --color-brand-100: #cfe6d8;
-  --color-brand-200: #a3cdb4;
-  --color-brand-300: #6fae8a;
-  --color-brand-400: #3a8a60;
-  --color-brand-500: #054f31;
-  --color-brand-600: #04432a;
-  --color-brand-700: #033822;
-  --color-brand-800: #022c1b;
-  --color-brand-900: #022114;
+  /* Brand: deep green. brand-500 (#0a7a55) is the site's primary colour. */
+  --color-brand-50: #e8f6f0;
+  --color-brand-100: #c9ead9;
+  --color-brand-200: #98d5bb;
+  --color-brand-300: #5fbb95;
+  --color-brand-400: #2a9a73;
+  --color-brand-500: #0a7a55;
+  --color-brand-600: #086646;
+  --color-brand-700: #075339;
+  --color-brand-800: #05402c;
+  --color-brand-900: #042f20;
 
   /* Primary alias, for new code: bg-primary, text-primary, bg-primary-soft */
-  --color-primary: #054f31;
-  --color-primary-soft: #eaf4ee;
+  --color-primary: #0a7a55;
+  --color-primary-soft: #e8f6f0;
 
   /* Success (money safe, payment secured, released) follows the same green */
-  --color-success-50: #eaf4ee;
-  --color-success-200: #a3cdb4;
-  --color-success-500: #054f31;
-  --color-success-600: #04432a;
-  --color-success-700: #033822;
+  --color-success-50: #e8f6f0;
+  --color-success-200: #98d5bb;
+  --color-success-500: #0a7a55;
+  --color-success-600: #086646;
+  --color-success-700: #075339;
 
   /* Coin gold for the logo */
   --color-coin: #f5b52e;
@@ -349,15 +349,20 @@
   --color-ink-3: #cbd1ce;
   --color-muted: #a3aba7;
   --color-subtle: #7c847f;
-  --color-brand-50: #12261c;
-  --color-brand-100: #1b3a2a;
-  --color-brand-300: #6fae8a;
-  --color-brand-400: #4cbb86;
-  --color-brand-500: #2f9e6a;
-  --color-brand-600: #278a5b;
+  --color-brand-50: #10291f;
+  --color-brand-100: #17402f;
+  --color-brand-300: #5fc79d;
+  --color-brand-400: #55dcaa;
+  --color-brand-500: #3fd29b;
+  --color-brand-600: #34b886;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -4px rgb(0 0 0 / 0.4);
   --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 32px -12px rgb(0 0 0 / 0.6);
 }
+.builder-dark .bg-brand-500.text-white,
+.builder-dark .bg-brand-500 .text-white {
+  color: #06231a;
+}
+
 /* Buttons that are "ink" (light in dark mode) need dark words. */
 .builder-dark .bg-ink.text-white {
   color: #0b0f0e;

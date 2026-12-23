@@ -37,7 +37,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   });
   const [online, setOnline] = useState(Boolean(event.isOnline));
   const [design, setDesign] = useState(event.design);
-  const [theme, setTheme] = useState<Theme>({ accent: "#054f31", dark: false, rounded: true, header: true, ...event.theme });
+  const [theme, setTheme] = useState<Theme>({ accent: "#0a7a55", dark: false, rounded: true, header: true, ...event.theme });
   const [tickets, setTickets] = useState<Ticket[]>(event.tickets);
   const [questions, setQuestions] = useState<Draft[]>(event.questions.map((q) => ({ ...q, typed: q.options.join("\n") })));
   const [busy, setBusy] = useState(false);

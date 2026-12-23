@@ -57,7 +57,7 @@ export const DESIGNS: [Design, string, string][] = [
   ["ticket", "Ticket", "Like an admission pass"],
 ];
 
-export const ACCENTS = ["#054f31", "#1d3fbf", "#6b1f5c", "#b3261e", "#0b0f0e"];
+export const ACCENTS = ["#0a7a55", "#1d3fbf", "#6b1f5c", "#b3261e", "#0b0f0e"];
 
 /** Where guests open a page. */
 export const eventLink = (slug: string) => (process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? `https://www.rezlify.com/e/${slug}` : `/e/${slug}`);

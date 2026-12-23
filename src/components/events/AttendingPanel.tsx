@@ -139,7 +139,7 @@ export function AttendingPanel() {
 
 /** What the ready-made design prints. */
 function Details({ event, busy, onSave }: { event: OwnerEvent; busy: boolean; onSave: (body: unknown) => void }) {
-  const [f, setF] = useState({ title: event.title, venue: event.venue ?? "", city: event.city ?? "", startsAt: toBox(event.startsAt), accent: event.theme?.accent ?? "#054f31" });
+  const [f, setF] = useState({ title: event.title, venue: event.venue ?? "", city: event.city ?? "", startsAt: toBox(event.startsAt), accent: event.theme?.accent ?? "#0a7a55" });
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
 
   return (

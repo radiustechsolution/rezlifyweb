@@ -296,7 +296,7 @@ function Collage() {
       <div className="absolute -right-2 top-[50%] flex h-16 w-16 sm:top-[30%] sm:h-20 sm:w-20 rotate-[8deg] items-center justify-center rounded-[20px] bg-gradient-to-br from-brand-300 to-brand-500 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6),inset_0_2px_0_rgb(255_255_255/0.35)] sm:-right-5 lg:h-24 lg:w-24">
         <svg viewBox="0 0 24 24" className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12" fill="none" aria-hidden>
           <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z" fill="#fff" />
-          <path d="m8.8 12 2.2 2.2 4.2-4.4" stroke="#054f31" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="m8.8 12 2.2 2.2 4.2-4.4" stroke="#0a7a55" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
     </div>

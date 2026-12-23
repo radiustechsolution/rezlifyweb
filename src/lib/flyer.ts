@@ -121,7 +121,7 @@ export function drawFlyer(canvas: HTMLCanvasElement, { event, art, config, photo
     fitText(ctx, n.caps ? shown.toUpperCase() : shown, { x: n.x * width, y: n.y * height, w: n.w * width, h: n.h * height }, n.color, n.align);
   } else {
     // The ready-made flyer, in the event's colour.
-    const accent = /^#[0-9a-fA-F]{6}$/.test(event.theme?.accent ?? "") ? event.theme!.accent! : "#054f31";
+    const accent = /^#[0-9a-fA-F]{6}$/.test(event.theme?.accent ?? "") ? event.theme!.accent! : "#0a7a55";
     const ink = inkOn(accent);
     ctx.fillStyle = accent;
     ctx.fillRect(0, 0, width, height);

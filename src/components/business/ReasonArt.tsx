@@ -4,7 +4,7 @@
  */
 
 const INK = "#0b0f0e";
-const GREEN = "#054f31";
+const GREEN = "#0a7a55";
 const MID = "#3a8a60";
 const SOFT = "#a3cdb4";
 const PALE = "#cfe6d8";

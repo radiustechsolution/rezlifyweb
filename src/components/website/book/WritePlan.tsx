@@ -78,7 +78,7 @@ export function WritePlan({ plan, busy, error, onWrite, onCancel, fromIdea = fal
           ))}
         </div>
         <label className={cn("flex cursor-pointer items-start gap-3", fromIdea && "hidden")}>
-          <input type="checkbox" checked={scripture} disabled={busy} onChange={(e) => setScripture(e.target.checked)} className="mt-1 size-4 accent-[#054f31]" />
+          <input type="checkbox" checked={scripture} disabled={busy} onChange={(e) => setScripture(e.target.checked)} className="mt-1 size-4 accent-[#0a7a55]" />
           <span className="text-[13px]">
             <span className="block text-[14px] font-bold">Add supporting Bible verses</span>
             <span className="block text-muted">Off: only the verses the preacher read or quoted are put in. On: the AI may add up to three more per chapter that teach the same point. They are copied from the King James Version, and you should check that each one fits.</span>
