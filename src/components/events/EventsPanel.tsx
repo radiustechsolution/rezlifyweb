@@ -123,7 +123,7 @@ export function EventsPanel() {
   return (
     <div>
       <h1 className="m-0 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Events and forms</h1>
-      <p className="m-0 mt-1 text-sm text-muted">Free registration pages and forms, with as many responses as you need.</p>
+      <p className="m-0 mt-1 text-sm text-muted">Registration pages and forms, free or paid, with as many responses as you need.</p>
       {messages}
 
       <form className={`${card} mt-5 grid gap-3 sm:grid-cols-[auto_1fr_auto]`} onSubmit={(e) => { e.preventDefault(); void run(() => createEvent({ kind, title, tickets: kind === "event" ? [{ name: "Regular", price_naira: 0 }] : [] })); }}>

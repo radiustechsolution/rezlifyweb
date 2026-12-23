@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { removeLogoBackground } from "@/lib/logo-bg";
 import { ACCENTS, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
 import { shrinkImage } from "@/lib/shrink-image";
@@ -104,6 +105,35 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     }
   }
 
+  // The new logo is shown first; nothing is saved until it is accepted.
+  const [cut, setCut] = useState<{ file: File; url: string } | null>(null);
+
+  async function cutLogo() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/me/events/${event.id}/logo-file`);
+      if (!res.ok) throw new Error("The logo could not be opened. Upload it again.");
+      const file = await removeLogoBackground(await res.blob());
+      setCut({ file, url: URL.createObjectURL(file) });
+    } catch (e) {
+      setError(problem(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function dropCut() {
+    if (cut) URL.revokeObjectURL(cut.url);
+    setCut(null);
+  }
+
+  async function keepCut() {
+    if (!cut) return;
+    await picture("logo", cut.file);
+    dropCut();
+  }
+
   const preview = { ...event, ...f, isOnline: online, ...(online ? { venue: "Online", city: "" } : {}), design, theme, startsAt: fromBox(f.startsAt), endsAt: fromBox(f.endsAt), closedReason: null };
   const p = paint(preview);
 
@@ -135,25 +165,25 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           <label className={label}>Most {isEvent ? "guests" : "responses"} (leave empty for no limit)<input type="number" min={1} className={input} value={f.capacity} onChange={set("capacity")} /></label>
         </section>
 
-        {isEvent && (
+        {event.kind !== "flyer" && (
           <section className={cn(card, "grid gap-2")}>
-            <h2 className="m-0 text-[15px] font-extrabold">Tickets</h2>
+            <h2 className="m-0 text-[15px] font-extrabold">{isEvent ? "Tickets" : "Payment (optional)"}</h2>
             <p className="m-0 text-[13px] text-muted">
-              Leave the price empty for a free ticket. On paid tickets Rezlify keeps {event.money.feePercent}%{event.money.feePayer === "owner" ? ", and Paystack's charge (about 1.5%, plus ₦100 from ₦2,500) comes out of your share" : ""}. You are paid {event.money.releaseHours} hours after {event.money.releaseWhen === "after_event" ? "the event ends" : "each sale"}.
+              {isEvent ? "Leave the price empty for a free ticket." : "Add an amount only if this form should collect money."} On paid {isEvent ? "tickets" : "forms"} Rezlify keeps {event.money.feePercent}%{event.money.feePayer === "owner" ? ", and Paystack's charge (about 1.5%, plus ₦100 from ₦2,500) comes out of your share" : ""}. You are paid {event.money.releaseHours} hours after {!isEvent ? "each payment" : event.money.releaseWhen === "after_event" ? "the event ends" : "each sale"}.
             </p>
-            {event.money.sold > 0 && <p className="m-0 text-[13px] font-bold">{event.money.sold} sold. Your share so far: {naira(event.money.earned / 100)}.</p>}
+            {event.money.sold > 0 && <p className="m-0 text-[13px] font-bold">{event.money.sold} {isEvent ? "sold" : "paid"}. Your share so far: {naira(event.money.earned / 100)}.</p>}
             {tickets.some((t) => t.priceNaira > 0) && !event.money.hasBankAccount && (
               <p className="m-0 text-[13px] font-bold">Add your bank account under <a className="underline" href={studioHref("/account/website/earnings")}>Earnings</a> so you can be paid.</p>
             )}
             {tickets.map((t, i) => (
               <div key={t.id ?? `new-${i}`} className="flex flex-wrap gap-2 sm:flex-nowrap">
-                <input aria-label="Ticket name" className={cn(input, "min-w-0 flex-1 basis-full sm:basis-0")} value={t.name} maxLength={60} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} />
+                <input aria-label={isEvent ? "Ticket name" : "What they pay for"} className={cn(input, "min-w-0 flex-1 basis-full sm:basis-0")} value={t.name} maxLength={60} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} />
                 <input aria-label="Price in naira" type="number" min={0} inputMode="numeric" placeholder="Free" className={cn(input, "w-32 shrink-0")} value={t.priceNaira || ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, priceNaira: Math.max(0, Math.floor(Number(e.target.value) || 0)) } : x)))} />
                 <input aria-label="Number available" type="number" min={1} placeholder="No limit" className={cn(input, "w-32 shrink-0")} value={t.capacity ?? ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, capacity: Number(e.target.value) || null } : x)))} />
-                <button type="button" className={btn} aria-label="Remove ticket" onClick={() => setTickets(tickets.filter((_, n) => n !== i))}>✕</button>
+                <button type="button" className={btn} aria-label={isEvent ? "Remove ticket" : "Remove amount"} onClick={() => setTickets(tickets.filter((_, n) => n !== i))}>✕</button>
               </div>
             ))}
-            {tickets.length < 10 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setTickets([...tickets, { name: "", priceNaira: 0 }])}>Add ticket</button>}
+            {tickets.length < 10 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setTickets([...tickets, { name: isEvent ? "" : "Payment", priceNaira: 0 }])}>{isEvent ? "Add ticket" : "Add amount"}</button>}
           </section>
         )}
 
@@ -217,6 +247,16 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
                 </label>
                 <span className="text-[12px] text-muted">{url ? "Tap the picture to change it." : hint}</span>
                 {url && <button type="button" className={cn(btn, "justify-self-start")} disabled={busy} aria-label={`Remove ${name.toLowerCase()}`} onClick={() => void unpicture(kind)}>Remove</button>}
+                {kind === "logo" && url && !cut && <button type="button" className={cn(btn, "justify-self-start")} disabled={busy} onClick={() => void cutLogo()}>Remove background</button>}
+                {kind === "logo" && cut && (
+                  <div className="grid gap-2">
+                    <img src={cut.url} alt="Logo without its background" className="h-32 w-full rounded-[12px] border border-line object-contain p-2" style={{ background: "repeating-conic-gradient(#cfd4d2 0% 25%, #fff 0% 50%) 0 0 / 16px 16px" }} />
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className={primary} disabled={busy} onClick={() => void keepCut()}>Use this</button>
+                      <button type="button" className={btn} disabled={busy} onClick={dropCut}>Keep original</button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -69,7 +69,7 @@ export function EventPeople({ event }: { event: OwnerEvent }) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="m-0 font-bold">{r.name ?? `Response ${r.code}`}</p>
-                  <p className="m-0 text-[13px] text-muted">{[r.phone, r.email, r.ticket, isEvent ? r.code : null].filter(Boolean).join(" · ")}</p>
+                  <p className="m-0 text-[13px] text-muted">{[r.phone, r.email, r.ticket, isEvent || r.ticket ? r.code : null].filter(Boolean).join(" · ")}</p>
                 </div>
                 {isEvent && (r.checkedInAt ? <span className="text-[13px] font-bold">Checked in</span> : <button type="button" className={btn} onClick={() => void admit(r.code)}>Check in</button>)}
               </div>

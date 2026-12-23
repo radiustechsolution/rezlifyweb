@@ -18,6 +18,8 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   // Straight after registering, a guest chooses where to go next.
   const [choosing, setChoosing] = useState(false);
   const [after, setAfter] = useState<After | null>(null);
+  // Set when a form that takes money has been paid.
+  const [receipt, setReceipt] = useState("");
   const [notice, setNotice] = useState("");
 
   // Back from Paystack: ask until the payment is confirmed.
@@ -33,6 +35,15 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
       if (body?.status === "paid" && body.data) {
         const mine = camelKeys<MyTicket>(body.data);
         setNotice("");
+        if (event.kind === "form") {
+          setReceipt(mine.code);
+          setAfter(mine.after ?? null);
+          setDone(true);
+          try {
+            window.localStorage.removeItem(`rz-form-${event.slug}`);
+          } catch {}
+          return;
+        }
         setTicket(mine);
         setChoosing(Boolean(event.flyer));
         try {
@@ -54,7 +65,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
       live = false;
       window.clearTimeout(timer);
     };
-  }, [event.slug, event.flyer]);
+  }, [event.slug, event.kind, event.flyer]);
 
   // Coming back: show the ticket from the link, or the one kept on this phone.
   useEffect(() => {
@@ -110,9 +121,10 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           <TicketView event={event} ticket={ticket} p={p} onAnother={() => { setTicket(null); setFilling(true); try { window.localStorage.removeItem(key); } catch {} }} />
         ) : done ? (
           <div className="grid gap-4 py-24 text-center">
-            <h1 className="m-0 text-3xl font-extrabold">Thank you</h1>
+            <h1 className="m-0 text-3xl font-extrabold">{receipt ? "Payment received" : "Thank you"}</h1>
+            {receipt && <p className="m-0 font-mono text-lg font-bold tracking-widest">{receipt}</p>}
             <p className="m-0 whitespace-pre-line" style={{ color: p.soft }}>{after?.message || `Your response to ${event.title} has been sent.`}</p>
-            {after && <Next after={after} p={p} auto />}
+            {after && <Next after={after} p={p} auto={!receipt} />}
           </div>
         ) : (
           <>
@@ -164,6 +176,19 @@ function WhereNext({ event, ticket, p, onTicket }: { event: EventView; ticket: M
   );
 }
 
+type Who = { name: string; phone: string; email: string; wantsUpdates: boolean; website: string };
+
+function WhoFields({ who, setWho, price, isEvent, className, style }: { who: Who; setWho: (w: Who) => void; price: number; isEvent: boolean; className: string; style: React.CSSProperties }) {
+  const label = "grid gap-1.5 text-sm font-bold";
+  return (
+    <>
+          <label className={label}>Your name<input required minLength={2} maxLength={80} autoComplete="name" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} className={className} style={style} /></label>
+          <label className={label}>Phone number<input type="tel" autoComplete="tel" inputMode="tel" placeholder="0803 123 4567" value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} className={className} style={style} /></label>
+          <label className={label}>{price ? (isEvent ? "Email (your ticket is sent here)" : "Email (your receipt is sent here)") : "Email (or instead of phone)"}<input required={price > 0} type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={className} style={style} /></label>
+    </>
+  );
+}
+
 function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; jump: boolean; onDone: (t: MyTicket | null) => void }) {
   const open = event.tickets.filter((t) => !t.soldOut);
   const [ticketId, setTicketId] = useState(open[0]?.id ?? null);
@@ -173,6 +198,8 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const isEvent = event.kind === "event";
   const price = event.tickets.find((t) => t.id === ticketId)?.priceNaira ?? 0;
   const draftKey = `rz-form-${event.slug}`;
+  // Paying needs a name and an email, on a form as much as on an event.
+  const asksWho = isEvent || price > 0;
   const [who, setWho] = useState({ name: "", phone: "", email: "", wantsUpdates: false, website: "" });
 
   // What was typed is kept on the phone, so a dropped network or a closed tab loses nothing.
@@ -227,23 +254,20 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   return (
     <form onSubmit={send} className={isEvent ? "grid gap-4 p-5" : "grid gap-3"} style={isEvent ? { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` } : undefined} ref={(el) => { if (el && isEvent && jump && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
       {event.tickets.length > 0 && (
+        <div className={isEvent ? "contents" : "grid gap-4 p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
         <fieldset className="m-0 grid gap-2 border-0 p-0">
-          <legend className="mb-2 text-sm font-bold">Ticket</legend>
+          <legend className="mb-2 text-sm font-bold">{isEvent ? "Ticket" : "Payment"}</legend>
           {event.tickets.map((t) => (
             <label key={t.id} className="flex items-center justify-between gap-3 rounded-[14px] border-2 px-4 py-3.5" style={{ borderColor: ticketId === t.id ? p.ink : p.line, opacity: t.soldOut ? 0.5 : 1 }}>
               <span className="flex items-center gap-2.5 font-bold"><input type="radio" name="ticket" checked={ticketId === t.id} disabled={t.soldOut} onChange={() => setTicketId(t.id ?? null)} />{t.name}</span>
-              <span className="font-bold">{t.soldOut ? "Sold out" : t.priceNaira ? naira(t.priceNaira) : "Free"}</span>
+              <span className="font-bold">{t.soldOut ? "Sold out" : t.priceNaira ? naira(t.priceNaira) : isEvent ? "Free" : "No payment"}</span>
             </label>
           ))}
         </fieldset>
+        {!isEvent && asksWho && <WhoFields who={who} setWho={setWho} price={price} isEvent={isEvent} className={field} style={style} />}
+        </div>
       )}
-      {isEvent && (
-        <>
-          <label className={label}>Your name<input required minLength={2} maxLength={80} autoComplete="name" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} className={field} style={style} /></label>
-          <label className={label}>Phone number<input type="tel" autoComplete="tel" inputMode="tel" placeholder="0803 123 4567" value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} className={field} style={style} /></label>
-          <label className={label}>{price ? "Email (your ticket is sent here)" : "Email (or instead of phone)"}<input required={price > 0} type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
-        </>
-      )}
+      {isEvent && <WhoFields who={who} setWho={setWho} price={price} isEvent={isEvent} className={field} style={style} />}
       {/* A form gives every question its own card. */}
       {event.questions.map((q) => (
         <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>

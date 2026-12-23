@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ path?: string[] }> };
 
 const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
-  GET: new RegExp(`^(|${ID}|${ID}/registrations(\\.csv)?)$`),
+  GET: new RegExp(`^(|${ID}|${ID}/registrations(\\.csv)?|${ID}/logo-file)$`),
   POST: new RegExp(`^(|${ID}/(duplicate|images|checkin|flyer))$`),
   PATCH: new RegExp(`^${ID}$`),
   DELETE: new RegExp(`^${ID}(/flyer|/images/(banner|logo))?$`),
@@ -19,6 +19,18 @@ async function pass(request: NextRequest, { params }: Ctx) {
   const method = request.method;
   if (!ALLOWED[method]?.test(rest)) return NextResponse.json({ message: "Not found." }, { status: 404 });
   const path = `/me/events${rest ? `/${rest}` : ""}`;
+
+  // The logo itself, from our own address, so the browser may work on it.
+  if (rest.endsWith("/logo-file")) {
+    const token = (await cookies()).get(TOKEN_COOKIE)?.value;
+    if (!token) return NextResponse.json({ message: "Please sign in to continue." }, { status: 401 });
+    const event = await fetch(`${API_URL}/me/events/${rest.split("/")[0]}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store" });
+    const url = event.ok ? (await event.json())?.data?.logo_url : null;
+    const file = url ? await fetch(new URL(url, API_URL), { cache: "no-store" }) : null;
+    const type = file?.headers.get("content-type") ?? "";
+    if (!file?.ok || !type.startsWith("image/")) return NextResponse.json({ message: "No logo." }, { status: 404 });
+    return new NextResponse(file.body, { headers: { "Content-Type": type, "Cache-Control": "private, no-store" } });
+  }
 
   // The spreadsheet is a file, not JSON.
   if (rest.endsWith(".csv")) {
