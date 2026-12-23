@@ -15,6 +15,7 @@ export type EventView = {
   title: string;
   subtitle?: string | null;
   contactPhone?: string | null;
+  maxPerBooking?: number;
   description: string | null;
   venue: string | null;
   city: string | null;

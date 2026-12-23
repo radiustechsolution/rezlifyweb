@@ -53,6 +53,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const questionDrag = useQuestionDrag(questions, setQuestions);
   const [flyerOn, setFlyerOn] = useState(event.flyerOn);
   const [flyerWhen, setFlyerWhen] = useState(event.flyerWhen ?? "after");
+  const [maxPerBooking, setMaxPerBooking] = useState(event.maxPerBooking ?? 5);
   const [contactOn, setContactOn] = useState(Boolean(event.contactPhone));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -71,6 +72,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         title: f.title,
         subtitle: f.subtitle.trim() || null,
         contact_phone: contactOn ? f.contactPhone.trim() || null : null,
+        ...(isEvent ? { max_per_booking: maxPerBooking } : {}),
         description: f.description || null,
         is_online: online,
         thanks_message: f.thanksMessage.trim() || null,
@@ -335,6 +337,15 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
             <span>{isEvent ? "Email the ticket to guests who give an email address" : "Email a confirmation to people who respond"}</span>
           </label>
+          {isEvent && !onePerPerson && (
+            <label className={label}>Most tickets one person can book
+              <select className={input} value={maxPerBooking} onChange={(e) => setMaxPerBooking(Number(e.target.value))}>
+                {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>{n === 1 ? "1 (only themselves)" : n}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {(!isEvent || tickets.some((t) => t.priceNaira > 0)) && (
             <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={onePerPerson} onChange={(e) => setOnePerPerson(e.target.checked)} />

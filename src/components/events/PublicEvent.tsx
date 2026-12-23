@@ -227,7 +227,8 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const isEvent = event.kind === "event";
   const price = event.tickets.find((t) => t.id === ticketId)?.priceNaira ?? 0;
   const [others, setOthers] = useState<string[]>([]);
-  const groups = isEvent && !event.onePerPerson;
+  const most = event.maxPerBooking ?? 5;
+  const groups = isEvent && !event.onePerPerson && most > 1;
   const draftKey = `rz-form-${event.slug}`;
   // Paying needs a name and an email, on a form as much as on an event.
   const asksWho = isEvent || price > 0;
@@ -263,7 +264,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       const res = await fetch(`/api/events/${event.slug}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, others: groups ? others.map((n) => n.trim()) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
+        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, others: groups ? others.slice(0, most - 1).map((n) => n.trim()) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
@@ -314,7 +315,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
           <label className={label}>Email (we&apos;ll send you a confirmation)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
         </div>
       )}
-      {groups && <OtherPeople names={others} onChange={setOthers} paid={price > 0} p={p} />}
+      {groups && <OtherPeople names={others} onChange={setOthers} paid={price > 0} most={most} p={p} />}
       {/* A form gives every question its own card. */}
       {visible(event.questions, answers).map((q) => (
         <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>

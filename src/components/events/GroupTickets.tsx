@@ -3,8 +3,8 @@ import type { Paint } from "./EventDesigns";
 
 export const ID_NOTE = "Each person may be asked for a means of identification matching the name on their ticket, at the venue or when joining online.";
 
-/** Names of the other people being registered or paid for. */
-export function OtherPeople({ names, onChange, paid, p }: { names: string[]; onChange: (names: string[]) => void; paid: boolean; p: Paint }) {
+/** Names of the other people being registered or paid for. `most` is the organiser's limit for one booking, the booker included. */
+export function OtherPeople({ names, onChange, paid, most, p }: { names: string[]; onChange: (names: string[]) => void; paid: boolean; most: number; p: Paint }) {
   return (
     <div className="grid gap-3">
       {names.map((name, i) => (
@@ -16,7 +16,7 @@ export function OtherPeople({ names, onChange, paid, p }: { names: string[]; onC
           <button type="button" aria-label={`Remove person ${i + 2}`} className="justify-self-end text-[13px] font-bold underline" onClick={() => onChange(names.filter((_, j) => j !== i))}>Remove</button>
         </div>
       ))}
-      {names.length < 4 && (
+      {names.length < most - 1 && (
         <button type="button" className="h-12 rounded-full border-2 border-dashed text-sm font-bold" style={{ borderColor: p.line }} onClick={() => onChange([...names, ""])}>
           + {paid ? "Buy for another person" : "Register another person"}
         </button>
