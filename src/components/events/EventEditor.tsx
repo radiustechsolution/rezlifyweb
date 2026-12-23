@@ -33,6 +33,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [f, setF] = useState({
     title: event.title,
     subtitle: event.subtitle ?? "",
+    shortCode: event.shortCode ?? "",
     contactPhone: event.contactPhone ?? "",
     description: event.description ?? "",
     venue: event.venue ?? "",
@@ -72,6 +73,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
       await saveEvent(event.id, {
         title: f.title,
         subtitle: f.subtitle.trim() || null,
+        short_code: f.shortCode.replace(/^-+|-+$/g, "") || null,
         contact_phone: contactOn ? f.contactPhone.trim() || null : null,
         ...(isEvent ? { max_per_booking: maxPerBooking, group_fields: groupFields } : {}),
         description: f.description || null,
@@ -168,6 +170,13 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         <section className={cn(card, "grid gap-3")}>
           <label className={label}>Name<input className={input} value={f.title} onChange={set("title")} maxLength={120} /></label>
           <label className={label}>Subtitle (optional)<input className={input} value={f.subtitle} onChange={set("subtitle")} maxLength={160} placeholder="One short line under the name" /></label>
+          <label className={label}>Short link (optional)
+            <span className="flex items-center gap-2">
+              <span className="shrink-0 text-[13px] font-normal text-muted">rezlify.com/s/</span>
+              <input className={input} value={f.shortCode} maxLength={40} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="agent2027" onChange={(e) => setF((now) => ({ ...now, shortCode: e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-") }))} />
+            </span>
+            <span className="text-[12px] font-normal text-muted">Save, then use Share to send it. Changing it stops the old short link working.</span>
+          </label>
           <div className={label}>Description<DescriptionBox className={area} value={f.description} onChange={(description) => setF((now) => ({ ...now, description }))} /></div>
           <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={contactOn} onChange={(e) => setContactOn(e.target.checked)} />

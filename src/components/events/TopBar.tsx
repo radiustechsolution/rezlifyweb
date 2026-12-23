@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { eventLink, type EventView } from "@/lib/events";
+import { shareLink, type EventView } from "@/lib/events";
 import type { Paint } from "./EventDesigns";
 
 /** Stays at the top of a guest's page: whose it is, sharing it, and the way to register. */
@@ -9,7 +9,7 @@ export function TopBar({ event, p, width, action, onAction }: { event: EventView
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = new URL(eventLink(event.slug), window.location.origin).toString();
+    const url = new URL(shareLink(event), window.location.origin).toString();
     if (navigator.share) {
       await navigator.share({ title: event.title, url }).catch(() => undefined);
       return;

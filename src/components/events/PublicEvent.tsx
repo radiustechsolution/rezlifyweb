@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
-import { eventLink, naira, type EventView, type After, type MyTicket, type Question, type OtherPerson } from "@/lib/events";
+import { eventLink, shareLink, naira, type EventView, type After, type MyTicket, type Question, type OtherPerson } from "@/lib/events";
 import { loadImage } from "@/lib/flyer";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { ticketData } from "./ticket-data";
@@ -479,7 +479,7 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
         ? <a href={ticket.joinUrl} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Join event</a>
         : <p className="m-0 text-center text-sm font-bold">The meeting link isn&apos;t added yet. Open this ticket again closer to the time.</p>)}
       {event.flyer && <Link href={`/e/${event.slug}/flyer`} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
-      <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${eventLink(event.slug)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
+      <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${shareLink(event)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
       <ContactOrganiser phone={event.contactPhone} title={event.title} line={p.line} />
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>
     </div>

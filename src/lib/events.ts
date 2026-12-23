@@ -14,6 +14,7 @@ export type EventView = {
   kind: "event" | "form" | "flyer";
   title: string;
   subtitle?: string | null;
+  shortCode?: string | null;
   contactPhone?: string | null;
   maxPerBooking?: number;
   groupFields?: GroupFields;
@@ -122,3 +123,6 @@ type Ask = "off" | "optional" | "required";
 /** What is asked about each extra person in a booking. Their name is always asked. */
 export type GroupFields = { email: Ask; phone: Ask; questions: boolean };
 export type OtherPerson = { name: string; email: string; phone: string; answers: Record<string, string | string[]> };
+
+/** The link to give people: the short one when the organiser has chosen an ending. */
+export const shareLink = (e: { slug: string; shortCode?: string | null }) => (e.shortCode ? eventLink(e.slug).replace(`/e/${e.slug}`, `/s/${e.shortCode}`) : eventLink(e.slug));

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BuilderLoading } from "@/components/website/builder/BuilderLoading";
-import { checkIn, createEvent, eventLink, fetchEvents, hostAgain, type OwnerEvent } from "@/lib/events";
+import { checkIn, createEvent, shareLink, fetchEvents, hostAgain, type OwnerEvent } from "@/lib/events";
 import { useSessionStatus } from "@/lib/session";
 import { studioHref } from "@/lib/studio-host";
 import { EventEditor } from "./EventEditor";
@@ -74,7 +74,7 @@ export function EventsPanel() {
   }
 
   async function share(event: OwnerEvent) {
-    const url = new URL(eventLink(event.slug), window.location.origin).toString();
+    const url = new URL(shareLink(event), window.location.origin).toString();
     try {
       if (navigator.share) await navigator.share({ title: event.title, url });
       else {
