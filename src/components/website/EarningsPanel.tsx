@@ -5,15 +5,10 @@ import { useEffect, useState } from "react";
 import { useSessionStatus } from "@/lib/session";
 import { studioHref } from "@/lib/studio-host";
 import { BuilderLoading } from "./builder/BuilderLoading";
+import { MoneyHistory } from "./MoneyHistory";
 import { fetchAllEarnings, type AllEarnings } from "@/lib/site-earnings";
 
 const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
-const STATUS: Record<string, string> = { successful: "Sent", processing: "Sending", failed: "Will retry" };
-
-function day(iso: string | null) {
-  const d = iso ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-NG", { day: "numeric", month: "short" }) : "";
-}
 
 const box = "rounded-[16px] border border-line bg-card p-4";
 const label = "text-[12px] font-semibold uppercase tracking-wide text-muted";
@@ -121,22 +116,7 @@ export function EarningsPanel() {
             ))}
           </ul>
 
-          <h2 className="mt-6 text-lg font-extrabold">Recent payments to you</h2>
-          {data.recent.length === 0 ? (
-            <p className="mt-2 rounded-[12px] border border-dashed border-line-strong p-6 text-center text-sm text-muted">Nothing has been sent yet.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-line rounded-[16px] border border-line bg-card">
-              {data.recent.map((p, i) => (
-                <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold">{p.label ?? (p.source === "book" ? "Book sale" : p.source === "event" ? "Event tickets" : "Website order")}</span>
-                    <span className="text-[13px] text-muted">{p.source === "book" ? "Book" : p.source === "event" ? "Event" : "Website"} · {STATUS[p.status] ?? p.status} {day(p.at)}</span>
-                  </span>
-                  <span className="font-bold">{naira(p.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <MoneyHistory />
         </>
       )}
     </div>
