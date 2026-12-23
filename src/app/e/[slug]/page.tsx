@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PublicEvent } from "@/components/events/PublicEvent";
 import { getEvent } from "@/lib/server/events";
 
@@ -23,6 +23,7 @@ export default async function EventPage({ params, searchParams }: Props) {
   const event = await getEvent((await params).slug);
   if (event === null) notFound();
   if (event === "down") return <p className="p-16 text-center">We can&apos;t open this page right now. Please try again in a moment.</p>;
+  if (event.kind === "flyer") redirect(`/e/${event.slug}/flyer`);
   const t = (await searchParams).t;
   return <PublicEvent event={event} code={t && /^[A-Za-z0-9]{10}$/.test(t) ? t : null} />;
 }

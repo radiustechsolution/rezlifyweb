@@ -25,7 +25,8 @@ export function EventsPanel() {
   const load = useCallback(async () => {
     try {
       const events = await fetchEvents();
-      setList(events);
+      // Flyers made on their own live under I Will Attend.
+      setList(events.filter((e) => e.kind !== "flyer"));
       return events;
     } catch (e) {
       setError(problem(e));

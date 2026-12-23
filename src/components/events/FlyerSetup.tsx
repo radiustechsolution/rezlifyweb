@@ -78,7 +78,7 @@ export function FlyerSetup({ event, onChanged }: { event: OwnerEvent; onChanged:
   const boxClass = "absolute cursor-move touch-none border-2 border-dashed border-brand-500";
 
   return (
-    <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_1fr]">
+    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 [&_*]:min-w-0 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
       <div className="relative" onPointerMove={move} onPointerUp={() => (grab.current = null)} onPointerCancel={() => (grab.current = null)}>
         <canvas ref={canvas} role="img" aria-label="Flyer preview" className="block w-full rounded-[12px] border border-line" />
         {shownArt && (
@@ -97,11 +97,11 @@ export function FlyerSetup({ event, onChanged }: { event: OwnerEvent; onChanged:
         <section className={cn(card, "grid gap-3")}>
           <h2 className="m-0 text-[15px] font-extrabold">&quot;I will be attending&quot; flyer</h2>
           <p className="m-0 text-[13px] text-muted">Guests add their photo and name, then share it. {event.flyersMade} saved or shared so far.</p>
-          <label className="flex items-center gap-2 text-sm font-bold">
+          {event.kind !== "flyer" && <label className="flex items-center gap-2 text-sm font-bold">
             <input type="checkbox" checked={event.flyerOn} disabled={busy} onChange={(e) => void run(() => saveEvent(event.id, { flyer_on: e.target.checked }), e.target.checked ? "The flyer is on." : "The flyer is off.")} />
             Let guests make a flyer
-          </label>
-          {event.flyerOn && event.status === "draft" && <p className="m-0 text-[13px] font-bold">Publish the event to share the flyer link.</p>}
+          </label>}
+          {event.flyerOn && event.status === "draft" && <p className="m-0 text-[13px] font-bold">{event.kind === "flyer" ? "Publish to get your link." : "Publish the event to share the flyer link."}</p>}
           {event.flyerOn && event.status !== "draft" && <a className={cn(btn, "justify-self-start")} href={`${eventLink(event.slug)}/flyer`} target="_blank" rel="noopener">Open the flyer page</a>}
         </section>
 

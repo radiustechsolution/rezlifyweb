@@ -13,6 +13,7 @@ const TOOLS = [
   ["book", "Books", "Turn a recording or your writing into a book with chapters, a cover and a PDF."],
   ["photo", "Galleries", "Share photos with clients through a private link."],
   ["ticket", "Events and forms", "Free registration pages and forms, with tickets and check-in."],
+  ["photo", "I Will Attend", "Guests add their photo and name to your flyer and share it."],
   ["bag", "Orders", "Sell products and books, and follow every order."],
 ] as const;
 

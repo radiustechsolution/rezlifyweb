@@ -96,7 +96,7 @@ export function FlyerMaker({ event }: { event: EventView }) {
   return (
     <div className="min-h-dvh px-3 py-4" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
       <main className="mx-auto grid max-w-md gap-4">
-        <Link href={`/e/${event.slug}`} className="text-sm font-bold underline">← {event.title}</Link>
+        {event.kind === "flyer" ? <p className="m-0 text-sm font-bold">{event.title}</p> : <Link href={`/e/${event.slug}`} className="text-sm font-bold underline">← {event.title}</Link>}
         <h1 className="m-0 text-[30px] font-extrabold leading-tight tracking-tight">Tell people you&apos;ll be there</h1>
         <canvas
           ref={canvas}

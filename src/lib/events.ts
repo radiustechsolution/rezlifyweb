@@ -9,7 +9,7 @@ export type Ticket = { id?: number; name: string; priceNaira: number; capacity?:
 
 export type EventView = {
   slug: string;
-  kind: "event" | "form";
+  kind: "event" | "form" | "flyer";
   title: string;
   description: string | null;
   venue: string | null;
