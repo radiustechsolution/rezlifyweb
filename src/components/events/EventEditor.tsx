@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TicketStyles } from "./TicketStyles";
 import { styleOf, toneOf } from "@/lib/ticket-image";
 import { removeLogoBackground } from "@/lib/logo-bg";
-import { ACCENTS, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
+import { ACCENTS, checkShortLink, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
 import { shrinkImage } from "@/lib/shrink-image";
 import { cn } from "@/lib/utils";
@@ -64,6 +64,24 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const isEvent = event.kind === "event";
   const [sendEmail, setSendEmail] = useState(event.sendEmail ?? isEvent);
   const [onePerPerson, setOnePerPerson] = useState(event.onePerPerson ?? false);
+
+  // A new short link has to be confirmed free before anything can be saved.
+  const link = f.shortCode.replace(/^-+|-+$/g, "");
+  const newLink = link !== "" && link !== (event.shortCode ?? "");
+  const [linkCheck, setLinkCheck] = useState({ code: "", ok: false, message: "" });
+  const [linkTry, setLinkTry] = useState(0);
+  const checked = newLink && linkCheck.code === link;
+  const linkBlocked = newLink && !(checked && linkCheck.ok);
+  useEffect(() => {
+    if (!newLink) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      checkShortLink(link, event.id)
+        .then((r) => { if (!stale) setLinkCheck({ code: link, ok: r.available, message: r.message }); })
+        .catch(() => { if (!stale) setLinkCheck({ code: link, ok: false, message: "We couldn't check that link." }); });
+    }, 400);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [link, newLink, linkTry, event.id]);
 
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
   const question = (i: number, change: Partial<Draft>) => setQuestions(questions.map((q, n) => (n === i ? { ...q, ...change } : q)));
@@ -179,6 +197,12 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
               <span className="shrink-0 text-[13px] font-normal text-muted">rezlify.com/s/</span>
               <input className={input} value={f.shortCode} maxLength={40} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="agent2027" onChange={(e) => setF((now) => ({ ...now, shortCode: e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-") }))} />
             </span>
+            {newLink && (
+              <span role="status" className={cn("text-[12px] font-bold", !checked ? "text-muted" : linkCheck.ok ? "text-brand-500" : "text-red-600")}>
+                {checked ? linkCheck.message : "Checking…"}
+                {checked && !linkCheck.ok && <button type="button" className="ml-2 underline" onClick={(e) => { e.preventDefault(); setLinkCheck({ code: "", ok: false, message: "" }); setLinkTry((t) => t + 1); }}>Check again</button>}
+              </span>
+            )}
             <span className="text-[12px] font-normal text-muted">Save, then use Share to send it. Changing it stops the old short link working.</span>
           </label>
           <div className={label}>Description<DescriptionBox className={area} value={f.description} onChange={(description) => setF((now) => ({ ...now, description }))} /></div>
@@ -433,9 +457,10 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
 
         {error && <p role="alert" className="m-0 text-sm font-bold text-red-600">{error}</p>}
         <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-card py-3">
-          <button type="button" disabled={busy} className={primary} onClick={() => void save(event.status === "open" ? undefined : "open")}>{event.status === "open" ? "Save changes" : "Publish"}</button>
-          {event.status !== "open" && <button type="button" disabled={busy} className={btn} onClick={() => void save()}>Save draft</button>}
-          {event.status === "open" && <button type="button" disabled={busy} className={btn} onClick={() => void save("closed")}>Close registration</button>}
+          {linkBlocked && <p className="m-0 w-full text-[13px] font-bold text-red-600">{checked ? "Fix or clear the short link to save." : "Checking the short link…"}</p>}
+          <button type="button" disabled={busy || linkBlocked} className={primary} onClick={() => void save(event.status === "open" ? undefined : "open")}>{event.status === "open" ? "Save changes" : "Publish"}</button>
+          {event.status !== "open" && <button type="button" disabled={busy || linkBlocked} className={btn} onClick={() => void save()}>Save draft</button>}
+          {event.status === "open" && <button type="button" disabled={busy || linkBlocked} className={btn} onClick={() => void save("closed")}>Close registration</button>}
           {event.status !== "draft" && <a className={btn} href={eventLink(event.slug)} target="_blank" rel="noopener">View page</a>}
           {event.registered === 0 && <button type="button" disabled={busy} className={cn(btn, "ml-auto text-red-600")} onClick={() => { if (window.confirm("Delete this for good?")) void removeEvent(event.id).then(onDeleted).catch((e) => setError(problem(e))); }}>Delete</button>}
         </div>

@@ -94,6 +94,7 @@ export const fetchEvents = () => call<{ data: OwnerEvent[] }>(base).then((r) => 
 export const fetchEvent = (id: string) => call<{ data: OwnerEvent }>(`${base}/${id}`).then((r) => r.data);
 export const createEvent = (body: unknown) => call<{ data: OwnerEvent }>(base, json("POST", body)).then((r) => r.data);
 export const saveEvent = (id: string, body: unknown) => call<{ data: OwnerEvent }>(`${base}/${id}`, json("PATCH", body)).then((r) => r.data);
+export const checkShortLink = (code: string, event: string) => call<{ available: boolean; message: string }>(`/api/me/short-link?code=${encodeURIComponent(code)}&event=${event}`);
 export const removeEvent = (id: string) => call(`${base}/${id}`, json("DELETE"));
 export const hostAgain = (id: string) => call<{ data: OwnerEvent }>(`${base}/${id}/duplicate`, json("POST")).then((r) => r.data);
 export const fetchPeople = (id: string, page: number, search: string) => call<People>(`${base}/${id}/registrations?page=${page}&search=${encodeURIComponent(search)}`);
