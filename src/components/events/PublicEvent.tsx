@@ -9,6 +9,8 @@ import { loadImage } from "@/lib/flyer";
 import { studioHref } from "@/lib/studio-host";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { ticketData } from "./ticket-data";
+import { TopBar } from "./TopBar";
+import { ContactOrganiser } from "./ContactOrganiser";
 import { ThankYou } from "./ThankYou";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
@@ -118,6 +120,16 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
 
   return (
     <div className="min-h-dvh px-3 py-4 lg:py-10" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
+      <TopBar
+        event={event}
+        p={p}
+        width={width.split(" ").filter((c) => c.includes("max-w")).join(" ")}
+        action={event.kind === "event" && !ticket && !done && !event.closedReason ? (event.tickets.length ? "Get ticket" : "Register") : null}
+        onAction={() => {
+          setFilling(true);
+          window.setTimeout(() => document.getElementById("register")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+        }}
+      />
       <main className={`mx-auto grid gap-4 ${width}`}>
         {ticket && choosing ? (
           <WhereNext event={event} ticket={ticket} p={p} onTicket={() => { setChoosing(false); window.scrollTo({ top: 0 }); }} />
@@ -133,16 +145,16 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
         ) : (
           <>
             {notice && <p role="status" className={`m-0 rounded-[14px] border p-4 font-bold ${split ? "lg:col-span-2" : ""}`} style={{ borderColor: p.line }}>{notice}</p>}
-            <EventHero event={event} action={action} />
-            {event.flyer && event.flyerWhen === "both" && !filling && <Link href={`/e/${event.slug}/flyer`} className="py-2 text-center text-sm font-bold underline">Make your &quot;I will be attending&quot; flyer</Link>}
+            <EventHero event={event} action={action} noLogo />
+            {event.flyer && event.flyerWhen === "both" && !filling && <Link href={`/e/${event.slug}/flyer`} className={`py-2 text-center text-sm font-bold underline ${split ? "lg:order-1 lg:col-span-2" : ""}`}>Make your &quot;I will be attending&quot; flyer</Link>}
             {!event.closedReason && (
-              <div className={filling ? "" : "hidden lg:block"}>
+              <div id="register" className={`scroll-mt-20 ${filling ? "" : "hidden lg:block"}`}>
                 <RegisterForm event={event} p={p} jump={filling} onDone={registered} />
               </div>
             )}
           </>
         )}
-        <a href="https://www.rezlify.com" className={`py-4 text-center text-[12px] no-underline ${split ? "lg:col-span-2" : ""}`} style={{ color: p.soft }}>Powered by Rezlify</a>
+        <a href="https://www.rezlify.com" className={`py-4 text-center text-[12px] no-underline ${split ? "lg:order-2 lg:col-span-2" : ""}`} style={{ color: p.soft }}>Powered by Rezlify</a>
       </main>
     </div>
   );
@@ -458,6 +470,7 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
         : <p className="m-0 text-center text-sm font-bold">The meeting link isn&apos;t added yet. Open this ticket again closer to the time.</p>)}
       {event.flyer && <Link href={`/e/${event.slug}/flyer`} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
       <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${eventLink(event.slug)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
+      <ContactOrganiser phone={event.contactPhone} title={event.title} line={p.line} />
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>
       {scanned && <a href={`${studioHref("/account/events")}?checkin=${ticket.code}&slug=${event.slug}`} className="text-center text-[13px]" style={{ color: p.soft }}>Organiser? Check this guest in</a>}
     </div>

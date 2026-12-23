@@ -14,6 +14,7 @@ export type EventView = {
   kind: "event" | "form" | "flyer";
   title: string;
   subtitle?: string | null;
+  contactPhone?: string | null;
   description: string | null;
   venue: string | null;
   city: string | null;

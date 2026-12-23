@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { dayNumber, inkOn, longDate, monthShort, timeOf, yearOf, type EventView } from "@/lib/events";
 import { RichText } from "./RichText";
+import { ContactOrganiser } from "./ContactOrganiser";
 
 /** The colours a page uses, worked out from the organiser's choices. */
 export function paint(event: Pick<EventView, "design" | "theme">) {
@@ -22,18 +23,19 @@ export function paint(event: Pick<EventView, "design" | "theme">) {
 export type Paint = ReturnType<typeof paint>;
 
 /** The top of the page in the chosen design: everything above the registration form. */
-export function EventHero({ event, action }: { event: EventView; action?: ReactNode }) {
+export function EventHero({ event, action, noLogo }: { event: EventView; action?: ReactNode; noLogo?: boolean }) {
   const p = paint(event);
   const where = [event.venue, event.city].filter(Boolean).join(", ");
   const when = event.startsAt ? `${longDate(event.startsAt)} · ${timeOf(event.startsAt)}` : "";
   const head: CSSProperties = p.header ? { background: p.accent, color: p.onAccent } : { background: p.card, color: p.ink };
-  const logo = event.logoUrl ? <img src={event.logoUrl} alt="" className="h-11 w-auto max-w-40 self-start object-contain" /> : null;
+  const logo = event.logoUrl && !noLogo ? <img src={event.logoUrl} alt="" className="h-11 w-auto max-w-40 self-start object-contain" /> : null;
   // Every design opens the same way: the picture, shown in its own shape up to a sensible height.
   const header = event.bannerUrl ? (
     <img src={event.bannerUrl} alt="" className={`block h-auto w-full object-cover ${event.kind === "form" ? "max-h-56" : "max-h-[560px]"}`} style={{ borderRadius: p.radius }} />
   ) : (
     <div className={`w-full ${event.kind === "form" ? "aspect-[4/1]" : "aspect-[4/3]"}`} style={{ background: p.header ? p.accent : p.line, borderRadius: p.radius }} />
   );
+  const contact = <ContactOrganiser phone={event.contactPhone} title={event.title} line={p.line} />;
   const about = event.description ? <RichText text={event.description} className="text-[15px] leading-relaxed" /> : null;
   const facts = [
     when && ["When", when],
@@ -68,6 +70,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         {about}
         {rows}
         {map}
+        {contact}
         {action}
       </div>
     );
@@ -84,6 +87,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         {where && <p className="m-0 text-[15px]" style={{ color: p.soft }}>{where}</p>}
         {map}
         {about}
+        {contact}
         {action}
       </div>
     );
@@ -101,6 +105,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         {about}
         {rows}
         {map}
+        {contact}
         {action}
       </div>
     );
@@ -127,6 +132,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         <div className="grid gap-4 border-t-[3px] border-dashed p-6" style={{ borderColor: p.line }}>
           {about}
           {map}
+          {contact}
           {action}
         </div>
       </div>
@@ -163,6 +169,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         </div>
       )}
       {about && <div className="p-4" style={tile}>{about}</div>}
+      {contact}
       {action}
     </div>
   );

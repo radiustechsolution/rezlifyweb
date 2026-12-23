@@ -33,6 +33,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [f, setF] = useState({
     title: event.title,
     subtitle: event.subtitle ?? "",
+    contactPhone: event.contactPhone ?? "",
     description: event.description ?? "",
     venue: event.venue ?? "",
     joinUrl: event.joinUrl ?? "",
@@ -52,6 +53,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const questionDrag = useQuestionDrag(questions, setQuestions);
   const [flyerOn, setFlyerOn] = useState(event.flyerOn);
   const [flyerWhen, setFlyerWhen] = useState(event.flyerWhen ?? "after");
+  const [contactOn, setContactOn] = useState(Boolean(event.contactPhone));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
@@ -68,6 +70,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
       await saveEvent(event.id, {
         title: f.title,
         subtitle: f.subtitle.trim() || null,
+        contact_phone: contactOn ? f.contactPhone.trim() || null : null,
         description: f.description || null,
         is_online: online,
         thanks_message: f.thanksMessage.trim() || null,
@@ -153,7 +156,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     dropCut();
   }
 
-  const preview = { ...event, ...f, isOnline: online, ...(online ? { venue: "Online", city: "" } : {}), design, theme, startsAt: fromBox(f.startsAt), endsAt: fromBox(f.endsAt), closedReason: null };
+  const preview = { ...event, ...f, isOnline: online, ...(online ? { venue: "Online", city: "" } : {}), design, theme, startsAt: fromBox(f.startsAt), endsAt: fromBox(f.endsAt), closedReason: null, contactPhone: contactOn ? f.contactPhone || null : null };
   const p = paint(preview);
 
   return (
@@ -163,6 +166,14 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           <label className={label}>Name<input className={input} value={f.title} onChange={set("title")} maxLength={120} /></label>
           <label className={label}>Subtitle (optional)<input className={input} value={f.subtitle} onChange={set("subtitle")} maxLength={160} placeholder="One short line under the name" /></label>
           <div className={label}>Description<DescriptionBox className={area} value={f.description} onChange={(description) => setF((now) => ({ ...now, description }))} /></div>
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={contactOn} onChange={(e) => setContactOn(e.target.checked)} />
+            <span>
+              Let people contact me on WhatsApp
+              <span className="block text-[13px] font-normal text-muted">Adds a button to your page. Your number is visible to anyone with the link.</span>
+            </span>
+          </label>
+          {contactOn && <label className={label}>WhatsApp number<input className={input} type="tel" inputMode="tel" placeholder="0803 123 4567" value={f.contactPhone} onChange={set("contactPhone")} maxLength={30} /></label>}
           {isEvent && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex gap-2 sm:col-span-2" role="group" aria-label="Where it happens">
