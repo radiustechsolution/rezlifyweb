@@ -48,7 +48,7 @@ export function EventPeople({ event }: { event: OwnerEvent }) {
         <form className={`${card} flex flex-wrap items-center gap-2`} onSubmit={(e) => { e.preventDefault(); void admit(code); }}>
           <input aria-label="Ticket code" placeholder="Ticket code at the door" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className={`${input} max-w-60 font-mono`} required />
           <button type="submit" className={primary}>Check in</button>
-          <span className="text-[13px] text-muted">Or scan the guest&apos;s QR code with your phone camera.</span>
+          <span className="text-[13px] text-muted">Or tap Check in beside their name below.</span>
           {people && <span className="ml-auto text-sm font-bold">{people.checkedIn} checked in</span>}
         </form>
       )}

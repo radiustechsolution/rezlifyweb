@@ -2,11 +2,10 @@
 
 import QRCode from "qrcode";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
 import { eventLink, naira, type EventView, type After, type MyTicket, type Question } from "@/lib/events";
 import { loadImage } from "@/lib/flyer";
-import { studioHref } from "@/lib/studio-host";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { ticketData } from "./ticket-data";
 import { TopBar } from "./TopBar";
@@ -407,18 +406,6 @@ function QuestionField({ q, value, onChange, className, style }: { q: Question; 
 
 function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket: MyTicket; p: Paint; onAnother: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  // Only a phone that did not register this ticket, such as the organiser's after scanning it, is offered check-in.
-  const scanned = useSyncExternalStore(
-    () => () => {},
-    () => {
-      try {
-        return window.localStorage.getItem(`rz-ticket-${event.slug}`) !== ticket.code;
-      } catch {
-        return false;
-      }
-    },
-    () => false,
-  );
 
   useEffect(() => {
     const url = new URL(eventLink(event.slug), window.location.origin);
@@ -472,7 +459,6 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
       <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${eventLink(event.slug)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
       <ContactOrganiser phone={event.contactPhone} title={event.title} line={p.line} />
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>
-      {scanned && <a href={`${studioHref("/account/events")}?checkin=${ticket.code}&slug=${event.slug}`} className="text-center text-[13px]" style={{ color: p.soft }}>Organiser? Check this guest in</a>}
     </div>
   );
 }
