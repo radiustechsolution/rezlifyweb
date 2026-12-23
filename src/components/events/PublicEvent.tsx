@@ -8,6 +8,7 @@ import { eventLink, naira, type EventView, type After, type MyTicket, type Quest
 import { loadImage } from "@/lib/flyer";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { ticketData } from "./ticket-data";
+import { OtherPeople, OtherTickets, ID_NOTE } from "./GroupTickets";
 import { TopBar } from "./TopBar";
 import { ContactOrganiser } from "./ContactOrganiser";
 import { ThankYou } from "./ThankYou";
@@ -225,6 +226,8 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
   const price = event.tickets.find((t) => t.id === ticketId)?.priceNaira ?? 0;
+  const [others, setOthers] = useState<string[]>([]);
+  const groups = isEvent && !event.onePerPerson;
   const draftKey = `rz-form-${event.slug}`;
   // Paying needs a name and an email, on a form as much as on an event.
   const asksWho = isEvent || price > 0;
@@ -260,7 +263,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       const res = await fetch(`/api/events/${event.slug}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
+        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, others: groups ? others.map((n) => n.trim()) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
@@ -311,6 +314,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
           <label className={label}>Email (we&apos;ll send you a confirmation)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
         </div>
       )}
+      {groups && <OtherPeople names={others} onChange={setOthers} paid={price > 0} p={p} />}
       {/* A form gives every question its own card. */}
       {visible(event.questions, answers).map((q) => (
         <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
@@ -323,7 +327,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} className="absolute -left-[9999px]" />
       {error && <p role="alert" className="m-0 text-sm font-bold" style={{ color: p.dark ? "#ffb4ab" : "#b3261e" }}>{error}</p>}
       <button type="submit" disabled={busy} className="h-14 rounded-full text-[16px] font-extrabold disabled:opacity-50" style={{ background: p.accent, color: p.onAccent }}>
-        {busy ? "Sending…" : price ? `Pay ${naira(price)}` : isEvent ? "Complete registration" : "Send"}
+        {busy ? "Sending…" : price ? `Pay ${naira(price * (1 + (groups ? others.length : 0)))}` : isEvent ? "Complete registration" : "Send"}
       </button>
       <p className="m-0 text-center text-[12px]" style={{ color: p.soft }}>What you enter goes to the organiser. Never share passwords or PINs.</p>
     </form>
@@ -450,6 +454,8 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
       <canvas ref={canvas} role="img" aria-label={`Your ticket for ${event.title}. Code ${ticket.code}`} className="block w-full border" style={{ borderColor: p.line, borderRadius: p.radius, aspectRatio: TICKET_RATIO }} />
       <button type="button" onClick={() => void keep()} className="h-14 rounded-full text-[16px] font-extrabold" style={{ background: p.ink, color: p.page }}>Save my ticket</button>
       <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>
+      {ticket.others && ticket.others.length > 0 && <OtherTickets event={event} others={ticket.others} p={p} />}
+      {ticket.group && <p className="m-0 text-center text-[13px] font-semibold">{ID_NOTE}</p>}
       {ticket.after?.message && <ThankYou text={ticket.after.message} p={p} />}
       {ticket.after && <Next after={ticket.after} p={p} />}
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")

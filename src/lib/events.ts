@@ -49,7 +49,7 @@ export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "c
 export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean };
 export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 export type After = { message: string | null; url: string | null; label: string | null };
-export type MyTicket = { paidNaira?: number; after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
+export type MyTicket = { others?: { name: string; code: string }[]; group?: boolean; paidNaira?: number; after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
 export type Person = { id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
 export type People = { data: Person[]; total: number; page: number; lastPage: number; checkedIn: number };
 
