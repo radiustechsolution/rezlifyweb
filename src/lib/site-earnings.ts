@@ -27,6 +27,9 @@ export type AllEarnings = {
   bookReleaseHours: number;
   website: { waiting: number; onItsWay: number; paidOut: number };
   books: { waiting: number; onItsWay: number; paidOut: number; sold: number };
+  events?: { waiting: number; onItsWay: number; paidOut: number; sold: number };
+  eventReleaseWhen?: "after_event" | "after_sale";
+  eventReleaseHours?: number;
   recent: { source: "website" | "book" | "event"; label: string | null; amount: number; status: "processing" | "successful" | "failed"; at: string | null }[];
 };
 

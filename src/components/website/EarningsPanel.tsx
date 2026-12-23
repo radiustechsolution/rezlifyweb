@@ -43,6 +43,9 @@ export function EarningsPanel() {
           ? { name: "Website orders", href: "/account/website/orders", owed: data.website.waiting + data.website.onItsWay, paid: data.website.paidOut, note: "" }
           : null,
         { name: "Book sales", href: "/account/website/books", owed: data.books.waiting + data.books.onItsWay, paid: data.books.paidOut, note: data.books.sold > 0 ? `${data.books.sold} sold` : "" },
+        data.events && data.events.sold > 0
+          ? { name: "Events and forms", href: "/account/events", owed: data.events.waiting + data.events.onItsWay, paid: data.events.paidOut, note: `${data.events.sold} paid` }
+          : null,
       ].filter((x): x is NonNullable<typeof x> => x !== null)
     : [];
 
@@ -50,7 +53,7 @@ export function EarningsPanel() {
     <div className="mx-auto max-w-3xl">
       <Link href={studioHref("/studio")} className="text-sm font-semibold text-muted hover:text-ink">← Studio</Link>
       <h1 className="mt-3 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Earnings</h1>
-      <p className="mt-1 text-sm text-muted">Money from your website orders and your book sales. Rezlify holds it, then pays it into your bank account.</p>
+      <p className="mt-1 text-sm text-muted">Money from your website orders, book sales, events and forms. Rezlify holds it, then pays it into your bank account.</p>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
       {!error && !data && <BuilderLoading label="Loading your earnings…" />}
@@ -71,7 +74,7 @@ export function EarningsPanel() {
             <div className={box}>
               <dt className={label}>Waiting</dt>
               <dd className="mt-1 text-2xl font-extrabold">{naira(data.waiting)}</dd>
-              <p className="mt-1 text-[13px] text-muted">Paid by customers. The clock starts when an order is done or a book is sold.</p>
+              <p className="mt-1 text-[13px] text-muted">Paid by customers. The timing for each is below.</p>
             </div>
             <div className={box}>
               <dt className={label}>On its way</dt>
@@ -88,6 +91,11 @@ export function EarningsPanel() {
           <p className="mt-3 text-[13px] text-muted">
             {data.releaseHours > 0 ? `Website orders are sent ${data.releaseHours} hours after you mark them done. ` : "Website orders are sent as soon as you mark them done. "}
             {data.bookReleaseHours > 0 ? `Book sales are sent ${data.bookReleaseHours} hours after the sale.` : "Book sales are sent as soon as they are paid."}
+            {data.events && data.events.sold > 0
+              ? data.eventReleaseWhen === "after_event"
+                ? ` Event tickets are sent ${data.eventReleaseHours} hours after the event ends. Form payments are sent after ${data.eventReleaseHours} hours, at the end of that day.`
+                : ` Ticket and form payments are sent ${data.eventReleaseHours} hours after payment.`
+              : ""}
           </p>
 
           {data.refundsDue > 0 && (
