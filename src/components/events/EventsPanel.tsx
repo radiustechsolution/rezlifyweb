@@ -135,7 +135,7 @@ export function EventsPanel() {
         <input aria-label="Name" required minLength={3} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "event" ? "Name of the event" : "Name of the form"} className={input} />
         <button type="submit" disabled={busy} className={primary}>Create</button>
       </form>
-      <AiStart onMade={async (made, message) => { await load(); setOpenId(made.id); setTab("edit"); setNote(message); }} />
+      <div className="mt-3"><AiStart onMade={async (made, message) => { await load(); setOpenId(made.id); setTab("edit"); setNote(message); }} /></div>
 
       {list.length === 0 ? (
         <p className="mt-8 text-center text-sm text-muted">Nothing yet. Create your first one above.</p>

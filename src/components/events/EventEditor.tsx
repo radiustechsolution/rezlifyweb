@@ -12,6 +12,7 @@ import { EventHero, paint } from "./EventDesigns";
 import { area, btn, card, input, label, primary, problem } from "./ui";
 import { QuestionMover, useQuestionDrag } from "./QuestionMover";
 import { DescriptionBox } from "./DescriptionBox";
+import { AiStart, type AiDraft } from "./AiStart";
 
 const TYPES: [QuestionType, string][] = [
   ["text", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["checkboxes", "Pick several"], ["dropdown", "Dropdown list"], ["rating", "Star rating"], ["scale", "Scale 1 to 5"], ["time", "Time"], ["agree", "I agree (tick)"],
@@ -126,6 +127,55 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     }
   }
 
+  /** Puts the AI's draft into the empty parts only. Nothing is saved until Save is pressed. */
+  async function fillFromAi(draft: AiDraft, notes: string[], photo: File | null) {
+    const filled: string[] = [];
+    const next = { ...f };
+    const put = (key: "subtitle" | "description" | "venue" | "city" | "startsAt" | "endsAt", value: string | undefined, name: string) => {
+      if (value && !next[key].trim()) {
+        next[key] = value;
+        filled.push(name);
+      }
+    };
+    put("subtitle", draft.subtitle, "subtitle");
+    put("description", draft.description, "description");
+    if (isEvent) {
+      if (draft.is_online && !f.venue.trim()) {
+        setOnline(true);
+        filled.push("online");
+      } else if (!online) {
+        put("venue", draft.venue, "venue");
+        put("city", draft.city, "city");
+      }
+      put("startsAt", draft.starts_at?.slice(0, 16), "start time");
+      if (next.startsAt === draft.starts_at?.slice(0, 16)) put("endsAt", draft.ends_at?.slice(0, 16), "end time");
+    }
+    setF(next);
+    // Tickets are only replaced while they are still the starting free one and nobody has one.
+    const untouched = event.registered === 0 && tickets.every((t) => !t.priceNaira);
+    if (untouched && draft.tickets?.some((t) => t.price_naira > 0)) {
+      setTickets(draft.tickets.map((t) => ({ name: t.name, priceNaira: t.price_naira })));
+      filled.push("tickets");
+    }
+    if (questions.length === 0 && draft.questions?.length) {
+      setQuestions(draft.questions.map((q) => ({ ...q, id: newId(), typed: q.options.join("\n") })));
+      filled.push("questions");
+    }
+    if (photo) {
+      await picture("banner", photo);
+      filled.push("header photo");
+    }
+    const still = notes.filter((n) => {
+      if (n.startsWith("No price")) return false;
+      if (n === "Add the venue.") return !next.venue.trim() && !online;
+      if (n === "Check every price.") return filled.includes("tickets");
+      if (/date|time/i.test(n)) return filled.includes("start time") || !next.startsAt;
+      return true;
+    });
+    const result = filled.length ? `Filled in: ${filled.join(", ")}. Check them, then save.` : "There was nothing empty we could fill.";
+    return [result, ...still].join(" ");
+  }
+
   async function picture(kind: "banner" | "logo", file: File | undefined) {
     if (!file) return;
     setBusy(true);
@@ -189,6 +239,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   return (
     <div className="mt-5 grid items-start gap-5 [&_*]:min-w-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="grid gap-4">
+        {event.kind !== "flyer" && <AiStart editing={{ kind: isEvent ? "event" : "form", title: f.title, hasPhoto: Boolean(event.bannerUrl), onFill: fillFromAi }} />}
         <section className={cn(card, "grid gap-3")}>
           <label className={label}>Name<input className={input} value={f.title} onChange={set("title")} maxLength={120} /></label>
           <label className={label}>Subtitle (optional)<input className={input} value={f.subtitle} onChange={set("subtitle")} maxLength={160} placeholder="One short line under the name" /></label>
