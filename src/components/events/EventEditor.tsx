@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { EventHero, paint } from "./EventDesigns";
 import { area, btn, card, input, label, primary, problem } from "./ui";
 import { QuestionMover, useQuestionDrag } from "./QuestionMover";
+import { DescriptionBox } from "./DescriptionBox";
 
 const TYPES: [QuestionType, string][] = [
   ["text", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["checkboxes", "Pick several"], ["dropdown", "Dropdown list"], ["rating", "Star rating"], ["scale", "Scale 1 to 5"], ["time", "Time"], ["agree", "I agree (tick)"],
@@ -154,7 +155,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
       <div className="grid gap-4">
         <section className={cn(card, "grid gap-3")}>
           <label className={label}>Name<input className={input} value={f.title} onChange={set("title")} maxLength={120} /></label>
-          <label className={label}>Description<textarea className={area} rows={4} value={f.description} onChange={set("description")} maxLength={5000} /></label>
+          <div className={label}>Description<DescriptionBox className={area} value={f.description} onChange={(description) => setF((now) => ({ ...now, description }))} /></div>
           {isEvent && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex gap-2 sm:col-span-2" role="group" aria-label="Where it happens">

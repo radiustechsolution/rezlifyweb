@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PublicEvent } from "@/components/events/PublicEvent";
 import { getEvent } from "@/lib/server/events";
+import { plain } from "@/lib/rich-text";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ t?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const event = await getEvent((await params).slug);
   if (!event || event === "down") return { title: "Event", robots: { index: false } };
-  const description = event.description?.slice(0, 160) ?? (event.kind === "event" ? `Register for ${event.title}.` : event.title);
+  const description = (event.description ? plain(event.description).slice(0, 160) : null) ?? (event.kind === "event" ? `Register for ${event.title}.` : event.title);
   return {
     title: event.title,
     description,

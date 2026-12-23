@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { dayNumber, inkOn, longDate, monthShort, timeOf, yearOf, type EventView } from "@/lib/events";
+import { RichText } from "./RichText";
 
 /** The colours a page uses, worked out from the organiser's choices. */
 export function paint(event: Pick<EventView, "design" | "theme">) {
@@ -33,7 +34,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   ) : (
     <div className={`w-full ${event.kind === "form" ? "aspect-[4/1]" : "aspect-[4/3]"}`} style={{ background: p.header ? p.accent : p.line, borderRadius: p.radius }} />
   );
-  const about = event.description ? <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed">{event.description}</p> : null;
+  const about = event.description ? <RichText text={event.description} className="text-[15px] leading-relaxed" /> : null;
   const facts = [
     when && ["When", when],
     where && ["Where", where],
