@@ -33,6 +33,8 @@ export type EventView = {
   joinUrl?: string | null;
   /** Set when the organiser lets guests make a flyer. */
   flyer?: Flyer | null;
+  /** "after": offered once they register. "both": on the event page too. */
+  flyerWhen?: "after" | "both";
 };
 
 export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number; money: Money };
@@ -93,6 +95,7 @@ export async function uploadImage(id: string, kind: "banner" | "logo", photo: Fi
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? "That picture did not upload.");
 }
 
+export const removeImage = (id: string, kind: "banner" | "logo") => call(`${base}/${id}/images/${kind}`, json("DELETE"));
 export const removeFlyerArt = (id: string) => call(`${base}/${id}/flyer`, json("DELETE"));
 export async function uploadFlyerArt(id: string, photo: File): Promise<void> {
   if (photo.size > 4 * 1024 * 1024) throw new Error("That file is over 4 MB. Export it as a JPG and try again.");

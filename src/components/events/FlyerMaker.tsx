@@ -111,8 +111,9 @@ export function FlyerMaker({ event }: { event: EventView }) {
         />
         <label className="flex h-14 cursor-pointer items-center justify-center rounded-full border-2 text-[16px] font-extrabold" style={{ borderColor: p.ink }}>
           {photo ? "Change photo" : "Add my photo"}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
+        {photo && <button type="button" onClick={() => { setPhoto(null); setCrop({ zoom: 1, dx: 0, dy: 0 }); }} className="text-sm font-bold underline">Remove photo</button>}
         {photo && (
           <label className="grid gap-1 text-sm font-bold">
             Zoom (drag the photo to move it)

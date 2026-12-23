@@ -11,7 +11,7 @@ const ALLOWED: Record<string, RegExp> = {
   GET: new RegExp(`^(|${ID}|${ID}/registrations(\\.csv)?)$`),
   POST: new RegExp(`^(|${ID}/(duplicate|images|checkin|flyer))$`),
   PATCH: new RegExp(`^${ID}$`),
-  DELETE: new RegExp(`^${ID}(/flyer)?$`),
+  DELETE: new RegExp(`^${ID}(/flyer|/images/(banner|logo))?$`),
 };
 
 async function pass(request: NextRequest, { params }: Ctx) {

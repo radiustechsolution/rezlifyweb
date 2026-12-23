@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ACCENTS, DESIGNS, eventLink, removeEvent, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
+import { ACCENTS, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
 import { shrinkImage } from "@/lib/shrink-image";
 import { cn } from "@/lib/utils";
@@ -84,6 +84,19 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
       // A logo keeps its see-through background.
       await uploadImage(event.id, kind, kind === "logo" ? file : await shrinkImage(file));
       await onSaved("Picture added.");
+    } catch (e) {
+      setError(problem(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unpicture(kind: "banner" | "logo") {
+    setBusy(true);
+    setError("");
+    try {
+      await removeImage(event.id, kind);
+      await onSaved("Picture removed.");
     } catch (e) {
       setError(problem(e));
     } finally {
@@ -203,6 +216,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
                   <input type="file" className="sr-only" aria-label={name} disabled={busy} accept="image/jpeg,image/png,image/webp" onChange={(e) => { void picture(kind, e.target.files?.[0]); e.target.value = ""; }} />
                 </label>
                 <span className="text-[12px] text-muted">{url ? "Tap the picture to change it." : hint}</span>
+                {url && <button type="button" className={cn(btn, "justify-self-start")} disabled={busy} aria-label={`Remove ${name.toLowerCase()}`} onClick={() => void unpicture(kind)}>Remove</button>}
               </div>
             ))}
           </div>

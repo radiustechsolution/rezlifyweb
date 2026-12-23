@@ -15,6 +15,8 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   const [ticket, setTicket] = useState<MyTicket | null>(null);
   const [filling, setFilling] = useState(event.kind === "form");
   const [done, setDone] = useState(false);
+  // Straight after registering, a guest chooses where to go next.
+  const [choosing, setChoosing] = useState(false);
   const [after, setAfter] = useState<After | null>(null);
   const [notice, setNotice] = useState("");
 
@@ -32,7 +34,9 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
         const mine = camelKeys<MyTicket>(body.data);
         setNotice("");
         setTicket(mine);
+        setChoosing(Boolean(event.flyer));
         try {
+          window.localStorage.setItem(`rz-name-${event.slug}`, mine.name ?? "");
           window.localStorage.setItem(`rz-ticket-${event.slug}`, mine.code);
           window.localStorage.removeItem(`rz-form-${event.slug}`);
         } catch {}
@@ -50,7 +54,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
       live = false;
       window.clearTimeout(timer);
     };
-  }, [event.slug]);
+  }, [event.slug, event.flyer]);
 
   // Coming back: show the ticket from the link, or the one kept on this phone.
   useEffect(() => {
@@ -72,6 +76,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   function registered(mine: MyTicket | null) {
     if (mine && event.kind === "event") {
       setTicket(mine);
+      setChoosing(Boolean(event.flyer));
       try {
         window.localStorage.setItem(key, mine.code);
         window.localStorage.setItem(`rz-name-${event.slug}`, mine.name ?? "");
@@ -99,7 +104,9 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   return (
     <div className="min-h-dvh px-3 py-4 lg:py-10" style={{ background: p.page, color: p.ink, colorScheme: p.dark ? "dark" : "light" }}>
       <main className={`mx-auto grid gap-4 ${width}`}>
-        {ticket ? (
+        {ticket && choosing ? (
+          <WhereNext event={event} ticket={ticket} p={p} onTicket={() => { setChoosing(false); window.scrollTo({ top: 0 }); }} />
+        ) : ticket ? (
           <TicketView event={event} ticket={ticket} p={p} onAnother={() => { setTicket(null); setFilling(true); try { window.localStorage.removeItem(key); } catch {} }} />
         ) : done ? (
           <div className="grid gap-4 py-24 text-center">
@@ -111,7 +118,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           <>
             {notice && <p role="status" className={`m-0 rounded-[14px] border p-4 font-bold ${split ? "lg:col-span-2" : ""}`} style={{ borderColor: p.line }}>{notice}</p>}
             <EventHero event={event} action={action} />
-            {event.flyer && !filling && <Link href={`/e/${event.slug}/flyer`} className="py-2 text-center text-sm font-bold underline">Make your &quot;I will be attending&quot; flyer</Link>}
+            {event.flyer && event.flyerWhen === "both" && !filling && <Link href={`/e/${event.slug}/flyer`} className="py-2 text-center text-sm font-bold underline">Make your &quot;I will be attending&quot; flyer</Link>}
             {!event.closedReason && (
               <div className={filling ? "" : "hidden lg:block"}>
                 <RegisterForm event={event} p={p} jump={filling} onDone={registered} />
@@ -139,6 +146,21 @@ function Next({ after, p, auto }: { after: After; p: Paint; auto?: boolean }) {
       <a href={url} rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-full px-5 text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>{after.label || "Continue"}</a>
       {auto && <p className="m-0 text-center text-[12px]" style={{ color: p.soft }}>Taking you to {new URL(url).hostname} in a few seconds.</p>}
     </>
+  );
+}
+
+function WhereNext({ event, ticket, p, onTicket }: { event: EventView; ticket: MyTicket; p: Paint; onTicket: () => void }) {
+  const url = ticket.after?.url?.startsWith("https://") ? ticket.after.url : null;
+  const choice = "flex min-h-14 items-center justify-center rounded-full px-5 py-3 text-center text-[16px] font-extrabold no-underline";
+  return (
+    <div className="grid gap-3 py-16 text-center">
+      <h1 className="m-0 text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
+      {ticket.after?.message && <p className="m-0 whitespace-pre-line text-[15px] font-semibold">{ticket.after.message}</p>}
+      <p className="m-0 mb-3 text-[15px]" style={{ color: p.soft }}>Where would you like to go next?</p>
+      <Link href={`/e/${event.slug}/flyer`} className={choice} style={{ background: p.accent, color: p.onAccent }}>Make my &quot;I will be there&quot; flyer</Link>
+      {url && <a href={url} rel="noopener noreferrer" className={`${choice} border-2`} style={{ borderColor: p.ink }}>{ticket.after?.label || "Continue"}</a>}
+      <button type="button" onClick={onTicket} className="h-12 text-sm font-bold underline">See my ticket</button>
+    </div>
   );
 }
 

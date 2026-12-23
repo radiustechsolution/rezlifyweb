@@ -101,6 +101,12 @@ export function FlyerSetup({ event, onChanged }: { event: OwnerEvent; onChanged:
             <input type="checkbox" checked={event.flyerOn} disabled={busy} onChange={(e) => void run(() => saveEvent(event.id, { flyer_on: e.target.checked }), e.target.checked ? "The flyer is on." : "The flyer is off.")} />
             Let guests make a flyer
           </label>}
+          {event.kind === "event" && event.flyerOn && <label className="grid gap-1.5 text-[13px] font-bold">When do guests see it?
+            <select className={input} disabled={busy} value={event.flyerWhen ?? "after"} onChange={(e) => void run(() => saveEvent(event.id, { flyer_when: e.target.value }), "Saved.")}>
+              <option value="after">After they register</option>
+              <option value="both">On the event page too, before they register</option>
+            </select>
+          </label>}
           {event.flyerOn && event.status === "draft" && <p className="m-0 text-[13px] font-bold">{event.kind === "flyer" ? "Publish to get your link." : "Publish the event to share the flyer link."}</p>}
           {event.flyerOn && event.status !== "draft" && <a className={cn(btn, "justify-self-start")} href={`${eventLink(event.slug)}/flyer`} target="_blank" rel="noopener">Open the flyer page</a>}
         </section>
