@@ -9,6 +9,7 @@ import { shrinkImage } from "@/lib/shrink-image";
 import { cn } from "@/lib/utils";
 import { EventHero, paint } from "./EventDesigns";
 import { area, btn, card, input, label, primary, problem } from "./ui";
+import { QuestionMover, useQuestionDrag } from "./QuestionMover";
 
 const TYPES: [QuestionType, string][] = [
   ["text", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["checkboxes", "Pick several"], ["dropdown", "Dropdown list"], ["rating", "Star rating"], ["scale", "Scale 1 to 5"], ["time", "Time"], ["agree", "I agree (tick)"],
@@ -45,6 +46,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [theme, setTheme] = useState<Theme>({ accent: "#0a7a55", dark: false, rounded: true, header: true, ...event.theme });
   const [tickets, setTickets] = useState<Ticket[]>(event.tickets);
   const [questions, setQuestions] = useState<Draft[]>(event.questions.map((q) => ({ ...q, typed: q.options.join("\n") })));
+  const questionDrag = useQuestionDrag(questions, setQuestions);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
@@ -199,7 +201,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           <h2 className="m-0 text-[15px] font-extrabold">Questions</h2>
           {isEvent && <p className="m-0 text-[13px] text-muted">Name, phone and email are already asked.</p>}
           {questions.map((q, i) => (
-            <div key={q.id || `new-${i}`} className="grid gap-2 rounded-[12px] border border-line p-3">
+            <div key={q.id || `new-${i}`} data-question={q.id} className={"grid gap-2 rounded-[12px] border border-line p-3" + questionDrag.look(q.id)}>
+              <QuestionMover list={questions} index={i} setList={setQuestions} onDrag={(e) => questionDrag.start(q.id, e)} />
               <input aria-label="Question" placeholder={q.type === "agree" ? "What they agree to" : "Your question"} className={input} value={q.label} maxLength={200} onChange={(e) => question(i, { label: e.target.value })} />
               <div className="flex flex-wrap items-center gap-2">
                 <select aria-label="Answer type" className={cn(input, "w-44")} value={q.type} onChange={(e) => question(i, { type: e.target.value as QuestionType })}>
