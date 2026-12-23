@@ -16,6 +16,7 @@ export type EventView = {
   subtitle?: string | null;
   contactPhone?: string | null;
   maxPerBooking?: number;
+  groupFields?: GroupFields;
   description: string | null;
   venue: string | null;
   city: string | null;
@@ -116,3 +117,8 @@ export async function uploadFlyerArt(id: string, photo: File): Promise<void> {
 /** Someone who made a flyer without registering. */
 export type FlyerGuest = { name: string; phone: string | null; email: string | null; times: number; createdAt: string };
 export const fetchFlyerGuests = (id: string) => call<{ total: number; data: FlyerGuest[] }>(`/api/me/events/${id}/flyer-guests`);
+
+type Ask = "off" | "optional" | "required";
+/** What is asked about each extra person in a booking. Their name is always asked. */
+export type GroupFields = { email: Ask; phone: Ask; questions: boolean };
+export type OtherPerson = { name: string; email: string; phone: string; answers: Record<string, string | string[]> };

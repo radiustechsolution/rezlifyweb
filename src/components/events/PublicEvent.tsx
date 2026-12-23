@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
-import { eventLink, naira, type EventView, type After, type MyTicket, type Question } from "@/lib/events";
+import { eventLink, naira, type EventView, type After, type MyTicket, type Question, type OtherPerson } from "@/lib/events";
 import { loadImage } from "@/lib/flyer";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { ticketData } from "./ticket-data";
@@ -226,7 +226,8 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
   const price = event.tickets.find((t) => t.id === ticketId)?.priceNaira ?? 0;
-  const [others, setOthers] = useState<string[]>([]);
+  const [others, setOthers] = useState<OtherPerson[]>([]);
+  const groupFields = event.groupFields ?? { email: "optional" as const, phone: "optional" as const, questions: false };
   const most = event.maxPerBooking ?? 5;
   const groups = isEvent && !event.onePerPerson && most > 1;
   const draftKey = `rz-form-${event.slug}`;
@@ -264,7 +265,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       const res = await fetch(`/api/events/${event.slug}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, others: groups ? others.slice(0, most - 1).map((n) => n.trim()) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
+        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, others: groups ? others.slice(0, most - 1).map((o) => ({ ...o, name: o.name.trim(), answers: groupFields.questions ? Object.fromEntries(visible(event.questions, o.answers).map((q) => [q.id, o.answers[q.id]])) : {} })) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
@@ -315,7 +316,22 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
           <label className={label}>Email (we&apos;ll send you a confirmation)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
         </div>
       )}
-      {groups && <OtherPeople names={others} onChange={setOthers} paid={price > 0} most={most} p={p} />}
+      {groups && (
+        <OtherPeople
+          people={others}
+          onChange={setOthers}
+          paid={price > 0}
+          most={most}
+          fields={groupFields}
+          p={p}
+          questions={(person, i, change) =>
+            visible(event.questions, person.answers).map((q) => (
+              // Each person's choices are their own group on the page.
+              <QuestionField key={q.id} q={{ ...q, id: `${q.id}-person${i}` }} value={person.answers[q.id]} onChange={(v) => change({ ...person, answers: { ...person.answers, [q.id]: v } })} className={field} style={style} />
+            ))
+          }
+        />
+      )}
       {/* A form gives every question its own card. */}
       {visible(event.questions, answers).map((q) => (
         <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>

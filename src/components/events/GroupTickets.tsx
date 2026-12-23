@@ -1,27 +1,39 @@
-import { eventLink, type EventView } from "@/lib/events";
+import type { ReactNode } from "react";
+import { eventLink, type EventView, type GroupFields, type OtherPerson } from "@/lib/events";
 import type { Paint } from "./EventDesigns";
 
 export const ID_NOTE = "Each person may be asked for a means of identification matching the name on their ticket, at the venue or when joining online.";
 
-/** Names of the other people being registered or paid for. `most` is the organiser's limit for one booking, the booker included. */
-export function OtherPeople({ names, onChange, paid, most, p }: { names: string[]; onChange: (names: string[]) => void; paid: boolean; most: number; p: Paint }) {
+/**
+ * The other people being registered or paid for. `most` is the organiser's limit for one booking, the booker included.
+ * `questions` draws the organiser's own questions for one person, when they are wanted.
+ */
+export function OtherPeople({ people, onChange, paid, most, fields, questions, p }: { people: OtherPerson[]; onChange: (people: OtherPerson[]) => void; paid: boolean; most: number; fields: GroupFields; questions: (person: OtherPerson, index: number, change: (person: OtherPerson) => void) => ReactNode; p: Paint }) {
+  const label = "grid gap-1.5 text-sm font-bold";
+  const box = "w-full rounded-[14px] border bg-transparent px-4 py-3.5 text-[16px]";
+  const style = { borderColor: p.line, color: p.ink };
+
   return (
     <div className="grid gap-3">
-      {names.map((name, i) => (
-        <div key={i} className="grid gap-1.5">
-          <label className="grid gap-1.5 text-sm font-bold">
-            Person {i + 2}&apos;s full name
-            <input required minLength={2} maxLength={80} autoComplete="off" value={name} onChange={(e) => onChange(names.map((n, j) => (j === i ? e.target.value : n)))} className="w-full rounded-[14px] border bg-transparent px-4 py-3.5 text-[16px]" style={{ borderColor: p.line, color: p.ink }} />
-          </label>
-          <button type="button" aria-label={`Remove person ${i + 2}`} className="justify-self-end text-[13px] font-bold underline" onClick={() => onChange(names.filter((_, j) => j !== i))}>Remove</button>
-        </div>
-      ))}
-      {names.length < most - 1 && (
-        <button type="button" className="h-12 rounded-full border-2 border-dashed text-sm font-bold" style={{ borderColor: p.line }} onClick={() => onChange([...names, ""])}>
+      {people.map((person, i) => {
+        const change = (next: OtherPerson) => onChange(people.map((x, j) => (j === i ? next : x)));
+        return (
+          <fieldset key={i} className="m-0 grid gap-3 rounded-[18px] border p-4" style={{ borderColor: p.line }}>
+            <legend className="px-1 text-sm font-extrabold">Person {i + 2}</legend>
+            <label className={label}>Full name<input required minLength={2} maxLength={80} autoComplete="off" value={person.name} onChange={(e) => change({ ...person, name: e.target.value })} className={box} style={style} /></label>
+            {fields.phone !== "off" && <label className={label}>{fields.phone === "required" ? "Phone number" : "Phone number (optional)"}<input type="tel" inputMode="tel" autoComplete="off" required={fields.phone === "required"} value={person.phone} onChange={(e) => change({ ...person, phone: e.target.value })} className={box} style={style} /></label>}
+            {fields.email !== "off" && <label className={label}>{fields.email === "required" ? "Email" : "Email (optional)"}<input type="email" autoComplete="off" required={fields.email === "required"} value={person.email} onChange={(e) => change({ ...person, email: e.target.value })} className={box} style={style} /></label>}
+            {fields.questions && questions(person, i, change)}
+            <button type="button" aria-label={`Remove person ${i + 2}`} className="justify-self-end text-[13px] font-bold underline" onClick={() => onChange(people.filter((_, j) => j !== i))}>Remove</button>
+          </fieldset>
+        );
+      })}
+      {people.length < most - 1 && (
+        <button type="button" className="h-12 rounded-full border-2 border-dashed text-sm font-bold" style={{ borderColor: p.line }} onClick={() => onChange([...people, { name: "", email: "", phone: "", answers: {} }])}>
           + {paid ? "Buy for another person" : "Register another person"}
         </button>
       )}
-      {names.length > 0 && <p className="m-0 text-[13px] font-semibold">{ID_NOTE}</p>}
+      {people.length > 0 && <p className="m-0 text-[13px] font-semibold">{ID_NOTE}</p>}
     </div>
   );
 }

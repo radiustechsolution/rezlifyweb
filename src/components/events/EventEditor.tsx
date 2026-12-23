@@ -53,6 +53,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const questionDrag = useQuestionDrag(questions, setQuestions);
   const [flyerOn, setFlyerOn] = useState(event.flyerOn);
   const [flyerWhen, setFlyerWhen] = useState(event.flyerWhen ?? "after");
+  const [groupFields, setGroupFields] = useState(event.groupFields ?? { email: "optional" as const, phone: "optional" as const, questions: false });
   const [maxPerBooking, setMaxPerBooking] = useState(event.maxPerBooking ?? 5);
   const [contactOn, setContactOn] = useState(Boolean(event.contactPhone));
   const [busy, setBusy] = useState(false);
@@ -72,7 +73,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         title: f.title,
         subtitle: f.subtitle.trim() || null,
         contact_phone: contactOn ? f.contactPhone.trim() || null : null,
-        ...(isEvent ? { max_per_booking: maxPerBooking } : {}),
+        ...(isEvent ? { max_per_booking: maxPerBooking, group_fields: groupFields } : {}),
         description: f.description || null,
         is_online: online,
         thanks_message: f.thanksMessage.trim() || null,
@@ -345,6 +346,26 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
                 ))}
               </select>
             </label>
+          )}
+          {isEvent && !onePerPerson && maxPerBooking > 1 && (
+            <div className="grid gap-3 rounded-[12px] border border-line p-3">
+              <p className="m-0 text-sm font-semibold">For each extra person, collect their name and:</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {([["phone", "Phone number"], ["email", "Email"]] as const).map(([key, name]) => (
+                  <label key={key} className={label}>{name}
+                    <select className={input} value={groupFields[key]} onChange={(e) => setGroupFields({ ...groupFields, [key]: e.target.value as "off" | "optional" | "required" })}>
+                      <option value="off">Don’t ask</option>
+                      <option value="optional">Optional</option>
+                      <option value="required">Required</option>
+                    </select>
+                  </label>
+                ))}
+              </div>
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
+                <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={groupFields.questions} onChange={(e) => setGroupFields({ ...groupFields, questions: e.target.checked })} />
+                <span>Ask my extra questions for each of them too</span>
+              </label>
+            </div>
           )}
           {(!isEvent || tickets.some((t) => t.priceNaira > 0)) && (
             <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
