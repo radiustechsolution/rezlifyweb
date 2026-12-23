@@ -2,13 +2,14 @@
 
 import QRCode from "qrcode";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
 import { eventLink, naira, type EventView, type After, type MyTicket, type Question } from "@/lib/events";
 import { loadImage } from "@/lib/flyer";
 import { studioHref } from "@/lib/studio-host";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { ticketData } from "./ticket-data";
+import { ThankYou } from "./ThankYou";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
 /** The page guests get from the link: the event, its registration form, then their ticket. */
@@ -126,7 +127,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           <div className="grid gap-4 py-24 text-center">
             <h1 className="m-0 text-3xl font-extrabold">{receipt ? "Payment received" : "Thank you"}</h1>
             {receipt && <p className="m-0 font-mono text-lg font-bold tracking-widest">{receipt}</p>}
-            <p className="m-0 whitespace-pre-line" style={{ color: p.soft }}>{after?.message || `Your response to ${event.title} has been sent.`}</p>
+            {after?.message ? <ThankYou text={after.message} p={p} /> : <p className="m-0" style={{ color: p.soft }}>{`Your response to ${event.title} has been sent.`}</p>}
             {after && <Next after={after} p={p} auto={!receipt} />}
           </div>
         ) : (
@@ -170,7 +171,7 @@ function WhereNext({ event, ticket, p, onTicket }: { event: EventView; ticket: M
   return (
     <div className="grid gap-3 py-16 text-center">
       <h1 className="m-0 text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
-      {ticket.after?.message && <p className="m-0 whitespace-pre-line text-[15px] font-semibold">{ticket.after.message}</p>}
+      {ticket.after?.message && <ThankYou text={ticket.after.message} p={p} />}
       <p className="m-0 mb-3 text-[15px]" style={{ color: p.soft }}>Where would you like to go next?</p>
       <Link href={`/e/${event.slug}/flyer`} className={choice} style={{ background: p.accent, color: p.onAccent }}>Make my &quot;I will be there&quot; flyer</Link>
       {url && <a href={url} rel="noopener noreferrer" className={`${choice} border-2`} style={{ borderColor: p.ink }}>{ticket.after?.label || "Continue"}</a>}
@@ -394,6 +395,18 @@ function QuestionField({ q, value, onChange, className, style }: { q: Question; 
 
 function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket: MyTicket; p: Paint; onAnother: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  // Only a phone that did not register this ticket, such as the organiser's after scanning it, is offered check-in.
+  const scanned = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return window.localStorage.getItem(`rz-ticket-${event.slug}`) !== ticket.code;
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
 
   useEffect(() => {
     const url = new URL(eventLink(event.slug), window.location.origin);
@@ -438,7 +451,7 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
       <canvas ref={canvas} role="img" aria-label={`Your ticket for ${event.title}. Code ${ticket.code}`} className="block w-full border" style={{ borderColor: p.line, borderRadius: p.radius, aspectRatio: TICKET_RATIO }} />
       <button type="button" onClick={() => void keep()} className="h-14 rounded-full text-[16px] font-extrabold" style={{ background: p.ink, color: p.page }}>Save my ticket</button>
       <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>
-      {ticket.after?.message && <p className="m-0 whitespace-pre-line text-center text-[15px] font-semibold">{ticket.after.message}</p>}
+      {ticket.after?.message && <ThankYou text={ticket.after.message} p={p} />}
       {ticket.after && <Next after={ticket.after} p={p} />}
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")
         ? <a href={ticket.joinUrl} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Join event</a>
@@ -446,7 +459,7 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
       {event.flyer && <Link href={`/e/${event.slug}/flyer`} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
       <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${eventLink(event.slug)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>
-      <a href={`${studioHref("/account/events")}?checkin=${ticket.code}&slug=${event.slug}`} className="text-center text-[13px]" style={{ color: p.soft }}>Organiser? Check this guest in</a>
+      {scanned && <a href={`${studioHref("/account/events")}?checkin=${ticket.code}&slug=${event.slug}`} className="text-center text-[13px]" style={{ color: p.soft }}>Organiser? Check this guest in</a>}
     </div>
   );
 }
