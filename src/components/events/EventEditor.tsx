@@ -24,11 +24,13 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     title: event.title,
     description: event.description ?? "",
     venue: event.venue ?? "",
+    joinUrl: event.joinUrl ?? "",
     city: event.city ?? "",
     startsAt: toBox(event.startsAt),
     endsAt: toBox(event.endsAt),
     capacity: event.capacity ? String(event.capacity) : "",
   });
+  const [online, setOnline] = useState(Boolean(event.isOnline));
   const [design, setDesign] = useState(event.design);
   const [theme, setTheme] = useState<Theme>({ accent: "#054f31", dark: false, rounded: true, header: true, ...event.theme });
   const [tickets, setTickets] = useState<Ticket[]>(event.tickets);
@@ -47,6 +49,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
       await saveEvent(event.id, {
         title: f.title,
         description: f.description || null,
+        is_online: online,
+        join_url: online ? f.joinUrl.trim() || null : null,
         venue: f.venue || null,
         city: f.city || null,
         starts_at: fromBox(f.startsAt),
@@ -81,7 +85,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     }
   }
 
-  const preview = { ...event, ...f, design, theme, startsAt: fromBox(f.startsAt), endsAt: fromBox(f.endsAt), closedReason: null };
+  const preview = { ...event, ...f, isOnline: online, ...(online ? { venue: "Online", city: "" } : {}), design, theme, startsAt: fromBox(f.startsAt), endsAt: fromBox(f.endsAt), closedReason: null };
   const p = paint(preview);
 
   return (
@@ -92,8 +96,19 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           <label className={label}>Description<textarea className={area} rows={4} value={f.description} onChange={set("description")} maxLength={5000} /></label>
           {isEvent && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className={label}>Venue<input className={input} value={f.venue} onChange={set("venue")} maxLength={160} /></label>
-              <label className={label}>City<input className={input} value={f.city} onChange={set("city")} maxLength={80} /></label>
+              <div className="flex gap-2 sm:col-span-2" role="group" aria-label="Where it happens">
+                {[false, true].map((value) => (
+                  <button key={String(value)} type="button" aria-pressed={online === value} className={online === value ? primary : btn} onClick={() => { setOnline(value); if (!value && f.venue === "Online") setF({ ...f, venue: "" }); }}>{value ? "Online" : "In person"}</button>
+                ))}
+              </div>
+              {online ? (
+                <label className={cn(label, "sm:col-span-2")}>Meeting link (only guests with a ticket see it)<input type="url" inputMode="url" className={input} value={f.joinUrl} onChange={set("joinUrl")} maxLength={500} placeholder="https://" /></label>
+              ) : (
+                <>
+                  <label className={label}>Venue<input className={input} value={f.venue} onChange={set("venue")} maxLength={160} /></label>
+                  <label className={label}>City<input className={input} value={f.city} onChange={set("city")} maxLength={80} /></label>
+                </>
+              )}
               <label className={label}>Starts<input type="datetime-local" className={input} value={f.startsAt} onChange={set("startsAt")} /></label>
               <label className={label}>Ends<input type="datetime-local" className={input} value={f.endsAt} onChange={set("endsAt")} /></label>
             </div>

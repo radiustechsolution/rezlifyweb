@@ -25,6 +25,9 @@ export type EventView = {
   registered: number;
   seatsLeft: number | null;
   closedReason: string | null;
+  isOnline?: boolean;
+  /** The organiser's own copy. Guests get it on their ticket. */
+  joinUrl?: string | null;
   /** Set when the organiser lets guests make a flyer. */
   flyer?: Flyer | null;
 };
@@ -33,7 +36,7 @@ export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "c
 /** Ticket money. earned is in kobo. */
 export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean };
 export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
-export type MyTicket = { code: string; name: string | null; ticket: string | null; checkedIn: boolean };
+export type MyTicket = { joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
 export type Person = { id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
 export type People = { data: Person[]; total: number; page: number; lastPage: number; checkedIn: number };
 

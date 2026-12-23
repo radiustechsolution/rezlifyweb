@@ -319,10 +319,13 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
         <div className="grid justify-items-center gap-2 border-t-[3px] border-dashed p-6 text-center" style={{ borderColor: p.line }}>
           {qr ? <img src={qr} alt="Your ticket QR code" className="size-52 rounded-[12px]" /> : <div className="size-52" />}
           <p className="m-0 font-mono text-xl font-bold tracking-widest">{ticket.code}</p>
-          <p className="m-0 text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : "Screenshot this, and show it at the door."}</p>
+          <p className="m-0 text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Screenshot this to keep your ticket code." : "Screenshot this, and show it at the door."}</p>
           {qr && <a href={qr} download={`ticket-${ticket.code}.png`} className="text-sm font-bold underline">Save QR code</a>}
         </div>
       </div>
+      {event.isOnline && (ticket.joinUrl?.startsWith("https://")
+        ? <a href={ticket.joinUrl} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Join event</a>
+        : <p className="m-0 text-center text-sm font-bold">The meeting link isn&apos;t added yet. Open this ticket again closer to the time.</p>)}
       {event.flyer && <Link href={`/e/${event.slug}/flyer`} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
       <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${eventLink(event.slug)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>

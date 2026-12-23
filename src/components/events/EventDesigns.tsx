@@ -34,7 +34,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
     where && ["Where", where],
     event.seatsLeft !== null && ["Places left", String(event.seatsLeft)],
   ].filter(Boolean) as [string, string][];
-  const map = where ? (
+  const map = where && !event.isOnline ? (
     <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`} target="_blank" rel="noopener" className="text-[13px] font-bold underline">Directions</a>
   ) : null;
   const rows = (
