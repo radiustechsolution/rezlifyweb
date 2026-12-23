@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
-import { eventLink, naira, type EventView, type MyTicket, type Question } from "@/lib/events";
+import { eventLink, naira, type EventView, type After, type MyTicket, type Question } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
@@ -15,6 +15,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   const [ticket, setTicket] = useState<MyTicket | null>(null);
   const [filling, setFilling] = useState(event.kind === "form");
   const [done, setDone] = useState(false);
+  const [after, setAfter] = useState<After | null>(null);
   const [notice, setNotice] = useState("");
 
   // Back from Paystack: ask until the payment is confirmed.
@@ -75,7 +76,10 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
         window.localStorage.setItem(key, mine.code);
         window.localStorage.setItem(`rz-name-${event.slug}`, mine.name ?? "");
       } catch {}
-    } else setDone(true);
+    } else {
+      setAfter(mine?.after ?? null);
+      setDone(true);
+    }
     window.scrollTo({ top: 0 });
   }
 
@@ -98,9 +102,10 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
         {ticket ? (
           <TicketView event={event} ticket={ticket} p={p} onAnother={() => { setTicket(null); setFilling(true); try { window.localStorage.removeItem(key); } catch {} }} />
         ) : done ? (
-          <div className="grid gap-3 py-24 text-center">
+          <div className="grid gap-4 py-24 text-center">
             <h1 className="m-0 text-3xl font-extrabold">Thank you</h1>
-            <p className="m-0" style={{ color: p.soft }}>Your response to {event.title} has been sent.</p>
+            <p className="m-0 whitespace-pre-line" style={{ color: p.soft }}>{after?.message || `Your response to ${event.title} has been sent.`}</p>
+            {after && <Next after={after} p={p} auto />}
           </div>
         ) : (
           <>
@@ -117,6 +122,23 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
         <a href="https://www.rezlify.com" className={`py-4 text-center text-[12px] no-underline ${split ? "lg:col-span-2" : ""}`} style={{ color: p.soft }}>Powered by Rezlify</a>
       </main>
     </div>
+  );
+}
+
+/** The organiser's next step. A form moves on by itself; a ticket waits for a tap. */
+function Next({ after, p, auto }: { after: After; p: Paint; auto?: boolean }) {
+  const url = after.url?.startsWith("https://") ? after.url : null;
+  useEffect(() => {
+    if (!auto || !url) return;
+    const timer = window.setTimeout(() => window.location.assign(url), 5000);
+    return () => window.clearTimeout(timer);
+  }, [auto, url]);
+  if (!url) return null;
+  return (
+    <>
+      <a href={url} rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-full px-5 text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>{after.label || "Continue"}</a>
+      {auto && <p className="m-0 text-center text-[12px]" style={{ color: p.soft }}>Taking you to {new URL(url).hostname} in a few seconds.</p>}
+    </>
   );
 }
 
@@ -323,6 +345,8 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
           {qr && <a href={qr} download={`ticket-${ticket.code}.png`} className="text-sm font-bold underline">Save QR code</a>}
         </div>
       </div>
+      {ticket.after?.message && <p className="m-0 whitespace-pre-line text-center text-[15px] font-semibold">{ticket.after.message}</p>}
+      {ticket.after && <Next after={ticket.after} p={p} />}
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")
         ? <a href={ticket.joinUrl} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Join event</a>
         : <p className="m-0 text-center text-sm font-bold">The meeting link isn&apos;t added yet. Open this ticket again closer to the time.</p>)}

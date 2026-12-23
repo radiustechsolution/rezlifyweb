@@ -27,7 +27,12 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   const when = event.startsAt ? `${longDate(event.startsAt)} · ${timeOf(event.startsAt)}` : "";
   const head: CSSProperties = p.header ? { background: p.accent, color: p.onAccent } : { background: p.card, color: p.ink };
   const logo = event.logoUrl ? <img src={event.logoUrl} alt="" className="h-11 w-auto max-w-40 self-start object-contain" /> : null;
-  const banner = event.bannerUrl ? <img src={event.bannerUrl} alt="" className={`block w-full object-cover ${event.kind === "form" ? "aspect-[4/1]" : "aspect-[4/3]"}`} style={{ borderRadius: p.radius }} /> : null;
+  // Every design opens the same way: the picture, shown in its own shape up to a sensible height.
+  const header = event.bannerUrl ? (
+    <img src={event.bannerUrl} alt="" className={`block h-auto w-full object-cover ${event.kind === "form" ? "max-h-56" : "max-h-[560px]"}`} style={{ borderRadius: p.radius }} />
+  ) : (
+    <div className={`w-full ${event.kind === "form" ? "aspect-[4/1]" : "aspect-[4/3]"}`} style={{ background: p.header ? p.accent : p.line, borderRadius: p.radius }} />
+  );
   const about = event.description ? <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed">{event.description}</p> : null;
   const facts = [
     when && ["When", when],
@@ -51,6 +56,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   if (event.design === "editorial") {
     return (
       <div className="grid gap-5">
+        {header}
         {logo}
         <div className="flex justify-between border-b-[3px] pb-3 text-[13px] font-bold" style={{ borderColor: p.ink }}>
           <span>{event.city}</span>
@@ -58,7 +64,6 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         </div>
         <h1 className="m-0 break-words font-serif text-[52px] font-semibold leading-none tracking-tight">{event.title}</h1>
         {about}
-        {banner}
         {rows}
         {map}
         {action}
@@ -69,7 +74,7 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   if (event.design === "photo") {
     return (
       <div className="grid gap-4">
-        {event.kind === "form" ? banner : event.bannerUrl ? <img src={event.bannerUrl} alt="" className="block aspect-[4/5] w-full object-cover" style={{ borderRadius: p.radius }} /> : <div className="aspect-[4/5] w-full" style={{ background: p.header ? p.accent : p.line, borderRadius: p.radius }} />}
+        {header}
         {logo}
         {event.startsAt && <p className="m-0 text-sm font-extrabold">{when}</p>}
         <h1 className="m-0 break-words text-[36px] font-extrabold leading-[1.05] tracking-tight">{event.title}</h1>
@@ -84,12 +89,12 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   if (event.design === "night") {
     return (
       <div className="grid gap-5">
+        {header}
         {logo}
         {event.startsAt && <p className="m-0 text-[13px] font-extrabold uppercase" style={{ color: p.soft }}>{when}</p>}
         <h1 className="m-0 break-words text-[64px] font-extrabold uppercase leading-[0.9] tracking-[-0.04em]">{event.title}</h1>
         <div className="h-2 w-24" style={{ background: p.accent === "#0b0f0e" ? "#ffffff" : p.accent }} />
         {about}
-        {banner}
         {rows}
         {map}
         {action}
@@ -99,6 +104,8 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
 
   if (event.design === "ticket") {
     return (
+      <div className="grid gap-3">
+      {header}
       <div className="overflow-hidden" style={{ background: p.card, borderRadius: p.radius }}>
         <div className="flex min-h-56 flex-col justify-between gap-8 p-6" style={head}>
           {logo ?? <span className="text-[13px] font-extrabold uppercase">Admit one</span>}
@@ -113,11 +120,11 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
           ))}
         </dl>
         <div className="grid gap-4 border-t-[3px] border-dashed p-6" style={{ borderColor: p.line }}>
-          {banner}
           {about}
           {map}
           {action}
         </div>
+      </div>
       </div>
     );
   }
@@ -126,7 +133,8 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
   const tile: CSSProperties = { background: p.card, borderRadius: p.radius };
   return (
     <div className="grid gap-2.5">
-      <div className="flex min-h-[340px] flex-col justify-between gap-8 p-6" style={{ ...head, borderRadius: p.radius }}>
+      {header}
+      <div className="flex flex-col justify-between gap-6 p-6" style={{ ...head, borderRadius: p.radius }}>
         <div className="flex items-start justify-between gap-3">{logo ?? <span />}</div>
         {event.startsAt && (
           <div className="flex items-end gap-3">
@@ -136,7 +144,6 @@ export function EventHero({ event, action }: { event: EventView; action?: ReactN
         )}
         <h1 className="m-0 break-words text-[40px] font-extrabold leading-none tracking-tight">{event.title}</h1>
       </div>
-      {banner}
       {(where || event.startsAt) && (
         <div className="grid grid-cols-2 gap-2.5">
           {where && <div className="grid gap-1 p-4" style={tile}><span className="text-[12px]" style={{ color: p.soft }}>Where</span><strong className="text-[16px]">{where}</strong>{map}</div>}

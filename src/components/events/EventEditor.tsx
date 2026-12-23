@@ -25,6 +25,9 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     description: event.description ?? "",
     venue: event.venue ?? "",
     joinUrl: event.joinUrl ?? "",
+    thanksMessage: event.thanksMessage ?? "",
+    redirectUrl: event.redirectUrl ?? "",
+    redirectLabel: event.redirectLabel ?? "",
     city: event.city ?? "",
     startsAt: toBox(event.startsAt),
     endsAt: toBox(event.endsAt),
@@ -50,6 +53,9 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         title: f.title,
         description: f.description || null,
         is_online: online,
+        thanks_message: f.thanksMessage.trim() || null,
+        redirect_url: f.redirectUrl.trim() || null,
+        redirect_label: f.redirectLabel.trim() || null,
         join_url: online ? f.joinUrl.trim() || null : null,
         venue: f.venue || null,
         city: f.city || null,
@@ -157,30 +163,57 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           {questions.length < 30 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setQuestions([...questions, { id: "", label: "", type: "text", required: false, options: [], typed: "" }])}>Add question</button>}
         </section>
 
-        <section className={cn(card, "grid gap-3")}>
-          <h2 className="m-0 text-[15px] font-extrabold">Design</h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {DESIGNS.map(([key, name, hint]) => (
-              <button key={key} type="button" aria-pressed={design === key} onClick={() => setDesign(key)} className={cn("rounded-[12px] border-2 p-3 text-left", design === key ? "border-brand-500 bg-brand-500/10" : "border-line")}>
-                <span className="block text-sm font-extrabold">{name}</span>
-                <span className="block text-[12px] text-muted">{hint}</span>
-              </button>
-            ))}
+        <section className={cn(card, "grid gap-6")}>
+          <div className="grid gap-3">
+            <h2 className="m-0 text-[15px] font-extrabold">Design</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {DESIGNS.map(([key, name, hint]) => (
+                <button key={key} type="button" aria-pressed={design === key} onClick={() => setDesign(key)} className={cn("rounded-[12px] border-2 p-3 text-left", design === key ? "border-brand-500 bg-brand-500/10" : "border-line")}>
+                  <span className="block text-sm font-extrabold">{name}</span>
+                  <span className="block text-[12px] text-muted">{hint}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {ACCENTS.map((hex) => <button key={hex} type="button" aria-label={`Colour ${hex}`} aria-pressed={theme.accent === hex} onClick={() => setTheme({ ...theme, accent: hex })} className={cn("size-10 rounded-full border-4", theme.accent === hex ? "border-ink" : "border-card")} style={{ background: hex }} />)}
-            <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="color" value={theme.accent} onChange={(e) => setTheme({ ...theme, accent: e.target.value })} className="size-10 cursor-pointer border-0 bg-transparent p-0" />Your colour</label>
+
+          <div className="grid gap-3 border-t border-line pt-5">
+            <h3 className="m-0 text-[13px] font-extrabold">Colour</h3>
+            <div className="flex flex-wrap items-center gap-3">
+              {ACCENTS.map((hex) => <button key={hex} type="button" aria-label={`Colour ${hex}`} aria-pressed={theme.accent === hex} onClick={() => setTheme({ ...theme, accent: hex })} className={cn("size-9 rounded-full ring-offset-2 ring-offset-card", theme.accent === hex ? "ring-2 ring-ink" : "ring-1 ring-line")} style={{ background: hex }} />)}
+              <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line-strong py-1 pl-1 pr-3 text-[13px] font-semibold">
+                <span className="size-7 rounded-full border border-line" style={{ background: theme.accent }} />
+                Your colour
+                <input type="color" value={theme.accent} onChange={(e) => setTheme({ ...theme, accent: e.target.value })} className="sr-only" />
+              </label>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-4 text-[13px] font-semibold">
+
+          <div className="grid gap-1 border-t border-line pt-5">
             {([["dark", "Dark page"], ["rounded", "Rounded corners"], ["header", "Colour header"]] as const).map(([key, name]) => (
-              <label key={key} className="flex items-center gap-1.5"><input type="checkbox" checked={Boolean(theme[key])} onChange={(e) => setTheme({ ...theme, [key]: e.target.checked })} />{name}</label>
+              <label key={key} className="flex cursor-pointer items-center justify-between py-2 text-sm font-semibold">{name}<input type="checkbox" className="size-5 accent-brand-500" checked={Boolean(theme[key])} onChange={(e) => setTheme({ ...theme, [key]: e.target.checked })} /></label>
             ))}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className={label}>Banner picture<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void picture("banner", e.target.files?.[0])} /></label>
-            <label className={label}>Logo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void picture("logo", e.target.files?.[0])} /></label>
+
+          <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+            {([["banner", "Header photo", event.bannerUrl, isEvent ? "Best: 1080 × 1350" : "Best: 1600 × 400"], ["logo", "Logo", event.logoUrl, "A PNG with no background"]] as const).map(([kind, name, url, hint]) => (
+              <div key={kind} className="grid content-start gap-2">
+                <span className="text-[13px] font-extrabold">{name}</span>
+                <label className="flex h-32 cursor-pointer items-center justify-center overflow-hidden rounded-[12px] border-2 border-dashed border-line-strong text-sm font-bold focus-within:border-brand-500">
+                  {url ? <img src={url} alt="" className="size-full object-contain p-2" /> : <span>+ Add {name.toLowerCase()}</span>}
+                  <input type="file" className="sr-only" aria-label={name} disabled={busy} accept="image/jpeg,image/png,image/webp" onChange={(e) => { void picture(kind, e.target.files?.[0]); e.target.value = ""; }} />
+                </label>
+                <span className="text-[12px] text-muted">{url ? "Tap the picture to change it." : hint}</span>
+              </div>
+            ))}
           </div>
-          <p className="m-0 text-[12px] text-muted">Save your changes before adding a picture.</p>
+        </section>
+
+        <section className={cn(card, "grid gap-4")}>
+          <h2 className="m-0 text-[15px] font-extrabold">{isEvent ? "After someone registers" : "After someone submits"}</h2>
+          <label className={label}>Thank-you message<textarea className={area} rows={3} maxLength={500} value={f.thanksMessage} onChange={set("thanksMessage")} placeholder={isEvent ? "We look forward to seeing you." : "Your response has been sent."} /></label>
+          <label className={label}>Send them to a link (optional)<input type="url" inputMode="url" className={input} maxLength={500} value={f.redirectUrl} onChange={set("redirectUrl")} placeholder="https://" /></label>
+          <label className={label}>Button text<input className={input} maxLength={40} value={f.redirectLabel} onChange={set("redirectLabel")} placeholder="Continue" /></label>
+          <p className="m-0 text-[12px] text-muted">{isEvent ? "Guests see their ticket with this button on it. They are not moved away by themselves." : "They are taken there after 5 seconds, or sooner if they tap the button."} A WhatsApp group link works well.</p>
         </section>
 
         {error && <p role="alert" className="m-0 text-sm font-bold text-red-600">{error}</p>}
