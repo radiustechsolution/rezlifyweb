@@ -121,8 +121,8 @@ export function EarningsPanel() {
               {data.recent.map((p, i) => (
                 <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                   <span className="min-w-0">
-                    <span className="block truncate font-bold">{p.label ?? (p.source === "book" ? "Book sale" : "Website order")}</span>
-                    <span className="text-[13px] text-muted">{p.source === "book" ? "Book" : "Website"} · {STATUS[p.status] ?? p.status} {day(p.at)}</span>
+                    <span className="block truncate font-bold">{p.label ?? (p.source === "book" ? "Book sale" : p.source === "event" ? "Event tickets" : "Website order")}</span>
+                    <span className="text-[13px] text-muted">{p.source === "book" ? "Book" : p.source === "event" ? "Event" : "Website"} · {STATUS[p.status] ?? p.status} {day(p.at)}</span>
                   </span>
                   <span className="font-bold">{naira(p.amount)}</span>
                 </li>

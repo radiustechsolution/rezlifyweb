@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { camelKeys } from "@/lib/camel";
-import { eventLink, type EventView, type MyTicket, type Question } from "@/lib/events";
+import { eventLink, naira, type EventView, type MyTicket, type Question } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
@@ -15,6 +15,41 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   const [ticket, setTicket] = useState<MyTicket | null>(null);
   const [filling, setFilling] = useState(event.kind === "form");
   const [done, setDone] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  // Back from Paystack: ask until the payment is confirmed.
+  useEffect(() => {
+    const reference = new URLSearchParams(window.location.search).get("paid");
+    if (!reference || !/^EV-[A-Z0-9]{12}$/.test(reference)) return;
+    let live = true;
+    let timer = 0;
+    let tries = 0;
+    const ask = async () => {
+      const body = await fetch(`/api/events/${event.slug}/orders/${reference}/check`, { method: "POST" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!live) return;
+      if (body?.status === "paid" && body.data) {
+        const mine = camelKeys<MyTicket>(body.data);
+        setNotice("");
+        setTicket(mine);
+        try {
+          window.localStorage.setItem(`rz-ticket-${event.slug}`, mine.code);
+          window.localStorage.removeItem(`rz-form-${event.slug}`);
+        } catch {}
+      } else if (body?.status === "refund_due" || body?.status === "refunded") {
+        setNotice("Your payment arrived, but the last seat had gone. Your money is being sent back.");
+      } else if (++tries < 8) {
+        setNotice("Confirming your payment…");
+        timer = window.setTimeout(ask, 3000);
+      } else {
+        setNotice("We haven't received a payment yet. If you were charged, your ticket will be emailed to you as soon as it arrives.");
+      }
+    };
+    timer = window.setTimeout(ask, 0);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [event.slug]);
 
   // Coming back: show the ticket from the link, or the one kept on this phone.
   useEffect(() => {
@@ -69,6 +104,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           </div>
         ) : (
           <>
+            {notice && <p role="status" className={`m-0 rounded-[14px] border p-4 font-bold ${split ? "lg:col-span-2" : ""}`} style={{ borderColor: p.line }}>{notice}</p>}
             <EventHero event={event} action={action} />
             {event.flyer && !filling && <Link href={`/e/${event.slug}/flyer`} className="py-2 text-center text-sm font-bold underline">Make your &quot;I will be attending&quot; flyer</Link>}
             {!event.closedReason && (
@@ -91,6 +127,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
+  const price = event.tickets.find((t) => t.id === ticketId)?.priceNaira ?? 0;
   const draftKey = `rz-form-${event.slug}`;
   const [who, setWho] = useState({ name: "", phone: "", email: "", wantsUpdates: false, website: "" });
 
@@ -126,6 +163,8 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
+      // Paid tickets go to Paystack; what was typed stays until the payment is confirmed.
+      if (body?.pay_url) return window.location.assign(body.pay_url);
       try {
         window.localStorage.removeItem(draftKey);
       } catch {}
@@ -149,7 +188,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
           {event.tickets.map((t) => (
             <label key={t.id} className="flex items-center justify-between gap-3 rounded-[14px] border-2 px-4 py-3.5" style={{ borderColor: ticketId === t.id ? p.ink : p.line, opacity: t.soldOut ? 0.5 : 1 }}>
               <span className="flex items-center gap-2.5 font-bold"><input type="radio" name="ticket" checked={ticketId === t.id} disabled={t.soldOut} onChange={() => setTicketId(t.id ?? null)} />{t.name}</span>
-              <span className="font-bold">{t.soldOut ? "Sold out" : "Free"}</span>
+              <span className="font-bold">{t.soldOut ? "Sold out" : t.priceNaira ? naira(t.priceNaira) : "Free"}</span>
             </label>
           ))}
         </fieldset>
@@ -158,7 +197,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
         <>
           <label className={label}>Your name<input required minLength={2} maxLength={80} autoComplete="name" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} className={field} style={style} /></label>
           <label className={label}>Phone number<input type="tel" autoComplete="tel" inputMode="tel" placeholder="0803 123 4567" value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} className={field} style={style} /></label>
-          <label className={label}>Email (or instead of phone)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
+          <label className={label}>{price ? "Email (your ticket is sent here)" : "Email (or instead of phone)"}<input required={price > 0} type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
         </>
       )}
       {/* A form gives every question its own card. */}
@@ -173,7 +212,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} className="absolute -left-[9999px]" />
       {error && <p role="alert" className="m-0 text-sm font-bold" style={{ color: p.dark ? "#ffb4ab" : "#b3261e" }}>{error}</p>}
       <button type="submit" disabled={busy} className="h-14 rounded-full text-[16px] font-extrabold disabled:opacity-50" style={{ background: p.accent, color: p.onAccent }}>
-        {busy ? "Sending…" : isEvent ? "Complete registration" : "Send"}
+        {busy ? "Sending…" : price ? `Pay ${naira(price)}` : isEvent ? "Complete registration" : "Send"}
       </button>
       <p className="m-0 text-center text-[12px]" style={{ color: p.soft }}>What you enter goes to the organiser. Never share passwords or PINs.</p>
     </form>

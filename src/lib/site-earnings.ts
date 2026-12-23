@@ -27,7 +27,7 @@ export type AllEarnings = {
   bookReleaseHours: number;
   website: { waiting: number; onItsWay: number; paidOut: number };
   books: { waiting: number; onItsWay: number; paidOut: number; sold: number };
-  recent: { source: "website" | "book"; label: string | null; amount: number; status: "processing" | "successful" | "failed"; at: string | null }[];
+  recent: { source: "website" | "book" | "event"; label: string | null; amount: number; status: "processing" | "successful" | "failed"; at: string | null }[];
 };
 
 export const fetchAllEarnings = () => call<{ data: AllEarnings }>("/api/me/earnings").then((r) => r.data);

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ACCENTS, DESIGNS, eventLink, removeEvent, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket } from "@/lib/events";
+import { ACCENTS, DESIGNS, eventLink, removeEvent, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
+import { studioHref } from "@/lib/studio-host";
 import { shrinkImage } from "@/lib/shrink-image";
 import { cn } from "@/lib/utils";
 import { EventHero, paint } from "./EventDesigns";
@@ -53,7 +54,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         capacity: f.capacity ? Number(f.capacity) : null,
         design,
         theme,
-        tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: 0, capacity: t.capacity || null })),
+        tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.capacity || null })),
         questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n") })),
         ...(status ? { status } : {}),
       });
@@ -84,7 +85,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const p = paint(preview);
 
   return (
-    <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_360px]">
+    <div className="mt-5 grid items-start gap-5 [&_*]:min-w-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="grid gap-4">
         <section className={cn(card, "grid gap-3")}>
           <label className={label}>Name<input className={input} value={f.title} onChange={set("title")} maxLength={120} /></label>
@@ -103,11 +104,18 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         {isEvent && (
           <section className={cn(card, "grid gap-2")}>
             <h2 className="m-0 text-[15px] font-extrabold">Tickets</h2>
-            <p className="m-0 text-[13px] text-muted">Free for now. Paid tickets are coming.</p>
+            <p className="m-0 text-[13px] text-muted">
+              Leave the price empty for a free ticket. On paid tickets Rezlify keeps {event.money.feePercent}%{event.money.feePayer === "owner" ? ", and Paystack's charge (about 1.5%, plus ₦100 from ₦2,500) comes out of your share" : ""}. You are paid {event.money.releaseHours} hours after {event.money.releaseWhen === "after_event" ? "the event ends" : "each sale"}.
+            </p>
+            {event.money.sold > 0 && <p className="m-0 text-[13px] font-bold">{event.money.sold} sold. Your share so far: {naira(event.money.earned / 100)}.</p>}
+            {tickets.some((t) => t.priceNaira > 0) && !event.money.hasBankAccount && (
+              <p className="m-0 text-[13px] font-bold">Add your bank account under <a className="underline" href={studioHref("/account/website/earnings")}>Earnings</a> so you can be paid.</p>
+            )}
             {tickets.map((t, i) => (
-              <div key={t.id ?? `new-${i}`} className="flex gap-2">
-                <input aria-label="Ticket name" className={input} value={t.name} maxLength={60} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} />
-                <input aria-label="Number available" type="number" min={1} placeholder="No limit" className={cn(input, "w-28")} value={t.capacity ?? ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, capacity: Number(e.target.value) || null } : x)))} />
+              <div key={t.id ?? `new-${i}`} className="flex flex-wrap gap-2 sm:flex-nowrap">
+                <input aria-label="Ticket name" className={cn(input, "min-w-0 flex-1 basis-full sm:basis-0")} value={t.name} maxLength={60} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} />
+                <input aria-label="Price in naira" type="number" min={0} inputMode="numeric" placeholder="Free" className={cn(input, "w-32 shrink-0")} value={t.priceNaira || ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, priceNaira: Math.max(0, Math.floor(Number(e.target.value) || 0)) } : x)))} />
+                <input aria-label="Number available" type="number" min={1} placeholder="No limit" className={cn(input, "w-32 shrink-0")} value={t.capacity ?? ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, capacity: Number(e.target.value) || null } : x)))} />
                 <button type="button" className={btn} aria-label="Remove ticket" onClick={() => setTickets(tickets.filter((_, n) => n !== i))}>✕</button>
               </div>
             ))}
