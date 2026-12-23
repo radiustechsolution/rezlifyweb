@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { TicketStyles } from "./TicketStyles";
+import { styleOf, toneOf } from "@/lib/ticket-image";
 import { removeLogoBackground } from "@/lib/logo-bg";
 import { ACCENTS, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
@@ -48,6 +49,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [tickets, setTickets] = useState<Ticket[]>(event.tickets);
   const [questions, setQuestions] = useState<Draft[]>(event.questions.map((q) => ({ ...q, typed: q.options.join("\n") })));
   const questionDrag = useQuestionDrag(questions, setQuestions);
+  const [flyerOn, setFlyerOn] = useState(event.flyerOn);
+  const [flyerWhen, setFlyerWhen] = useState(event.flyerWhen ?? "after");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
@@ -77,6 +80,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         design,
         theme,
         send_email: sendEmail,
+        ...(isEvent ? { flyer_on: flyerOn, flyer_when: flyerWhen } : {}),
         one_per_person: onePerPerson,
         tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.capacity || null })),
         questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n"), show_if: q.showIf ?? null })),
@@ -278,7 +282,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
             </div>
           </div>
 
-          {isEvent && <TicketStyles event={preview} value={theme.ticket ?? "pass"} onChange={(ticket) => setTheme({ ...theme, ticket })} />}
+          {isEvent && <TicketStyles event={preview} value={styleOf(theme.ticket)} tone={toneOf(theme.tone)} onChange={(ticket) => setTheme({ ...theme, ticket })} onTone={(tone) => setTheme({ ...theme, tone })} />}
 
           <div className="grid gap-1 border-t border-line pt-5">
             {([["dark", "Dark page"], ["rounded", "Rounded corners"], ["header", "Colour header"]] as const).map(([key, name]) => (
@@ -329,6 +333,28 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
             </label>
           )}
           {!sendEmail && tickets.some((t) => t.priceNaira > 0) && <p className="m-0 text-[13px] font-bold">People who pay will get no email from you, so they must keep what they see on screen.</p>}
+          {isEvent && (
+            <div className="grid gap-2 rounded-[12px] border border-line p-3">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
+                <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={flyerOn} onChange={(e) => setFlyerOn(e.target.checked)} />
+                <span>
+                  Offer an “I will be attending” flyer
+                  <span className="block text-[13px] font-normal text-muted">Guests add their photo and name, then share it.</span>
+                </span>
+              </label>
+              {flyerOn && (
+                <>
+                  <label className={label}>Who can make one?
+                    <select className={input} value={flyerWhen} onChange={(e) => setFlyerWhen(e.target.value as "after" | "both")}>
+                      <option value="after">Offered after they register</option>
+                      <option value="both">Anyone, registered or not</option>
+                    </select>
+                  </label>
+                  <p className="m-0 text-[13px] text-muted">Save, then add your design in the “I will be attending” tab at the top. People who make a flyer without registering are listed there.</p>
+                </>
+              )}
+            </div>
+          )}
           <label className={label}>Thank-you message<textarea className={area} rows={3} maxLength={500} value={f.thanksMessage} onChange={set("thanksMessage")} placeholder={isEvent ? "We look forward to seeing you." : "Your response has been sent."} /></label>
           <label className={label}>Send them to a link (optional)<input type="url" inputMode="url" className={input} maxLength={500} value={f.redirectUrl} onChange={set("redirectUrl")} placeholder="https://" /></label>
           <label className={label}>Button text<input className={input} maxLength={40} value={f.redirectLabel} onChange={set("redirectLabel")} placeholder="Continue" /></label>

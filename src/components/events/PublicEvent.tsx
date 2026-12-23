@@ -7,7 +7,7 @@ import { camelKeys } from "@/lib/camel";
 import { eventLink, naira, type EventView, type After, type MyTicket, type Question } from "@/lib/events";
 import { loadImage } from "@/lib/flyer";
 import { studioHref } from "@/lib/studio-host";
-import { drawTicket } from "@/lib/ticket-image";
+import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { ticketData } from "./ticket-data";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
@@ -400,19 +400,21 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
     url.searchParams.set("t", ticket.code);
     let live = true;
     void (async () => {
-      const [qr, logo] = await Promise.all([
+      const [qr, logo, banner] = await Promise.all([
         QRCode.toDataURL(url.toString(), { width: 640, margin: 1 }).then(loadImage).catch(() => null),
         event.logoUrl ? loadImage(`/api/events/${event.slug}/logo`).catch(() => null) : null,
+        event.bannerUrl ? loadImage(`/api/events/${event.slug}/banner`).catch(() => null) : null,
+        loadTicketFonts(),
         document.fonts.ready,
       ]);
-      if (live && canvas.current) drawTicket(canvas.current, ticketData(event, ticket, p.accent, qr, logo));
+      if (live && canvas.current) drawTicket(canvas.current, ticketData(event, ticket, { qr, logo, banner }));
     })();
     // The address now opens this ticket again.
     window.history.replaceState(null, "", `?t=${ticket.code}`);
     return () => {
       live = false;
     };
-  }, [event, ticket, p.accent]);
+  }, [event, ticket]);
 
   async function keep() {
     const blob = await new Promise<Blob | null>((done) => canvas.current?.toBlob(done, "image/png"));
@@ -433,7 +435,7 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
   return (
     <div className="grid gap-4">
       <h1 className="m-0 pt-4 text-center text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
-      <canvas ref={canvas} role="img" aria-label={`Your ticket for ${event.title}. Code ${ticket.code}`} className="block w-full border" style={{ borderColor: p.line, borderRadius: p.radius, aspectRatio: (event.theme?.ticket ?? "pass") === "pass" ? "1080 / 1620" : "1080 / 1680" }} />
+      <canvas ref={canvas} role="img" aria-label={`Your ticket for ${event.title}. Code ${ticket.code}`} className="block w-full border" style={{ borderColor: p.line, borderRadius: p.radius, aspectRatio: TICKET_RATIO }} />
       <button type="button" onClick={() => void keep()} className="h-14 rounded-full text-[16px] font-extrabold" style={{ background: p.ink, color: p.page }}>Save my ticket</button>
       <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>
       {ticket.after?.message && <p className="m-0 whitespace-pre-line text-center text-[15px] font-semibold">{ticket.after.message}</p>}

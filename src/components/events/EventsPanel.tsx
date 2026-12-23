@@ -100,10 +100,10 @@ export function EventsPanel() {
         <button type="button" onClick={() => { setOpenId(null); setNote(""); setError(""); }} className="text-sm font-semibold text-muted hover:text-ink">← All events and forms</button>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <h1 className="m-0 text-2xl font-extrabold tracking-[-0.02em]">{open.title}</h1>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" className={tab === "edit" ? primary : btn} onClick={() => setTab("edit")}>Edit</button>
             <button type="button" className={tab === "people" ? primary : btn} onClick={() => setTab("people")}>{open.kind === "event" ? "Guests" : "Responses"} ({open.registered})</button>
-            {open.kind === "event" && <button type="button" className={tab === "flyer" ? primary : btn} onClick={() => setTab("flyer")}>Flyer</button>}
+            {open.kind === "event" && <button type="button" className={tab === "flyer" ? primary : btn} onClick={() => setTab("flyer")}>I will be attending</button>}
             {open.status !== "draft" && <button type="button" className={btn} onClick={() => void share(open)}>Share link</button>}
           </div>
         </div>

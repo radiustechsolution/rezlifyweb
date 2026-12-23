@@ -2,8 +2,9 @@ import type { Flyer } from "./flyer";
 import { call, json } from "./site-builder";
 
 export type Design = "poster" | "editorial" | "photo" | "night" | "ticket";
-export type TicketStyle = "pass" | "badge" | "date";
-export type Theme = { accent?: string; dark?: boolean; rounded?: boolean; header?: boolean; ticket?: TicketStyle };
+export type TicketStyle = "aurora" | "sky" | "wrapped" | "festival";
+export type TicketTone = "sunset" | "emerald" | "ocean" | "fire" | "night";
+export type Theme = { accent?: string; dark?: boolean; rounded?: boolean; header?: boolean; ticket?: TicketStyle; tone?: TicketTone };
 export type QuestionType = "text" | "long" | "email" | "phone" | "number" | "date" | "choice" | "checkboxes" | "dropdown" | "rating" | "scale" | "time" | "agree";
 export type Question = { id: string; label: string; type: QuestionType; required: boolean; options: string[]; showIf?: { id: string; is: string } | null };
 export type Ticket = { id?: number; name: string; priceNaira: number; capacity?: number | null; soldOut?: boolean; registrationsCount?: number };
@@ -108,3 +109,7 @@ export async function uploadFlyerArt(id: string, photo: File): Promise<void> {
   const res = await fetch(`${base}/${id}/flyer`, { method: "POST", body: form, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? "That picture did not upload.");
 }
+
+/** Someone who made a flyer without registering. */
+export type FlyerGuest = { name: string; phone: string | null; email: string | null; times: number; createdAt: string };
+export const fetchFlyerGuests = (id: string) => call<{ total: number; data: FlyerGuest[] }>(`/api/me/events/${id}/flyer-guests`);

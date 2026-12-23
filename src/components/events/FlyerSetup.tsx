@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { eventLink, removeFlyerArt, saveEvent, uploadFlyerArt, type OwnerEvent } from "@/lib/events";
 import { DEFAULT_CONFIG, drawFlyer, loadImage, photoBox, type FlyerConfig, type Shape } from "@/lib/flyer";
 import { cn } from "@/lib/utils";
+import { FlyerGuests } from "./FlyerGuests";
 import { btn, card, input, primary, problem } from "./ui";
 
 type Grab = { what: "photo" | "photoSize" | "name" | "nameSize"; x: number; y: number; from: FlyerConfig };
@@ -110,6 +111,8 @@ export function FlyerSetup({ event, onChanged }: { event: OwnerEvent; onChanged:
           {event.flyerOn && event.status === "draft" && <p className="m-0 text-[13px] font-bold">{event.kind === "flyer" ? "Publish to get your link." : "Publish the event to share the flyer link."}</p>}
           {event.flyerOn && event.status !== "draft" && <a className={cn(btn, "justify-self-start")} href={`${eventLink(event.slug)}/flyer`} target="_blank" rel="noopener">Open the flyer page</a>}
         </section>
+
+        <FlyerGuests event={event} />
 
         <section className={cn(card, "grid gap-3")}>
           <h2 className="m-0 text-[15px] font-extrabold">Artwork</h2>

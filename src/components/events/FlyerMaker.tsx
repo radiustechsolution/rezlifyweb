@@ -15,6 +15,9 @@ export function FlyerMaker({ event }: { event: EventView }) {
   const [crop, setCrop] = useState<Crop>({ zoom: 1, dx: 0, dy: 0 });
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [contact, setContact] = useState("");
+  // Someone who registered on this phone is on the guest list already, so isn't asked again.
+  const [registered, setRegistered] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const artUrl = event.flyer?.artUrl ?? null;
   const config = event.flyer?.config ?? DEFAULT_CONFIG;
@@ -25,6 +28,7 @@ export function FlyerMaker({ event }: { event: EventView }) {
     const timer = window.setTimeout(() => {
       try {
         setName((n) => n || (window.localStorage.getItem(`rz-name-${event.slug}`) ?? ""));
+        setRegistered(window.localStorage.getItem(`rz-ticket-${event.slug}`) !== null);
       } catch {}
     }, 0);
     // The artwork comes from our own address, so the finished picture can be saved.
@@ -84,7 +88,7 @@ export function FlyerMaker({ event }: { event: EventView }) {
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
       }
-      void fetch(`/api/events/${event.slug}/flyer-made`, { method: "POST" }).catch(() => undefined);
+      void fetch(`/api/events/${event.slug}/flyer-made`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim(), contact: contact.trim(), registered }) }).catch(() => undefined);
     } catch {
       // Closing the share sheet is not a fault.
     }
@@ -124,10 +128,17 @@ export function FlyerMaker({ event }: { event: EventView }) {
           Your name
           <input value={name} maxLength={40} autoComplete="name" onChange={(e) => setName(e.target.value)} className="rounded-[14px] border bg-transparent px-4 py-3.5 text-[16px]" style={{ borderColor: p.line, color: p.ink }} />
         </label>
+        {!registered && (
+          <label className="grid gap-1.5 text-sm font-bold">
+            Phone number or email (optional)
+            <input value={contact} maxLength={160} onChange={(e) => setContact(e.target.value)} className="rounded-[14px] border bg-transparent px-4 py-3.5 text-[16px]" style={{ borderColor: p.line, color: p.ink }} />
+            <span className="text-[13px] font-normal" style={{ color: p.soft }}>So the organiser can reach you.</span>
+          </label>
+        )}
         {error && <p role="alert" className="m-0 text-sm font-bold">{error}</p>}
         <button type="button" disabled={!ready} onClick={() => void finish("share")} className={button} style={{ background: p.accent, color: p.onAccent }}>Share my flyer</button>
         <button type="button" disabled={!ready} onClick={() => void finish("save")} className={button} style={{ background: p.card, color: p.ink }}>Save to my phone</button>
-        <p className="m-0 pb-4 text-center text-[12px]" style={{ color: p.soft }}>Your photo stays on your phone. It is not uploaded.</p>
+        <p className="m-0 pb-4 text-center text-[12px]" style={{ color: p.soft }}>Your photo stays on your phone. It is not uploaded.{!registered && " Your name and what you type above go to the organiser when you save or share."}</p>
       </main>
     </div>
   );

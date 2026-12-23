@@ -9,12 +9,12 @@ async function pass(request: NextRequest, { params }: Ctx) {
   const rest = path.join("/");
   const allowed = request.method === "POST" ? rest === "register" || rest === "flyer-made" || /^orders\/EV-[A-Z0-9]{12}\/check$/.test(rest) : /^tickets\/[A-Za-z0-9]{10}$/.test(rest);
   // The logo from our own address, so it can be drawn onto a ticket that saves.
-  if (request.method === "GET" && rest === "logo" && /^[a-z0-9-]{3,90}$/.test(slug)) {
+  if (request.method === "GET" && (rest === "logo" || rest === "banner") && /^[a-z0-9-]{3,90}$/.test(slug)) {
     const event = await fetch(`${API_URL}/events/${slug}`, { headers: { Accept: "application/json" }, cache: "no-store" }).catch(() => null);
-    const url = event?.ok ? (await event.json())?.data?.logo_url : null;
+    const url = event?.ok ? (await event.json())?.data?.[`${rest}_url`] : null;
     const file = url ? await fetch(new URL(url, API_URL), { cache: "no-store" }).catch(() => null) : null;
     const type = file?.headers.get("content-type") ?? "";
-    if (!file?.ok || !type.startsWith("image/")) return NextResponse.json({ message: "No logo." }, { status: 404 });
+    if (!file?.ok || !type.startsWith("image/")) return NextResponse.json({ message: "No picture." }, { status: 404 });
     return new NextResponse(file.body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=300" } });
   }
   if (!/^[a-z0-9-]{3,90}$/.test(slug) || !allowed) return NextResponse.json({ message: "Not found." }, { status: 404 });
