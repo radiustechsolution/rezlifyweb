@@ -57,7 +57,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [flyerOn, setFlyerOn] = useState(event.flyerOn);
   const [flyerWhen, setFlyerWhen] = useState(event.flyerWhen ?? "after");
   const [groupFields, setGroupFields] = useState(event.groupFields ?? { email: "optional" as const, phone: "optional" as const, questions: false });
-  const [maxPerBooking, setMaxPerBooking] = useState(event.maxPerBooking ?? 5);
+  const [maxPerBooking, setMaxPerBooking] = useState(event.maxPerBooking ?? 1);
   const [contactOn, setContactOn] = useState(Boolean(event.contactPhone));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

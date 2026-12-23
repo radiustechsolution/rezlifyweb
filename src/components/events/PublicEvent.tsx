@@ -228,7 +228,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const price = event.tickets.find((t) => t.id === ticketId)?.priceNaira ?? 0;
   const [others, setOthers] = useState<OtherPerson[]>([]);
   const groupFields = event.groupFields ?? { email: "optional" as const, phone: "optional" as const, questions: false };
-  const most = event.maxPerBooking ?? 5;
+  const most = event.maxPerBooking ?? 1;
   const groups = isEvent && !event.onePerPerson && most > 1;
   const draftKey = `rz-form-${event.slug}`;
   // Paying needs a name and an email, on a form as much as on an event.
