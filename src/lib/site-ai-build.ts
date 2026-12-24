@@ -51,6 +51,22 @@ export async function aiBuildSite(description: string, title: string, designKeys
   return result;
 }
 
-/** Writes every word of the website just built, or fills its picture boxes with stock photos. */
-export const aiFinishSite = (step: "words" | "pictures", description: string, design: string) =>
-  call<{ data: MySite; count: number }>("/api/me/site/ai-finish", json("POST", { step, description, design: step === "words" ? layoutOf(design) : null }));
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Writes every word of the website just built, or fills its picture boxes with free photos.
+ * A big website takes more than one request, so this asks again until the server says it is done.
+ */
+export async function aiFinishSite(step: "words" | "pictures", description: string, design: string): Promise<{ data: MySite; count: number }> {
+  const body = { step, description, design: step === "words" ? layoutOf(design) : null };
+  let done = 0;
+  for (let turn = 1; ; turn++) {
+    const result = await call<{ data: MySite; count: number; more: boolean }>("/api/me/site/ai-finish", json("POST", body));
+    // Words are counted from the start; pictures are counted request by request.
+    const total = step === "words" ? result.count : done + result.count;
+    if (!result.more || turn >= 10) return { data: result.data, count: total };
+    // Nothing moved: the AI is busy, so wait a little before asking again.
+    if (total === done) await pause(5000);
+    done = total;
+  }
+}

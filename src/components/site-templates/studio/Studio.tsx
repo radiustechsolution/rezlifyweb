@@ -60,11 +60,23 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         <SiteMark site={site}><span className="block size-3 rounded-[4px]" style={{ background: "var(--an-act)" }} /></SiteMark>
       </a>
       <nav aria-label="Pages" className="hidden gap-0.5 text-[15px] font-medium md:flex">
-        {menu.map((p) => (
+        {(menu.length > 7 ? menu.slice(0, 6) : menu).map((p) => (
           <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 items-center px-4 no-underline" style={p.current ? undefined : muted} aria-current={p.current ? "page" : undefined}>
             {p.label}
           </a>
         ))}
+        {menu.length > 7 && (
+          <details className="relative">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center px-4" style={muted}>More ▾</summary>
+            <div className="absolute right-0 top-full z-30 flex min-w-[200px] flex-col rounded-[14px] border py-2 shadow-lg" style={cardStyle}>
+              {menu.slice(6).map((p) => (
+                <a key={p.key} href={p.href} {...ext(p)} className="flex min-h-11 items-center px-4 no-underline" aria-current={p.current ? "page" : undefined}>
+                  {p.label}
+                </a>
+              ))}
+            </div>
+          </details>
+        )}
       </nav>
       <div className="flex justify-end">
         <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
