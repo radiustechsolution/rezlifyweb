@@ -71,7 +71,7 @@ function HowToReport() {
         ]}
       />
       <div className="mt-8">
-        <TrustNote>When 3 different people report the same ad, it's hidden straight away until our team reviews it.</TrustNote>
+        <TrustNote>Nothing is taken down just because it was reported. Our team checks first, then acts.</TrustNote>
       </div>
       <Prose className="mt-8">
         <h2>Problem with an order?</h2>
