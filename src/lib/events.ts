@@ -49,7 +49,7 @@ export type EventView = {
   onePerPerson?: boolean;
 };
 
-export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number; money: Money };
+export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number; flyerMarkPrice?: number; money: Money };
 /** Ticket money. earned is in kobo. */
 export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean };
 export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
@@ -110,6 +110,9 @@ export async function uploadImage(id: string, kind: "banner" | "logo", photo: Fi
 
 export const removeImage = (id: string, kind: "banner" | "logo") => call(`${base}/${id}/images/${kind}`, json("DELETE"));
 export const removeFlyerArt = (id: string) => call(`${base}/${id}/flyer`, json("DELETE"));
+type MarkStart = { clean: true } | { clean: false; reference: string; url: string; accessCode: string; price: number };
+export const buyFlyerMark = async (id: string) => (await call<{ data: MarkStart }>(`${base}/${id}/remove-mark`, json("POST"))).data;
+export const checkFlyerMark = async (id: string) => (await call<{ data: { clean: boolean } }>(`${base}/${id}/remove-mark/check`, json("POST"))).data.clean;
 export async function uploadFlyerArt(id: string, photo: File): Promise<void> {
   if (photo.size > 4 * 1024 * 1024) throw new Error("That file is over 4 MB. Export it as a JPG and try again.");
   const form = new FormData();

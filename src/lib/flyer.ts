@@ -7,7 +7,7 @@ export type FlyerConfig = {
   photo: { x: number; y: number; w: number; shape: Shape };
   name: { x: number; y: number; w: number; h: number; color: string; align: "left" | "center" | "right"; caps?: boolean };
 };
-export type Flyer = { artUrl: string | null; config: FlyerConfig | null };
+export type Flyer = { artUrl: string | null; config: FlyerConfig | null; clean?: boolean };
 /** zoom is 1 or more; dx and dy move the picture, from -1 to 1 of the room there is. */
 export type Crop = { zoom: number; dx: number; dy: number };
 
@@ -142,7 +142,8 @@ export function drawFlyer(canvas: HTMLCanvasElement, { event, art, config, photo
     ctx.font = `600 30px ${FONT()}`;
     ctx.fillText(facts, width / 2, 1150 + lines.length * 56, 912);
   }
-  mark(ctx, width, height);
+  // The organiser may have paid to leave our name off.
+  if (!event.flyer?.clean) mark(ctx, width, height);
 }
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
