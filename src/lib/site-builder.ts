@@ -240,7 +240,7 @@ export type TemplateInfo = {
 };
 
 /** The designs that are finished, and the kinds of website they cover. The API decides what is listed. */
-export type TemplateCatalogue = { categories: string[]; templates: TemplateInfo[] };
+export type TemplateCatalogue = { categories: string[]; templates: TemplateInfo[]; retired?: { key: string; name: string; category: string }[] };
 
 export const fetchTemplates = () => call<{ data: TemplateCatalogue }>("/api/site-templates").then((r) => r.data);
 

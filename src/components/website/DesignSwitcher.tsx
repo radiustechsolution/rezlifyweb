@@ -20,8 +20,10 @@ export function DesignSwitcher({ site, busy, onSwitch, onUndo }: { site: MySite;
   }, []);
 
   const designs = catalogue?.templates ?? [];
-  const current = designs.find((d) => d.key === site.templateKey);
-  const previous = designs.find((d) => d.key === site.previousTemplateKey);
+  // A design no longer offered to new websites still has its name and kind.
+  const known = [...designs, ...(catalogue?.retired ?? [])];
+  const current = known.find((d) => d.key === site.templateKey);
+  const previous = known.find((d) => d.key === site.previousTemplateKey);
   const categories = catalogue?.categories ?? [];
   const category = picked || current?.category || categories[0] || "";
   const inKind = designs.filter((d) => d.category === category);
