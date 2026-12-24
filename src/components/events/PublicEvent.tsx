@@ -13,6 +13,7 @@ import { TopBar } from "./TopBar";
 import { ContactOrganiser } from "./ContactOrganiser";
 import { ThankYou } from "./ThankYou";
 import { PageGlow } from "./PageGlow";
+import { ReportPage } from "./ReportPage";
 import { EventHero, paint, type Paint } from "./EventDesigns";
 
 /** The page guests get from the link: the event, its registration form, then their ticket. */
@@ -157,6 +158,9 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           </>
         )}
         <a href="https://www.rezlify.com" className={`py-4 text-center text-[12px] no-underline ${split ? "lg:order-2 lg:col-span-2" : ""}`} style={{ color: p.soft }}>Powered by Rezlify</a>
+        <div className={`-mt-4 grid ${split ? "lg:order-2 lg:col-span-2" : ""}`}>
+          <ReportPage slug={event.slug} kind={event.kind} p={p} />
+        </div>
       </main>
     </div>
   );
