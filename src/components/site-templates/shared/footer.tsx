@@ -31,8 +31,13 @@ export function footerOf(site: PublishedSite) {
   const off = f.show ?? {};
   const showTagline = off.tagline !== false;
   const showMenu = off.menu !== false;
-  const showSocial = off.social !== false;
-  const showContact = off.contact !== false;
+  // A heading with nothing under it is left out. Some designs keep the column for other things: a photo grid, chat or a Contact us link.
+  const { phone, whatsapp, email, address, hours } = site.contact;
+  const callsOnly = ["studio", "muse", "salon", "feast"].includes(site.templateKey);
+  const reachable = Boolean(callsOnly ? phone || email : phone || whatsapp || email || address || hours);
+  const keepsContact = ["bakery", "fashion", "glow", "home", "hush", "mall", "market", "swift", "tech", "lumen", "beacon"].includes(site.templateKey);
+  const showSocial = off.social !== false && (site.social.length > 0 || site.templateKey === "lumen");
+  const showContact = off.contact !== false && (reachable || keepsContact);
 
   const rgb = f.bg ? rgbOf(f.bg) : null;
   let style: CSSProperties = {};
