@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useFeature } from "@/lib/features-client";
 import { aiFillSite, fetchTemplates, saveSite, startSite, SiteError, type MySite, type TemplateCatalogue } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
+import { BuildWithAi } from "./BuildWithAi";
 import { DesignThumb } from "./DesignThumb";
 
 const field = "h-11 w-full rounded-[12px] border border-line-strong bg-card px-3.5 text-[15px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
@@ -178,6 +179,10 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
       </div>
 
       <div className={cn("min-h-0 flex-1", step === "design" ? "mt-4 overflow-y-auto lg:overflow-hidden" : "overflow-y-auto pb-6")}>
+
+      {at === 0 && aiFill && !busy && (
+        <BuildWithAi designKeys={catalogue.templates.map((t) => t.key)} defaultTitle={defaultTitle} onStarted={onStarted} />
+      )}
 
       {step === "kind" && (
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

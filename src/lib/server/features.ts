@@ -1,7 +1,7 @@
 import { laravel } from "./laravel";
 
 /** Parts of the app that can be switched on or off without a deploy (set on the API side). */
-export type Features = { verification: boolean; photoFill: boolean; aiWriting: boolean; photoSearch: boolean; feed: boolean; loadingScreen: boolean };
+export type Features = { verification: boolean; photoFill: boolean; aiWriting: boolean; photoSearch: boolean; feed: boolean; loadingScreen: boolean; siteFill?: boolean };
 
 /** If the API can't be asked, everything optional counts as off. */
 export async function getFeatures(): Promise<Features> {
@@ -12,6 +12,7 @@ export async function getFeatures(): Promise<Features> {
     return {
       verification: body.verification === true,
       photoFill: body.photoFill === true,
+      siteFill: body.siteFill === true,
       aiWriting: body.aiWriting === true,
       photoSearch: body.photoSearch === true,
       feed: body.feed === true,
