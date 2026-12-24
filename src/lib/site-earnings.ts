@@ -21,6 +21,7 @@ export type AllEarnings = {
   onItsWay: number;
   paidOut: number;
   hasBankAccount: boolean;
+  idApproved?: boolean;
   hasWebsite: boolean;
   refundsDue: number;
   releaseHours: number;

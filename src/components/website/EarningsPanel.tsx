@@ -65,6 +65,13 @@ export function EarningsPanel() {
             </div>
           )}
 
+          {data.hasBankAccount && data.idApproved === false && (data.events?.waiting ?? 0) > 0 && (
+            <div className={`${box} mt-4`}>
+              <p className="font-bold">Your ticket money is waiting for your ID to be approved</p>
+              <p className="mt-1 text-sm text-muted">Our team checks each organiser before sending ticket money. It is safe with Rezlify and is sent once you are approved.</p>
+            </div>
+          )}
+
           <dl className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className={box}>
               <dt className={label}>Waiting</dt>
