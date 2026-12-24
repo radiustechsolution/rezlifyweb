@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { SignupSection } from "../shared/SignupSection";
 import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
@@ -209,6 +210,8 @@ function Section({ section, next, site, first, still }: { section: PublishedSect
   );
 
   const heroBoxed = section.variant.startsWith("or-") ? c.width === "boxed" : c.width !== "edge";
+
+  if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
   switch (section.type) {
     case "hero":

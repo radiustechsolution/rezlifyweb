@@ -3,6 +3,9 @@
 import { call, json, listFor, newContentFor, photoSlotsFor, sectionTypesFor, variantsFor, type MySite } from "./site-builder";
 import { setCurrentSite } from "./site-current";
 
+/** Parts that show the owner's own records, which only they can pick. */
+const OWN_RECORDS = ["rsvp", "form"];
+
 /**
  * What the builder can do with each design, sent with the request so the AI only picks things that exist.
  * It is read from the same lists the editor uses, so new sections and looks are known without changing anything here.
@@ -10,7 +13,7 @@ import { setCurrentSite } from "./site-current";
 function designCatalogue(keys: string[]) {
   return Object.fromEntries(
     keys.map((key) => {
-      const types = sectionTypesFor(key).map((t) => t.type);
+      const types = sectionTypesFor(key).map((t) => t.type).filter((type) => !OWN_RECORDS.includes(type));
       return [
         key,
         {

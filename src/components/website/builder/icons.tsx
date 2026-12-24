@@ -19,6 +19,8 @@ const PATHS: Record<string, ReactNode> = {
   cta: <><path d="M4 12h14M13 6l6 6-6 6" /></>,
   text: <><path d="M5 6h14M12 6v13M9 19h6" /></>,
   booking: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  rsvp: <><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" /></>,
+  form: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 12h6M9 16h4" /></>,
   menu: <><path d="M7 3v8a2 2 0 002 2v8M11 3v6a2 2 0 01-2 2M7 3v6M17 21V3c-2 1.5-3 4-3 7 0 2 1 3 3 3" /></>,
   pages: <><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /></>,
   palette: <><path d="M12 3a9 9 0 000 18c1.4 0 2-1 1.6-2-.5-1.3.2-2.5 1.6-2.5H17a4 4 0 004-4c0-5-4-9.5-9-9.5z" /><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01" /></>,

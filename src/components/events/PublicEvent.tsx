@@ -179,7 +179,7 @@ function Next({ after, p, auto }: { after: After; p: Paint; auto?: boolean }) {
   );
 }
 
-function WhereNext({ event, ticket, p, onTicket }: { event: EventView; ticket: MyTicket; p: Paint; onTicket: () => void }) {
+export function WhereNext({ event, ticket, p, onTicket, onSite }: { event: EventView; ticket: MyTicket; p: Paint; onTicket: () => void; onSite?: boolean }) {
   const url = ticket.after?.url?.startsWith("https://") ? ticket.after.url : null;
   const choice = "flex min-h-14 items-center justify-center rounded-full px-5 py-3 text-center text-[16px] font-extrabold no-underline";
   return (
@@ -187,7 +187,7 @@ function WhereNext({ event, ticket, p, onTicket }: { event: EventView; ticket: M
       <h1 className="m-0 text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
       {ticket.after?.message && <ThankYou text={ticket.after.message} p={p} />}
       <p className="m-0 mb-3 text-[15px]" style={{ color: p.soft }}>Where would you like to go next?</p>
-      <Link href={`/e/${event.slug}/flyer`} className={choice} style={{ background: p.accent, color: p.onAccent }}>Make my &quot;I will be there&quot; flyer</Link>
+      <Link href={onSite ? `${eventLink(event.slug)}/flyer` : `/e/${event.slug}/flyer`} className={choice} style={{ background: p.accent, color: p.onAccent }}>Make my &quot;I will be there&quot; flyer</Link>
       {url && <a href={url} rel="noopener noreferrer" className={`${choice} border-2`} style={{ borderColor: p.ink }}>{ticket.after?.label || "Continue"}</a>}
       <button type="button" onClick={onTicket} className="h-12 text-sm font-bold underline">See my ticket</button>
     </div>
@@ -220,13 +220,14 @@ function visible(questions: Question[], answers: Record<string, string | string[
   });
 }
 
-function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; jump: boolean; onDone: (t: MyTicket | null) => void }) {
+export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventView; p: Paint; jump: boolean; /** One box around the whole form, as an event has. */ flat?: boolean; onDone: (t: MyTicket | null) => void }) {
   const open = event.tickets.filter((t) => !t.soldOut);
   const [ticketId, setTicketId] = useState(open[0]?.id ?? null);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isEvent = event.kind === "event";
+  const one = isEvent || flat;
   const price = event.tickets.find((t) => t.id === ticketId)?.priceNaira ?? 0;
   const [others, setOthers] = useState<OtherPerson[]>([]);
   const groupFields = event.groupFields ?? { email: "optional" as const, phone: "optional" as const, questions: false };
@@ -289,9 +290,9 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
   const label = "grid gap-1.5 text-sm font-bold";
 
   return (
-    <form onSubmit={send} className={isEvent ? "grid gap-4 p-5" : "grid gap-3"} style={isEvent ? { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` } : undefined} ref={(el) => { if (el && isEvent && jump && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
+    <form onSubmit={send} className={one ? "grid gap-4 p-5" : "grid gap-3"} style={one ? { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` } : undefined} ref={(el) => { if (el && isEvent && jump && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
       {event.tickets.length > 0 && (
-        <div className={isEvent ? "contents" : "grid gap-4 p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
+        <div className={one ? "contents" : "grid gap-4 p-5"} style={one ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
         <fieldset className="m-0 grid gap-2 border-0 p-0">
           <legend className="mb-2 text-sm font-bold">{isEvent ? "Ticket" : "Payment"}</legend>
           {event.tickets.map((t) => (
@@ -306,7 +307,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       )}
       {isEvent && <WhoFields who={who} setWho={setWho} price={price} isEvent={isEvent} className={field} style={style} />}
       {asksIdentity && (
-        <div className="grid gap-3 p-5" style={{ background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
+        <div className={one ? "grid gap-3" : "grid gap-3 p-5"} style={one ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
           <p className="m-0 text-sm font-bold">Your email or phone number *</p>
           <p className="m-0 text-[13px]" style={{ color: p.soft }}>One response per person. Fill at least one.</p>
           <label className={label}>Email<input type="email" autoComplete="email" required={!who.phone} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
@@ -314,7 +315,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
         </div>
       )}
       {!asksIdentity && !isEvent && !price && event.sendEmail && !event.questions.some((q) => q.type === "email") && (
-        <div className="p-5" style={{ background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
+        <div className={one ? "" : "p-5"} style={one ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
           <label className={label}>Email (we&apos;ll send you a confirmation)<input type="email" autoComplete="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} className={field} style={style} /></label>
         </div>
       )}
@@ -336,7 +337,7 @@ function RegisterForm({ event, p, jump, onDone }: { event: EventView; p: Paint; 
       )}
       {/* A form gives every question its own card. */}
       {visible(event.questions, answers).map((q) => (
-        <div key={q.id} className={isEvent ? "" : "p-5"} style={isEvent ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
+        <div key={q.id} className={one ? "" : "p-5"} style={one ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
           <QuestionField q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} className={field} style={style} />
         </div>
       ))}
@@ -427,8 +428,9 @@ function QuestionField({ q, value, onChange, className, style }: { q: Question; 
   );
 }
 
-function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket: MyTicket; p: Paint; onAnother: () => void }) {
+export function TicketView({ event, ticket, p, onAnother, onSite }: { event: EventView; ticket: MyTicket; p: Paint; onAnother: () => void; /** Shown inside someone's website, not on the event's own page. */ onSite?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const flyer = onSite ? `${eventLink(event.slug)}/flyer` : `/e/${event.slug}/flyer`;
 
   useEffect(() => {
     const url = new URL(eventLink(event.slug), window.location.origin);
@@ -445,11 +447,11 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
       if (live && canvas.current) drawTicket(canvas.current, ticketData(event, ticket, { qr, logo, banner }));
     })();
     // The address now opens this ticket again.
-    window.history.replaceState(null, "", `?t=${ticket.code}`);
+    if (!onSite) window.history.replaceState(null, "", `?t=${ticket.code}`);
     return () => {
       live = false;
     };
-  }, [event, ticket]);
+  }, [event, ticket, onSite]);
 
   async function keep() {
     const blob = await new Promise<Blob | null>((done) => canvas.current?.toBlob(done, "image/png"));
@@ -480,7 +482,7 @@ function TicketView({ event, ticket, p, onAnother }: { event: EventView; ticket:
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")
         ? <a href={ticket.joinUrl} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Join event</a>
         : <p className="m-0 text-center text-sm font-bold">The meeting link isn&apos;t added yet. Open this ticket again closer to the time.</p>)}
-      {event.flyer && <Link href={`/e/${event.slug}/flyer`} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
+      {event.flyer && <Link href={flyer} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
       <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${shareLink(event)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
       <ContactOrganiser phone={event.contactPhone} title={event.title} line={p.line} />
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>

@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import { SignupSection } from "../shared/SignupSection";
 import { ProductGrid } from "../shared/ProductGrid";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
@@ -165,6 +166,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       <SectionBand c={c} type={section.type}>{children}</SectionBand>
     </section>
   );
+
+  if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
   switch (section.type) {
     case "hero":

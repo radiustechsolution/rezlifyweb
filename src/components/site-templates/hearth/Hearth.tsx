@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignupSection } from "../shared/SignupSection";
 import type { CSSProperties, ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
@@ -200,6 +201,8 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       <SectionBand c={c} type={section.type}><div className="an-wrap">{children}</div></SectionBand>
     </section>
   );
+
+  if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
   switch (section.type) {
     case "hero":

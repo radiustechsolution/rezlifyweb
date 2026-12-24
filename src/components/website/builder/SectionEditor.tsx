@@ -8,6 +8,7 @@ import { ListEditor } from "../ListEditor";
 import { AlbumPicker } from "./AlbumPicker";
 import { ProductPicker } from "./ProductPicker";
 import { SaleProductPicker } from "./SaleProductPicker";
+import { SignupPicker } from "./SignupPicker";
 import { IconColor } from "./IconColor";
 import { StockPhotoPicker } from "./StockPhotoPicker";
 import { ButtonEditor } from "./ButtonEditor";
@@ -66,7 +67,7 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={section.content} busy={busy} hide={[...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
+        <TextFields content={section.content} busy={busy} hide={[...(section.type === "rsvp" && section.variant === "big" ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
       </Group>
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>
@@ -94,6 +95,11 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
         <Group title="Which products" icon="products" defaultOpen>
           <ProductPicker content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
           <HowMany content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
+        </Group>
+      )}
+      {(section.type === "rsvp" || section.type === "form") && (
+        <Group title={section.type === "form" ? "Which form" : "Which events"} icon={section.type} defaultOpen>
+          <SignupPicker form={section.type === "form"} variant={section.variant} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />
         </Group>
       )}
       {section.type === "albums" && siteId && (

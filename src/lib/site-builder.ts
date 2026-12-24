@@ -274,6 +274,8 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "albums", label: "Photo albums" },
   { type: "social", label: "Follow us" },
   { type: "signup", label: "Email signup" },
+  { type: "rsvp", label: "Event registration" },
+  { type: "form", label: "Form" },
 ];
 
 /** Sections only some designs have. Each lists itself here, and only those offer them. */
@@ -295,6 +297,7 @@ const CTA_BUTTON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon",
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
+  if (type === "rsvp" || type === "form") return false;
   if (template === "orbit" && type === "contact" && variant === "card") return false;
   if (template === "orbit" && type === "hero") return true;
   if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "logos" || type === "text" || variant === "feature" || variant === "intro" || variant === "screens")) return false;
@@ -393,6 +396,15 @@ export const sectionTypesFor = (template?: string) =>
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  rsvp: [
+    { key: "cards", label: "Event cards" },
+    { key: "big", label: "One big event" },
+    { key: "list", label: "Simple list" },
+  ],
+  form: [
+    { key: "inline", label: "Filled on the page" },
+    { key: "photo", label: "Photo and a button" },
+  ],
   sale: [
     { key: "default", label: "Light band" },
     { key: "dark", label: "Dark band" },
@@ -1173,6 +1185,8 @@ export function newContentFor(type: string, template: string | undefined): Recor
 }
 
 export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
+  rsvp: { title: "Coming up", intro: "", buttonLabel: "Register" },
+  form: { title: "Fill our form", intro: "It takes less than a minute.", buttonLabel: "Fill the form" },
   products: { title: "Shop", intro: "Take a look at what we have." },
   gallery: { title: "Gallery", intro: "" },
   faq: { title: "Questions", items: [{ q: "Your question", a: "Your answer" }] },
@@ -1225,6 +1239,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
             : variant === "banner"
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
+    case "form":
+      return variant === "photo" ? [{ key: "photo", label: "Photo behind the words (leave empty to use the form's own picture)", many: false }] : [];
     case "contact":
       return variant === "card" ? [{ key: "photo", label: "Photo beside the form", many: false }] : [];
     case "about":
