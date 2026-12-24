@@ -116,6 +116,33 @@
 .or-story.or-flip > :first-child { order: 2; }
 @media (max-width: 700px) { .or-story { grid-template-columns: 1fr; } .or-story.or-flip > :first-child { order: 0; } }
 
+/* A page that opens with words and a wide photo. */
+.or-intro { background: linear-gradient(var(--an-card2) 0 68%, var(--an-bg) 68% 100%); padding-top: clamp(56px, 8vw, 110px); }
+.or-widephoto { max-width: 900px; margin: 52px auto 0; }
+.or-widephoto .or-drift { aspect-ratio: 16 / 9; border-radius: 4px; }
+@media (max-width: 700px) { .or-widephoto .or-drift { aspect-ratio: 4 / 3; } }
+
+/* Large paragraphs in the middle. */
+.or-lead { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; text-align: center; font-size: clamp(18px, 2vw, 23px); }
+.or-lead p { white-space: pre-line; }
+
+/* Screenshots beside words, taking turns. */
+.or-alt { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 80px); align-items: center; padding-block: 72px; }
+.or-alt + .or-alt { border-top: 1px solid var(--an-line); }
+.or-alt > * { min-width: 0; }
+.or-alt.or-flip > :first-child { order: 2; }
+.or-shot { display: flex; flex-direction: column; align-items: center; height: 520px; padding: 48px 24px 0; overflow: hidden; background: var(--an-card2); border-radius: 8px; }
+.or-shot img { display: block; flex: none; width: min(330px, 88%); height: auto; margin-top: auto; border-radius: 18px 18px 0 0; box-shadow: 0 20px 50px rgba(10, 20, 17, .2); }
+.or-shot.or-shot-wide { height: auto; min-height: 360px; padding: 32px 24px; }
+.or-shot.or-shot-wide img { width: 100%; margin-block: auto; border-radius: 10px; }
+.or-shot .or-shot-empty { flex: 1; width: min(330px, 88%); border-radius: 18px 18px 0 0; }
+@media (max-width: 700px) {
+  .or-alt { grid-template-columns: minmax(0, 1fr); padding-block: 48px; }
+  .or-alt.or-flip > :first-child { order: 0; }
+  .or-shot { height: 440px; }
+  .or-shot.or-shot-wide { min-height: 0; }
+}
+
 /* The dark photo band. */
 .or-band { position: relative; overflow: hidden; color: #fff; background: var(--or-deep); padding-block: clamp(110px, 14vw, 190px); }
 .or-band > .or-drift { position: absolute; inset: 0; opacity: .42; }

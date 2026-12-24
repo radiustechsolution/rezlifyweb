@@ -293,7 +293,7 @@ const CTA_BUTTON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon",
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
-  if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "text" || variant === "feature")) return false;
+  if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "text" || variant === "feature" || variant === "intro" || variant === "screens")) return false;
   if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type !== "hero") return true;
@@ -423,8 +423,13 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "feature", label: "Dark card beside a photo" },
       { key: "rows", label: "Photos and words, taking turns" },
       { key: "split", label: "Photo beside your story" },
+      { key: "intro", label: "Page opening with a wide photo" },
+      { key: "screens", label: "App screenshots beside words" },
     ],
-    text: [{ key: "statement", label: "Big words that fill in as you scroll" }],
+    text: [
+      { key: "statement", label: "Big words that fill in as you scroll" },
+      { key: "lead", label: "Large paragraphs in the middle" },
+    ],
     cta: [
       { key: "photo", label: "Dark band over a photo" },
       { key: "centered", label: "Soft band with a button" },
@@ -1190,7 +1195,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "feature" ? [{ key: "photo", label: "Photo on the card", many: false }] : variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
+      return variant === "intro" ? [{ key: "photo", label: "Wide photo under the words", many: false }] : variant === "feature" ? [{ key: "photo", label: "Photo on the card", many: false }] : variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
       return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : variant === "latest" ? [{ key: "photo", label: "Photo on the latest sermon card (leave empty to use the message's own picture)", many: false }] : [];
     case "ministries":
@@ -1227,6 +1232,16 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
         { key: "text", label: "A line or two", long: true },
         { key: "photo", label: "Photo", photo: true },
         { key: "link", label: "Where the card goes (like /contact, or a web address)" },
+      ],
+    },
+    "about:screens": {
+      noun: "screenshot",
+      fields: [
+        { key: "title", label: "Title" },
+        { key: "text", label: "Words", long: true },
+        { key: "photo", label: "Screenshot", photo: true },
+        { key: "label", label: "Link words, like Ask us about it" },
+        { key: "link", label: "Where the link goes (like /contact, or a web address)" },
       ],
     },
     "about:rows": {

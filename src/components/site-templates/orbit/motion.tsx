@@ -75,6 +75,24 @@ export function Drift({ src, label, className, speed = -0.08, still }: { src?: s
   );
 }
 
+/** A screenshot on a soft panel. A tall one (a phone) shows from its top; a wide one (a computer) sits in the middle. */
+export function Shot({ src, label }: { src?: string | null; label: string }) {
+  const [wide, setWide] = useState(false);
+  const measure = (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth) setWide(img.naturalWidth > img.naturalHeight);
+  };
+  return (
+    <div className={cn("or-shot", wide && "or-shot-wide")}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img ref={measure} src={src} alt="" loading="lazy" onLoad={(e) => measure(e.currentTarget)} />
+      ) : (
+        <div className="an-ph or-shot-empty" role="img" aria-label={`Screenshot placeholder: ${label}`} />
+      )}
+    </div>
+  );
+}
+
 /** A large sentence whose letters darken one by one as you scroll past it. */
 export function Fill({ text, still }: { text: string; still?: boolean }) {
   const ref = useRef<HTMLParagraphElement>(null);

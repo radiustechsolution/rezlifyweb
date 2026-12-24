@@ -17,7 +17,7 @@ import { ContactBand, SectionBand } from "../shared/band";
 import { MapBox } from "../shared/MapBox";
 import { Faq, Gallery, Menu, Pricing, Reviews, Stats, Steps, Team } from "../shared/blocks";
 import { orbitVars } from "./theme";
-import { Drift, Fill, Reveal, Slides } from "./motion";
+import { Drift, Fill, Reveal, Shot, Slides } from "./motion";
 
 type Content = Record<string, unknown>;
 
@@ -135,10 +135,29 @@ function Section({ section, site, first, still }: { section: PublishedSection; s
         );
       }
       if (section.variant === "rows") return wrap(<Rows c={c} site={site} still={still} />);
+      if (section.variant === "intro") {
+        return (
+          <section {...mark} className="or-intro">
+            <div className="or-w">
+              <Intro c={c} still={still} />
+            </div>
+          </section>
+        );
+      }
+      if (section.variant === "screens") {
+        return (
+          <section {...mark}>
+            <div className="or-w">
+              <Screens c={c} site={site} still={still} />
+            </div>
+          </section>
+        );
+      }
       if (section.variant === "statement") return wrap(<Fill text={`${text(c, "before")}${text(c, "highlight")}${text(c, "after")}`} still={still} />);
       return wrap(<Story title={text(c, "title", "About us")} body={text(c, "text")} photo={safeUrl(c.photo)} still={still} />);
 
     case "text":
+      if (section.variant === "lead") return wrap(<Lead body={text(c, "text")} still={still} />);
       return (
         <section {...mark} className={cn("or-sec", !first && "!pb-0")}>
           <div className="or-w">
@@ -304,6 +323,54 @@ function Rows({ c, site, still }: { c: Content; site: PublishedSite; still: bool
       {items<Row>(c).map((row, i) => (
         <Story key={i} title={row.title ?? ""} body={row.text ?? ""} photo={safeUrl(row.photo)} label={row.label} link={row.link?.trim() ? linkFor(site, row.link) : workHref(site)} flip={i % 2 === 1} still={still} />
       ))}
+    </>
+  );
+}
+
+function Intro({ c, still }: { c: Content; still: boolean }) {
+  return (
+    <>
+      <Reveal still={still} className="or-mid">
+        <h1 className="or-h1">{text(c, "title", "We build software made for your business")}</h1>
+        {text(c, "intro") && <p className="or-mu">{text(c, "intro")}</p>}
+      </Reveal>
+      <Reveal still={still} className="or-widephoto">
+        <Drift src={safeUrl(c.photo)} label="your work" speed={-0.1} still={still} />
+      </Reveal>
+    </>
+  );
+}
+
+/** A few large paragraphs in the middle of the page. A blank line starts a new one. */
+function Lead({ body, still }: { body: string; still: boolean }) {
+  return (
+    <Reveal still={still} className="or-lead">
+      {body.split(/\n\s*\n/).filter((p) => p.trim()).map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+    </Reveal>
+  );
+}
+
+/** Screenshots of an app or website on soft panels, with words beside them, taking turns. */
+function Screens({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
+  return (
+    <>
+      {items<Row>(c).map((row, i) => {
+        const href = row.link?.trim() ? linkFor(site, row.link) : contactHref(site);
+        return (
+          <div key={i} className={cn("or-alt", i % 2 === 1 && "or-flip")}>
+            <Reveal still={still}>
+              <Shot src={safeUrl(row.photo)} label={row.title || "a screenshot"} />
+            </Reveal>
+            <Reveal still={still} delay={0.12} className="or-story-t">
+              <h2 className="or-h2">{row.title}</h2>
+              {row.text && <p className="or-mu">{row.text}</p>}
+              {row.label && <a href={href} {...away(href)} className="or-more">{row.label}</a>}
+            </Reveal>
+          </div>
+        );
+      })}
     </>
   );
 }
