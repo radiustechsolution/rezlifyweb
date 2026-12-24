@@ -183,6 +183,7 @@ function Section({ section, site, first, still }: { section: PublishedSection; s
       return wrap(<Team c={c} variant={section.variant} card="or-tile" />);
 
     case "steps":
+      if (section.variant === "photos") return wrap(<Journey c={c} still={still} />, "how");
       return wrap(<Steps c={c} variant={section.variant} badge="rounded-[6px]" fallback="How we work" />, "how");
 
     case "reviews":
@@ -367,6 +368,44 @@ function Screens({ c, site, still }: { c: Content; site: PublishedSite; still: b
               <h2 className="or-h2">{row.title}</h2>
               {row.text && <p className="or-mu">{row.text}</p>}
               {row.label && <a href={href} {...away(href)} className="or-more">{row.label}</a>}
+            </Reveal>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+type Step = { title?: string; text?: string; photo?: string; points?: string };
+
+/** Numbered steps, each beside a photo, taking turns. */
+function Journey({ c, still }: { c: Content; still: boolean }) {
+  return (
+    <>
+      <Reveal still={still} className="or-mid">
+        <h2 className="or-h2">{text(c, "title", "How we work")}</h2>
+        {text(c, "intro") && <p className="or-mu">{text(c, "intro")}</p>}
+      </Reveal>
+      {items<Step>(c).map((step, i) => {
+        const points = (step.points ?? "").split("\n").map((p) => p.trim()).filter(Boolean);
+        return (
+          <div key={i} className={cn("or-step", i % 2 === 1 && "or-flip")}>
+            <Reveal still={still}>
+              <Drift src={safeUrl(step.photo)} label={step.title || "a photo for this step"} speed={-0.06} still={still} />
+            </Reveal>
+            <Reveal still={still} delay={0.12} className="or-story-t">
+              <h3 className="or-h3">
+                <span className="or-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                {step.title}
+              </h3>
+              {step.text && <p className="or-mu">{step.text}</p>}
+              {points.length > 0 && (
+                <ul className="or-points">
+                  {points.map((point, n) => (
+                    <li key={n}>{point}</li>
+                  ))}
+                </ul>
+              )}
             </Reveal>
           </div>
         );

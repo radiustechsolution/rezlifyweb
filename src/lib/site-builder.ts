@@ -434,6 +434,11 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "photo", label: "Dark band over a photo" },
       { key: "centered", label: "Soft band with a button" },
     ],
+    steps: [
+      { key: "photos", label: "Numbered steps with photos, taking turns" },
+      { key: "cards", label: "Cards side by side" },
+      { key: "list", label: "A numbered list" },
+    ],
     signup: [{ key: "footer", label: "At the bottom of every page (keep it on the Home page)" }],
   },
   hearth: {
@@ -1134,6 +1139,7 @@ const ORBIT_NEW_CONTENT: Record<string, Record<string, unknown>> = {
   about: { title: "The team you can rely on", intro: "", heading: "A short heading", text: "A few words about it.", buttonLabel: "See what we do", photo: "" },
   text: { text: "Write one strong sentence about what you do." },
   cta: { title: "Have a project in mind?", text: "", buttonLabel: "Contact us" },
+  steps: { title: "How we work", intro: "", items: [{ title: "First step", text: "What happens here.", points: "One point\nAnother point", photo: "" }] },
   signup: { title: "Get our news by email", buttonLabel: "Subscribe", thanks: "Thank you. You are on the list.", note: "" },
 };
 
@@ -1232,6 +1238,15 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
         { key: "text", label: "A line or two", long: true },
         { key: "photo", label: "Photo", photo: true },
         { key: "link", label: "Where the card goes (like /contact, or a web address)" },
+      ],
+    },
+    "steps:photos": {
+      noun: "step",
+      fields: [
+        { key: "title", label: "Title" },
+        { key: "text", label: "What happens", long: true },
+        { key: "points", label: "Short points under the words (one per line)", long: true },
+        { key: "photo", label: "Photo", photo: true },
       ],
     },
     "about:screens": {

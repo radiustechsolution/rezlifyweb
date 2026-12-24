@@ -143,6 +143,16 @@
   .or-shot.or-shot-wide { min-height: 0; }
 }
 
+/* Numbered steps beside photos. */
+.or-step { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(24px, 5vw, 72px); align-items: center; margin-top: 80px; }
+.or-step > * { min-width: 0; }
+.or-step.or-flip > :first-child { order: 2; }
+.or-step .or-drift { aspect-ratio: 1 / 1; border-radius: 4px; }
+.or-num { display: block; font-size: 44px; font-weight: 200; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 12px; color: var(--an-mu); }
+.or-points { list-style: none; align-self: stretch; margin: 8px 0 0; padding: 0; font-size: 14px; }
+.or-points li { padding: 11px 0; border-top: 1px solid var(--an-line); }
+@media (max-width: 700px) { .or-step { grid-template-columns: minmax(0, 1fr); margin-top: 56px; } .or-step.or-flip > :first-child { order: 0; } }
+
 /* The dark photo band. */
 .or-band { position: relative; overflow: hidden; color: #fff; background: var(--or-deep); padding-block: clamp(110px, 14vw, 190px); }
 .or-band > .or-drift { position: absolute; inset: 0; opacity: .42; }
