@@ -294,7 +294,7 @@ const CTA_BUTTON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon",
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
   if (template === "orbit" && type === "contact" && variant === "card") return false;
-  if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "text" || variant === "feature" || variant === "intro" || variant === "screens")) return false;
+  if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "logos" || type === "text" || variant === "feature" || variant === "intro" || variant === "screens")) return false;
   if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type !== "hero") return true;
@@ -386,7 +386,7 @@ const ORBIT_WITHOUT = ["products", "events", "give"];
 
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => (template !== "orbit" || !ORBIT_WITHOUT.includes(t.type)) && (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || template === "orbit" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
+  SECTION_TYPES.filter((t) => (template !== "orbit" || !ORBIT_WITHOUT.includes(t.type)) && (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || template === "orbit" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (t.type === "logos" && template === "orbit") || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -419,7 +419,8 @@ export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> 
 export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; label: string }[]>> = {
   orbit: {
     hero: [{ key: "slides", label: "Sliding photos with the words over them" }],
-    services: [{ key: "titled", label: "Photo cards with big titles" }],
+    services: [{ key: "titled", label: "Photo cards with big titles" }, { key: "showcase", label: "Two pictures, one set lower, with a name under each" }],
+    logos: [{ key: "strip", label: "A title with a line of logos" }],
     about: [
       { key: "feature", label: "Dark card beside a photo" },
       { key: "rows", label: "Photos and words, taking turns" },
@@ -1154,6 +1155,7 @@ const ORBIT_NEW_CONTENT: Record<string, Record<string, unknown>> = {
   steps: { title: "How we work", intro: "", items: [{ title: "First step", text: "What happens here.", points: "One point\nAnother point", photo: "" }] },
   contact: { title: "Get in touch", text: "Tell us what you want to build.", buttonLabel: "Send message", thanks: "Thank you. We will get back to you soon.", photo: "" },
   signup: { title: "Get our news by email", buttonLabel: "Subscribe", thanks: "Thank you. You are on the list.", note: "" },
+  logos: { title: "Top organisations and products", items: [{ name: "", photo: "" }, { name: "", photo: "" }, { name: "", photo: "" }, { name: "", photo: "" }] },
 };
 
 export function newContentFor(type: string, template: string | undefined): Record<string, unknown> | undefined {
@@ -1255,6 +1257,30 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
         { key: "link", label: "Where the card goes (like /contact, or a web address)" },
       ],
     },
+    "services:showcase": {
+      noun: "piece of work",
+      fields: [
+        { key: "name", label: "Name" },
+        { key: "text", label: "A line or two about it", long: true },
+        { key: "photo", label: "Large photo", photo: true },
+        { key: "shot", label: "Second picture laid over it, like a screenshot", photo: true },
+        { key: "link", label: "Where it goes (like /contact, or a web address)" },
+      ],
+    },
+    "logos:strip": {
+      noun: "logo",
+      fields: [
+        { key: "name", label: "Name (shows when there is no logo)" },
+        { key: "photo", label: "Logo, best as a PNG with no background", photo: true },
+      ],
+    },
+    "cta:photo": {
+      noun: "logo",
+      fields: [
+        { key: "name", label: "Name (shows when there is no logo)" },
+        { key: "photo", label: "Logo, a PNG with no background (it is shown in white)", photo: true },
+      ],
+    },
     "steps:photos": {
       noun: "step",
       fields: [
@@ -1282,6 +1308,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
         { key: "photo", label: "Photo", photo: true },
         { key: "label", label: "Link words, like Read more" },
         { key: "link", label: "Where the link goes (like /contact, or a web address)" },
+        { key: "pull", label: "Your own line in a box underneath (leave empty to hide it)", long: true },
       ],
     },
   },

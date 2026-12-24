@@ -181,6 +181,45 @@
 .or-band > .or-w { position: relative; z-index: 2; }
 .or-band h2 { white-space: pre-line; }
 
+/* A line of logos under a short title. */
+.or-logos { padding-top: 30px; }
+.or-logos-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; padding-bottom: 30px; border-bottom: 1px solid var(--an-line); }
+.or-logos-title { font-weight: 500; }
+.or-logos .or-marks { flex: 1 1 420px; justify-content: space-around; }
+.or-marks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px 40px; }
+.or-marks li { display: flex; align-items: center; justify-content: center; min-height: 40px; min-width: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.or-marks span { opacity: .45; }
+.or-marks img { display: block; height: 30px; width: auto; max-width: 150px; object-fit: contain; filter: grayscale(1); }
+.or-night .or-logos .or-marks img { filter: brightness(0) invert(1); opacity: .8; }
+@media (max-width: 700px) { .or-logos .or-marks { flex-basis: 100%; gap: 14px 22px; } .or-logos .or-marks li { min-height: 28px; font-size: 15px; } .or-logos .or-marks img { height: 22px; max-width: 110px; } }
+
+/* Two pieces of work, one lower than the other. */
+.or-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); margin-top: 56px; align-items: start; }
+.or-pair > :nth-child(2n) { padding-top: 130px; }
+.or-work { display: block; text-align: center; text-decoration: none; }
+.or-work .or-drift { aspect-ratio: 10 / 11; border-radius: 4px; }
+.or-work img { transition: scale .9s cubic-bezier(.2, .7, .2, 1); }
+.or-work:hover img { scale: 1.04; }
+.or-inset { position: relative; z-index: 2; display: block; width: 72%; aspect-ratio: 4 / 3; margin: -22% auto 0; overflow: hidden; border-radius: 8px; background-color: var(--an-card2); box-shadow: var(--an-shadow); transition: translate .35s; }
+.or-work:hover .or-inset { translate: 0 -8px; }
+.or-inset img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.or-root .or-work h3 { font-size: clamp(24px, 2.6vw, 34px); font-weight: 400; margin-top: 24px; }
+.or-work p { max-width: 380px; margin: 10px auto 0; font-size: 14px; white-space: pre-line; }
+@media (max-width: 760px) {
+  .or-pair { grid-template-columns: minmax(0, 1fr); gap: 48px; max-width: 460px; margin-inline: auto; }
+  .or-pair > :nth-child(2n) { padding-top: 0; }
+}
+
+/* A line of the business's own, in a box under a story. */
+.or-pull { position: relative; align-self: stretch; margin-top: 6px !important; padding: 16px 20px 16px 40px; background: var(--an-card2); border-radius: 4px; font-size: 14px; color: var(--an-tx) !important; }
+.or-pull::before { content: "\201C"; position: absolute; left: 16px; top: 12px; font-size: 30px; line-height: 1; color: var(--an-act); }
+
+/* Logos inside the dark band. */
+.or-band .or-marks { margin-top: 64px; gap: 34px 24px; }
+.or-band .or-marks li { flex: 0 0 calc(25% - 18px); }
+.or-band .or-marks img { filter: brightness(0) invert(1); }
+@media (max-width: 700px) { .or-band .or-marks li { flex-basis: calc(50% - 12px); } .or-band .or-marks { margin-top: 44px; } }
+
 /* Cards used by the shared sections. */
 .or-root .or-tile { border-radius: 8px !important; transition: transform .3s, box-shadow .3s; }
 .or-root .or-tile:hover { transform: translateY(-3px); box-shadow: var(--an-shadow); }
@@ -205,7 +244,7 @@
 @media (max-width: 760px) { .or-cols { grid-template-columns: 1fr 1fr; } .or-cols > :first-child { grid-column: 1 / -1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .or-rv, .or-slide, .or-slide img, .or-card img, .or-tile, .or-fill i { transition: none; }
+  .or-rv, .or-slide, .or-slide img, .or-card img, .or-work img, .or-inset, .or-tile, .or-fill i { transition: none; }
   .or-tabs-run button.on i::after { animation: none; }
 }
 .or-root.an-still .or-slide, .or-root.an-still .or-slide img { transition: none; }

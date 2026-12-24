@@ -34,7 +34,7 @@ export function Orbit({ site, page }: { site: PublishedSite; page: PublishedPage
   const still = page.sections.some((s) => !isOn(s, "animations"));
 
   return (
-    <div className={cn("an-root or-root", still && "an-still")} style={orbitVars(site) as CSSProperties}>
+    <div className={cn("an-root or-root", still && "an-still", site.mode === "dark" && "or-night")} style={orbitVars(site) as CSSProperties}>
       <Header site={site} page={page} />
       <main>
         {page.sections.map((section, i) => (
@@ -120,7 +120,19 @@ function Section({ section, site, first, still }: { section: PublishedSection; s
       return (
         <section {...mark} id="work" className="or-sec">
           <div className="or-w">
-            <TitledCards c={c} site={site} still={still} />
+            {section.variant === "showcase" ? <Showcase c={c} site={site} still={still} /> : <TitledCards c={c} site={site} still={still} />}
+          </div>
+        </section>
+      );
+
+    case "logos":
+      return (
+        <section {...mark} className="or-logos">
+          <div className="or-w">
+            <div className="or-logos-in">
+              {text(c, "title") && <p className="or-logos-title">{text(c, "title")}</p>}
+              <Marks c={c} />
+            </div>
           </div>
         </section>
       );
@@ -292,6 +304,64 @@ function TitledCards({ c, site, still }: { c: Content; site: PublishedSite; stil
   );
 }
 
+type Work = { name?: string; text?: string; photo?: string; shot?: string; link?: string };
+
+/** Two pieces of work, one set lower than the other: a large photo, a second picture laid over it, then the name. */
+function Showcase({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
+  return (
+    <>
+      <Reveal still={still} className="or-mid">
+        <h2 className="or-h2">{text(c, "title", "Our work")}</h2>
+        {text(c, "intro") && <p className="or-mu">{text(c, "intro")}</p>}
+      </Reveal>
+      <div className="or-pair">
+        {items<Work>(c).map((work, i) => {
+          const href = work.link?.trim() ? linkFor(site, work.link) : workHref(site);
+          const photo = safeUrl(work.photo);
+          const shot = safeUrl(work.shot);
+          return (
+            <Reveal key={i} still={still} delay={(i % 2) * 0.14}>
+              <a href={href} {...away(href)} className="or-work">
+                <Drift src={photo} label={work.name || "a photo of this work"} speed={-0.07} still={still} />
+                {/* With a main photo and no second picture, the photo stands on its own. */}
+                {(shot || !photo) && (
+                  <span className={cn("or-inset", !shot && "an-ph")} role={shot ? undefined : "img"} aria-label={shot ? undefined : "Photo placeholder: a screenshot or close-up"}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {shot && <img src={shot} alt="" loading="lazy" />}
+                  </span>
+                )}
+                {work.name && <h3>{work.name}</h3>}
+                {work.text && <p className="or-mu">{work.text}</p>}
+              </a>
+            </Reveal>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+type Mark = { name?: string; photo?: string };
+
+/** Logos of the people a business has worked with. An empty one says so, and never names anybody. */
+function Marks({ c }: { c: Content }) {
+  const marks = items<Mark>(c);
+  if (marks.length === 0) return null;
+  return (
+    <ul className="or-marks">
+      {marks.map((mark, i) => {
+        const src = safeUrl(mark.photo);
+        return (
+          <li key={i}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {src ? <img src={src} alt={mark.name ?? ""} loading="lazy" /> : <span>{mark.name || "Your logo"}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Feature({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
   return (
     <>
@@ -311,7 +381,7 @@ function Feature({ c, site, still }: { c: Content; site: PublishedSite; still: b
   );
 }
 
-function Story({ title, body, photo, link, label, flip, still }: { title: string; body: string; photo: string | null; link?: string; label?: string; flip?: boolean; still: boolean }) {
+function Story({ title, body, pull, photo, link, label, flip, still }: { title: string; body: string; pull?: string; photo: string | null; link?: string; label?: string; flip?: boolean; still: boolean }) {
   return (
     <div className={cn("or-story", flip && "or-flip")}>
       <Reveal still={still}>
@@ -321,19 +391,20 @@ function Story({ title, body, photo, link, label, flip, still }: { title: string
         <h3 className="or-h3">{title}</h3>
         {body && <p className="or-mu">{body}</p>}
         {label && link && <a href={link} {...away(link)} className="or-more">{label}</a>}
+        {pull?.trim() && <p className="or-pull">{pull}</p>}
       </Reveal>
     </div>
   );
 }
 
-type Row = { title?: string; text?: string; photo?: string; label?: string; link?: string };
+type Row = { title?: string; text?: string; pull?: string; photo?: string; label?: string; link?: string };
 
 function Rows({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
   return (
     <>
       {text(c, "title") && <h2 className="or-h2 !mb-12 text-center">{text(c, "title")}</h2>}
       {items<Row>(c).map((row, i) => (
-        <Story key={i} title={row.title ?? ""} body={row.text ?? ""} photo={safeUrl(row.photo)} label={row.label} link={row.link?.trim() ? linkFor(site, row.link) : workHref(site)} flip={i % 2 === 1} still={still} />
+        <Story key={i} title={row.title ?? ""} body={row.text ?? ""} pull={row.pull} photo={safeUrl(row.photo)} label={row.label} link={row.link?.trim() ? linkFor(site, row.link) : workHref(site)} flip={i % 2 === 1} still={still} />
       ))}
     </>
   );
@@ -479,6 +550,9 @@ function Band({ c, site, still }: { c: Content; site: PublishedSite; still: bool
           <h2 className="or-h2">{text(c, "title", "Have a project in mind?")}</h2>
           {text(c, "text") && <p>{text(c, "text")}</p>}
           <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Contact us" fallbackHref={contactHref(site)} arrow={false} className="or-btn mt-2" filled={accentBg} outline={{ borderColor: "#fff", color: "#fff" }} />
+        </Reveal>
+        <Reveal still={still}>
+          <Marks c={c} />
         </Reveal>
       </div>
     </div>
