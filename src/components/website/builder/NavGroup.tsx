@@ -32,6 +32,7 @@ const STYLED = [...NAV_DESIGNS, ...STORE_DESIGNS];
 
 /** The button at the top of each of the other designs: its usual words, and where it usually goes (shop, chat, or a page of that name). */
 const OTHER_BUTTON: Record<string, [string, string]> = {
+  orbit: ["Contact us", "contact"],
   aura: ["Get a free quote", "quote"], bakery: ["Order now", "shop"], fashion: ["Chat on Rezlify", "chat"], feast: ["Reserve a table", "book"],
   glow: ["Shop now", "shop"], home: ["Chat on Rezlify", "chat"], hush: ["Order now", "shop"], lens: ["Book a shoot", "book"],
   mall: ["Chat on Rezlify", "chat"], market: ["Shop now", "shop"], muse: ["Book now", "book"], salon: ["Book now", "book"],
@@ -548,7 +549,7 @@ const PHONES: { key: Phone; name: string }[] = [
 
 /** How the menu looks on a phone. */
 function PhonePicker({ site, busy, onSave }: { site: MySite; busy: boolean; onSave: (input: Save) => Promise<void> }) {
-  const current: Phone = site.nav?.mobile ?? "strip";
+  const current: Phone = site.nav?.mobile ?? (site.templateKey === "orbit" ? "dropdown" : "strip");
   return (
     <div className="space-y-2">
       <p className="m-0 text-sm font-semibold">Menu on a phone</p>

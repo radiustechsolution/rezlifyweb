@@ -18,6 +18,7 @@ import { Bakery } from "./bakery/Bakery";
 import { Market } from "./market/Market";
 import { Glow } from "./glow/Glow";
 import { Hearth } from "./hearth/Hearth";
+import { Orbit } from "./orbit/Orbit";
 
 /**
  * Draws one page of a published website in its design. A design is added here when it is built in code.
@@ -31,6 +32,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Aura site={site} page={page} />;
     case "lens":
       return <Lens site={site} page={page} />;
+    case "orbit":
+      return <Orbit site={site} page={page} />;
     case "studio":
       return <Studio site={site} page={page} />;
     case "salon":

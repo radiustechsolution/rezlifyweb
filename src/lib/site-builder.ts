@@ -289,10 +289,11 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
 const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "lens", "aura", "volt", "hearth", "cornerstone", "lumen", "beacon", "shelf"];
-const CTA_BUTTON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "shelf", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
+const CTA_BUTTON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon", "shelf", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
+  if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "text" || variant === "feature")) return false;
   if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type !== "hero") return true;
@@ -321,6 +322,7 @@ export function buttonsFor(type: string, variant: string, template: string, home
 
 /** The button in each design's header: its usual words and where it goes. Its settings are kept in the home page's hero. */
 const HEADER_BUTTON: Record<string, [string, string]> = {
+  orbit: ["Contact us", "your contact page"],
   aura: ["Get a free quote", "your quote section"], bakery: ["Order now", "my shop"], fashion: ["Chat on Rezlify", "Chat on Rezlify"],
   feast: ["Reserve a table", "your booking section"], home: ["Chat on Rezlify", "Chat on Rezlify"],
   hush: ["Order now", "my shop"], lens: ["Book a shoot", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
@@ -334,6 +336,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
 };
 
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
+  if (template === "orbit" && type === "about" && variant === "feature") return [{ key: "buttonLabel", title: "Link under the words", usual: "your What we do page", look: "plain" }];
   if (type === "products") return [{ key: "seeAllLabel", title: "Button under the products, like See all products (shows once you add words)", usual: "my shop page", look: "outline" }];
   if (type === "cta" && CTA_BUTTON_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "this design's usual place", look: "filled" }];
   if (type === "sale" && STORE_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "the product, or my shop", look: "filled" }];
@@ -344,6 +347,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     ];
   }
   const HERO_BUTTONS: Record<string, [string, string]> = {
+    orbit: ["Start a project", "See what we do"],
     
     muse: ["Book now", "See the lookbook"],
     feast: ["Reserve a table", "See the menu"],
@@ -376,9 +380,12 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
   return [];
 }
 
+/** Kinds of section Orbit has no look for, so it does not offer them. */
+const ORBIT_WITHOUT = ["products", "events", "give"];
+
 /** The kinds of section an owner may add to a page of this design. */
 export const sectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
+  SECTION_TYPES.filter((t) => (template !== "orbit" || !ORBIT_WITHOUT.includes(t.type)) && (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || template === "orbit" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -409,6 +416,21 @@ export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> 
 
 /** Looks that belong to one design. They replace the general list for that kind of section. */
 export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; label: string }[]>> = {
+  orbit: {
+    hero: [{ key: "slides", label: "Sliding photos with the words over them" }],
+    services: [{ key: "titled", label: "Photo cards with big titles" }],
+    about: [
+      { key: "feature", label: "Dark card beside a photo" },
+      { key: "rows", label: "Photos and words, taking turns" },
+      { key: "split", label: "Photo beside your story" },
+    ],
+    text: [{ key: "statement", label: "Big words that fill in as you scroll" }],
+    cta: [
+      { key: "photo", label: "Dark band over a photo" },
+      { key: "centered", label: "Soft band with a button" },
+    ],
+    signup: [{ key: "footer", label: "At the bottom of every page (keep it on the Home page)" }],
+  },
   hearth: {
     hero: [
       { key: "tilted", label: "Headline beside two tilted photos" },
@@ -1100,7 +1122,18 @@ const HEARTH_NEW_CONTENT: Record<string, Record<string, unknown>> = {
 };
 
 /** The words a new section starts with in this design. */
+/** What a new section starts with in Orbit, whose sections ask for their own things. */
+const ORBIT_NEW_CONTENT: Record<string, Record<string, unknown>> = {
+  hero: { headline: "Your headline", intro: "A line about what you do.", primaryLabel: "Start a project", secondaryLabel: "See what we do", photos: [] },
+  services: { title: "What we do", intro: "", items: [{ name: "Name", title: "Big\ntitle", text: "A line about it.", photo: "", link: "" }] },
+  about: { title: "The team you can rely on", intro: "", heading: "A short heading", text: "A few words about it.", buttonLabel: "See what we do", photo: "" },
+  text: { text: "Write one strong sentence about what you do." },
+  cta: { title: "Have a project in mind?", text: "", buttonLabel: "Contact us" },
+  signup: { title: "Get our news by email", buttonLabel: "Subscribe", thanks: "Thank you. You are on the list.", note: "" },
+};
+
 export function newContentFor(type: string, template: string | undefined): Record<string, unknown> | undefined {
+  if (template === "orbit" && ORBIT_NEW_CONTENT[type]) return ORBIT_NEW_CONTENT[type];
   return (template && HEARTH_FAMILY.includes(template) ? HEARTH_NEW_CONTENT[type] : undefined) ?? NEW_SECTION_CONTENT[type];
 }
 
@@ -1157,7 +1190,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
     case "about":
-      return variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
+      return variant === "feature" ? [{ key: "photo", label: "Photo on the card", many: false }] : variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
       return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : variant === "latest" ? [{ key: "photo", label: "Photo on the latest sermon card (leave empty to use the message's own picture)", many: false }] : [];
     case "ministries":
@@ -1180,10 +1213,33 @@ export type ListField = { key: string; label: string; long?: boolean; photo?: bo
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
-const ICON_DESIGNS = ["hearth", "cornerstone", "lumen", "beacon", "shelf", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
+const ICON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon", "shelf", "studio", "salon", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow"];
 
 /** Rows only some designs have: Grace's values, group photos and giving cards; Shiloh's weekly programs and sermon series; Volt's sliding words and work photos. */
 const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
+  orbit: {
+    "hero:slides": { noun: "slide name", fields: [{ key: "label", label: "Name under the bar, like Design (one for each photo, in order)" }] },
+    "services:titled": {
+      noun: "card",
+      fields: [
+        { key: "name", label: "Small name above the title" },
+        { key: "title", label: "Big title (a new line breaks it)", long: true },
+        { key: "text", label: "A line or two", long: true },
+        { key: "photo", label: "Photo", photo: true },
+        { key: "link", label: "Where the card goes (like /contact, or a web address)" },
+      ],
+    },
+    "about:rows": {
+      noun: "row",
+      fields: [
+        { key: "title", label: "Title" },
+        { key: "text", label: "Words", long: true },
+        { key: "photo", label: "Photo", photo: true },
+        { key: "label", label: "Link words, like Read more" },
+        { key: "link", label: "Where the link goes (like /contact, or a web address)" },
+      ],
+    },
+  },
   lens: {
     text: { noun: "word", fields: [{ key: "word", label: "Word, like Weddings" }] },
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 12" }, { key: "label", label: "What it counts, like years behind the lens" }] },

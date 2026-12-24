@@ -1,0 +1,402 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
+import { cn } from "@/lib/utils";
+import "../anchor/anchor.css";
+import "./orbit.css";
+import { headerContent, isOn, items, linkFor, pageHref, safeUrl, slugHref, text } from "../anchor/helpers";
+import { SiteButton } from "../shared/btn";
+import { ext, navFor } from "../shared/navFor";
+import { navLook } from "../hearth/navLook";
+import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
+import { SignupForm } from "../hearth/SignupForm";
+import { BookingForm } from "../studio/BookingForm";
+import { SiteMark } from "../shared/SiteMark";
+import { footerOf, FooterLinks } from "../shared/footer";
+import { ContactStyles, isContactStyle } from "../shared/Contact";
+import { ContactBand, SectionBand } from "../shared/band";
+import { MapBox } from "../shared/MapBox";
+import { Faq, Gallery, Menu, Pricing, Reviews, Stats, Steps, Team } from "../shared/blocks";
+import { orbitVars } from "./theme";
+import { Drift, Fill, Reveal, Slides } from "./motion";
+
+type Content = Record<string, unknown>;
+
+const accentBg = { background: "var(--an-btn)", color: "var(--an-btnt)" } as const;
+const lineButton = { borderColor: "var(--an-line)" } as const;
+
+const contactHref = (site: PublishedSite) => pageHref(site, "contact", "#contact");
+const workHref = (site: PublishedSite) => pageHref(site, "what-we-do", contactHref(site));
+const away = (href: string) => (/^https?:\/\//i.test(href) ? ({ target: "_blank", rel: "noopener noreferrer" } as const) : {});
+
+/** Orbit: a calm, photo-led website for companies and tech businesses. Draws one page of a published site. */
+export function Orbit({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+  const still = page.sections.some((s) => !isOn(s, "animations"));
+
+  return (
+    <div className={cn("an-root or-root", still && "an-still")} style={orbitVars(site) as CSSProperties}>
+      <Header site={site} page={page} />
+      <main>
+        {page.sections.map((section, i) => (
+          <Section key={section.id} section={section} site={site} first={i === 0} still={still} />
+        ))}
+      </main>
+      <Footer site={site} />
+    </div>
+  );
+}
+
+/* ---------------------------------- header --------------------------------- */
+
+function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+  const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu && p.key !== "home"));
+  const menu = nav.links;
+  const phone: MobileStyle = site.nav?.mobile ?? "dropdown";
+  const look = navLook(site.nav);
+  const button = (c: Content, key: string, label: string) => (
+    <SiteButton key={key} site={site} c={c} labelKey={label} fallbackLabel="Contact us" fallbackHref={contactHref(site)} arrow={false} className="hr-btn or-btn" filled={accentBg} outline={lineButton} />
+  );
+  const buttons = nav.buttons ? <>{nav.buttons.map((b) => button(b.c, b.key, "label"))}</> : button(headerContent(site), "own", "headerLabel");
+  const more = menu.length > 6;
+
+  return (
+    <div className={cn("or-bar hr-bar nv-d nv-flat", look.className)} {...look.attrs} style={look.style}>
+      <header className="or-w or-head">
+        <a href={slugHref(site, "")} className="or-logo">
+          {site.logoPath ? <SiteMark site={site} height="h-8 md:h-10" /> : site.title}
+        </a>
+        <nav aria-label="Pages" className="or-nav">
+          {(more ? menu.slice(0, 5) : menu).map((p) => (
+            <a key={p.key} href={p.href} {...ext(p)} aria-current={p.current ? "page" : undefined}>
+              {p.label}
+            </a>
+          ))}
+          {more && (
+            <details>
+              <summary>More ▾</summary>
+              <div className="or-drop">
+                {menu.slice(5).map((p) => (
+                  <a key={p.key} href={p.href} {...ext(p)} aria-current={p.current ? "page" : undefined}>
+                    {p.label}
+                  </a>
+                ))}
+              </div>
+            </details>
+          )}
+        </nav>
+        <div className="flex items-center justify-end gap-2">
+          <span className={phone !== "strip" && phone !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
+          <MobileMenu style={phone} links={nav.mobile} buttons={buttons} />
+        </div>
+      </header>
+    </div>
+  );
+}
+
+/* --------------------------------- sections -------------------------------- */
+
+function Section({ section, site, first, still }: { section: PublishedSection; site: PublishedSite; first: boolean; still: boolean }): ReactNode {
+  const c = section.content;
+  const mark = { "data-rz-section": section.id };
+
+  /** A section inside the page column, with room above and below. */
+  const wrap = (children: ReactNode, id?: string) => (
+    <section id={id} {...mark} className={cn("or-sec", first && "!pt-14")}>
+      <div className="or-w">
+        <SectionBand c={c} type={section.type}>{children}</SectionBand>
+      </div>
+    </section>
+  );
+
+  switch (section.type) {
+    case "hero":
+      return (
+        <section {...mark}>
+          <Hero c={c} site={site} moving={isOn(section, "slides")} still={still} />
+        </section>
+      );
+
+    case "services":
+      return (
+        <section {...mark} id="work" className="or-sec">
+          <div className="or-w">
+            <TitledCards c={c} site={site} still={still} />
+          </div>
+        </section>
+      );
+
+    case "about":
+      if (section.variant === "feature") {
+        return (
+          <section {...mark} className="or-sec or-soft">
+            <div className="or-w">
+              <Feature c={c} site={site} still={still} />
+            </div>
+          </section>
+        );
+      }
+      if (section.variant === "rows") return wrap(<Rows c={c} site={site} still={still} />);
+      if (section.variant === "statement") return wrap(<Fill text={`${text(c, "before")}${text(c, "highlight")}${text(c, "after")}`} still={still} />);
+      return wrap(<Story title={text(c, "title", "About us")} body={text(c, "text")} photo={safeUrl(c.photo)} still={still} />);
+
+    case "text":
+      return (
+        <section {...mark} className={cn("or-sec", !first && "!pb-0")}>
+          <div className="or-w">
+            <Fill text={text(c, "text")} still={still} />
+          </div>
+        </section>
+      );
+
+    case "cta":
+      return (
+        <section {...mark} className={section.variant === "photo" ? undefined : "or-sec or-soft"}>
+          {section.variant === "photo" ? <Band c={c} site={site} still={still} /> : <Talk c={c} site={site} still={still} />}
+        </section>
+      );
+
+    case "stats":
+      return wrap(<Stats c={c} variant={section.variant} />);
+
+    case "pricing":
+      return wrap(<Pricing c={c} variant={section.variant} bookHref={() => contactHref(site)} card="or-tile" />, "services");
+
+    case "team":
+      return wrap(<Team c={c} variant={section.variant} card="or-tile" />);
+
+    case "steps":
+      return wrap(<Steps c={c} variant={section.variant} badge="rounded-[6px]" fallback="How we work" />, "how");
+
+    case "reviews":
+      return wrap(<Reviews c={c} variant={section.variant} fallback="What clients say" />, "reviews");
+
+    case "gallery":
+      return wrap(<Gallery c={c} variant={section.variant} card="or-tile" label="our work" fallback="Our work" />);
+
+    case "faq":
+      return wrap(<Faq c={c} variant={section.variant} fallback="Frequently asked questions" />, "faq");
+
+    case "menu":
+      return wrap(<Menu c={c} variant={section.variant} card="or-tile" />);
+
+    case "contact":
+      return wrap(
+        <ContactBand c={c}>
+          <ContactStyles c={c} site={site} variant={isContactStyle(section.variant) ? section.variant : "form"} />
+        </ContactBand>,
+        "contact",
+      );
+
+    case "map":
+      return wrap(<MapBox address={site.contact.address} className="rounded-[6px]" height="clamp(240px, 42vw, 440px)" />);
+
+    case "booking": {
+      const services = text(c, "services").split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 30);
+      return wrap(
+        <div className="grid gap-8 md:grid-cols-2 md:gap-14">
+          <div className="flex flex-col gap-4">
+            <h2 className="or-h2">{text(c, "title", "Tell us about your project")}</h2>
+            <p className="or-mu">{text(c, "intro", "Fill this in and we will get back to you.")}</p>
+          </div>
+          <BookingForm site={site.name} enabled={!site.basePath} services={services} buttonLabel={text(c, "buttonLabel", "Send")} thanks={text(c, "thanks", "Thank you! We will be in touch soon.")} />
+        </div>,
+        "book",
+      );
+    }
+
+    default:
+      // The email signup is drawn in the footer; anything else has no look in this design.
+      return null;
+  }
+}
+
+/* ----------------------------------- home ---------------------------------- */
+
+function Hero({ c, site, moving, still }: { c: Content; site: PublishedSite; moving: boolean; still: boolean }) {
+  const many = Array.isArray(c.photos) ? c.photos.map(safeUrl).filter((u): u is string => !!u) : [];
+  const one = safeUrl(c.photo);
+  const photos = many.length ? [...new Set(many)] : one ? [one] : [];
+  const names = items<{ label?: string }>(c).map((i) => (typeof i.label === "string" ? i.label : ""));
+
+  return (
+    <Slides photos={photos} names={names} moving={moving} still={still}>
+      <h1 className="or-h1">{text(c, "headline", "We turn ideas into software people enjoy using")}</h1>
+      {text(c, "intro") && <p>{text(c, "intro")}</p>}
+      <div className="or-acts">
+        <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Start a project" fallbackHref={contactHref(site)} arrow={false} className="or-btn" filled={accentBg} outline={{ borderColor: "#fff", color: "#fff" }} />
+        <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See what we do" fallbackHref={workHref(site)} defaultLook="outline" arrow={false} className="or-btn" filled={accentBg} outline={{ borderColor: "#fff", color: "#fff" }} />
+      </div>
+    </Slides>
+  );
+}
+
+type Card = { name?: string; title?: string; text?: string; photo?: string; link?: string };
+
+function TitledCards({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
+  const cards = items<Card>(c);
+
+  return (
+    <>
+      <Reveal still={still} className="or-mid">
+        <h2 className="or-h2">{text(c, "title", "What we do")}</h2>
+        {text(c, "intro") && <p className="or-mu">{text(c, "intro")}</p>}
+      </Reveal>
+      <div className={cn("or-trio", (cards.length === 2 || cards.length === 4) && "or-two")}>
+        {cards.map((card, i) => {
+          const href = card.link?.trim() ? linkFor(site, card.link) : workHref(site);
+          return (
+            <Reveal key={i} still={still} delay={(i % 3) * 0.12}>
+              <a href={href} {...away(href)} className="or-card">
+                <Drift src={safeUrl(card.photo)} label={card.name || "a photo for this card"} speed={-0.07} still={still} />
+                <div className="or-on">
+                  {card.name && <small>{card.name}</small>}
+                  {card.title && <h3>{card.title}</h3>}
+                  {card.text && <p>{card.text}</p>}
+                </div>
+              </a>
+            </Reveal>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function Feature({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
+  return (
+    <>
+      <Reveal still={still} className="or-mid">
+        <h2 className="or-h2">{text(c, "title", "The team you can rely on")}</h2>
+        {text(c, "intro") && <p className="or-mu">{text(c, "intro")}</p>}
+      </Reveal>
+      <Reveal still={still} className="or-feature">
+        <div className="or-feature-t">
+          <h3 className="or-h3">{text(c, "heading")}</h3>
+          <p>{text(c, "text")}</p>
+          <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="See what we do" fallbackHref={workHref(site)} defaultLook="plain" arrow={false} className="text-sm font-semibold" />
+        </div>
+        <Drift src={safeUrl(c.photo)} label="your team at work" speed={-0.1} still={still} />
+      </Reveal>
+    </>
+  );
+}
+
+function Story({ title, body, photo, link, label, flip, still }: { title: string; body: string; photo: string | null; link?: string; label?: string; flip?: boolean; still: boolean }) {
+  return (
+    <div className={cn("or-story", flip && "or-flip")}>
+      <Reveal still={still}>
+        <Drift src={photo} label={title} speed={-0.08} still={still} />
+      </Reveal>
+      <Reveal still={still} delay={0.12} className="or-story-t">
+        <h3 className="or-h3">{title}</h3>
+        {body && <p className="or-mu">{body}</p>}
+        {label && link && <a href={link} {...away(link)} className="or-more">{label}</a>}
+      </Reveal>
+    </div>
+  );
+}
+
+type Row = { title?: string; text?: string; photo?: string; label?: string; link?: string };
+
+function Rows({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
+  return (
+    <>
+      {text(c, "title") && <h2 className="or-h2 !mb-12 text-center">{text(c, "title")}</h2>}
+      {items<Row>(c).map((row, i) => (
+        <Story key={i} title={row.title ?? ""} body={row.text ?? ""} photo={safeUrl(row.photo)} label={row.label} link={row.link?.trim() ? linkFor(site, row.link) : workHref(site)} flip={i % 2 === 1} still={still} />
+      ))}
+    </>
+  );
+}
+
+function Band({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
+  const photo = safeUrl(c.photo);
+  return (
+    <div className="or-band">
+      {photo && <Drift src={photo} label="a photo behind the words" speed={-0.09} still={still} />}
+      <div className="or-w">
+        <Reveal still={still} className="or-mid">
+          <h2 className="or-h2">{text(c, "title", "Have a project in mind?")}</h2>
+          {text(c, "text") && <p>{text(c, "text")}</p>}
+          <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Contact us" fallbackHref={contactHref(site)} arrow={false} className="or-btn mt-2" filled={accentBg} outline={{ borderColor: "#fff", color: "#fff" }} />
+        </Reveal>
+      </div>
+    </div>
+  );
+}
+
+function Talk({ c, site, still }: { c: Content; site: PublishedSite; still: boolean }) {
+  return (
+    <div className="or-w">
+      <Reveal still={still} className="or-mid">
+        <h2 className="or-h2 whitespace-pre-line">{text(c, "title", "How can we work together?")}</h2>
+        {text(c, "text") && <p className="or-mu">{text(c, "text")}</p>}
+        <SiteButton site={site} c={c} labelKey="buttonLabel" fallbackLabel="Contact us" fallbackHref={contactHref(site)} arrow={false} className="or-btn mt-2" filled={accentBg} outline={lineButton} />
+      </Reveal>
+    </div>
+  );
+}
+
+/* ---------------------------------- footer --------------------------------- */
+
+function Footer({ site }: { site: PublishedSite }) {
+  const ft = footerOf(site);
+  const menu = site.pages.filter((p) => p.showInMenu || p.key === "contact");
+  const { phone, email, address } = site.contact;
+  const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
+  const home = site.pages.find((p) => p.key === "home") ?? site.pages[0];
+  const signup = home?.sections.find((s) => s.type === "signup");
+  const social = ft.showSocial && site.social.length > 0;
+  const reach = ft.showContact && !!(phone || email || address);
+  // The name in very large type is sized by how long it is, so it always fits on one line.
+  const big = `min(178px, ${Math.min(17, 160 / Math.max(1, site.title.length)).toFixed(2)}vw)`;
+
+  return (
+    <footer className="or-foot" style={ft.style}>
+      <div className="or-w">
+        <div className="or-foot-top">
+          <h2>We are {site.title}</h2>
+          {ft.tagline && <p>{ft.tagline}</p>}
+        </div>
+        <div className="or-cols" style={ft.cols(Number(ft.showMenu) + Number(social) + Number(reach))}>
+          <div>
+            <span className="or-logo" style={{ color: "var(--an-tx)" }}>{site.logoPath ? <SiteMark site={site} height="h-8 md:h-10" /> : site.title}</span>
+            {signup && (
+              <div className="or-signup" data-rz-section={signup.id}>
+                <p className="!mb-3" style={{ color: "var(--an-mu)" }}>{text(signup.content, "title", "Get our news by email")}</p>
+                <SignupForm site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(signup.content, "buttonLabel", "Subscribe")} thanks={text(signup.content, "thanks", "Thank you. You are on the list.")} note={text(signup.content, "note")} compact />
+              </div>
+            )}
+          </div>
+          {ft.showMenu && (
+            <div>
+              <b>Company</b>
+              {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)}>{p.title}</a>)}
+            </div>
+          )}
+          {social && (
+            <div>
+              <b>Follow us</b>
+              {site.social.map((s) => <a key={s.platform} href={s.url} target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
+            </div>
+          )}
+          {reach && (
+            <div>
+              <b>Contact</b>
+              {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a>}
+              {email && <a href={`mailto:${email}`}>{email}</a>}
+              {address && <span className="block py-1">{address}</span>}
+            </div>
+          )}
+        </div>
+        <div className="or-big" aria-hidden="true" style={{ fontSize: big }}>{site.title}</div>
+      </div>
+      {ft.links.length > 0 && <div className="or-w"><FooterLinks links={ft.links} wrap={false} /></div>}
+      <div className="or-w">
+        <div className={cn("or-base", ft.links.length > 0 && "mt-4")}>
+          <span>{ft.copyright}</span>
+          {ft.credit && <a href={ft.credit.url}>{ft.credit.text}</a>}
+        </div>
+      </div>
+    </footer>
+  );
+}
