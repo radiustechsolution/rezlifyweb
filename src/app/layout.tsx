@@ -4,6 +4,7 @@ import { RemoveServiceWorker } from "@/components/pwa/RemoveServiceWorker";
 import { PageTracker } from "@/components/analytics/PageTracker";
 import { site } from "@/lib/site";
 import "./globals.css";
+import { AiTopUpDialog } from "@/components/AiTopUpDialog";
 
 // Plus Jakarta Sans (variable, weights 200–800), kept in the project so builds never need
 // to reach Google Fonts. Licence: SIL Open Font License (fonts/PlusJakartaSans-OFL.txt).
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <RemoveServiceWorker />
         <PageTracker />
+        <AiTopUpDialog />
       </body>
     </html>
   );

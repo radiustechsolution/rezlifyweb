@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cleanSpecs } from "@/lib/mock/category-fields";
 import type { SellForm } from "./types";
+import { offerTopUp } from "@/lib/ai-top-up";
 
 type Better = { title: string; description: string };
 
@@ -39,6 +40,7 @@ export function ImproveAd({ form, onUse }: { form: SellForm; onUse: (better: Bet
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { data?: Better; message?: string; errors?: Record<string, string[]> };
+      if (!res.ok) offerTopUp(body);
       if (!res.ok || !body.data) {
         setError(body.errors ? Object.values(body.errors)[0]?.[0] ?? "" : body.message ?? "We couldn't improve your ad right now.");
         return;

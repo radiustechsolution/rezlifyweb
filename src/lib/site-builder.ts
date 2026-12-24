@@ -4,6 +4,7 @@ import { camelKeys } from "./camel";
 import type { LogoSpec } from "./logo";
 import type { SiteFooter, SiteNav } from "./server/sites";
 import { getCurrentSite, setCurrentSite, siteHeaders } from "./site-current";
+import { offerTopUp } from "@/lib/ai-top-up";
 
 /**
  * The website builder: what the API sends and what we send back.
@@ -91,6 +92,7 @@ export async function call<T>(url: string, init?: RequestInit): Promise<T> {
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    offerTopUp(body);
     const errors: Record<string, string[]> = body?.errors ?? {};
     throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "Something went wrong. Please try again.", res.status, errors);
   }

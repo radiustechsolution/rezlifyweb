@@ -24,6 +24,7 @@ type Props = {
 };
 
 import { area, btn, card, input, label, primary, problem } from "./ui";
+import { offerTopUp } from "@/lib/ai-top-up";
 
 /**
  * "Fill with AI": a flyer and/or a few words become a draft event or form. It is only a draft: the organiser checks it
@@ -56,6 +57,7 @@ export function AiStart({ onMade, editing }: Props) {
       if (photo) form.append("flyer", photo);
       const res = await fetch("/api/me/event-ai", { method: "POST", body: form, headers: { Accept: "application/json" } });
       const body = await res.json().catch(() => null);
+      if (!res.ok) offerTopUp(body);
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {}) as string[][])[0]?.[0] ?? body?.message ?? "We couldn't fill it in. Please try again.");
 
       if (editing) {

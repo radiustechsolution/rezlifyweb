@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { MAX_PHOTO_MB } from "./types";
+import { offerTopUp } from "@/lib/ai-top-up";
 
 /** What the API suggests from the photo. The seller checks it and adds the price. */
 export type AdDraft = {
@@ -62,6 +63,7 @@ export function PhotoFill({ onFilled }: { onFilled: (files: File[], draft: AdDra
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { data?: AdDraft; message?: string; errors?: Record<string, string[]> };
+      if (!res.ok) offerTopUp(body);
       if (!res.ok || !body.data) {
         setError(body.errors ? Object.values(body.errors)[0]?.[0] ?? "" : body.message ?? "We couldn't read that photo. Please fill in the details yourself.");
         return;

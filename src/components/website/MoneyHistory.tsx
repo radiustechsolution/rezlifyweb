@@ -32,6 +32,7 @@ const SOURCES: Record<string, string> = {
   publishing: "Book publishing",
   photos: "Photo gallery",
   website_fee: "Website fee",
+  ai: "Extra AI tries",
 };
 const STATUS: Record<string, string> = { paid: "", sent: "Sent", sending: "Sending", failed: "Will retry", refunded: "Refunded", refund_due: "Being refunded" };
 
