@@ -19,6 +19,9 @@ import { Faq, Gallery, Menu, Pricing, Reviews, Stats, Steps, Team } from "../sha
 import { orbitVars } from "./theme";
 import { Drift, Fill, Reveal, Shot, Slides } from "./motion";
 import { ContactCard } from "./ContactCard";
+import { heroPhotos, Heroes } from "./Heroes";
+import { NavDropdown } from "../hearth/NavDropdown";
+import { automaticLinks, type NavLinkView } from "../hearth/navItems";
 
 type Content = Record<string, unknown>;
 
@@ -48,49 +51,146 @@ export function Orbit({ site, page }: { site: PublishedSite; page: PublishedPage
 
 /* ---------------------------------- header --------------------------------- */
 
+/** The links across the top: plain words, or a drop-down where there are pages under one. */
+function MenuLinks({ links, label }: { links: NavLinkView[]; label: string }) {
+  return (
+    <nav aria-label={label} className="or-nav">
+      {links.map((p) =>
+        p.children.length > 0 ? (
+          <NavDropdown key={p.key} title={p.label} href={p.href} current={p.current} active={p.active} external={p.external} items={p.children.map((k) => ({ key: k.key, href: k.href, title: k.label, current: k.current, external: k.external }))} />
+        ) : (
+          <a key={p.key} href={p.href} {...ext(p)} aria-current={p.current ? "page" : undefined}>
+            {p.label}
+          </a>
+        ),
+      )}
+    </nav>
+  );
+}
+
 function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   const nav = navFor(site, page, site.pages.filter((p) => p.showInMenu && p.key !== "home"));
-  const menu = nav.links;
+  // The owner's own menu, or one made from the pages, with pages put under another shown as a drop-down.
+  const tree = nav.buttons ? nav.tree : automaticLinks(site, page).filter((l) => l.key !== "home");
   const phone: MobileStyle = site.nav?.mobile ?? "dropdown";
   const look = navLook(site.nav);
+  const chosen = site.nav?.layout ?? "classic";
+  // See-through only where the page starts with sliding photos to sit on.
+  const first = page.sections[0];
+  const over = first?.type === "hero" && !first.variant.startsWith("or-") && (chosen === "floating" || site.nav?.bg === "clear");
   const button = (c: Content, key: string, label: string) => (
     <SiteButton key={key} site={site} c={c} labelKey={label} fallbackLabel="Contact us" fallbackHref={contactHref(site)} arrow={false} className="hr-btn or-btn" filled={accentBg} outline={lineButton} />
   );
   const buttons = nav.buttons ? <>{nav.buttons.map((b) => button(b.c, b.key, "label"))}</> : button(headerContent(site), "own", "headerLabel");
-  const more = menu.length > 6;
 
-  return (
-    <div className={cn("or-bar hr-bar nv-d nv-flat", look.className)} {...look.attrs} style={look.style}>
-      <header className="or-w or-head">
-        <a href={slugHref(site, "")} className="or-logo">
-          {site.logoPath ? <SiteMark site={site} height="h-8 md:h-10" /> : site.title}
+  // A long menu puts the rest under More. The split and pill styles have less room, so they do it sooner.
+  const room = chosen === "split" || chosen === "pill" ? 5 : 6;
+  const long = tree.length > room;
+  const shown = long ? tree.slice(0, room - 1) : tree;
+  const rest = long ? tree.slice(room - 1).flatMap((l) => [l, ...l.children]) : [];
+  const more = rest.length > 0 && (
+    <details>
+      <summary>More ▾</summary>
+      <div className="or-drop">
+        {rest.map((p) => (
+          <a key={p.key} href={p.href} {...ext(p)} aria-current={p.current ? "page" : undefined}>
+            {p.label}
+          </a>
+        ))}
+      </div>
+    </details>
+  );
+
+  const logo = (
+    <a href={slugHref(site, "")} className="or-logo">
+      {site.logoPath ? <SiteMark site={site} height="h-8 md:h-10" /> : site.title}
+    </a>
+  );
+  const actions = (
+    <div className="flex items-center justify-end gap-2">
+      <span className={phone !== "strip" && phone !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
+      <MobileMenu style={phone} links={tree} buttons={buttons} />
+    </div>
+  );
+  const all = (links: NavLinkView[], last: boolean) => (
+    <div className="contents">
+      <MenuLinks links={links} label="Pages" />
+      {last && more ? <div className="or-nav">{more}</div> : null}
+    </div>
+  );
+
+  // On a phone, the "scroll strip" style shows the links in a row under the logo.
+  const strip = phone === "strip" && tree.length > 0 && (
+    <nav aria-label="Pages" className="or-w or-strip">
+      {nav.mobile.map((p) => (
+        <a key={p.key} href={p.href} {...ext(p)} aria-current={p.current ? "page" : undefined}>
+          {p.label}
         </a>
-        <nav aria-label="Pages" className="or-nav">
-          {(more ? menu.slice(0, 5) : menu).map((p) => (
+      ))}
+    </nav>
+  );
+  const bar = (children: ReactNode) => (
+    <div className={cn("or-bar hr-bar nv-d", chosen === "pill" ? "nv-pillbar" : "nv-flat", over && "or-over", look.className)} {...look.attrs} style={look.style}>
+      {children}
+      {strip}
+    </div>
+  );
+
+  if (chosen === "centered") {
+    return bar(
+      <header className="or-w or-head or-l-centered">
+        {logo}
+        <div className="or-under">
+          {all(shown, true)}
+          {actions}
+        </div>
+      </header>,
+    );
+  }
+
+  if (chosen === "split") {
+    const half = Math.ceil(shown.length / 2);
+    return bar(
+      <header className="or-w or-head or-l-split">
+        <MenuLinks links={shown.slice(0, half)} label="Pages" />
+        {logo}
+        <div className="or-end">
+          <MenuLinks links={shown.slice(half)} label="More pages" />
+          {more ? <div className="or-nav">{more}</div> : null}
+          {actions}
+        </div>
+      </header>,
+    );
+  }
+
+  const row = (
+    <>
+      {logo}
+      <nav aria-label="Pages" className="or-nav">
+        {shown.map((p) =>
+          p.children.length > 0 ? (
+            <NavDropdown key={p.key} title={p.label} href={p.href} current={p.current} active={p.active} external={p.external} items={p.children.map((k) => ({ key: k.key, href: k.href, title: k.label, current: k.current, external: k.external }))} />
+          ) : (
             <a key={p.key} href={p.href} {...ext(p)} aria-current={p.current ? "page" : undefined}>
               {p.label}
             </a>
-          ))}
-          {more && (
-            <details>
-              <summary>More ▾</summary>
-              <div className="or-drop">
-                {menu.slice(5).map((p) => (
-                  <a key={p.key} href={p.href} {...ext(p)} aria-current={p.current ? "page" : undefined}>
-                    {p.label}
-                  </a>
-                ))}
-              </div>
-            </details>
-          )}
-        </nav>
-        <div className="flex items-center justify-end gap-2">
-          <span className={phone !== "strip" && phone !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
-          <MobileMenu style={phone} links={nav.mobile} buttons={buttons} />
-        </div>
-      </header>
-    </div>
+          ),
+        )}
+        {more}
+      </nav>
+      {actions}
+    </>
   );
+
+  if (chosen === "pill") {
+    return bar(
+      <div className="or-w">
+        <header className="or-head or-l-pill nv-pill">{row}</header>
+      </div>,
+    );
+  }
+
+  return bar(<header className="or-w or-head">{row}</header>);
 }
 
 /* --------------------------------- sections -------------------------------- */
@@ -108,11 +208,13 @@ function Section({ section, next, site, first, still }: { section: PublishedSect
     </section>
   );
 
+  const heroBoxed = section.variant.startsWith("or-") ? c.width === "boxed" : c.width !== "edge";
+
   switch (section.type) {
     case "hero":
       return (
-        <section {...mark}>
-          <Hero c={c} site={site} moving={isOn(section, "slides")} still={still} />
+        <section {...mark} className={cn(heroBoxed && "or-boxed")}>
+          <Hero look={section.variant} c={c} site={site} moving={isOn(section, "slides")} still={still} />
         </section>
       );
 
@@ -255,20 +357,35 @@ function Section({ section, next, site, first, still }: { section: PublishedSect
 
 /* ----------------------------------- home ---------------------------------- */
 
-function Hero({ c, site, moving, still }: { c: Content; site: PublishedSite; moving: boolean; still: boolean }) {
-  const many = Array.isArray(c.photos) ? c.photos.map(safeUrl).filter((u): u is string => !!u) : [];
-  const one = safeUrl(c.photo);
-  const photos = many.length ? [...new Set(many)] : one ? [one] : [];
+function Hero({ look, c, site, moving, still }: { look: string; c: Content; site: PublishedSite; moving: boolean; still: boolean }) {
+  const photos = heroPhotos(c);
   const names = items<{ label?: string }>(c).map((i) => (typeof i.label === "string" ? i.label : ""));
+  // The words and buttons are the same in every look: white on the sliding photos, the page's own colour elsewhere.
+  const words = (light: boolean) => {
+    const outline = light ? { borderColor: "#fff", color: "#fff" } : { borderColor: "var(--an-tx)", color: "var(--an-tx)" };
+    return (
+      <>
+        <h1 className="or-h1">{text(c, "headline", "We turn ideas into software people enjoy using")}</h1>
+        {text(c, "intro") && <p>{text(c, "intro")}</p>}
+        <div className="or-acts">
+          <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Start a project" fallbackHref={contactHref(site)} arrow={false} className="or-btn" filled={accentBg} outline={outline} />
+          <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See what we do" fallbackHref={workHref(site)} defaultLook="outline" arrow={false} className="or-btn" filled={accentBg} outline={outline} />
+        </div>
+      </>
+    );
+  };
+
+  if (look === "or-split" || look === "or-wide" || look === "or-row" || look === "or-wall") {
+    return (
+      <Heroes look={look} photos={photos} still={still}>
+        {words(false)}
+      </Heroes>
+    );
+  }
 
   return (
     <Slides photos={photos} names={names} moving={moving} still={still}>
-      <h1 className="or-h1">{text(c, "headline", "We turn ideas into software people enjoy using")}</h1>
-      {text(c, "intro") && <p>{text(c, "intro")}</p>}
-      <div className="or-acts">
-        <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Start a project" fallbackHref={contactHref(site)} arrow={false} className="or-btn" filled={accentBg} outline={{ borderColor: "#fff", color: "#fff" }} />
-        <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See what we do" fallbackHref={workHref(site)} defaultLook="outline" arrow={false} className="or-btn" filled={accentBg} outline={{ borderColor: "#fff", color: "#fff" }} />
-      </div>
+      {words(true)}
     </Slides>
   );
 }

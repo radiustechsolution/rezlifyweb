@@ -28,7 +28,7 @@ const HEADER_BUTTON: Record<string, [string, string, string]> = {
 export const NAV_DESIGNS = Object.keys(HEADER_BUTTON);
 
 /** Designs that take drop-downs and a choice of menu style: the church designs and the shops. */
-const STYLED = [...NAV_DESIGNS, ...STORE_DESIGNS];
+const STYLED = [...NAV_DESIGNS, ...STORE_DESIGNS, "orbit"];
 
 /** The button at the top of each of the other designs: its usual words, and where it usually goes (shop, chat, or a page of that name). */
 const OTHER_BUTTON: Record<string, [string, string]> = {
@@ -379,7 +379,7 @@ function LayoutPicker({ site, busy, onSave }: { site: MySite; busy: boolean; onS
   const current: Layout = site.nav?.layout ?? "classic";
   const hero = site.pages.find((p) => p.key === "home")?.sections[0];
   // The other two designs already put their menu over the top photo.
-  const own = site.templateKey === "hearth" || site.templateKey === "lumen";
+  const own = site.templateKey === "hearth" || site.templateKey === "lumen" || site.templateKey === "orbit";
   const canFloat = own && hero?.type === "hero" && ["over", "slides"].includes(hero.variant);
   const list = LAYOUTS.filter((l) => l.key !== "floating" || own);
 
@@ -515,7 +515,7 @@ export function NavGroup({ site, busy, onSave }: { site: MySite; busy: boolean; 
   return (
     <div className="space-y-6">
       {STYLED.includes(site.templateKey) && <LayoutPicker site={site} busy={busy} onSave={onSave} />}
-      <LookPicker site={site} busy={busy} onSave={onSave} other={!NAV_DESIGNS.includes(site.templateKey)} />
+      <LookPicker site={site} busy={busy} onSave={onSave} other={!NAV_DESIGNS.includes(site.templateKey) && site.templateKey !== "orbit"} />
       <PhonePicker site={site} busy={busy} onSave={onSave} />
       <MenuItems site={site} busy={busy} onSave={onSave} />
     </div>

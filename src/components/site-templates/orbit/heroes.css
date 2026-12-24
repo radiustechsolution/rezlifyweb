@@ -1,0 +1,128 @@
+/* A hero kept in a box. Without this it runs from one edge of the screen to the other. */
+.or-boxed > * { margin: 12px; border-radius: 18px; overflow: hidden; }
+
+/* Sliding photos, edge to edge: the words line up with the page below. */
+.or-root .or-hero { margin: 0; border-radius: 0; }
+.or-root .or-boxed > .or-hero { margin: 12px; border-radius: 18px; }
+.or-root .or-hero .or-hero-in { padding-inline: max(22px, calc((100% - 1136px) / 2)); }
+.or-root .or-boxed .or-hero .or-hero-in { padding-inline: clamp(22px, 5vw, 64px); }
+
+.or-top { background: var(--an-card2); }
+.or-top-words { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; min-width: 0; }
+.or-top-words > p { max-width: 520px; color: var(--an-mu); }
+.or-top-mid { align-items: center; text-align: center; max-width: 900px; margin-inline: auto; padding: clamp(44px, 6vw, 76px) 22px 0; }
+.or-root .or-top .or-h1 { font-size: clamp(36px, 5vw, 68px); }
+.or-pic { background: var(--an-ph-bg); overflow: hidden; min-width: 0; }
+.or-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+
+/* Words beside one photo. */
+.or-top-split { display: grid; }
+.or-top-split .or-top-words { justify-content: center; padding: 48px 22px; }
+.or-top-split > .or-pic { height: 380px; }
+@media (min-width: 860px) {
+  .or-top-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: max(520px, min(80vh, 720px)); }
+  .or-top-split .or-top-words { padding: 48px 48px 48px max(22px, calc(50vw - 568px)); overflow: hidden; }
+  .or-boxed .or-top-split .or-top-words { padding-left: clamp(22px, 4vw, 56px); }
+  .or-top-split > .or-pic { height: auto; }
+  .or-root .or-top-split .or-h1 { font-size: clamp(36px, 4.4vw, 64px); }
+}
+
+/* A centred headline over one wide photo. */
+.or-top-wide > .or-w { margin-top: 40px; }
+.or-top-wide .or-pic { height: clamp(260px, 38vw, 480px); border-radius: 14px 14px 0 0; }
+
+/* A headline over a row of photos, each at its own height. */
+.or-top-row { padding-bottom: 0; }
+.or-row-pics { display: flex; align-items: flex-end; gap: 14px; padding: 48px 14px 0; }
+.or-row-pics > * { flex: 1; min-width: 0; }
+.or-row-pics .or-pic { height: 260px; border-radius: 8px 8px 0 0; }
+.or-row-pics > :nth-child(2) .or-pic { height: 210px; }
+.or-row-pics > :nth-child(3) .or-pic { height: 310px; }
+.or-row-pics > :nth-child(4) .or-pic { height: 190px; }
+@media (max-width: 700px) {
+  .or-row-pics { gap: 8px; padding: 32px 10px 0; }
+  .or-row-pics > :nth-child(n + 4) { display: none; }
+  .or-row-pics .or-pic { height: 190px; }
+  .or-row-pics > :nth-child(2) .or-pic { height: 230px; }
+  .or-row-pics > :nth-child(3) .or-pic { height: 170px; }
+}
+
+/* Words beside a wall of photos that drifts slowly. */
+.or-top-wall { display: grid; overflow: hidden; }
+.or-top-wall .or-top-words { justify-content: center; padding: 48px 22px; }
+.or-wall { display: flex; gap: 12px; height: 380px; overflow: hidden; padding: 0 12px; }
+.or-wall-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; margin-top: -90px; animation: or-drifting 18s ease-in-out infinite alternate; }
+.or-wall-col:nth-child(2) { margin-top: -20px; animation-direction: alternate-reverse; }
+.or-wall-col:nth-child(3) { margin-top: -130px; animation-duration: 22s; }
+.or-wall .or-pic { flex: none; aspect-ratio: 3 / 4; border-radius: 8px; }
+@keyframes or-drifting { from { transform: translateY(0); } to { transform: translateY(-48px); } }
+.an-still .or-wall-col { animation: none; }
+@media (prefers-reduced-motion: reduce) { .or-wall-col { animation: none; } }
+@media (min-width: 860px) {
+  .or-top-wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: max(520px, min(80vh, 720px)); }
+  .or-top-wall .or-top-words { padding: 48px 32px 48px max(22px, calc(50vw - 568px)); }
+  .or-boxed .or-top-wall .or-top-words { padding-left: clamp(22px, 4vw, 56px); }
+  .or-wall { height: 100%; }
+  .or-root .or-top-wall .or-h1 { font-size: clamp(36px, 4.4vw, 64px); }
+}
+
+/* ------------------------------- the menu bar ------------------------------ */
+
+.or-nav .hr-dd { position: relative; display: inline-flex; align-items: center; gap: 3px; }
+.or-nav .hr-dd > a { position: relative; padding: 10px 0; text-decoration: none; }
+.or-nav .hr-dd > a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+.or-nav .hr-dd-btn { background: none; border: 0; padding: 8px 4px; cursor: pointer; color: inherit; line-height: 0; }
+.or-nav .hr-dd-panel { position: absolute; left: -16px; top: 100%; z-index: 50; min-width: 220px; padding-top: 8px; }
+.or-nav .hr-dd-panel > div { background: var(--an-card); border: 1px solid var(--an-line); border-radius: 8px; padding: 8px 0; box-shadow: var(--an-shadow); }
+.or-root .or-nav .hr-dd-panel a, .or-root .or-nav .or-drop a { min-height: 42px; display: flex; align-items: center; padding: 0 18px; text-decoration: none; white-space: nowrap; color: var(--an-tx) !important; }
+.or-nav .hr-dd-panel a:hover, .or-nav .hr-dd-panel a[aria-current] { background: var(--an-card2); }
+.or-nav .hr-dd .hr-dd-btn, .or-nav .hr-dd:hover .hr-dd-btn { color: inherit; }
+.or-root .or-over .or-nav .hr-dd > a { color: #fff !important; }
+/* The drop-down is a card of its own: its words keep the page's colour, whatever colour the menu words are. */
+.or-root .or-bar.hr-bar.nv-d .or-nav .hr-dd-panel a, .or-root .or-bar.hr-bar.nv-d .or-nav .or-drop a { color: var(--an-tx) !important; }
+.or-strip { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; font-size: 14px; font-weight: 500; padding-inline: 10px; }
+.or-strip a { display: flex; flex-shrink: 0; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; }
+.or-strip a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+@media (min-width: 768px) { .or-root .or-strip { display: none; } }
+.or-over:has(.or-strip) ~ main .or-hero-in { padding-top: 160px; }
+.or-root .or-bar:has(.hr-dd) { z-index: 40; }
+
+.or-end { display: flex; align-items: center; justify-content: flex-end; gap: 30px; }
+@media (min-width: 768px) {
+  .or-head.or-l-centered { flex-direction: column; justify-content: center; gap: 8px; padding-block: 16px 12px; }
+  .or-l-centered .or-logo { font-size: 26px; }
+  .or-l-centered .or-nav { margin: 0; }
+  .or-l-centered .or-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 30px; }
+  .or-head.or-l-split { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .or-l-split .or-nav { margin: 0; }
+}
+.or-nav a, .or-nav summary { white-space: nowrap; }
+@media (min-width: 768px) and (max-width: 1099px) {
+  .or-nav, .or-end { gap: 18px; }
+  .or-nav { font-size: 13px; }
+}
+@media (min-width: 768px) and (max-width: 899px) {
+  .or-head { gap: 10px; }
+  .or-nav, .or-end { gap: 12px; }
+  .or-nav { font-size: 12.5px; }
+  .or-head.or-l-pill { padding-left: 16px; }
+  .or-root .or-head .or-btn { padding: 0 12px; }
+}
+
+/* Pill. */
+/* The space above the pill is padding: a margin would pull the whole page down and show the bare page behind it. */
+.or-root .or-bar.nv-pillbar { background: none; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: 12px; }
+.or-head.or-l-pill { padding: 0 10px 0 26px; min-height: 66px; border: 1px solid var(--an-line); border-radius: 999px; background: var(--an-card); box-shadow: 0 12px 30px rgba(23, 35, 31, .07); }
+.or-root .or-l-pill .or-btn { border-radius: 999px; }
+@media (max-width: 767px) { .or-head.or-l-pill { padding-left: 18px; } }
+
+/* See-through, on top of the sliding photos. */
+.or-root .or-bar.hr-bar.or-over { position: absolute; left: 0; right: 0; top: 0; z-index: 40; background: none; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; }
+.or-over .hr-mm-toggle { border-color: rgba(255, 255, 255, .4); }
+.or-over ~ main .or-hero-in { padding-top: 120px; }
+/* A shade along the top so the white menu reads over a pale photo. */
+.or-over ~ main .or-hero::after { background: linear-gradient(180deg, rgba(5, 12, 10, .6), rgba(5, 12, 10, 0) 30%), linear-gradient(90deg, rgba(5, 12, 10, .74), rgba(5, 12, 10, .28) 60%, rgba(5, 12, 10, .12)), linear-gradient(0deg, rgba(5, 12, 10, .55), transparent 45%); }
+
+/* The owner chose a menu from edge to edge. */
+.or-root .or-bar[data-wide] .or-w { max-width: none; }
+@media (min-width: 1024px) { .or-root .or-bar[data-wide] .or-w { padding-inline: 0; } }

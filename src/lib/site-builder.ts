@@ -296,6 +296,7 @@ const CTA_BUTTON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon",
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
   if (template === "orbit" && type === "contact" && variant === "card") return false;
+  if (template === "orbit" && type === "hero") return true;
   if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "logos" || type === "text" || variant === "feature" || variant === "intro" || variant === "screens")) return false;
   if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
@@ -420,7 +421,13 @@ export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> 
 /** Looks that belong to one design. They replace the general list for that kind of section. */
 export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; label: string }[]>> = {
   orbit: {
-    hero: [{ key: "slides", label: "Sliding photos with the words over them" }],
+    hero: [
+      { key: "slides", label: "Sliding photos with the words over them" },
+      { key: "or-split", label: "Words beside one photo" },
+      { key: "or-wide", label: "Centred headline over a wide photo" },
+      { key: "or-row", label: "Headline over a row of photos" },
+      { key: "or-wall", label: "Words beside a wall of photos" },
+    ],
     services: [{ key: "titled", label: "Photo cards with big titles" }, { key: "showcase", label: "Two pictures, one set lower, with a name under each" }],
     logos: [{ key: "strip", label: "A title with a line of logos" }],
     about: [
@@ -1192,6 +1199,7 @@ export type PhotoSlot = { key: string; label: string; many: boolean; main?: bool
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
     case "hero":
+      if (variant.startsWith("or-")) return [{ key: "photos", label: variant === "or-row" ? "Photos in the row (up to five show)" : variant === "or-wall" ? "Photos for the wall (up to nine show)" : "Photos (the main one shows)", many: true, main: true }];
       return variant === "tilted"
         ? [{ key: "photos", label: "Two photos (the first is the larger one)", many: true }]
         : variant === "slides"
