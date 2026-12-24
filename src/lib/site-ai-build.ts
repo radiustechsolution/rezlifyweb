@@ -1,6 +1,6 @@
 "use client";
 
-import { call, json, newContentFor, sectionTypesFor, variantsFor, type MySite } from "./site-builder";
+import { call, json, listFor, newContentFor, photoSlotsFor, sectionTypesFor, variantsFor, type MySite } from "./site-builder";
 import { setCurrentSite } from "./site-current";
 
 /**
@@ -16,11 +16,30 @@ function designCatalogue(keys: string[]) {
         {
           types,
           variants: Object.fromEntries(types.map((type) => [type, variantsFor(type, key).map((v) => v.key)])),
+          labels: Object.fromEntries(types.map((type) => [type, Object.fromEntries(variantsFor(type, key).map((v) => [v.key, v.label]))])),
           new: Object.fromEntries(types.map((type) => [type, newContentFor(type, key) ?? {}])),
         },
       ];
     }),
   );
+}
+
+/** Where each look of one design keeps its pictures and rows. */
+function layoutOf(design: string) {
+  const types = sectionTypesFor(design).map((t) => t.type);
+  const slots = Object.fromEntries(types.map((type) => [type, Object.fromEntries(variantsFor(type, design).map((v) => [v.key, photoSlotsFor(type, v.key).map(({ key, many }) => ({ key, many }))]))]));
+  const rows = Object.fromEntries(
+    types.map((type) => [
+      type,
+      Object.fromEntries(
+        variantsFor(type, design).flatMap((v) => {
+          const list = listFor(type, design, v.key);
+          return list ? [[v.key, { keys: list.fields.map((f) => f.key), photo: list.fields.some((f) => f.photo) }]] : [];
+        }),
+      ),
+    ]),
+  );
+  return { slots, rows };
 }
 
 export type AiBuildResult = { data: MySite; design: string; notes: string[]; remaining: number };
@@ -31,3 +50,7 @@ export async function aiBuildSite(description: string, title: string, designKeys
   setCurrentSite(result.data.id);
   return result;
 }
+
+/** Writes every word of the website just built, or fills its picture boxes with stock photos. */
+export const aiFinishSite = (step: "words" | "pictures", description: string, design: string) =>
+  call<{ data: MySite; count: number }>("/api/me/site/ai-finish", json("POST", { step, description, design: step === "words" ? layoutOf(design) : null }));

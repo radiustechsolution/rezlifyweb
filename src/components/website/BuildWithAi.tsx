@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { aiFillSite, type MySite } from "@/lib/site-builder";
-import { aiBuildSite } from "@/lib/site-ai-build";
+import type { MySite } from "@/lib/site-builder";
+import { aiBuildSite, aiFinishSite } from "@/lib/site-ai-build";
 
 const EXAMPLES = [
   "I run a bakery in Akure. Warm and elegant. I want to show my cakes, take orders and let people find me.",
@@ -26,13 +26,16 @@ export function BuildWithAi({ designKeys, defaultTitle, onStarted }: { designKey
       const built = await aiBuildSite(description.trim(), title.trim(), designKeys);
       let site = built.data;
       const notes = [`Built with the ${built.design} design.`, ...built.notes];
-      // The website exists now; if the words can't be written, the owner keeps the starter words.
-      setPhase("Writing your words…");
+      // The website exists now; if a step fails, the owner keeps what there is.
       try {
-        const filled = await aiFillSite(description.trim());
-        site = filled.data;
+        setPhase("Writing every page…");
+        site = (await aiFinishSite("words", description.trim(), site.templateKey)).data;
+        setPhase("Choosing your pictures…");
+        const pictured = await aiFinishSite("pictures", description.trim(), site.templateKey);
+        site = pictured.data;
+        if (pictured.count > 0) notes.push("The pictures are free stock photos: put your own in where you can, especially in the gallery.");
       } catch (e) {
-        notes.push(e instanceof Error ? e.message : "We couldn't write the words.");
+        notes.push(e instanceof Error ? e.message : "We couldn't finish the words and pictures.");
       }
       notes.push("Check everything, then publish when you are happy.");
       onStarted(site, notes.join(" "));

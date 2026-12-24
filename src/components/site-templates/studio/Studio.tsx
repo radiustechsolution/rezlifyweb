@@ -14,6 +14,7 @@ import { ext, navFor } from "../shared/navFor";
 import { navLook } from "../hearth/navLook";
 import { MobileMenu, type MobileStyle } from "../hearth/MobileMenu";
 import { BookingForm } from "./BookingForm";
+import { HeroSlides } from "../shared/HeroSlides";
 import { Cta, Faq, Gallery, Photo, Pricing, Reviews, Stats, Steps, Team } from "../shared/blocks";
 import { studioVars } from "./theme";
 
@@ -86,7 +87,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   switch (section.type) {
     case "hero":
-      return section.variant === "banner" ? wrap(<HeroBanner c={c} site={site} />) : wrap(<HeroSplit c={c} site={site} />);
+      return section.variant === "banner" ? wrap(<HeroBanner c={c} site={site} slides={isOn(section, "slides")} />) : wrap(<HeroSplit c={c} site={site} />);
 
     case "stats":
       return wrap(<Stats c={c} variant={section.variant} />);
@@ -172,10 +173,15 @@ function HeroSplit({ c, site }: { c: Record<string, unknown>; site: PublishedSit
   );
 }
 
-function HeroBanner({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
+function HeroBanner({ c, site, slides }: { c: Record<string, unknown>; site: PublishedSite; slides: boolean }) {
+  const photos = Array.isArray(c.photos) ? c.photos.filter(Boolean) : [];
   return (
     <div className="an-bleed relative flex min-h-[460px] items-end overflow-hidden rounded-[22px] md:min-h-[600px] md:rounded-[32px]">
-      <Photo src={c.photo} label="your work" className="absolute inset-0 h-full w-full" quiet />
+      {photos.length > 1 ? (
+        <HeroSlides photos={photos} slides={slides} className="absolute inset-0 h-full w-full overflow-hidden" />
+      ) : (
+        <Photo src={photos[0] ?? c.photo} label="your work" className="absolute inset-0 h-full w-full" quiet />
+      )}
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.72) 100%)" }} />
       <div className="relative mx-auto flex w-full max-w-[1232px] flex-col gap-4 p-6 text-white md:gap-5 md:p-12">
         {text(c, "eyebrow") && <span className="text-[13px] font-semibold opacity-85 md:text-[15px]">{text(c, "eyebrow")}</span>}
