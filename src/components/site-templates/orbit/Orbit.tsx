@@ -38,7 +38,7 @@ export function Orbit({ site, page }: { site: PublishedSite; page: PublishedPage
       <Header site={site} page={page} />
       <main>
         {page.sections.map((section, i) => (
-          <Section key={section.id} section={section} site={site} first={i === 0} still={still} />
+          <Section key={section.id} section={section} next={page.sections[i + 1]} site={site} first={i === 0} still={still} />
         ))}
       </main>
       <Footer site={site} />
@@ -95,7 +95,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
 
 /* --------------------------------- sections -------------------------------- */
 
-function Section({ section, site, first, still }: { section: PublishedSection; site: PublishedSite; first: boolean; still: boolean }): ReactNode {
+function Section({ section, next, site, first, still }: { section: PublishedSection; next?: PublishedSection; site: PublishedSite; first: boolean; still: boolean }): ReactNode {
   const c = section.content;
   const mark = { "data-rz-section": section.id };
 
@@ -172,7 +172,8 @@ function Section({ section, site, first, still }: { section: PublishedSection; s
     case "text":
       if (section.variant === "lead") return wrap(<Lead body={text(c, "text")} still={still} />);
       return (
-        <section {...mark} className={cn("or-sec", !first && "!pb-0")}>
+        // The big sentence sits close to the stories under it. Above anything else it keeps its own space.
+        <section {...mark} className={cn("or-sec", !first && next?.type === "about" && next.variant === "rows" && "!pb-0")}>
           <div className="or-w">
             <Fill text={text(c, "text")} still={still} />
           </div>
