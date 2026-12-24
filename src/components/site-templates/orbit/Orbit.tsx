@@ -18,6 +18,7 @@ import { MapBox } from "../shared/MapBox";
 import { Faq, Gallery, Menu, Pricing, Reviews, Stats, Steps, Team } from "../shared/blocks";
 import { orbitVars } from "./theme";
 import { Drift, Fill, Reveal, Shot, Slides } from "./motion";
+import { ContactCard } from "./ContactCard";
 
 type Content = Record<string, unknown>;
 
@@ -193,12 +194,22 @@ function Section({ section, site, first, still }: { section: PublishedSection; s
       return wrap(<Gallery c={c} variant={section.variant} card="or-tile" label="our work" fallback="Our work" />);
 
     case "faq":
+      if (section.variant === "lift") return wrap(<Questions c={c} still={still} />, "faq");
       return wrap(<Faq c={c} variant={section.variant} fallback="Frequently asked questions" />, "faq");
 
     case "menu":
       return wrap(<Menu c={c} variant={section.variant} card="or-tile" />);
 
     case "contact":
+      if (section.variant === "card") {
+        return (
+          <section {...mark} id="contact" className="or-touch">
+            <div className="or-w">
+              <Touch c={c} site={site} first={first} still={still} />
+            </div>
+          </section>
+        );
+      }
       return wrap(
         <ContactBand c={c}>
           <ContactStyles c={c} site={site} variant={isContactStyle(section.variant) ? section.variant : "form"} />
@@ -410,6 +421,50 @@ function Journey({ c, still }: { c: Content; still: boolean }) {
           </div>
         );
       })}
+    </>
+  );
+}
+
+/** "Get in touch": the words and a photo on one side, the form on a white card on the other. */
+function Touch({ c, site, first, still }: { c: Content; site: PublishedSite; first: boolean; still: boolean }) {
+  const { phone, whatsapp, email } = site.contact;
+  const chat = (whatsapp ?? "").replace(/\D/g, "");
+  const Heading = first ? "h1" : "h2";
+
+  return (
+    <div className="or-touch-grid">
+      <Reveal still={still}>
+        <Heading className="or-title">{text(c, "title", "Get in touch")}</Heading>
+        {(text(c, "text") || text(c, "note")) && <p className="or-mu or-touch-words">{text(c, "text") || text(c, "note")}</p>}
+        <div className="or-reach">
+          {email && <a href={`mailto:${email}`}>{email}</a>}
+          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a>}
+          {chat && <a href={`https://wa.me/${chat.startsWith("0") ? `234${chat.slice(1)}` : chat}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+        </div>
+        <Drift src={safeUrl(c.photo)} label="a photo beside the form" speed={-0.07} still={still} />
+      </Reveal>
+      <Reveal still={still} delay={0.12}>
+        <ContactCard site={site.name} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel", "Send message")} thanks={text(c, "thanks", "Thank you. We will get back to you soon.")} />
+      </Reveal>
+    </div>
+  );
+}
+
+/** Questions across the page, each lifting a little under the pointer. */
+function Questions({ c, still }: { c: Content; still: boolean }) {
+  return (
+    <>
+      <Reveal still={still}>
+        <h2 className="or-h2 !mb-7">{text(c, "title", "Frequently asked questions")}</h2>
+      </Reveal>
+      {items<{ q?: string; a?: string }>(c).map((f, i) => (
+        <Reveal key={i} still={still}>
+          <details className="or-qa">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        </Reveal>
+      ))}
     </>
   );
 }

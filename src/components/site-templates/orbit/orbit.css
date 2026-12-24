@@ -153,6 +153,28 @@
 .or-points li { padding: 11px 0; border-top: 1px solid var(--an-line); }
 @media (max-width: 700px) { .or-step { grid-template-columns: minmax(0, 1fr); margin-top: 56px; } .or-step.or-flip > :first-child { order: 0; } }
 
+/* Get in touch: words and a photo, with the form on a card. */
+.or-touch { background: linear-gradient(var(--an-card2) 0 76%, var(--an-bg) 76% 100%); padding: clamp(48px, 7vw, 72px) 0 40px; }
+.or-touch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+.or-touch-grid > * { min-width: 0; }
+.or-root .or-title { font-size: clamp(36px, 4.8vw, 58px); }
+.or-touch-words { margin-top: 14px !important; white-space: pre-line; }
+.or-reach { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; color: var(--an-mu); overflow-wrap: anywhere; }
+.or-reach a:hover { color: var(--an-act); }
+.or-touch .or-drift { aspect-ratio: 4 / 3; border-radius: 6px; margin-top: 32px; }
+.or-form { display: grid; gap: 14px; padding: clamp(18px, 3vw, 34px); background: var(--an-card); border-radius: 6px; box-shadow: var(--an-shadow); }
+@media (max-width: 700px) { .or-touch-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } .or-touch .or-drift { display: none; } }
+
+/* Questions that lift. */
+.or-qa { border: 1px solid var(--an-line); border-radius: 8px; padding: 0 22px; margin-top: 14px; transition: box-shadow .3s, transform .3s; }
+.or-qa:hover { box-shadow: var(--an-shadow); transform: translateY(-2px); }
+.or-qa summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; font-weight: 500; }
+.or-qa summary::-webkit-details-marker { display: none; }
+.or-qa summary::after { content: "+"; color: var(--an-act); font-size: 22px; line-height: 1; transition: rotate .3s; }
+.or-qa[open] summary::after { rotate: 45deg; }
+.or-qa p { padding-bottom: 20px; color: var(--an-mu); white-space: pre-line; }
+@media (prefers-reduced-motion: reduce) { .or-qa, .or-qa summary::after { transition: none; } }
+
 /* The dark photo band. */
 .or-band { position: relative; overflow: hidden; color: #fff; background: var(--or-deep); padding-block: clamp(110px, 14vw, 190px); }
 .or-band > .or-drift { position: absolute; inset: 0; opacity: .42; }

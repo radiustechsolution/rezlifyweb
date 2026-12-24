@@ -293,6 +293,7 @@ const CTA_BUTTON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon",
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
+  if (template === "orbit" && type === "contact" && variant === "card") return false;
   if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "text" || variant === "feature" || variant === "intro" || variant === "screens")) return false;
   if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
@@ -438,6 +439,17 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "photos", label: "Numbered steps with photos, taking turns" },
       { key: "cards", label: "Cards side by side" },
       { key: "list", label: "A numbered list" },
+    ],
+    contact: [
+      { key: "card", label: "Form on a white card beside a photo" },
+      { key: "form", label: "Message form beside your details" },
+      { key: "cards", label: "A card for each way to reach you, map underneath" },
+      { key: "map", label: "Big map with your details on it" },
+    ],
+    faq: [
+      { key: "lift", label: "Full-width questions that lift" },
+      { key: "list", label: "Questions beside the title" },
+      { key: "stacked", label: "Questions under a centred title" },
     ],
     signup: [{ key: "footer", label: "At the bottom of every page (keep it on the Home page)" }],
   },
@@ -1140,6 +1152,7 @@ const ORBIT_NEW_CONTENT: Record<string, Record<string, unknown>> = {
   text: { text: "Write one strong sentence about what you do." },
   cta: { title: "Have a project in mind?", text: "", buttonLabel: "Contact us" },
   steps: { title: "How we work", intro: "", items: [{ title: "First step", text: "What happens here.", points: "One point\nAnother point", photo: "" }] },
+  contact: { title: "Get in touch", text: "Tell us what you want to build.", buttonLabel: "Send message", thanks: "Thank you. We will get back to you soon.", photo: "" },
   signup: { title: "Get our news by email", buttonLabel: "Subscribe", thanks: "Thank you. You are on the list.", note: "" },
 };
 
@@ -1200,6 +1213,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
             : variant === "banner"
               ? [{ key: "photos", label: "Photos (with more than one they slide, and the main one shows first)", many: true, main: true }]
               : [{ key: "photo", label: "Big photo", many: false }];
+    case "contact":
+      return variant === "card" ? [{ key: "photo", label: "Photo beside the form", many: false }] : [];
     case "about":
       return variant === "intro" ? [{ key: "photo", label: "Wide photo under the words", many: false }] : variant === "feature" ? [{ key: "photo", label: "Photo on the card", many: false }] : variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
