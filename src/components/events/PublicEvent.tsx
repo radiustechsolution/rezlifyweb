@@ -7,6 +7,7 @@ import { camelKeys } from "@/lib/camel";
 import { eventLink, shareLink, naira, type EventView, type After, type MyTicket, type Question, type OtherPerson } from "@/lib/events";
 import { loadImage } from "@/lib/flyer";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
+import { CHECK_HREF } from "@/lib/events-host";
 import { ticketData } from "./ticket-data";
 import { OtherPeople, OtherTickets, ID_NOTE } from "./GroupTickets";
 import { TopBar } from "./TopBar";
@@ -361,7 +362,7 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
         <label className="flex items-start gap-2.5 text-[13px]"><input type="checkbox" className="mt-0.5" checked={who.wantsUpdates} onChange={(e) => setWho({ ...who, wantsUpdates: e.target.checked })} />Tell me about this organiser&apos;s future events</label>
       )}
       {price > 0 && <RefundTerms event={event} p={p} />}
-      {isEvent && <p className="m-0 text-[13px]" style={{ color: p.soft }}>Bring a valid ID. You may be asked for it before you are let in.</p>}
+      {isEvent && <p className="m-0 text-[13px]" style={{ color: p.soft }}>Bring a valid ID. You may be asked for it before you are let in. Got a ticket from someone else? <a href={CHECK_HREF} target="_blank" rel="noopener" className="underline">Check it</a>.</p>}
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} className="absolute -left-[9999px]" />
       {error && <p role="alert" className="m-0 text-sm font-bold" style={{ color: p.dark ? "#ffb4ab" : "#b3261e" }}>{error}</p>}
       <button type="submit" disabled={busy} className="h-14 rounded-full text-[16px] font-extrabold disabled:opacity-50" style={{ background: p.accent, color: p.onAccent }}>
@@ -507,6 +508,7 @@ export function TicketView({ event, ticket, p, onAnother, onSite }: { event: Eve
       <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>
       {ticket.others && ticket.others.length > 0 && <OtherTickets event={event} others={ticket.others} p={p} />}
       <p className="m-0 text-center text-[13px] font-semibold">{ticket.group ? ID_NOTE : "Bring a valid ID. You may be asked for it before you are let in."}</p>
+      <p className="m-0 text-center text-[13px]" style={{ color: p.soft }}>Anyone can check this code is real at <a href={CHECK_HREF} className="underline">events.rezlify.com/check</a></p>
       {ticket.after?.message && <ThankYou text={ticket.after.message} p={p} />}
       {ticket.after && <Next after={ticket.after} p={p} />}
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")

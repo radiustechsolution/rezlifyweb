@@ -9,9 +9,9 @@ type Ctx = { params: Promise<{ path?: string[] }> };
 const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
   GET: new RegExp(`^(|${ID}|${ID}/registrations(\\.csv)?|${ID}/logo-file|${ID}/flyer-guests|${ID}/refunds)$`),
-  POST: new RegExp(`^(|${ID}/(duplicate|images|checkin|flyer|remove-mark|remove-mark/check|refunds/(all|[0-9]{1,18}/(approve|decline))))$`),
+  POST: new RegExp(`^(|${ID}/(duplicate|images|checkin|flyer|remove-mark|remove-mark/check|door|refunds/(all|[0-9]{1,18}/(approve|decline))))$`),
   PATCH: new RegExp(`^${ID}$`),
-  DELETE: new RegExp(`^${ID}(/flyer|/images/(banner|logo))?$`),
+  DELETE: new RegExp(`^${ID}(/flyer|/images/(banner|logo)|/door)?$`),
 };
 
 async function pass(request: NextRequest, { params }: Ctx) {

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE } from "@/lib/meet-host";
+import { EVENTS_HOST, EVENTS_ORIGIN } from "@/lib/events-host";
 import { pageForStudioPath, STUDIO_HOST, STUDIO_ORIGIN, studioPathForPage } from "@/lib/studio-host";
 
 /**
@@ -34,7 +35,7 @@ const TOKEN_MAX_AGE = 60 * 60 * 24 * 30;
 
 /** Top-level pages of the marketplace, so they're never mistaken for a meeting code. */
 const SITE_PAGES = new Set([
-  "about", "account", "admin", "bookings", "c", "categories", "checkout", "contact", "feed",
+  "about", "account", "admin", "bookings", "c", "categories", "check", "checkout", "door", "contact", "feed",
   "forgot-password", "help", "hire", "artisans", "how-it-works", "item", "lawyers", "login", "messages",
   "orders", "posts", "pricing", "privacy", "receipts", "report", "reset-password", "safety",
   "saved", "search", "sell", "shops", "terms", "u", "verified-sellers", "verify", "verify-email",
@@ -73,6 +74,16 @@ function meetAddress(request: NextRequest, path: string): NextResponse {
   }
 
   // Everything else lives on the marketplace.
+  return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
+}
+
+/** events.rezlify.com: the ticket check and the door scanner. Everything else is on the marketplace. */
+function eventsAddress(request: NextRequest, path: string): NextResponse {
+  if (isAsset(path)) return NextResponse.next();
+  const { search } = request.nextUrl;
+  const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  if (clean === "/check" || clean === "/door") return NextResponse.next();
+  if (clean === "/") return NextResponse.redirect(`${EVENTS_ORIGIN}/check${search}`, 307);
   return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
 }
 
@@ -144,7 +155,7 @@ function businessSite(request: NextRequest, name: string, path: string): NextRes
 function siteName(host: string): string | null {
   if (!host.endsWith(`.${MAIN_HOST}`)) return null;
   const name = host.slice(0, -`.${MAIN_HOST}`.length);
-  if (!/^[a-z0-9-]{3,30}$/.test(name) || name === "www" || `${name}.${MAIN_HOST}` === MEET_HOST || `${name}.${MAIN_HOST}` === STUDIO_HOST) return null;
+  if (!/^[a-z0-9-]{3,30}$/.test(name) || name === "www" || `${name}.${MAIN_HOST}` === MEET_HOST || `${name}.${MAIN_HOST}` === STUDIO_HOST || `${name}.${MAIN_HOST}` === EVENTS_HOST) return null;
   return name;
 }
 
@@ -165,6 +176,7 @@ export function proxy(request: NextRequest) {
 
   if (host === MEET_HOST) return meetAddress(request, path);
   if (host === STUDIO_HOST) return studioAddress(request, path);
+  if (host === EVENTS_HOST) return eventsAddress(request, path);
 
   const name = siteName(host);
   if (name) return businessSite(request, name, path);
@@ -180,6 +192,9 @@ export function proxy(request: NextRequest) {
     const owner = path.split("/")[2] ?? "";
     return NextResponse.redirect(`https://${owner}.${MAIN_HOST}/`, 307);
   }
+
+  // The ticket check and the door scanner live on events.rezlify.com.
+  if (path === "/check" || path === "/door") return NextResponse.redirect(`${EVENTS_ORIGIN}${path}${request.nextUrl.search}`, 307);
 
   // Meetings moved to their own address.
   if (path === "/meet" || path.startsWith("/meet/")) {

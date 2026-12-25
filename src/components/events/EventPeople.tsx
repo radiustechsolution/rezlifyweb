@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { checkIn, fetchPeople, type OwnerEvent, type People } from "@/lib/events";
 import { OrganiserRefunds, PersonPayment } from "./OrganiserRefunds";
+import { DoorLink } from "./DoorLink";
 import { btn, card, input, primary, problem } from "./ui";
 
 /** Everyone who registered: search, check in at the door, download. */
@@ -63,6 +64,7 @@ export function EventPeople({ event, onChanged }: { event: OwnerEvent; onChanged
       )}
       {note && <p role="status" className="m-0 rounded-[12px] bg-brand-500/10 px-4 py-3 text-sm font-bold">{note}</p>}
       {error && <p role="alert" className="m-0 text-sm font-bold text-red-600">{error}</p>}
+      {isEvent && <DoorLink event={event} onError={setError} />}
       <OrganiserRefunds event={event} tick={tick} onDone={refunded} onError={setError} />
       <div className="flex flex-wrap gap-2">
         <input type="search" aria-label="Search" placeholder="Search name, phone, email or code" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className={`${input} max-w-80`} />

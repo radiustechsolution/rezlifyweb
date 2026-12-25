@@ -51,7 +51,7 @@ export type EventView = {
   refunds?: { days: number } | null;
 };
 
-export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number; flyerMarkPrice?: number; money: Money };
+export type OwnerEvent = EventView & { doorToken?: string | null; id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number; flyerMarkPrice?: number; money: Money };
 /** Ticket money. earned is in kobo. */
 export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean; refundsWaiting?: number; refundable?: number };
 export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
@@ -106,6 +106,9 @@ export type RefundRequest = { id: number; name: string; email: string; phone: st
 export const fetchRefunds = (id: string) => call<{ data: RefundRequest[]; held: number }>(`${base}/${id}/refunds`);
 export const answerRefund = (id: string, order: number, yes: boolean) => call<{ message: string }>(`${base}/${id}/refunds/${order}/${yes ? "approve" : "decline"}`, json("POST"));
 export const refundAll = (id: string) => call<{ message: string }>(`${base}/${id}/refunds/all`, json("POST", { confirm: true }));
+
+export const makeDoorLink = (id: string) => call<{ data: { token: string } }>(`${base}/${id}/door`, json("POST")).then((r) => r.data.token);
+export const stopDoorLink = (id: string) => call(`${base}/${id}/door`, json("DELETE"));
 
 export async function uploadImage(id: string, kind: "banner" | "logo", photo: File): Promise<void> {
   const form = new FormData();
