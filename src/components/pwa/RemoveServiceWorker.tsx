@@ -12,7 +12,7 @@ export function RemoveServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker
       .getRegistrations()
-      .then((regs) => Promise.all(regs.filter((r) => !r.scope.endsWith("/door")).map((r) => r.unregister())))
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
       .catch(() => {});
     if ("caches" in window) {
       caches

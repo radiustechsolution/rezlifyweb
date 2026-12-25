@@ -35,7 +35,7 @@ export function DoorLink({ event, onError }: { event: OwnerEvent; onError: (mess
   return (
     <section className={`${card} grid gap-2`}>
       <h2 className="m-0 text-[15px] font-extrabold">Door staff</h2>
-      <p className="m-0 text-[13px] text-muted">Send one link to the people at the entrance. Their phones scan tickets, even if the network drops. They don&apos;t need your password.</p>
+      <p className="m-0 text-[13px] text-muted">Send one link to the people at the entrance. Their phones scan tickets. Each phone needs a network. They don&apos;t need your password.</p>
       {!token ? (
         <button type="button" disabled={busy} className={`${primary} justify-self-start`} onClick={() => void run(() => makeDoorLink(event.id))}>Make door link</button>
       ) : (
@@ -46,7 +46,7 @@ export function DoorLink({ event, onError }: { event: OwnerEvent; onError: (mess
             <a className={`${btn} no-underline`} href={doorAddress(token)} target="_blank" rel="noopener">Open scanner</a>
             <button type="button" disabled={busy} className={btn} onClick={() => { if (window.confirm("Turn this link off? Every phone using it stops.")) void run(async () => { await stopDoorLink(event.id); return null; }); }}>Turn off</button>
           </div>
-          <p className="m-0 text-[13px] text-muted">Anyone with the link can check people in and see guest names, so send it only to your team.</p>
+          <p className="m-0 text-[13px] text-muted">Anyone with the link can check people in, so send it only to your team.</p>
         </>
       )}
     </section>

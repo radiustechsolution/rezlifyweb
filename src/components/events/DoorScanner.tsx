@@ -2,97 +2,42 @@
 
 import jsQR from "jsqr";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { DoorClosed, fetchDoorList, fingerprint, forget, keep, randomId, recall, sendScans, type DoorEvent, type DoorResult, type DoorScan, type DoorTicket } from "@/lib/door";
+import { DoorClosed, fetchDoorStatus, randomId, sendScan, type DoorResult, type DoorStatus } from "@/lib/door";
 
-type Saved = { event: DoorEvent; salt: string; since: string; tickets: Record<string, DoorTicket> };
-type Shown = { good: boolean; title: string; name: string | null; detail: string };
+type Shown = { good: boolean; title: string; name: string | null; detail: string; retry?: string };
 
 const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
 
-/** The entrance: scan with the camera or type a code. Works from the phone's own list when the network is gone. */
+/** The entrance: scan with the camera or type a code. Nobody is approved without the server's answer. */
 export function DoorScanner() {
   const [token, setToken] = useState<string | null>(null);
   const [gate, setGate] = useState("");
   const [name, setName] = useState("");
-  const [data, setData] = useState<Saved | null>(null);
-  const [queue, setQueue] = useState<DoorScan[]>([]);
+  const [data, setData] = useState<DoorStatus | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
   const [log, setLog] = useState<(Shown & { at: string })[]>([]);
-  const [problems, setProblems] = useState<string[]>([]);
   const [online, setOnline] = useState(true);
+  const [checking, setChecking] = useState(false);
   const [closed, setClosed] = useState("");
-  const [error, setError] = useState("");
   const [camera, setCamera] = useState(false);
+  const [error, setError] = useState("");
   const [code, setCode] = useState("");
-  const [, setVersion] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
-  const saved = useRef<Saved | null>(null);
-  const waiting = useRef<DoorScan[]>([]);
-  const syncing = useRef(false);
   const busy = useRef(false);
-  // After one failed send, scans are decided on the phone at once, so the queue at the gate keeps moving.
-  const reachable = useRef(true);
+  // A scan with no answer keeps its number, so asking again can't turn "let in" into "already used".
+  const unanswered = useRef<Record<string, string>>({});
 
-  const remember = useCallback((next: Saved) => {
-    saved.current = next;
-    setData(next);
-    setVersion((v) => v + 1);
-  }, []);
-  const hold = useCallback((scans: DoorScan[], forToken: string) => {
-    waiting.current = scans;
-    setQueue(scans);
-    void keep(`queue:${forToken}`, scans);
-  }, []);
-
-  const shut = useCallback((forToken: string, message: string) => {
-    // Guest names don't stay on a phone whose link has ended.
-    void forget(`list:${forToken}`);
-    void forget(`queue:${forToken}`);
-    saved.current = null;
-    setData(null);
-    setClosed(message);
-  }, []);
-
-  const sync = useCallback(async () => {
-    if (!token || !gate || syncing.current) return;
-    syncing.current = true;
+  const refresh = useCallback(async () => {
+    if (!token || !gate) return;
     try {
-      while (waiting.current.length) {
-        const batch = waiting.current.slice(0, 200);
-        const results = await sendScans(token, gate, batch, 20_000);
-        hold(waiting.current.filter((s) => !batch.some((b) => b.ref === s.ref)), token);
-        const bad = results.filter((r) => r.result !== "in").map((r) => `${r.name ?? r.code}: ${r.result === "used" ? `was also let in by ${r.gate ?? "another phone"}` : r.result === "refunded" ? "had been refunded" : "is not on the list"}`);
-        if (bad.length) setProblems((p) => [...bad, ...p]);
-      }
-      const before = saved.current;
-      const list = await fetchDoorList(token, before?.since ?? null);
-      const tickets = { ...(saved.current?.tickets ?? {}) };
-      for (const t of list.tickets) {
-        const mine = tickets[t.h];
-        // A scan still waiting to be sent must not be undone by an older answer.
-        tickets[t.h] = mine?.in && !t.in && !t.x && waiting.current.length ? { ...t, in: mine.in, g: mine.g } : t;
-      }
-      const next = { event: list.event, salt: list.salt, since: list.now, tickets };
-      if (before && !list.tickets.length) saved.current = next;
-      else {
-        remember(next);
-        void keep(`list:${token}`, next);
-      }
-      reachable.current = true;
+      setData(await fetchDoorStatus(token));
       setOnline(true);
-      setError("");
     } catch (e) {
-      if (e instanceof DoorClosed) shut(token, e.message);
-      else {
-        reachable.current = false;
-        setOnline(false);
-        if (!saved.current) setError("We couldn't get the guest list. Check the network; we'll keep trying.");
-      }
-    } finally {
-      syncing.current = false;
+      if (e instanceof DoorClosed) setClosed(e.message);
+      else setOnline(false);
     }
-  }, [token, gate, hold, remember, shut]);
+  }, [token, gate]);
 
   // The link's secret is after the #, which is never sent to a server in the address.
   useEffect(() => {
@@ -112,29 +57,11 @@ export function DoorScanner() {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
-    let live = true;
-    void (async () => {
-      const [list, scans] = await Promise.all([recall<Saved>(`list:${token}`), recall<DoorScan[]>(`queue:${token}`)]);
-      if (!live) return;
-      waiting.current = scans ?? [];
-      setQueue(waiting.current);
-      if (list) remember(list);
-    })();
-    return () => {
-      live = false;
-    };
-  }, [token, remember]);
-
-  useEffect(() => {
     if (!token || !gate) return;
-    const soon = window.setTimeout(() => void sync(), 200);
-    const every = window.setInterval(() => void sync(), 8000);
-    const back = () => void sync();
-    const gone = () => {
-      reachable.current = false;
-      setOnline(false);
-    };
+    const soon = window.setTimeout(() => void refresh(), 0);
+    const every = window.setInterval(() => void refresh(), 10_000);
+    const back = () => void refresh();
+    const gone = () => setOnline(false);
     window.addEventListener("online", back);
     window.addEventListener("offline", gone);
     return () => {
@@ -143,17 +70,14 @@ export function DoorScanner() {
       window.removeEventListener("online", back);
       window.removeEventListener("offline", gone);
     };
-  }, [token, gate, sync]);
+  }, [token, gate, refresh]);
 
-  // Keep this page and its files on the phone, so it still opens without a network.
+  // Earlier versions kept a guest list on the phone. Remove it.
   useEffect(() => {
-    if (!("serviceWorker" in navigator) || !("caches" in window)) return;
-    void navigator.serviceWorker.register("/door-sw.js", { scope: "/door" }).catch(() => undefined);
-    const timer = window.setTimeout(() => {
-      const files = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.includes("/_next/static/"));
-      void caches.open("rz-door-v1").then((cache) => Promise.allSettled(["/door", ...files].map((file) => cache.add(file))));
-    }, 3000);
-    return () => window.clearTimeout(timer);
+    try {
+      window.indexedDB?.deleteDatabase("rz-door");
+      void window.caches?.delete("rz-door-v1");
+    } catch {}
   }, []);
 
   const show = useCallback((result: Shown) => {
@@ -163,54 +87,38 @@ export function DoorScanner() {
   }, []);
 
   const fromServer = useCallback((r: DoorResult): Shown => {
-    const detail = [r.ticket, r.result === "used" && r.at ? `Let in ${clock(r.at)}${r.gate ? ` by ${r.gate}` : ""}` : null].filter(Boolean).join(" · ");
+    const detail = [r.ticket, r.result === "used" && r.at ? `Let in ${clock(r.at)}${r.gate ? ` by ${r.gate.replace(/ \([a-f0-9]{4}\)$/, "")}` : ""}` : null].filter(Boolean).join(" · ");
     const title = { in: "Let in", used: "Already used", refunded: "Refunded. Do not let in", unknown: "Not a ticket for this event" }[r.result];
     return { good: r.result === "in", title, name: r.name, detail };
   }, []);
 
   const admit = useCallback(async (raw: string) => {
-    const list = saved.current;
-    if (!token || !list || busy.current) return;
+    if (!token || !data || busy.current) return;
+    const linked = raw.match(/[?&]t=([A-Za-z0-9]{10})(?![A-Za-z0-9])/)?.[1];
+    const found = (linked ?? raw.replace(/[\s-]/g, "")).toUpperCase();
+    const slug = raw.match(/\/e\/([a-z0-9-]+)/)?.[1];
+    if (!/^[A-Z0-9]{10}$/.test(found)) return show({ good: false, title: "Not a ticket", name: null, detail: "This is not a Rezlify ticket code." });
+    if (slug && slug !== data.event.slug) return show({ good: false, title: "Ticket for another event", name: null, detail: "" });
+
     busy.current = true;
+    setChecking(true);
+    setShown(null);
+    const ref = (unanswered.current[found] ??= randomId());
     try {
-      const linked = raw.match(/[?&]t=([A-Za-z0-9]{10})(?![A-Za-z0-9])/)?.[1];
-      const found = (linked ?? raw.replace(/[\s-]/g, "")).toUpperCase();
-      const slug = raw.match(/\/e\/([a-z0-9-]+)/)?.[1];
-      if (!/^[A-Z0-9]{10}$/.test(found)) return show({ good: false, title: "Not a ticket", name: null, detail: "This is not a Rezlify ticket code." });
-      if (slug && slug !== list.event.slug) return show({ good: false, title: "Ticket for another event", name: null, detail: "" });
-
-      const mark = await fingerprint(list.salt, found);
-      const ticket = list.tickets[mark];
-      const scan = { code: found, at: new Date().toISOString(), ref: randomId() };
-      const used = (in_: string, g: string) => {
-        const next = { ...list, tickets: { ...list.tickets, [mark]: { ...(list.tickets[mark] ?? { h: mark, n: null, t: null, x: false }), in: in_, g } } };
-        remember(next);
-        void keep(`list:${token}`, next);
-      };
-
-      if (navigator.onLine && reachable.current) {
-        try {
-          const [result] = await sendScans(token, gate, [scan], 3500);
-          if (result.at && (result.result === "in" || result.result === "used")) used(result.at, result.gate ?? gate);
-          setOnline(true);
-          return show(fromServer(result));
-        } catch (e) {
-          if (e instanceof DoorClosed) return shut(token, e.message);
-          reachable.current = false;
-          setOnline(false);
-        }
-      }
-
-      if (!ticket) return show({ good: false, title: "Not on this phone's list", name: null, detail: "If it was bought recently, get online and scan again." });
-      if (ticket.x) return show({ good: false, title: "Refunded. Do not let in", name: ticket.n, detail: ticket.t ?? "" });
-      if (ticket.in) return show({ good: false, title: "Already used", name: ticket.n, detail: `Let in ${clock(ticket.in)}${ticket.g ? ` by ${ticket.g}` : ""}` });
-      used(scan.at, gate);
-      hold([...waiting.current, scan], token);
-      show({ good: true, title: "Let in", name: ticket.n, detail: [ticket.t, "Saved on this phone until the network is back"].filter(Boolean).join(" · ") });
+      const result = await sendScan(token, gate, { code: found, at: new Date().toISOString(), ref });
+      delete unanswered.current[found];
+      setOnline(true);
+      show(fromServer(result));
+      void refresh();
+    } catch (e) {
+      if (e instanceof DoorClosed) return setClosed(e.message);
+      setOnline(false);
+      show({ good: false, title: "Not approved yet", name: null, detail: "No network. Don't let them in until this shows Let in.", retry: found });
     } finally {
       busy.current = false;
+      setChecking(false);
     }
-  }, [token, gate, show, fromServer, remember, hold, shut]);
+  }, [token, gate, data, show, fromServer, refresh]);
 
   async function startCamera() {
     setError("");
@@ -296,26 +204,26 @@ export function DoorScanner() {
     );
   }
 
-  const all = data ? Object.values(data.tickets).filter((t) => !t.x) : [];
-  const inside = all.filter((t) => t.in).length;
-
   return (
     <main className={box}>
       <header className="grid gap-1">
         <h1 className="m-0 text-xl font-extrabold">{data?.event.title ?? "Door check-in"}</h1>
-        <p className="m-0 text-[13px] text-[#5d6b64]">{gate.replace(/ \([a-f0-9]{4}\)$/, "")} · <span className="font-bold" style={{ color: online ? "#0a7a55" : "#b3261e" }}>{online ? "Online" : "No network"}</span>{queue.length ? ` · ${queue.length} to send` : ""}</p>
-        {data && <p className="m-0 text-lg font-extrabold">{inside} of {all.length} in</p>}
+        <p className="m-0 text-[13px] text-[#5d6b64]">{gate.replace(/ \([a-f0-9]{4}\)$/, "")} · <span className="font-bold" style={{ color: online ? "#0a7a55" : "#b3261e" }}>{online ? "Online" : "No network"}</span></p>
+        {data && <p className="m-0 text-lg font-extrabold">{data.in} of {data.total} in</p>}
       </header>
+      {!online && <p role="alert" className="m-0 rounded-[12px] border-2 border-[#b3261e] p-3 text-sm font-bold text-[#b3261e]">No network. Nobody can be approved until it is back.</p>}
       {error && <p role="alert" className="m-0 text-sm font-bold text-[#b3261e]">{error}</p>}
       {shown && (
         <section role="status" className="grid gap-1 rounded-[16px] p-5 text-center text-white" style={{ background: shown.good ? "#0a7a55" : "#b3261e" }}>
           <p className="m-0 text-3xl font-extrabold">{shown.title}</p>
           {shown.name && <p className="m-0 text-xl font-bold">{shown.name}</p>}
           {shown.detail && <p className="m-0 text-sm">{shown.detail}</p>}
+          {shown.retry && <button type="button" onClick={() => void admit(shown.retry!)} className="mt-2 h-12 rounded-full bg-white text-[16px] font-extrabold text-[#b3261e]">Try again</button>}
         </section>
       )}
+      {checking && <p role="status" className="m-0 rounded-[16px] border border-[#c9d0cc] p-5 text-center text-xl font-extrabold">Checking…</p>}
       {!data ? (
-        <p className="m-0 text-[#5d6b64]">Getting the guest list…</p>
+        <p className="m-0 text-[#5d6b64]">Connecting…</p>
       ) : (
         <>
           {camera ? (
@@ -331,12 +239,6 @@ export function DoorScanner() {
             <button type="submit" className="shrink-0 rounded-[12px] border border-[#c9d0cc] px-5 font-bold">Check</button>
           </form>
         </>
-      )}
-      {problems.length > 0 && (
-        <section className="grid gap-1 rounded-[12px] border border-[#b3261e] p-3 text-sm">
-          <p className="m-0 font-extrabold text-[#b3261e]">Check these with the organiser</p>
-          {problems.map((p, i) => <p key={i} className="m-0">{p}</p>)}
-        </section>
       )}
       {log.length > 1 && (
         <ul className="m-0 grid list-none gap-1 p-0 text-[13px]">

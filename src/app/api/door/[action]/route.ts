@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_URL, clientIp } from "@/lib/server/laravel";
 
-/** Door staff's phones: the ticket list and their scans. The link's secret travels in a header, not the address. */
+/** Door staff's phones: the count and their scans. The link's secret travels in a header, not the address. */
 type Ctx = { params: Promise<{ action: string }> };
 
 async function pass(request: NextRequest, { params }: Ctx) {
