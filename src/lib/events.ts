@@ -47,15 +47,17 @@ export type EventView = {
   /** Whether a confirmation is emailed. */
   sendEmail?: boolean;
   onePerPerson?: boolean;
+  /** Set when buyers may ask for their money back, up to this many days before the event or after paying. */
+  refunds?: { days: number } | null;
 };
 
 export type OwnerEvent = EventView & { id: string; status: "draft" | "open" | "closed"; capacity: number | null; closesAt: string | null; suspended: boolean; flyerOn: boolean; flyersMade: number; flyerMarkPrice?: number; money: Money };
 /** Ticket money. earned is in kobo. */
-export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean };
+export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean; refundsWaiting?: number; refundable?: number };
 export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 export type After = { message: string | null; url: string | null; label: string | null };
-export type MyTicket = { others?: { name: string; code: string }[]; group?: boolean; paidNaira?: number; after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
-export type Person = { id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
+export type MyTicket = { cancelled?: boolean; refund?: { state: "open" | "asked" | "declined" | "refunded"; until: string | null; amountNaira: number } | null; others?: { name: string; code: string }[]; group?: boolean; paidNaira?: number; after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
+export type Person = { refunded?: boolean; payment?: { id: number; paidNaira: number; refundNaira: number; refundable: boolean; state: "paid" | "waiting" | "declined" | "refunded" } | null; id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
 export type People = { data: Person[]; total: number; page: number; lastPage: number; checkedIn: number };
 
 export const DESIGNS: [Design, string, string][] = [
@@ -99,6 +101,11 @@ export const removeEvent = (id: string) => call(`${base}/${id}`, json("DELETE"))
 export const hostAgain = (id: string) => call<{ data: OwnerEvent }>(`${base}/${id}/duplicate`, json("POST")).then((r) => r.data);
 export const fetchPeople = (id: string, page: number, search: string) => call<People>(`${base}/${id}/registrations?page=${page}&search=${encodeURIComponent(search)}`);
 export const checkIn = (id: string, code: string) => call<{ firstTime: boolean; data: Person }>(`${base}/${id}/checkin`, json("POST", { code }));
+
+export type RefundRequest = { id: number; name: string; email: string; phone: string | null; ticket: string | null; quantity: number; paidNaira: number; refundNaira: number; reason: string | null; askedAt: string; state: "waiting" | "declined" | "refunded" };
+export const fetchRefunds = (id: string) => call<{ data: RefundRequest[]; held: number }>(`${base}/${id}/refunds`);
+export const answerRefund = (id: string, order: number, yes: boolean) => call<{ message: string }>(`${base}/${id}/refunds/${order}/${yes ? "approve" : "decline"}`, json("POST"));
+export const refundAll = (id: string) => call<{ message: string }>(`${base}/${id}/refunds/all`, json("POST", { confirm: true }));
 
 export async function uploadImage(id: string, kind: "banner" | "logo", photo: File): Promise<void> {
   const form = new FormData();

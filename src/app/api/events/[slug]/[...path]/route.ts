@@ -7,7 +7,7 @@ type Ctx = { params: Promise<{ slug: string; path: string[] }> };
 async function pass(request: NextRequest, { params }: Ctx) {
   const { slug, path } = await params;
   const rest = path.join("/");
-  const allowed = request.method === "POST" ? rest === "register" || rest === "report" || rest === "flyer-made" || /^orders\/EV-[A-Z0-9]{12}\/check$/.test(rest) : /^tickets\/[A-Za-z0-9]{10}$/.test(rest);
+  const allowed = request.method === "POST" ? rest === "register" || /^tickets\/[A-Za-z0-9]{10}\/refund$/.test(rest) || rest === "report" || rest === "flyer-made" || /^orders\/EV-[A-Z0-9]{12}\/check$/.test(rest) : /^tickets\/[A-Za-z0-9]{10}$/.test(rest);
   // The logo from our own address, so it can be drawn onto a ticket that saves.
   if (request.method === "GET" && (rest === "logo" || rest === "banner") && /^[a-z0-9-]{3,90}$/.test(slug)) {
     const event = await fetch(`${API_URL}/events/${slug}`, { headers: { Accept: "application/json" }, cache: "no-store" }).catch(() => null);

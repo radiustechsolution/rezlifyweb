@@ -115,7 +115,7 @@ export function EventsPanel() {
         ) : tab === "edit" ? (
           <EventEditor key={`${open.id}:${open.tickets.map((t) => t.id).join()}:${open.questions.map((q) => q.id).join()}`} event={open} onSaved={async (message) => { await load(); setNote(message); }} onDeleted={async () => { setOpenId(null); await load(); }} />
         ) : (
-          <EventPeople event={open} />
+          <EventPeople event={open} onChanged={load} />
         )}
       </div>
     );
@@ -147,6 +147,11 @@ export function EventsPanel() {
               <p className="m-0 mt-1 text-[13px] text-muted">
                 {e.kind === "event" ? "Event" : "Form"} · {e.status === "open" ? "Open" : e.status === "closed" ? "Closed" : "Draft"} · {e.registered} {e.kind === "event" ? "registered" : "responses"}
               </p>
+              {Boolean(e.money.refundsWaiting) && (
+                <button type="button" className="mt-2 rounded-full bg-brand-500/10 px-3 py-1.5 text-[13px] font-bold text-ink underline" onClick={() => { setOpenId(e.id); setTab("people"); setNote(""); }}>
+                  {e.money.refundsWaiting === 1 ? "1 refund request" : `${e.money.refundsWaiting} refund requests`} waiting
+                </button>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={primary} onClick={() => { setOpenId(e.id); setTab("edit"); setNote(""); }}>Open</button>
                 {e.status !== "draft" && <button type="button" className={btn} onClick={() => void share(e)}>Share link</button>}

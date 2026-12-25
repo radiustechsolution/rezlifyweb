@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { checkIn, fetchPeople, type OwnerEvent, type People } from "@/lib/events";
+import { OrganiserRefunds, PersonPayment } from "./OrganiserRefunds";
 import { btn, card, input, primary, problem } from "./ui";
 
 /** Everyone who registered: search, check in at the door, download. */
-export function EventPeople({ event }: { event: OwnerEvent }) {
+export function EventPeople({ event, onChanged }: { event: OwnerEvent; onChanged?: () => Promise<unknown> }) {
   const [people, setPeople] = useState<People | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [tick, setTick] = useState(0);
   const isEvent = event.kind === "event";
 
   const load = useCallback(async () => {
@@ -40,6 +42,13 @@ export function EventPeople({ event }: { event: OwnerEvent }) {
     }
   }
 
+  function refunded(message: string) {
+    setNote(message);
+    setTick((t) => t + 1);
+    void load();
+    void onChanged?.();
+  }
+
   const labels = Object.fromEntries(event.questions.map((q) => [q.id, q.label]));
 
   return (
@@ -54,6 +63,7 @@ export function EventPeople({ event }: { event: OwnerEvent }) {
       )}
       {note && <p role="status" className="m-0 rounded-[12px] bg-brand-500/10 px-4 py-3 text-sm font-bold">{note}</p>}
       {error && <p role="alert" className="m-0 text-sm font-bold text-red-600">{error}</p>}
+      <OrganiserRefunds event={event} tick={tick} onDone={refunded} onError={setError} />
       <div className="flex flex-wrap gap-2">
         <input type="search" aria-label="Search" placeholder="Search name, phone, email or code" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className={`${input} max-w-80`} />
         <a className={btn} href={`/api/me/events/${event.id}/registrations.csv`} download>Download for Excel</a>
@@ -71,8 +81,10 @@ export function EventPeople({ event }: { event: OwnerEvent }) {
                   <p className="m-0 font-bold">{r.name ?? `Response ${r.code}`}</p>
                   <p className="m-0 text-[13px] text-muted">{[r.phone, r.email, r.ticket, isEvent || r.ticket ? r.code : null].filter(Boolean).join(" · ")}</p>
                 </div>
-                {isEvent && (r.checkedInAt ? <span className="text-[13px] font-bold">Checked in</span> : <button type="button" className={btn} onClick={() => void admit(r.code)}>Check in</button>)}
+                {isEvent && !r.refunded && (r.checkedInAt ? <span className="text-[13px] font-bold">Checked in</span> : <button type="button" className={btn} onClick={() => void admit(r.code)}>Check in</button>)}
               </div>
+              <PersonPayment event={event} person={r} onDone={refunded} onError={setError} />
+              {r.refunded && !r.payment && <p className="m-0 mt-1.5 text-[13px] font-semibold">Refunded</p>}
               {Object.entries(r.answers).map(([id, a]) => (
                 <p key={id} className="m-0 mt-1.5 text-sm"><span className="text-muted">{labels[id] ?? "Removed question"}: </span>{Array.isArray(a) ? a.join(", ") : a}</p>
               ))}

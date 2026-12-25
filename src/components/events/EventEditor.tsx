@@ -53,6 +53,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [design, setDesign] = useState(event.design);
   const [theme, setTheme] = useState<Theme>({ accent: "#0a7a55", dark: false, rounded: true, header: true, ...event.theme });
   const [tickets, setTickets] = useState<Ticket[]>(event.tickets);
+  const [refundsOn, setRefundsOn] = useState(Boolean(event.refunds));
+  const [refundDays, setRefundDays] = useState(event.refunds?.days ?? 3);
   const [questions, setQuestions] = useState<Draft[]>(event.questions.map((q) => ({ ...q, typed: q.options.join("\n") })));
   const questionDrag = useQuestionDrag(questions, setQuestions);
   const [flyerOn, setFlyerOn] = useState(event.flyerOn);
@@ -113,6 +115,8 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
         design,
         theme,
         send_email: sendEmail,
+        refunds: refundsOn,
+        refund_days: refundDays,
         ...(isEvent ? { flyer_on: flyerOn, flyer_when: flyerWhen } : {}),
         one_per_person: onePerPerson,
         tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.capacity || null })),
@@ -291,7 +295,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           <section className={cn(card, "grid gap-2")}>
             <h2 className="m-0 text-[15px] font-extrabold">{isEvent ? "Tickets" : "Payment (optional)"}</h2>
             <p className="m-0 text-[13px] text-muted">
-              {isEvent ? "Leave the price empty for a free ticket." : "Add an amount only if this form should collect money."} On paid {isEvent ? "tickets" : "forms"} Rezlify keeps {event.money.feePercent}%{event.money.feePayer === "owner" ? ", and Paystack's charge (about 1.5%, plus ₦100 from ₦2,500) comes out of your share" : ""}. You are paid {event.money.releaseHours} hours after {!isEvent ? "each payment" : event.money.releaseWhen === "after_event" ? "the event ends" : "each sale"}.
+              {isEvent ? "Leave the price empty for a free ticket." : "Add an amount only if this form should collect money."} On paid {isEvent ? "tickets" : "forms"} Rezlify keeps {event.money.feePercent}%{event.money.feePayer === "owner" ? ", and Paystack's charge (about 1.5%, plus ₦100 from ₦2,500) comes out of your share" : ""}. You are paid {!isEvent && refundsOn ? "once the time to ask for a refund ends, about" : ""} {event.money.releaseHours} hours after {!isEvent ? "each payment" : event.money.releaseWhen === "after_event" ? "the event ends" : "each sale"}.
             </p>
             {event.money.sold > 0 && <p className="m-0 text-[13px] font-bold">{event.money.sold} {isEvent ? "sold" : "paid"}. Your share so far: {naira(event.money.earned / 100)}.</p>}
             {tickets.some((t) => t.priceNaira > 0) && !event.money.hasBankAccount && (
@@ -306,6 +310,26 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
               </div>
             ))}
             {tickets.length < 10 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setTickets([...tickets, { name: isEvent ? "" : "Payment", priceNaira: 0 }])}>{isEvent ? "Add ticket" : "Add amount"}</button>}
+            {tickets.some((t) => t.priceNaira > 0) && (
+              <div className="mt-2 grid gap-2 border-t border-line pt-3">
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold">
+                  <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-500" checked={refundsOn} onChange={(e) => setRefundsOn(e.target.checked)} />
+                  <span>
+                    Let buyers ask for a refund
+                    <span className="block text-[13px] font-normal text-muted">{refundsOn ? "You decide each request. Their money is held until it is too late to ask." : "Off. You can still refund someone yourself while we hold their money."}</span>
+                  </span>
+                </label>
+                {refundsOn && (
+                  <label className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
+                    They can ask until
+                    <select className={cn(input, "w-28")} value={refundDays} onChange={(e) => setRefundDays(Number(e.target.value))}>
+                      {[1, 3, 7].map((n) => <option key={n} value={n}>{n === 1 ? "1 day" : `${n} days`}</option>)}
+                    </select>
+                    {isEvent ? "before the event" : "after paying"}
+                  </label>
+                )}
+              </div>
+            )}
           </section>
         )}
 

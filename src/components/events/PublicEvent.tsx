@@ -12,6 +12,7 @@ import { OtherPeople, OtherTickets, ID_NOTE } from "./GroupTickets";
 import { TopBar } from "./TopBar";
 import { ContactOrganiser } from "./ContactOrganiser";
 import { ThankYou } from "./ThankYou";
+import { RefundBlock, RefundTerms } from "./RefundBlock";
 import { PageGlow } from "./PageGlow";
 import { ReportPage } from "./ReportPage";
 import { EventHero, paint, type Paint } from "./EventDesigns";
@@ -28,6 +29,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
   const [after, setAfter] = useState<After | null>(null);
   // Set when a form that takes money has been paid.
   const [receipt, setReceipt] = useState("");
+  const [paid, setPaid] = useState<MyTicket | null>(null);
   const [notice, setNotice] = useState("");
 
   // Back from Paystack: ask until the payment is confirmed.
@@ -45,6 +47,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
         setNotice("");
         if (event.kind === "form") {
           setReceipt(mine.code);
+          setPaid(mine);
           setAfter(mine.after ?? null);
           setDone(true);
           try {
@@ -60,7 +63,7 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           window.localStorage.removeItem(`rz-form-${event.slug}`);
         } catch {}
       } else if (body?.status === "refund_due" || body?.status === "refunded") {
-        setNotice("Your payment arrived, but the last seat had gone. Your money is being sent back.");
+        setNotice("We couldn't keep a place for this payment, or it has been refunded. Your money is being sent back.");
       } else if (++tries < 8) {
         setNotice("Confirming your payment…");
         timer = window.setTimeout(ask, 3000);
@@ -81,11 +84,19 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
     try {
       kept ??= window.localStorage.getItem(key);
     } catch {}
-    if (!kept || event.kind === "form") return;
+    // A form's receipt only opens from the link in its email.
+    if (!kept || (event.kind === "form" && !code)) return;
     let live = true;
     fetch(`/api/events/${event.slug}/tickets/${kept}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((r) => live && r && setTicket(camelKeys<MyTicket>(r.data)))
+      .then((r) => {
+        if (!live || !r) return;
+        const mine = camelKeys<MyTicket>(r.data);
+        if (event.kind !== "form") return setTicket(mine);
+        setReceipt(mine.code);
+        setPaid(mine);
+        setDone(true);
+      })
       .catch(() => undefined);
     return () => {
       live = false;
@@ -140,10 +151,11 @@ export function PublicEvent({ event, code }: { event: EventView; code: string | 
           <TicketView event={event} ticket={ticket} p={p} onAnother={() => { setTicket(null); setFilling(true); try { window.localStorage.removeItem(key); } catch {} }} />
         ) : done ? (
           <div className="grid gap-4 py-24 text-center">
-            <h1 className="m-0 text-3xl font-extrabold">{receipt ? "Payment received" : "Thank you"}</h1>
+            <h1 className="m-0 text-3xl font-extrabold">{paid?.cancelled ? "Payment refunded" : receipt ? "Payment received" : "Thank you"}</h1>
             {receipt && <p className="m-0 font-mono text-lg font-bold tracking-widest">{receipt}</p>}
             {after?.message ? <ThankYou text={after.message} p={p} /> : <p className="m-0" style={{ color: p.soft }}>{`Your response to ${event.title} has been sent.`}</p>}
             {after && <Next after={after} p={p} auto={!receipt} />}
+            {paid && <RefundBlock event={event} ticket={paid} p={p} />}
           </div>
         ) : (
           <>
@@ -348,6 +360,8 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
       {isEvent && (
         <label className="flex items-start gap-2.5 text-[13px]"><input type="checkbox" className="mt-0.5" checked={who.wantsUpdates} onChange={(e) => setWho({ ...who, wantsUpdates: e.target.checked })} />Tell me about this organiser&apos;s future events</label>
       )}
+      {price > 0 && <RefundTerms event={event} p={p} />}
+      {isEvent && <p className="m-0 text-[13px]" style={{ color: p.soft }}>Bring a valid ID. You may be asked for it before you are let in.</p>}
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} className="absolute -left-[9999px]" />
       {error && <p role="alert" className="m-0 text-sm font-bold" style={{ color: p.dark ? "#ffb4ab" : "#b3261e" }}>{error}</p>}
       <button type="submit" disabled={busy} className="h-14 rounded-full text-[16px] font-extrabold disabled:opacity-50" style={{ background: p.accent, color: p.onAccent }}>
@@ -473,6 +487,18 @@ export function TicketView({ event, ticket, p, onAnother, onSite }: { event: Eve
     window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
   }
 
+  if (ticket.cancelled) {
+    return (
+      <div className="grid gap-4 py-16 text-center">
+        <h1 className="m-0 text-3xl font-extrabold">This ticket was refunded</h1>
+        <p className="m-0 font-mono text-lg font-bold tracking-widest">{ticket.code}</p>
+        <p className="m-0 text-sm" style={{ color: p.soft }}>It no longer gets anyone in to {event.title}.</p>
+        <RefundBlock event={event} ticket={ticket} p={p} />
+        <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register again</button>
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-4">
       <h1 className="m-0 pt-4 text-center text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
@@ -480,7 +506,7 @@ export function TicketView({ event, ticket, p, onAnother, onSite }: { event: Eve
       <button type="button" onClick={() => void keep()} className="h-14 rounded-full text-[16px] font-extrabold" style={{ background: p.ink, color: p.page }}>Save my ticket</button>
       <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>
       {ticket.others && ticket.others.length > 0 && <OtherTickets event={event} others={ticket.others} p={p} />}
-      {ticket.group && <p className="m-0 text-center text-[13px] font-semibold">{ID_NOTE}</p>}
+      <p className="m-0 text-center text-[13px] font-semibold">{ticket.group ? ID_NOTE : "Bring a valid ID. You may be asked for it before you are let in."}</p>
       {ticket.after?.message && <ThankYou text={ticket.after.message} p={p} />}
       {ticket.after && <Next after={ticket.after} p={p} />}
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")
@@ -489,6 +515,7 @@ export function TicketView({ event, ticket, p, onAnother, onSite }: { event: Eve
       {event.flyer && <Link href={flyer} className="flex h-14 items-center justify-center rounded-full border-2 text-[16px] font-extrabold no-underline" style={{ borderColor: p.ink }}>Make my &quot;I will be there&quot; flyer</Link>}
       <a href={`https://wa.me/?text=${encodeURIComponent(`I'll be at ${event.title}. Join me: ${shareLink(event)}`)}`} target="_blank" rel="noopener" className="flex h-14 items-center justify-center rounded-full text-[16px] font-extrabold no-underline" style={{ background: p.accent, color: p.onAccent }}>Invite a friend on WhatsApp</a>
       <ContactOrganiser phone={event.contactPhone} title={event.title} line={p.line} />
+      <RefundBlock event={event} ticket={ticket} p={p} />
       <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register someone else</button>
     </div>
   );
