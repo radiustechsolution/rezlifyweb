@@ -99,14 +99,14 @@ export function EventsPanel() {
     return (
       <div>
         <button type="button" onClick={() => { setOpenId(null); setNote(""); setError(""); }} className="text-sm font-semibold text-muted hover:text-ink">← All events and forms</button>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="m-0 text-2xl font-extrabold tracking-[-0.02em]">{open.title}</h1>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={tab === "edit" ? primary : btn} onClick={() => setTab("edit")}>Edit</button>
-            <button type="button" className={tab === "people" ? primary : btn} onClick={() => setTab("people")}>{open.kind === "event" ? "Guests" : "Responses"} ({open.registered})</button>
-            {open.kind === "event" && <button type="button" className={tab === "flyer" ? primary : btn} onClick={() => setTab("flyer")}>I will be attending</button>}
-            {open.status !== "draft" && <button type="button" className={btn} onClick={() => void share(open)}>Share link</button>}
-          </div>
+        <div className="mt-3 flex items-start justify-between gap-3">
+          <h1 className="m-0 min-w-0 text-2xl font-extrabold tracking-[-0.02em] [overflow-wrap:anywhere]">{open.title}</h1>
+          {open.status !== "draft" && <button type="button" className={`${btn} shrink-0`} onClick={() => void share(open)}>Share link</button>}
+        </div>
+        <div className="mt-3 flex max-w-full gap-1 overflow-x-auto rounded-[12px] bg-sand p-1 sm:inline-flex">
+          {([["edit", "Edit"], ["people", `${open.kind === "event" ? "Guests" : "Responses"} (${open.registered})`], ...(open.kind === "event" ? [["flyer", "I will be attending"]] : [])] as [typeof tab, string][]).map(([key, name]) => (
+            <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`h-9 flex-1 whitespace-nowrap rounded-[9px] px-4 text-sm font-bold sm:flex-none ${tab === key ? "border border-line bg-card text-ink" : "text-muted hover:text-ink"}`}>{name}</button>
+          ))}
         </div>
         {open.suspended && <p className="mt-3 text-sm font-bold text-red-600">This page has been taken down. Contact Rezlify support.</p>}
         {messages}
