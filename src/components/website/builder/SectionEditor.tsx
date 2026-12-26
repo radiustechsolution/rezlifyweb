@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BOOK_PAGE_PARTS, BOOK_PAGE_STYLES } from "@/lib/book-page-parts";
 import { buttonsFor, hasWidthChoice, listFor, MAX_SECTION_PHOTOS, MOVING_PARTS, photoSlotsFor, SECTION_TYPES, uploadSitePhoto, variantsFor, type PhotoSlot, type SiteSection, type saveSection } from "@/lib/site-builder";
+import { borrowedBoxes } from "@/lib/borrowed-looks";
 import { cn } from "@/lib/utils";
 import { ListEditor } from "../ListEditor";
 import { AlbumPicker } from "./AlbumPicker";
@@ -67,7 +68,7 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.type === "map" && section.variant !== "default" ? { ...section.content, landmark: section.content.landmark ?? "" } : section.type === "logos" && (section.variant === "moving" || section.variant === "beside") ? { title: "", ...section.content, intro: section.content.intro ?? "" } : section.type === "text" && section.variant === "columns" ? { title: "", ...section.content } : section.type === "stats" && (section.variant === "beside" || section.variant === "band") ? { title: "", intro: "", ...section.content } : section.type === "pricing" && section.variant === "photo" ? { ...section.content, buttonLabel: section.content.buttonLabel ?? "" } : section.content} busy={busy} hide={[...(section.type === "rsvp" && (section.variant === "big" || section.variant === "countdown") ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
+        <TextFields content={{ ...borrowedBoxes(template, section.type, section.variant), ...(section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.type === "map" && section.variant !== "default" ? { ...section.content, landmark: section.content.landmark ?? "" } : section.type === "logos" && (section.variant === "moving" || section.variant === "beside") ? { title: "", ...section.content, intro: section.content.intro ?? "" } : section.type === "text" && section.variant === "columns" ? { title: "", ...section.content } : section.type === "stats" && (section.variant === "beside" || section.variant === "band") ? { title: "", intro: "", ...section.content } : section.type === "pricing" && section.variant === "photo" ? { ...section.content, buttonLabel: section.content.buttonLabel ?? "" } : section.content) }} busy={busy} hide={[...(section.type === "rsvp" && (section.variant === "big" || section.variant === "countdown") ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
       </Group>
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>

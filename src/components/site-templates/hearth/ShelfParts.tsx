@@ -23,7 +23,7 @@ export function buyLink(b: Book | null | undefined, fallback: string): string {
 }
 
 const iconFor = (label: string) =>
-  /secure|pay|safe/i.test(label) ? "shield" : /download|instant|pdf|fast/i.test(label) ? "bolt" : /sample|read|preview|free/i.test(label) ? "book" : /discount|code|save|offer|bundle/i.test(label) ? "gift" : "check";
+  /secure|pay|safe/i.test(label) ? "shield" : /download|instant|pdf|fast/i.test(label) ? "bolt" : /sample|\bread(s|ing)?\b|preview|free/i.test(label) ? "book" : /discount|code|save|offer|bundle/i.test(label) ? "gift" : "check";
 
 /** A strip of short promises under the opening: what it costs to start, how you pay, what you get. */
 export function TrustStrip({ rows, look = "trust" }: { rows: { label?: string; value?: string }[]; look?: string }) {

@@ -192,3 +192,55 @@ body:has(.sp-bar) .anx .anx-float { bottom: 104px; }
   .anx .anx-nums > div + div { border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
   .anx .anx-nums > div:nth-child(4n+1) { border-left: 0; }
 }
+
+/* Looks borrowed from another design. The church layouts ask for these colours; they come from the design they are on. */
+.anx-hr { --hr-acc: var(--an-act); --hr-acc2: var(--an-act); --hr-onacc: var(--an-bg); --hr-ink2: var(--an-mu); --hr-btnline: var(--an-line); --hr-hover: var(--an-card2); --hr-glow: .16; --hr-glow2: .1; --hr-speck: 0; }
+.anx-hr a.hr-btn-fill, .anx-hr a.hr-btn-fill:hover { color: var(--an-btnt); }
+.or-root .anx-hr .hr-card { border-radius: 8px; }
+.or-root .anx-hr .hr-btn { border-radius: 6px; }
+/* Their headings take the design's own lettering. */
+:is(.tc-root, .ml-root, .fa-root) .anx-hr .hr-h { letter-spacing: -.035em; }
+:is(.fs-root, .hm-root, .ms-root, .sl-root) .anx-hr .hr-h { letter-spacing: -.03em; }
+:is(.bk-root, .gl-root, .hu-root, .mk-root, .sw-root) .anx-hr .hr-h { font-weight: 700; }
+.or-root .anx-hr .hr-h { font-weight: 300; letter-spacing: -.032em; }
+
+/* A photo beside words takes the height of the words, so a tall picture can't stretch its row. */
+.anx .anx-fill { position: relative; }
+.anx .anx-fill > img { position: absolute; inset: 0; }
+/* The church designs have a textured page, so the search row over a product list stays see-through there. */
+.hr-root .anx .sticky { position: static; background: transparent !important; }
+
+.anx .anx-titled { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.anx .anx-poster { position: relative; display: flex; align-items: flex-end; min-height: 380px; overflow: hidden; color: #fff; background: #101413; }
+.anx .anx-poster > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.anx .anx-poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 10, 12, 0) 30%, rgba(8, 10, 12, .6) 60%, rgba(8, 10, 12, .92)); }
+.anx .anx-poster.anx-bare { min-height: 260px; }
+.anx a.anx-poster { color: #fff; }
+.anx .anx-over { position: relative; z-index: 1; display: block; width: 100%; padding: 24px; }
+.anx .anx-over .an-big { color: inherit; }
+.anx .anx-pair { display: grid; gap: 28px; }
+.anx .anx-cluster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.anx .anx-cluster > div { height: 160px; }
+.anx .anx-cluster > div:first-child { grid-column: span 2; height: 220px; }
+.anx .anx-lead { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; text-align: center; font-size: clamp(18px, 2vw, 23px); line-height: 1.6; }
+.anx .anx-lead p { margin: 0; white-space: pre-line; }
+.anx .or-fill { margin: 0; font-size: clamp(30px, 4.6vw, 60px); font-weight: 300; letter-spacing: -.032em; line-height: 1.18; max-width: 900px; }
+.anx .or-fill i { font-style: normal; transition: opacity .25s; }
+.anx .or-word { display: inline-block; white-space: nowrap; }
+.anx .or-filling i { opacity: .13; }
+.anx .or-filling i.on { opacity: 1; }
+.anx .anx-cover { background: #171a1d; color: #f4f5f8; }
+.anx .anx-cover h1 { color: inherit; }
+.anx .anx-shade { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(8, 9, 12, .42), rgba(8, 9, 12, .74)); }
+.anx .anx-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.anx .anx-row > div { height: 130px; }
+@media (min-width: 768px) {
+  .anx .anx-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+  .anx .anx-pair > :nth-child(even) { margin-top: 56px; }
+  .anx .anx-cluster { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 200px 200px; }
+  .anx .anx-cluster > div, .anx .anx-cluster > div:first-child { height: auto; }
+  .anx .anx-cluster > div:first-child { grid-column: span 1; grid-row: span 2; }
+  .anx .anx-row { gap: 16px; }
+  .anx .anx-row > div { height: 300px; }
+  .anx .anx-row > div:nth-child(even) { margin-top: 36px; }
+}

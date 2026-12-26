@@ -226,7 +226,7 @@ function Section({ section, next, site, first, still }: { section: PublishedSect
 
   if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
-  switch (isNewLook(section) ? "shared" : section.type) {
+  switch (isNewLook(section, site.templateKey) ? "shared" : section.type) {
     case "hero":
       return (
         <section {...mark} className={cn(heroBoxed && "or-boxed")}>
@@ -368,7 +368,7 @@ function Section({ section, next, site, first, still }: { section: PublishedSect
     default: {
       // The home page's first email signup is drawn in the footer.
       const home = site.pages.find((p) => p.key === "home") ?? site.pages[0];
-      if (section.type === "signup" && home?.sections.find((s) => s.type === "signup")?.id === section.id) return null;
+      if (section.type === "signup" && home?.sections.find((s) => s.type === "signup" && !isNewLook(s, site.templateKey))?.id === section.id) return null;
       return anySection(section, site, (children, id) => (
         <section id={id} {...mark} className={cn("or-sec", first && "!pt-14")}>
           <div className="or-w">
@@ -722,7 +722,7 @@ function Footer({ site }: { site: PublishedSite }) {
   const { phone, email, address } = site.contact;
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
   const home = site.pages.find((p) => p.key === "home") ?? site.pages[0];
-  const signup = home?.sections.find((s) => s.type === "signup");
+  const signup = home?.sections.find((s) => s.type === "signup" && !isNewLook(s, site.templateKey));
   const social = ft.showSocial && site.social.length > 0;
   const reach = ft.showContact && !!(phone || email || address);
   // The name in very large type is sized by how long it is, so it always fits on one line.

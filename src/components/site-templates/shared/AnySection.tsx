@@ -17,6 +17,8 @@ import { Announcement, Careers, noticeOver, noticesOf } from "./NoticeSections";
 import { Booking, FindUs, Give } from "./VisitSections";
 import { FeatureProducts } from "./FreshClient";
 import { CategoryRows, MenuByGroup, MenuThumbs, NumbersBand, NumbersBeside, PricingOpen, PricingPhoto, PromoStack, TextColumns } from "./FreshLooks";
+import { borrows } from "@/lib/borrowed-looks";
+import { borrowedLook } from "./Borrowed";
 import "./any.css";
 
 /**
@@ -52,7 +54,8 @@ const grid = (min: number) => ({ gridTemplateColumns: `repeat(auto-fill, minmax(
 
 /** The looks of giving, the map and the booking form that only this file draws. Designs with their own version hand these here. */
 const NEW_LOOKS: Record<string, string[]> = { give: ["accounts", "photo", "band"], map: ["card", "split", "big"], booking: ["centred", "photo", "choose"], logos: ["grid", "moving", "beside"], products: ["feature"], categories: ["rows"], promos: ["stack"], text: ["columns"], pricing: ["photo", "open"], stats: ["beside", "band"], menu: ["thumbs", "tabs"] };
-export const isNewLook = (section: PublishedSection): boolean => NEW_LOOKS[section.type]?.includes(section.variant) ?? false;
+/** A look the design has no drawing of its own for: one made for every design, or one borrowed from another design. */
+export const isNewLook = (section: PublishedSection, template?: string): boolean => (NEW_LOOKS[section.type]?.includes(section.variant) ?? false) || borrows(template, section.type, section.variant);
 
 export function anySection(section: PublishedSection, site: PublishedSite, wrap: Wrap): ReactNode {
   const c = section.content;
@@ -70,6 +73,9 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
           id,
         )
       : null;
+
+  const borrowed = borrowedLook(section, site, wrap);
+  if (borrowed !== undefined) return borrowed;
 
   switch (section.type) {
     case "listings": {
@@ -458,7 +464,8 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
       return box(<TextColumns c={c} />);
 
     default:
-      return null;
+      // A borrowed look with nothing in it yet.
+      return borrows(site.templateKey, section.type, variant) ? empty(text(c, "title", "Nothing here yet"), "Add your words for this section in the builder.") : null;
   }
 }
 

@@ -31,7 +31,7 @@ export function BasketBar() {
  * The menu: a search box, category chips that stay at the top while you scroll, and the dishes in rows grouped by
  * category, each with a small picture, what it is, the price, and a button to add it or to choose protein, size and extras.
  */
-export function SwiftMenu({ urlFilters = true, site, products, limit, plain }: { urlFilters?: boolean; site: PublishedSite; products: PublishedProduct[]; limit?: number; plain?: boolean }) {
+export function SwiftMenu({ urlFilters = true, site, products, limit, plain, find = "Search the menu" }: { urlFilters?: boolean; site: PublishedSite; products: PublishedProduct[]; limit?: number; plain?: boolean; find?: string }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
 
@@ -69,7 +69,7 @@ export function SwiftMenu({ urlFilters = true, site, products, limit, plain }: {
     <div>
       {showBar && (
         <div className="sticky top-0 z-20 -mx-1 flex flex-col gap-2.5 px-1 pb-3 pt-2" style={{ background: "var(--an-bg)" }}>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the menu" aria-label="Search the menu" className="min-h-11 w-full rounded-full border-[1.5px] bg-transparent px-5 text-[15px] focus:outline-none md:max-w-[380px]" style={lineBorder} />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={find} aria-label={find} className="min-h-11 w-full rounded-full border-[1.5px] bg-transparent px-5 text-[15px] focus:outline-none md:max-w-[380px]" style={lineBorder} />
           {categories.length > 0 && (
             <div role="group" aria-label="Menu groups" className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
               <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)} className={chip(category === null)} style={category === null ? accentBg : lineBorder}>All</button>

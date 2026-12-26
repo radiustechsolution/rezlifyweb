@@ -205,7 +205,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
-  switch (isNewLook(section) ? "shared" : section.type) {
+  switch (isNewLook(section, site.templateKey) ? "shared" : section.type) {
     case "hero":
       return site.templateKey === "shelf" && ["stack", "center", "author", "spotlight"].includes(section.variant) ? <ShelfHero section={section} site={site} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { BORROWED } from "./borrowed-looks";
 import { camelKeys } from "./camel";
 import type { LogoSpec } from "./logo";
 import type { SiteFooter, SiteNav } from "./server/sites";
@@ -319,6 +320,7 @@ export function hasWidthChoice(type: string, variant: string, template: string):
   if (template === "orbit" && (type === "hero" || type === "cta" || type === "services" || type === "logos" || type === "text" || variant === "feature" || variant === "intro" || variant === "screens")) return false;
   if (type === "promos") return variant === "wide" && ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
   if (type === "sale") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech", "mall", "home"].includes(template);
+  if (type === "hero" && (variant === "over" || variant === "slides") && (BORROWED.hero ?? []).some((b) => b.key === variant && b.to.includes(template))) return true;
   if (type !== "hero") return true;
   if (template === "shelf") return true;
   if (variant === "slider") return ["bakery", "hush", "market", "glow", "swift", "fashion", "tech"].includes(template);
@@ -1291,7 +1293,8 @@ const SHARED_LOOKS: Record<string, { key: string; label: string }[]> = {
 
 export const variantsFor = (type: string, template?: string) => {
   const own = (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
-  const more = template && RETIRED_DESIGNS.includes(template) ? [] : (SHARED_LOOKS[type] ?? []).filter((m) => !own.some((o) => o.key === m.key));
+  const borrowed = (BORROWED[type] ?? []).filter((b) => b.to.includes(template ?? "")).map(({ key, label }) => ({ key, label }));
+  const more = template && RETIRED_DESIGNS.includes(template) ? [] : [...(SHARED_LOOKS[type] ?? []), ...borrowed].filter((m) => !own.some((o) => o.key === m.key));
   return more.length ? [...own, ...more] : own;
 };
 
@@ -1594,6 +1597,9 @@ export function listFor(type: string, template?: string, variant?: string): List
 }
 
 function kindFor(type: string, template?: string, variant?: string): ListKind | null {
+  if (type === "services" && (variant === "titled" || variant === "showcase") && template && HEARTH_FAMILY.includes(template)) {
+    return { noun: "card", fields: [{ key: "label", label: "Title" }, { key: "value", label: "A line about it", long: true }, { key: "price", label: "Price (optional)" }, { key: "photo", label: "Photo", photo: true }] };
+  }
   // A row list can belong to one look of a section only, written "type:look" (the slides of a slider hero).
   if (type === "services" && variant === "offer") return OFFERED;
   const own = template ? (variant ? DESIGN_LISTS[template]?.[`${type}:${variant}`] : undefined) ?? DESIGN_LISTS[template]?.[type] : undefined;
@@ -1691,7 +1697,7 @@ export const MOVING_PARTS: { key: string; label: string; hint: string; when?: (t
   { key: "slides", label: "Sliding photos", hint: "Photos or slides take turns by themselves. Off keeps the first one showing.", when: (type, variant) => type === "hero" && (variant === "banner" || variant === "slider" || variant === "slides") },
   { key: "marquee", label: "Moving strips", hint: "Logos and photos that slide by themselves." },
   { key: "animations", label: "Animations", hint: "Things rising and fading in as you scroll." },
-  { key: "lookinside", label: "Look inside windows", hint: "A button on each book that opens its first page. Off hides the button.", when: (type, variant, template) => template === "shelf" && type === "books" && variant === "grid" },
+  { key: "lookinside", label: "Look inside windows", hint: "A button on each book that opens its first page. Off hides the button.", when: (type, variant, template) => ["shelf", "hearth", "cornerstone", "lumen", "beacon"].includes(template) && type === "books" && variant === "grid" },
   { key: "rail", label: "Sideways scrolling", hint: "Rows you swipe left and right. Off shows them stacked." },
 ];
 
