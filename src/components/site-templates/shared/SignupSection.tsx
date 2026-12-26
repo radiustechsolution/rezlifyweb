@@ -7,6 +7,7 @@ import type { Paint } from "@/components/events/EventDesigns";
 import { camelKeys } from "@/lib/camel";
 import { dayNumber, longDate, monthShort, naira, timeOf, type After, type EventView, type MyTicket } from "@/lib/events";
 import { safeUrl } from "../anchor/helpers";
+import { Ticking } from "./FreshClient";
 import type { PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import "./signup.css";
@@ -216,6 +217,26 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
             </div>
           </dl>
           {button(e)}
+        </div>
+      </div>
+    );
+  } else if (look === "countdown") {
+    // The one that comes first. When it is over it drops off, and the next one takes its place.
+    const e = [...list].sort((a, b) => (a.startsAt ?? "9").localeCompare(b.startsAt ?? "9"))[0];
+    body = (
+      <div className={wrap}>
+        <div className={cn("su-next", !(e.bannerUrl || e.startsAt) && "su-plain")}>
+          {(e.bannerUrl || e.startsAt) && picture(e, "su-next-pic")}
+          <div className="su-next-words">
+            {when(e) && <p className="su-when">{when(e)}</p>}
+            <h2 className="an-big su-h2">{e.title}</h2>
+            {place(e) && <p className="su-mu">{place(e)}</p>}
+            {e.startsAt && <Ticking to={e.startsAt} />}
+            <div className="su-next-foot">
+              {button(e)}
+              <span className="su-price">{price(e)}</span>
+            </div>
+          </div>
         </div>
       </div>
     );

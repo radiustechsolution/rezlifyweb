@@ -1,6 +1,6 @@
 import { StoreHeader } from "../shared/StoreHeader";
 import { SignupSection } from "../shared/SignupSection";
-import { anySection } from "../shared/AnySection";
+import { anySection, isNewLook } from "../shared/AnySection";
 import { MapBox } from "../shared/MapBox";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
@@ -73,7 +73,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
-  switch (section.type) {
+  switch (isNewLook(section) ? "shared" : section.type) {
     case "hero":
       return wrap(section.variant === "slider" ? <HeroSlider c={c} site={site} auto={isOn(section, "slides")} /> : section.variant === "showcase" ? <HeroShowcase c={c} site={site} /> : <HeroPanel c={c} site={site} dark={section.variant !== "split"} />);
 

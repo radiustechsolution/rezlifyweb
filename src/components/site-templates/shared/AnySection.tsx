@@ -15,6 +15,8 @@ import { ProductGrid } from "./ProductGrid";
 import { Brands, Categories, FlashSale, Promos } from "./store-blocks";
 import { Announcement, Careers, noticeOver, noticesOf } from "./NoticeSections";
 import { Booking, FindUs, Give } from "./VisitSections";
+import { FeatureProducts } from "./FreshClient";
+import { CategoryRows, MenuByGroup, MenuThumbs, NumbersBand, NumbersBeside, PricingOpen, PricingPhoto, PromoStack, TextColumns } from "./FreshLooks";
 import "./any.css";
 
 /**
@@ -49,7 +51,7 @@ const askHref = (site: PublishedSite, name: string) => {
 const grid = (min: number) => ({ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` });
 
 /** The looks of giving, the map and the booking form that only this file draws. Designs with their own version hand these here. */
-const NEW_LOOKS: Record<string, string[]> = { give: ["accounts", "photo", "band"], map: ["card", "split", "big"], booking: ["centred", "photo", "choose"], logos: ["grid", "moving", "beside"] };
+const NEW_LOOKS: Record<string, string[]> = { give: ["accounts", "photo", "band"], map: ["card", "split", "big"], booking: ["centred", "photo", "choose"], logos: ["grid", "moving", "beside"], products: ["feature"], categories: ["rows"], promos: ["stack"], text: ["columns"], pricing: ["photo", "open"], stats: ["beside", "band"], menu: ["thumbs", "tabs"] };
 export const isNewLook = (section: PublishedSection): boolean => NEW_LOOKS[section.type]?.includes(section.variant) ?? false;
 
 export function anySection(section: PublishedSection, site: PublishedSite, wrap: Wrap): ReactNode {
@@ -175,11 +177,15 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
 
     case "pricing": {
       if (items(c).length === 0) return empty(text(c, "title", "Prices"), "Add your prices in this section and they show here.", "prices");
+      if (variant === "photo") return box(<PricingPhoto c={c} bookHref={(service) => bookHref(site, service)} />, "prices");
+      if (variant === "open") return box(<PricingOpen c={c} bookHref={(service) => bookHref(site, service)} />, "prices");
       return box(<Pricing c={c} variant={variant} bookHref={(service) => bookHref(site, service)} card="anx-card" />, "prices");
     }
 
     case "stats": {
       if (items(c).length === 0) return empty("Numbers", "Add your numbers in this section and they show here.");
+      if (variant === "beside") return box(<NumbersBeside c={c} />);
+      if (variant === "band") return box(<NumbersBand c={c} />);
       return box(
         <>
           {text(c, "title") && <Heading title={text(c, "title")} intro={text(c, "intro")} />}
@@ -190,6 +196,8 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
 
     case "menu": {
       if (items(c).length === 0) return empty(text(c, "title", "The menu"), "Add your dishes in this section and they show here.", "menu");
+      if (variant === "thumbs") return box(<MenuThumbs c={c} orderHref={(dish) => bookHref(site, dish)} />, "menu");
+      if (variant === "tabs") return box(<MenuByGroup c={c} orderHref={(dish) => bookHref(site, dish)} />, "menu");
       return box(<Menu c={c} variant={variant} card="anx-card" orderHref={(dish) => bookHref(site, dish)} />, "menu");
     }
 
@@ -291,7 +299,11 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
             <p className="m-0 text-[15px]" style={muted}>Products will show here.</p>
           ) : (
             <>
-              <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} total={isAll && !hasSeeAll(c) ? site.productTotal : undefined} />
+              {variant === "feature" ? (
+                <FeatureProducts site={site} products={all} urlFilters={isAll} total={isAll && !hasSeeAll(c) ? site.productTotal : undefined} />
+              ) : (
+                <ProductGrid site={site} products={all} limit={limit} urlFilters={isAll} total={isAll && !hasSeeAll(c) ? site.productTotal : undefined} />
+              )}
               <SeeAll site={site} c={c} />
             </>
           )}
@@ -302,11 +314,11 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
 
     case "categories":
       if (!items<{ name?: string }>(c).some((t) => t.name)) return empty(text(c, "title", "Shop by category"), "Add your categories in this section and they show here.");
-      return box(<Categories c={c} site={site} variant={variant} />);
+      return box(variant === "rows" ? <CategoryRows c={c} site={site} /> : <Categories c={c} site={site} variant={variant} />);
 
     case "promos":
       if (items(c).length === 0) return empty("Promo banners", "Add a banner in this section and it shows here.");
-      return box(<Promos c={c} site={site} variant={variant} />);
+      return box(variant === "stack" ? <PromoStack c={c} site={site} /> : <Promos c={c} site={site} variant={variant} />);
 
     case "sale": {
       const chosen = site.sectionProducts?.[String(section.id)] ?? productsFor(site, c, section.id).list;
@@ -439,6 +451,11 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
 
     case "albums":
       return <Albums site={site} c={c} box={box} empty={empty} />;
+
+    case "text":
+      if (variant !== "columns") return null;
+      if (!text(c, "text").trim()) return empty("Words", "Write something in this section and it shows here.");
+      return box(<TextColumns c={c} />);
 
     default:
       return null;

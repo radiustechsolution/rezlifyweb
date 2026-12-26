@@ -1279,6 +1279,14 @@ const SHARED_LOOKS: Record<string, { key: string; label: string }[]> = {
   booking: [{ key: "centred", label: "Centred" }, { key: "photo", label: "Photo beside" }, { key: "choose", label: "Tap a service" }],
   form: [{ key: "centred", label: "Centred" }, { key: "bar", label: "Slim bar with a button" }],
   logos: [{ key: "strip", label: "A title with a line of logos" }, { key: "moving", label: "Moving logos" }, { key: "beside", label: "Title beside the logos" }],
+  products: [{ key: "feature", label: "One large, four beside" }],
+  categories: [{ key: "rows", label: "List with pictures" }],
+  promos: [{ key: "stack", label: "One large, two stacked" }],
+  text: [{ key: "columns", label: "Title beside the words" }],
+  rsvp: [{ key: "countdown", label: "Countdown to the next one" }],
+  pricing: [{ key: "photo", label: "Photo beside the prices" }, { key: "open", label: "Tap to open" }],
+  stats: [{ key: "beside", label: "Title beside the numbers" }, { key: "band", label: "Colour band" }],
+  menu: [{ key: "thumbs", label: "Rows with pictures" }, { key: "tabs", label: "Tabs for each group" }],
 };
 
 export const variantsFor = (type: string, template?: string) => {
@@ -1370,6 +1378,8 @@ export type PhotoSlot = { key: string; label: string; many: boolean; main?: bool
 
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
+    case "pricing":
+      return variant === "photo" ? [{ key: "photo", label: "Photo beside the prices", many: false }] : [];
     case "give":
       return variant === "photo" ? [{ key: "photo", label: "Photo beside the ways to give", many: false }] : [];
     case "booking":

@@ -142,3 +142,53 @@ body:has(.sp-bar) .anx .anx-float { bottom: 104px; }
   .anx .anx-brands-run { flex-wrap: wrap; justify-content: center; width: 100%; padding: 0; }
   .anx .anx-brands-run[aria-hidden], .anx .anx-brands-run [data-again] { display: none; }
 }
+
+/* Categories as a list, the promo stack, one large product, and newer price, number and menu looks. */
+.anx .anx-catrow { border-top: 1px solid var(--an-line); }
+.anx .anx-go { border: 1px solid var(--an-line); border-radius: var(--anx-b); background: var(--an-card); }
+.anx .anx-stack { display: grid; gap: 12px; }
+.anx .anx-promo { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 8px; min-width: 0; min-height: 190px; padding: 22px; }
+.anx .anx-promo.anx-first { min-height: 320px; }
+.anx .anx-promo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.anx .anx-promo.anx-dark { background: #101413; }
+.anx .anx-promo.anx-dark::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8, 10, 12, .84), rgba(8, 10, 12, .3) 65%, rgba(8, 10, 12, .08)); }
+.anx .anx-promo > :not(img) { position: relative; z-index: 1; }
+.anx .anx-promo h3 { color: inherit; }
+.anx .anx-feature { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.anx .anx-feature > div { min-width: 0; }
+.anx .anx-feature > div:first-child { grid-column: span 2; }
+.anx .anx-side { position: relative; overflow: hidden; min-height: 230px; background: var(--an-card2); }
+.anx .anx-side > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.anx .anx-priceline, .anx .anx-dishline + .anx-dishline { border-top: 1px solid var(--an-line); }
+.anx .anx-priceline:last-child { border-bottom: 1px solid var(--an-line); }
+.anx .anx-fold summary::-webkit-details-marker { display: none; }
+.anx .anx-turn { transition: transform 0.2s; }
+.anx .anx-fold[open] .anx-turn { transform: rotate(45deg); }
+.anx .anx-quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.anx .anx-quad > div { border-top: 1px solid var(--an-line); border-left: 1px solid var(--an-line); }
+.anx .anx-quad > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+.anx .anx-quad > div:nth-child(-n+2) { border-top: 0; }
+.anx .anx-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px; }
+.anx .anx-nums > div:nth-child(even) { border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.anx .anx-blank { background: var(--an-card2); color: var(--an-mu); }
+.anx .anx-tab { border: 1.5px solid var(--an-line); background: var(--an-card); color: inherit; font-family: inherit; }
+.anx .anx-tab[aria-pressed="true"] { border-color: var(--an-btn); background: var(--an-btn); color: var(--an-btnt); }
+@media (min-width: 768px) {
+  .anx .anx-stack { gap: 18px; }
+  .anx .anx-promo { padding: 28px; }
+  .anx .anx-promo.anx-first { min-height: 360px; padding: 40px; }
+  .anx .anx-two { grid-template-columns: 7fr 5fr; }
+  .anx .anx-many { grid-template-columns: 7fr 5fr; grid-auto-rows: minmax(220px, auto); }
+  .anx .anx-many > .anx-first { grid-row: span 2; }
+  .anx .anx-many > :nth-child(4):last-child { grid-column: 1 / -1; }
+  .anx .anx-feature { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .anx .anx-feature > div:first-child { grid-row: span 2; }
+  /* With cards in both rows beside it, the large picture takes whatever height the two rows make. */
+  .anx .anx-full > div:first-child > * > a:first-child { position: relative; flex: 1 1 0; min-height: 0; }
+  .anx .anx-full > div:first-child > * > a:first-child > .an-ph { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+  .anx .anx-full > div:first-child > * > div { flex: none; }
+  .anx .anx-side { min-height: 420px; }
+  .anx .anx-nums { grid-template-columns: repeat(var(--anx-n), minmax(0, 1fr)); }
+  .anx .anx-nums > div + div { border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+  .anx .anx-nums > div:nth-child(4n+1) { border-left: 0; }
+}
