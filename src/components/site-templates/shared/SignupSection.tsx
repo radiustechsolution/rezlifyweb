@@ -110,7 +110,7 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
     const full = e.closedReason !== null && e.closedReason !== undefined;
     return (
       <button type="button" className={cn("su-btn", outline && "su-btn-line")} disabled={full} onClick={() => setOpen(e)}>
-        {full ? "Sold out" : label}
+        {full ? (e.kind === "form" ? "Closed" : "Sold out") : label}
       </button>
     );
   };
@@ -159,6 +159,28 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
               {intro && <p>{intro}</p>}
               {button(form)}
             </div>
+          </div>
+        </div>
+      );
+    } else if (look === "centred") {
+      body = (
+        <div className={cn(wrap, "su-mid")}>
+          {heading(title, intro)}
+          <div className="su-form">
+            <Flow key={form.slug} event={form} p={p} />
+          </div>
+        </div>
+      );
+    } else if (look === "bar") {
+      body = (
+        <div className={wrap}>
+          <div className="su-bar">
+            <span className="su-ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5" /><path d="M9 4a3 3 0 016 0M9 11h6M9 15h4" /></svg></span>
+            <div className="su-bar-words">
+              <h2 className="an-big su-bar-title">{title}</h2>
+              {intro && <p className="su-mu">{intro}</p>}
+            </div>
+            {button(form)}
           </div>
         </div>
       );
@@ -248,7 +270,7 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
   }
 
   return (
-    <section ref={box} data-rz-section={section.id} style={design} className={cn("su su-sec", look === "cards" && "su-soft", isForm && look !== "photo" && "su-soft")}>
+    <section ref={box} data-rz-section={section.id} style={design} className={cn("su su-sec", look === "cards" && "su-soft", isForm && look !== "photo" && look !== "bar" && "su-soft")}>
       {body}
       {open && (
         <Dialog event={open} host={box.current?.closest(".an-root") ?? null} style={design} onClose={() => setOpen(null)}>

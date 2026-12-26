@@ -558,7 +558,7 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "or-wall", label: "Words beside a wall of photos" },
     ],
     services: [{ key: "titled", label: "Photo cards with big titles" }, { key: "showcase", label: "Two pictures, one set lower, with a name under each" }],
-    logos: [{ key: "strip", label: "A title with a line of logos" }],
+    logos: [{ key: "strip", label: "A title with a line of logos" }, { key: "grid", label: "Boxes" }],
     about: [
       { key: "feature", label: "Dark card beside a photo" },
       { key: "rows", label: "Photos and words, taking turns" },
@@ -1277,6 +1277,8 @@ const SHARED_LOOKS: Record<string, { key: string; label: string }[]> = {
   give: [{ key: "accounts", label: "Account cards" }, { key: "photo", label: "Photo beside" }, { key: "band", label: "Colour band" }],
   map: [{ key: "card", label: "Details over the map" }, { key: "split", label: "Details beside the map" }, { key: "big", label: "Large address" }],
   booking: [{ key: "centred", label: "Centred" }, { key: "photo", label: "Photo beside" }, { key: "choose", label: "Tap a service" }],
+  form: [{ key: "centred", label: "Centred" }, { key: "bar", label: "Slim bar with a button" }],
+  logos: [{ key: "strip", label: "A title with a line of logos" }, { key: "moving", label: "Moving logos" }, { key: "beside", label: "Title beside the logos" }],
 };
 
 export const variantsFor = (type: string, template?: string) => {

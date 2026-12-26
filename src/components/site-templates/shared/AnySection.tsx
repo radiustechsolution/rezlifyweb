@@ -49,7 +49,7 @@ const askHref = (site: PublishedSite, name: string) => {
 const grid = (min: number) => ({ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` });
 
 /** The looks of giving, the map and the booking form that only this file draws. Designs with their own version hand these here. */
-const NEW_LOOKS: Record<string, string[]> = { give: ["accounts", "photo", "band"], map: ["card", "split", "big"], booking: ["centred", "photo", "choose"] };
+const NEW_LOOKS: Record<string, string[]> = { give: ["accounts", "photo", "band"], map: ["card", "split", "big"], booking: ["centred", "photo", "choose"], logos: ["grid", "moving", "beside"] };
 export const isNewLook = (section: PublishedSection): boolean => NEW_LOOKS[section.type]?.includes(section.variant) ?? false;
 
 export function anySection(section: PublishedSection, site: PublishedSite, wrap: Wrap): ReactNode {
@@ -316,7 +316,7 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
 
     case "logos":
       if (items(c).length === 0) return empty("Brands", "Add brands or partners in this section and they show here.");
-      return box(<Brands c={c} />);
+      return box(<Brands c={c} look={variant} />);
 
     case "social":
       if (site.social.length === 0) return empty(text(c, "title", "Follow us"), "Add your social links in your website settings and they show here.", "follow");

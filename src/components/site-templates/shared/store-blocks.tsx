@@ -5,6 +5,7 @@ import type { PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { items, linkFor, safeUrl, shopLink, text, categoryHref, money, productsFor } from "../anchor/helpers";
 import { Heading, Photo } from "./blocks";
+import { BrandLooks } from "./BrandLooks";
 import { SiteButton } from "./btn";
 import { bandEdge } from "./band";
 
@@ -345,9 +346,10 @@ export function FlashSale({ c, site, variant, id }: { c: Content; site: Publishe
 
 /* ------------------------------- brands strip ------------------------------ */
 
-export function Brands({ c }: { c: Content }) {
+export function Brands({ c, look }: { c: Content; look?: string }) {
   const brands = items<{ name?: string; photo?: string }>(c).filter((b) => b.name || safeUrl(b.photo));
   if (brands.length === 0) return null;
+  if (look === "strip" || look === "moving" || look === "beside") return <BrandLooks c={c} brands={brands} look={look} />;
 
   return (
     <div>

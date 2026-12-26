@@ -123,3 +123,22 @@ body:has(.sp-bar) .anx .anx-float { bottom: 104px; }
 .anx .anx-job[open] .anx-plus { transform: rotate(45deg); }
 .anx .anx-plus { transition: transform 0.2s; }
 @media (min-width: 768px) { .anx .anx-cols > span + span { border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); } }
+
+/* Brands: a moving row, and a lined grid. */
+.anx .anx-fade { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.anx .anx-brands-run { display: flex; gap: 12px; margin: 0; padding: 0 12px 0 0; list-style: none; }
+.anx .anx-brand { display: flex; align-items: center; justify-content: center; min-width: 166px; height: 74px; padding: 0 24px; }
+.or-root .anx .anx-brand { border-radius: var(--anx-r) !important; }
+.anx .anx-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.anx .anx-cells > li { display: flex; align-items: center; justify-content: center; min-width: 0; height: 78px; margin: -1px 0 0 -1px; padding: 0 14px; border-top: 1px solid var(--an-line); border-left: 1px solid var(--an-line); }
+.anx .anx-cells > li img { max-width: 100%; }
+@media (min-width: 768px) {
+  .anx .anx-brands-run { gap: 18px; padding-right: 18px; }
+  .anx .anx-brand { min-width: 220px; height: 96px; padding: 0 34px; }
+  .anx .anx-cells > li { height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anx .anx-fade { -webkit-mask-image: none; mask-image: none; }
+  .anx .anx-brands-run { flex-wrap: wrap; justify-content: center; width: 100%; padding: 0; }
+  .anx .anx-brands-run[aria-hidden], .anx .anx-brands-run [data-again] { display: none; }
+}

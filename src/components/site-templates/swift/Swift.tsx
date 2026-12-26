@@ -91,7 +91,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<FlashSale c={c} site={site} variant={section.variant} id={section.id} />);
 
     case "logos":
-      return wrap(<Brands c={c} />);
+      return wrap(<Brands c={c} look={section.variant} />);
 
     case "products": {
       const { list: all, all: isAll } = productsFor(site, c, section.id);
