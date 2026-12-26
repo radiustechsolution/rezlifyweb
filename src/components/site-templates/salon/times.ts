@@ -12,7 +12,7 @@ const valid = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
 /** The times a client can ask for: every hour from when the booking section says you open until you close. */
 export function salonTimes(site: PublishedSite): string[] {
-  const booking = site.pages.flatMap((p) => p.sections).find((s) => s.type === "booking");
+  const booking = site.pages.flatMap((p) => p.sections).find((s) => s.type === "booking" && s.variant !== "prayer");
   const c = (booking?.content ?? {}) as Record<string, unknown>;
   const opens = valid(text(c, "opens")) ? text(c, "opens") : "09:00";
   const closes = valid(text(c, "closes")) ? text(c, "closes") : "18:00";

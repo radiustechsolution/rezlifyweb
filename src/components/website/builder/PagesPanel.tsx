@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { addChoices, namedPreset, sectionName } from "@/lib/named-sections";
 import { sectionTypesFor, SECTION_TYPES, variantsFor, type SitePage, type SiteSection } from "@/lib/site-builder";
 import { cn } from "@/lib/utils";
 import { fieldClass, Group, Panel, smallButton } from "./Group";
@@ -24,7 +25,7 @@ type Props = {
   onReorderSections: (from: number, to: number) => void;
   onToggleSection: (section: SiteSection) => void;
   onRemoveSection: (section: SiteSection) => void;
-  onAddSection: (type: string, variant: string) => Promise<void>;
+  onAddSection: (type: string, variant: string, content?: Record<string, unknown>) => Promise<void>;
 };
 
 /** Puts a page under another in the menu, so a visitor sees it in a dropdown. One level only. */
@@ -140,7 +141,7 @@ export function PagesPanel(p: Props) {
                 <button type="button" onClick={() => p.onSelect(s.id)} aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                   <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[10px]", on ? "bg-brand-500 text-white" : "bg-sand text-ink-3")}><Ico name={s.type} /></span>
                   <span className="min-w-0">
-                    <span className="block text-[14px] font-semibold leading-tight">{sectionLabel(s.type)}</span>
+                    <span className="block text-[14px] font-semibold leading-tight">{sectionName(s, sectionLabel(s.type))}</span>
                     <span className="block truncate text-[12px] text-muted">{s.isVisible ? summary || "Showing" : "Hidden from your website"}</span>
                   </span>
                 </button>
@@ -148,7 +149,7 @@ export function PagesPanel(p: Props) {
                   <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === 0} onClick={() => p.onMoveSection(i, -1)} aria-label="Move section up">↑</button>
                   <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy || i === p.page.sections.length - 1} onClick={() => p.onMoveSection(i, 1)} aria-label="Move section down">↓</button>
                   <button type="button" className={cn(smallButton, "px-2")} disabled={p.busy} onClick={() => p.onToggleSection(s)}>{s.isVisible ? "Hide" : "Show"}</button>
-                  {!s.isVisible && <button type="button" className={cn(smallButton, "px-2 text-red-600")} disabled={p.busy} onClick={() => p.onRemoveSection(s)} aria-label={`Delete this ${sectionLabel(s.type)} section`}>Delete</button>}
+                  {!s.isVisible && <button type="button" className={cn(smallButton, "px-2 text-red-600")} disabled={p.busy} onClick={() => p.onRemoveSection(s)} aria-label={`Delete this ${sectionName(s, sectionLabel(s.type))} section`}>Delete</button>}
                 </span>
               </li>
             );
@@ -194,17 +195,18 @@ function PageName({ page, busy, onSave }: { page: SitePage; busy: boolean; onSav
   );
 }
 
-function AddSection({ template, busy, onAdd }: { template: string; busy: boolean; onAdd: (type: string, variant: string) => Promise<void> }) {
+function AddSection({ template, busy, onAdd }: { template: string; busy: boolean; onAdd: (type: string, variant: string, content?: Record<string, unknown>) => Promise<void> }) {
   const types = sectionTypesFor(template);
+  const choices = addChoices(types, template);
   const [type, setType] = useState(types[0].type);
   return (
     <div className="mt-3 flex gap-1.5">
       <select className={fieldClass} value={type} onChange={(e) => setType(e.target.value)} aria-label="Kind of section">
-        {types.map((t) => (
+        {choices.map((t) => (
           <option key={t.type} value={t.type}>{t.label}</option>
         ))}
       </select>
-      <button type="button" disabled={busy} onClick={() => void onAdd(type, variantsFor(type, template)[0].key)} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[10px] bg-brand-500 px-3 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => { const named = namedPreset(type, template); void (named ? onAdd(named.type, named.variant, named.content) : onAdd(type, variantsFor(type, template)[0].key)); }} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[10px] bg-brand-500 px-3 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50">
         <Ico name="plus" className="size-4" />Add
       </button>
     </div>

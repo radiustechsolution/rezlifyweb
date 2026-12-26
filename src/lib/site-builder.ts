@@ -1292,7 +1292,7 @@ const SHARED_LOOKS: Record<string, { key: string; label: string }[]> = {
 };
 
 export const variantsFor = (type: string, template?: string) => {
-  const own = (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
+  const own = (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [type === "booking" && HEARTH_FAMILY.includes(template ?? "") ? { key: "prayer", label: "Prayer request form" } : { key: "default", label: "Standard" }];
   const borrowed = (BORROWED[type] ?? []).filter((b) => b.to.includes(template ?? "")).map(({ key, label }) => ({ key, label }));
   const more = template && RETIRED_DESIGNS.includes(template) ? [] : [...(SHARED_LOOKS[type] ?? []), ...borrowed].filter((m) => !own.some((o) => o.key === m.key));
   return more.length ? [...own, ...more] : own;

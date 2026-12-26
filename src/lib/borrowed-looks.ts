@@ -106,6 +106,9 @@ export const BORROWED: Record<string, Borrowed[]> = {
     { key: "tiles", label: "Tiles in a grid", to: ["orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
     { key: "line", label: "One line of links", to: ["orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
   ],
+  booking: [
+    { key: "prayer", label: "Prayer request form", to: ["orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
+  ],
   signup: [
     { key: "split", label: "Words beside the form", to: ["orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
     { key: "bar", label: "A slim bar", to: ["orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
@@ -116,7 +119,7 @@ export const BORROWED: Record<string, Borrowed[]> = {
 /** Word boxes a borrowed look needs, shown in the editor even when the section was made without them. */
 export function borrowedBoxes(template: string, type: string, variant: string): Record<string, string> {
   if (!borrows(template, type, variant) || type === "albums" || (type === "services" && variant === "offer") || (type === "products" && variant === "grid")) return {};
-  const keys: Record<string, string[]> = {"hero": ["eyebrow", "headline", "intro"], "about": ["eyebrow", "title", "text"], "services": ["title", "intro"], "cta": ["title", "text"], "text": ["text"], "signup": ["title", "intro"]};
+  const keys: Record<string, string[]> = {"hero": ["eyebrow", "headline", "intro"], "about": ["eyebrow", "title", "text"], "services": ["title", "intro"], "cta": ["title", "text"], "text": ["text"], "signup": ["title", "intro"], "booking": ["title", "intro", "buttonLabel", "thanks", "note"]};
   return Object.fromEntries((keys[type] ?? ["title"]).map((k) => [k, ""]));
 }
 

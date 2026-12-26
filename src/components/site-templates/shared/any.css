@@ -25,6 +25,8 @@
 /* Form boxes, for designs that do not style their own. */
 :where(.anx) :is(.st-input, .hr-input) { width: 100%; min-height: 50px; border-radius: 12px; border: 1px solid var(--an-line); background: var(--an-bg); color: var(--an-tx); padding: 0 14px; font: inherit; font-size: 16px; }
 :where(.anx) textarea:is(.st-input, .hr-input) { min-height: 110px; padding: 12px 14px; resize: vertical; }
+/* Orbit sizes its boxes for one line; a longer message still needs room. */
+.or-root .anx textarea.hr-input { min-height: 110px; padding: 12px 14px; resize: vertical; }
 :where(.anx) :is(.st-input, .hr-input):focus { outline: 2px solid var(--an-act); outline-offset: 1px; }
 
 /* Video, hours and branches. */

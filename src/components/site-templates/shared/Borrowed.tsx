@@ -11,6 +11,7 @@ import { EventsLayout, type EventRow } from "../hearth/EventsLayouts";
 import { InvolvedLayout } from "../hearth/InvolvedLayouts";
 import { Messages, type Message } from "../hearth/Messages";
 import { MissionLayout } from "../hearth/MissionLayouts";
+import { PrayerForm } from "../hearth/PrayerForm";
 import { ShelfBand } from "../hearth/ShelfBlocks";
 import { ShelfGrid } from "../hearth/ShelfBooks";
 import { TrustStrip } from "../hearth/ShelfParts";
@@ -321,6 +322,18 @@ export function borrowedLook(section: PublishedSection, site: PublishedSite, wra
     case "social":
       if (site.social.length === 0) return undefined;
       return church(<SocialLinks c={filled(c, { title: "Follow us" })} site={site} layout={v} />, "follow");
+
+    case "booking":
+      return church(
+        <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
+          <div className="an-rv flex flex-col gap-4">
+            <h2 className="hr-h m-0 text-[clamp(30px,4.4vw,40px)]">{text(c, "title") || "How can we pray for you?"}</h2>
+            {text(c, "intro") && <p className="m-0 max-w-[440px] text-base leading-[1.6] md:text-lg" style={muted}><Words c={c} k="intro" /></p>}
+          </div>
+          <PrayerForm site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel") || "Send request"} thanks={text(c, "thanks") || "Thank you. We are praying for you."} note={text(c, "note")} />
+        </div>,
+        "prayer",
+      );
 
     case "signup": {
       const title = text(c, "title", "Stay in the loop");
