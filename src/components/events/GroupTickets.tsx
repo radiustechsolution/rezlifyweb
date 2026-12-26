@@ -39,7 +39,7 @@ export function OtherPeople({ people, onChange, paid, most, fields, questions, p
 }
 
 /** The tickets the booker passes on. */
-export function OtherTickets({ event, others, p }: { event: EventView; others: { name: string; code: string }[]; p: Paint }) {
+export function OtherTickets({ event, others, p }: { event: EventView; others: { name: string; code: string; seat?: string | null }[]; p: Paint }) {
   const link = (code: string) => `${eventLink(event.slug)}?t=${code}`;
   return (
     <div className="grid gap-3 rounded-[18px] border p-5" style={{ borderColor: p.line }}>
@@ -47,9 +47,9 @@ export function OtherTickets({ event, others, p }: { event: EventView; others: {
       <p className="m-0 text-[13px]" style={{ color: p.soft }}>Send each person theirs.</p>
       {others.map((o) => (
         <div key={o.code} className="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: p.line }}>
-          <span className="min-w-0 flex-1 break-words text-[15px] font-bold">{o.name}</span>
+          <span className="min-w-0 flex-1 break-words text-[15px] font-bold">{o.name}{o.seat && <span className="block text-[13px] font-normal" style={{ color: p.soft }}>{o.seat}</span>}</span>
           <a href={link(o.code)} className="rounded-full border px-4 py-2 text-[13px] font-bold no-underline" style={{ borderColor: p.line }}>Open</a>
-          <a href={`https://wa.me/?text=${encodeURIComponent(`${o.name}, here is your ticket for ${event.title}: ${link(o.code)}`)}`} target="_blank" rel="noopener" className="rounded-full px-4 py-2 text-[13px] font-bold no-underline" style={{ background: p.accent, color: p.onAccent }}>WhatsApp</a>
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${o.name}, here is your ticket for ${event.title}${o.seat ? ` (${o.seat})` : ""}: ${link(o.code)}`)}`} target="_blank" rel="noopener" className="rounded-full px-4 py-2 text-[13px] font-bold no-underline" style={{ background: p.accent, color: p.onAccent }}>WhatsApp</a>
         </div>
       ))}
     </div>

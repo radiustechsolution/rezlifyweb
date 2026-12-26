@@ -27,7 +27,8 @@ export function TicketStyles({ event, value, tone, onChange, onTone }: { event: 
       if (!live) return;
       for (const [style] of TICKET_STYLES) {
         const canvas = boxes.current[style];
-        if (canvas) drawTicket(canvas, ticketData(event, SAMPLE, { qr, banner, logo }, style, tone));
+        const sample = { ...SAMPLE, seat: event.tickets.some((t) => t.seating) ? "Table 5 · Seat 2" : null };
+        if (canvas) drawTicket(canvas, ticketData(event, sample, { qr, banner, logo }, style, tone));
       }
     });
     return () => {

@@ -14,6 +14,8 @@ export type TicketData = {
   guest: string;
   code: string;
   paid: string;
+  /** "Table 5 · Seat 2", or empty when seats aren't numbered. */
+  seat: string;
   qr: HTMLImageElement | null;
   logo: HTMLImageElement | null;
   banner: HTMLImageElement | null;
@@ -153,6 +155,16 @@ export function drawTicket(canvas: HTMLCanvasElement, t: TicketData): void {
     const { size: at, lines } = fit(text, width, 2, size, 13, "text");
     lines.forEach((l, i) => write(l, x, y + i * at * 1.25, at, colour, o));
   };
+  /** The seat, as large as fits. A long one goes on two lines where there is room. */
+  const seatLine = (x: number, y: number, width: number, colour: string, size: number, split = true) => {
+    font(18);
+    const at = t.seat.lastIndexOf(" · ");
+    const two = split && at > 0 && c.measureText(t.seat).width > width;
+    (two ? [t.seat.slice(0, at), t.seat.slice(at + 3)] : [t.seat]).forEach((text, i) => {
+      const fitted = fit(text, width, 1, two ? 17 : size, 12, "text");
+      write(fitted.lines[0] ?? "", x, two ? y - 9 + i * 19 : y, fitted.size, colour);
+    });
+  };
   const box = (x: number, y: number, w: number, h: number, fill: string | CanvasGradient, r: number | number[] = 0, alpha = 1) => {
     c.save();
     c.globalAlpha *= alpha;
@@ -287,9 +299,10 @@ export function drawTicket(canvas: HTMLCanvasElement, t: TicketData): void {
     address(t.place, 498, 703, 190, 19, ink, { align: "right" });
     box(42, 744, 456, 154, "#ffffff", 18);
     qr(58, 755, 132);
-    caps(t.ticket || "Show at the door", 214, 792, "#0b0f0e", { width: 262 });
-    write(code[0], 214, 834, 25, "#0b0f0e", { kind: "wide" });
-    write(code[1], 214, 866, 25, "#0b0f0e", { kind: "wide" });
+    caps(t.ticket || "Show at the door", 214, t.seat ? 772 : 792, "#0b0f0e", { width: 262 });
+    if (t.seat) seatLine(214, 804, 266, "#0b0f0e", 22);
+    write(code[0], 214, t.seat ? 843 : 834, 25, "#0b0f0e", { kind: "wide" });
+    write(code[1], 214, t.seat ? 875 : 866, 25, "#0b0f0e", { kind: "wide" });
   } else if (t.style === "sky") {
     const [top, mid, low] = p.sky;
     c.beginPath();
@@ -351,9 +364,13 @@ export function drawTicket(canvas: HTMLCanvasElement, t: TicketData): void {
     caps("Where", 64, 650, grey);
     write(t.place, 134, 651, 17, "#10131a", { weight: 700, width: 342 });
     qr(70, 730, 144);
-    caps("Code", 238, 776, grey);
-    write(t.code, 238, 810, 20, "#10131a", { kind: "wide", width: 240 });
-    write("Show at the door", 238, 844, 15, grey, { weight: 700 });
+    if (t.seat) {
+      caps("Seat", 238, 752, grey);
+      seatLine(238, 781, 238, "#10131a", 22);
+    }
+    caps("Code", 238, t.seat ? 822 : 776, grey);
+    write(t.code, 238, t.seat ? 854 : 810, 20, "#10131a", { kind: "wide", width: 240 });
+    if (!t.seat) write("Show at the door", 238, 844, 15, grey, { weight: 700 });
   } else if (t.style === "wrapped") {
     const [a, b, d, e, f] = p.wrapped;
     const corners = [30, 140, 30, 30];
@@ -408,6 +425,7 @@ export function drawTicket(canvas: HTMLCanvasElement, t: TicketData): void {
     caps("Code", 302, 744, "#ffffff");
     write(code[0], 302, 778, 20, "#ffffff", { kind: "wide", width: 172 });
     write(code[1], 302, 806, 20, "#ffffff", { kind: "wide", width: 172 });
+    if (t.seat) seatLine(144, 861, 316, "#ffffff", 20, false);
   } else {
     const [base, lift] = p.festival;
     const cream = "#f4ead2";
@@ -438,9 +456,10 @@ export function drawTicket(canvas: HTMLCanvasElement, t: TicketData): void {
     circle(0, 708, 22, OUTSIDE);
     circle(W, 708, 22, OUTSIDE);
     qr(40, 744, 160);
-    caps(`${t.ticket || "Admit one"} · ${price}`, 230, 790, "#17112b", { width: 275 });
-    write(code[0], 230, 838, 27, "#17112b", { kind: "wide" });
-    write(code[1], 230, 874, 27, "#17112b", { kind: "wide" });
+    caps(`${t.ticket || "Admit one"} · ${price}`, 230, t.seat ? 768 : 790, "#17112b", { width: 275 });
+    if (t.seat) seatLine(230, 802, 282, "#17112b", 22);
+    write(code[0], 230, t.seat ? 843 : 838, 27, "#17112b", { kind: "wide" });
+    write(code[1], 230, t.seat ? 878 : 874, 27, "#17112b", { kind: "wide" });
   }
   c.restore();
 }

@@ -9,6 +9,7 @@ import { loadImage } from "@/lib/flyer";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { CHECK_HREF } from "@/lib/events-host";
 import { ticketData } from "./ticket-data";
+import { seatNote, TableGuests } from "./Seating";
 import { OtherPeople, OtherTickets, ID_NOTE } from "./GroupTickets";
 import { TopBar } from "./TopBar";
 import { ContactOrganiser } from "./ContactOrganiser";
@@ -249,7 +250,10 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
   const [others, setOthers] = useState<OtherPerson[]>([]);
   const groupFields = event.groupFields ?? { email: "optional" as const, phone: "optional" as const, questions: false };
   const most = event.maxPerBooking ?? 1;
-  const groups = isEvent && !event.onePerPerson && most > 1;
+  // A whole table is one payment for all its seats.
+  const table = event.tickets.find((t) => t.id === ticketId)?.tableSize ?? 0;
+  const [guests, setGuests] = useState<string[]>([]);
+  const groups = isEvent && !event.onePerPerson && most > 1 && !table;
   const draftKey = `rz-form-${event.slug}`;
   // Paying needs a name and an email, on a form as much as on an event.
   const asksWho = isEvent || price > 0;
@@ -285,7 +289,7 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
       const res = await fetch(`/api/events/${event.slug}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, others: groups ? others.slice(0, most - 1).map((o) => ({ ...o, name: o.name.trim(), answers: groupFields.questions ? Object.fromEntries(visible(event.questions, o.answers).map((q) => [q.id, o.answers[q.id]])) : {} })) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
+        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, table_guests: table ? guests.slice(0, table - 1) : undefined, others: groups ? others.slice(0, most - 1).map((o) => ({ ...o, name: o.name.trim(), answers: groupFields.questions ? Object.fromEntries(visible(event.questions, o.answers).map((q) => [q.id, o.answers[q.id]])) : {} })) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
@@ -314,8 +318,8 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
           <legend className="mb-2 text-sm font-bold">{isEvent ? "Ticket" : "Payment"}</legend>
           {event.tickets.map((t) => (
             <label key={t.id} className="flex items-center justify-between gap-3 rounded-[14px] border-2 px-4 py-3.5" style={{ borderColor: ticketId === t.id ? p.ink : p.line, opacity: t.soldOut ? 0.5 : 1 }}>
-              <span className="flex items-center gap-2.5 font-bold"><input type="radio" name="ticket" checked={ticketId === t.id} disabled={t.soldOut} onChange={() => setTicketId(t.id ?? null)} />{t.name}</span>
-              <span className="font-bold">{t.soldOut ? "Sold out" : t.priceNaira ? naira(t.priceNaira) : isEvent ? "Free" : "No payment"}</span>
+              <span className="flex items-center gap-2.5 font-bold"><input type="radio" name="ticket" checked={ticketId === t.id} disabled={t.soldOut} onChange={() => setTicketId(t.id ?? null)} /><span>{t.name}{seatNote(t) && <span className="block text-[12px] font-normal" style={{ color: p.soft }}>{seatNote(t)}</span>}</span></span>
+              <span className="font-bold">{t.soldOut ? "Sold out" : t.priceNaira ? naira(t.priceNaira) + (t.tableSize ? " a table" : "") : isEvent ? "Free" : "No payment"}</span>
             </label>
           ))}
         </fieldset>
@@ -352,6 +356,7 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
           }
         />
       )}
+      {table > 0 && <TableGuests size={table} names={guests} onChange={setGuests} className={field} style={style} />}
       {/* A form gives every question its own card. */}
       {visible(event.questions, answers).map((q) => (
         <div key={q.id} className={one ? "" : "p-5"} style={one ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
@@ -503,6 +508,7 @@ export function TicketView({ event, ticket, p, onAnother, onSite }: { event: Eve
   return (
     <div className="grid gap-4">
       <h1 className="m-0 pt-4 text-center text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
+      {ticket.seat && <p className="m-0 text-center text-xl font-extrabold">{ticket.seat}</p>}
       <canvas ref={canvas} role="img" aria-label={`Your ticket for ${event.title}. Code ${ticket.code}`} className="block w-full border" style={{ borderColor: p.line, borderRadius: p.radius, aspectRatio: TICKET_RATIO }} />
       <button type="button" onClick={() => void keep()} className="h-14 rounded-full text-[16px] font-extrabold" style={{ background: p.ink, color: p.page }}>Save my ticket</button>
       <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>

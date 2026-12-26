@@ -8,6 +8,7 @@ type Found = {
   code: string;
   name: string | null;
   ticket: string | null;
+  seat?: string | null;
   used_at: string | null;
   event: { title: string; slug: string | null; kind: string; starts_at: string | null; venue: string | null; city: string | null };
 };
@@ -86,6 +87,7 @@ export function TicketCheck() {
               ["Date", found.event.starts_at ? when(found.event.starts_at) : null],
               ["Place", [found.event.venue, found.event.city].filter(Boolean).join(", ")],
               ["Ticket", found.ticket],
+              ["Seat", found.seat],
               ["In the name of", found.name],
               ["Code", found.code],
             ].map(([term, value]) => value ? (

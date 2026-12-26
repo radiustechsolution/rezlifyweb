@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TicketStyles } from "./TicketStyles";
+import { SeatingFields, seatCount, seatingBody, seatNote, wholeTable } from "./Seating";
 import { styleOf, toneOf } from "@/lib/ticket-image";
 import { removeLogoBackground } from "@/lib/logo-bg";
 import { ACCENTS, checkShortLink, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
@@ -152,7 +153,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     refund_days: refundDays,
     ...(isEvent ? { flyer_on: flyerOn, flyer_when: flyerWhen } : {}),
     one_per_person: onePerPerson,
-    tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.capacity || null })),
+    tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.seating ? null : t.capacity || null, ...seatingBody(t, isEvent) })),
     questions: questions.map((q) => ({ id: q.id || undefined, label: q.label, type: q.type, required: q.required, options: q.typed.split("\n"), show_if: q.showIf ?? null })),
   });
   const now = JSON.stringify(payload());
@@ -329,7 +330,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
           <EventHero event={preview} action={<span className={pill} style={{ background: p.accent, color: p.onAccent }}>{isEvent ? "Get ticket" : "Send"}</span>} />
           {step === "tickets" && tickets.map((t, i) => (
             <div key={t.id ?? `p-${i}`} className="flex justify-between gap-3 border px-4 py-3 text-sm" style={{ borderColor: p.line, borderRadius: Math.min(p.radius, 14) }}>
-              <span className="font-bold [overflow-wrap:anywhere]">{t.name || (isEvent ? "Ticket" : "Payment")}</span>
+              <span className="font-bold [overflow-wrap:anywhere]">{t.name || (isEvent ? "Ticket" : "Payment")}{seatNote(t) && <span className="block text-[12px] font-normal" style={{ color: p.soft }}>{seatNote(t)}</span>}</span>
               <span className="shrink-0 font-extrabold">{t.priceNaira ? naira(t.priceNaira) : "Free"}</span>
             </div>
           ))}
@@ -442,9 +443,14 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
                       <button type="button" className={cn(btn, "!h-11 !w-11 shrink-0 !px-0")} aria-label={isEvent ? "Remove ticket" : "Remove amount"} onClick={() => setTickets(tickets.filter((_, n) => n !== i))}>✕</button>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <label className={label}>Price (₦)<input type="number" min={0} inputMode="numeric" placeholder="Free" className={input} value={t.priceNaira || ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, priceNaira: Math.max(0, Math.floor(Number(e.target.value) || 0)) } : x)))} /></label>
-                      <label className={label}>How many<input type="number" min={1} placeholder="No limit" className={input} value={t.capacity ?? ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, capacity: Number(e.target.value) || null } : x)))} /></label>
+                      <label className={label}>{wholeTable(t) ? "Price per table (₦)" : "Price (₦)"}<input type="number" min={0} inputMode="numeric" placeholder="Free" className={input} value={t.priceNaira || ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, priceNaira: Math.max(0, Math.floor(Number(e.target.value) || 0)) } : x)))} /></label>
+                      {t.seating ? (
+                        <div className={label}>Seats<span className="flex h-11 items-center text-base font-extrabold">{seatCount(t).toLocaleString("en-NG")}</span></div>
+                      ) : (
+                        <label className={label}>How many<input type="number" min={1} placeholder="No limit" className={input} value={t.capacity ?? ""} onChange={(e) => setTickets(tickets.map((x, n) => (n === i ? { ...x, capacity: Number(e.target.value) || null } : x)))} /></label>
+                      )}
                     </div>
+                    {isEvent && <SeatingFields ticket={t} onChange={(next) => setTickets(tickets.map((x, n) => (n === i ? next : x)))} />}
                   </div>
                 ))}
                 {tickets.length < 10 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setTickets([...tickets, { name: isEvent ? "" : "Payment", priceNaira: 0 }])}>{isEvent ? "+ Add ticket" : "+ Add amount"}</button>}

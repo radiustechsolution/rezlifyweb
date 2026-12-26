@@ -4,7 +4,7 @@ import jsQR from "jsqr";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { DoorClosed, fetchDoorStatus, randomId, sendScan, type DoorResult, type DoorStatus } from "@/lib/door";
 
-type Shown = { good: boolean; title: string; name: string | null; detail: string; retry?: string };
+type Shown = { good: boolean; title: string; name: string | null; seat?: string | null; detail: string; retry?: string };
 
 const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
 
@@ -89,7 +89,7 @@ export function DoorScanner() {
   const fromServer = useCallback((r: DoorResult): Shown => {
     const detail = [r.ticket, r.result === "used" && r.at ? `Let in ${clock(r.at)}${r.gate ? ` by ${r.gate.replace(/ \([a-f0-9]{4}\)$/, "")}` : ""}` : null].filter(Boolean).join(" · ");
     const title = { in: "Let in", used: "Already used", refunded: "Refunded. Do not let in", unknown: "Not a ticket for this event" }[r.result];
-    return { good: r.result === "in", title, name: r.name, detail };
+    return { good: r.result === "in", title, name: r.name, seat: r.seat, detail };
   }, []);
 
   const admit = useCallback(async (raw: string) => {
@@ -217,6 +217,7 @@ export function DoorScanner() {
         <section role="status" className="grid gap-1 rounded-[16px] p-5 text-center text-white" style={{ background: shown.good ? "#0a7a55" : "#b3261e" }}>
           <p className="m-0 text-3xl font-extrabold">{shown.title}</p>
           {shown.name && <p className="m-0 text-xl font-bold">{shown.name}</p>}
+          {shown.seat && <p className="m-0 text-2xl font-extrabold">{shown.seat}</p>}
           {shown.detail && <p className="m-0 text-sm">{shown.detail}</p>}
           {shown.retry && <button type="button" onClick={() => void admit(shown.retry!)} className="mt-2 h-12 rounded-full bg-white text-[16px] font-extrabold text-[#b3261e]">Try again</button>}
         </section>

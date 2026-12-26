@@ -7,7 +7,8 @@ export type TicketTone = "sunset" | "emerald" | "ocean" | "fire" | "night";
 export type Theme = { accent?: string; dark?: boolean; rounded?: boolean; header?: boolean; ticket?: TicketStyle; tone?: TicketTone };
 export type QuestionType = "text" | "long" | "email" | "phone" | "number" | "date" | "choice" | "checkboxes" | "dropdown" | "rating" | "scale" | "time" | "agree";
 export type Question = { id: string; label: string; type: QuestionType; required: boolean; options: string[]; showIf?: { id: string; is: string } | null };
-export type Ticket = { id?: number; name: string; priceNaira: number; capacity?: number | null; soldOut?: boolean; registrationsCount?: number };
+export type SeatPlan = { section?: string; rows?: number; perRow?: number; tables?: number; perTable?: number; first?: number; whole?: boolean };
+export type Ticket = { id?: number; name: string; priceNaira: number; capacity?: number | null; soldOut?: boolean; registrationsCount?: number; seating?: "seats" | "tables" | null; seatPlan?: SeatPlan | null; tableSize?: number | null };
 
 export type EventView = {
   slug: string;
@@ -56,8 +57,8 @@ export type OwnerEvent = EventView & { doorToken?: string | null; id: string; st
 export type Money = { feePercent: number; feePayer: "owner" | "rezlify"; releaseWhen: "after_event" | "after_sale"; releaseHours: number; sold: number; earned: number; hasBankAccount: boolean; refundsWaiting?: number; refundable?: number };
 export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 export type After = { message: string | null; url: string | null; label: string | null };
-export type MyTicket = { cancelled?: boolean; refund?: { state: "open" | "asked" | "declined" | "refunded"; until: string | null; amountNaira: number } | null; others?: { name: string; code: string }[]; group?: boolean; paidNaira?: number; after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
-export type Person = { refunded?: boolean; payment?: { id: number; paidNaira: number; refundNaira: number; refundable: boolean; state: "paid" | "waiting" | "declined" | "refunded" } | null; id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
+export type MyTicket = { cancelled?: boolean; refund?: { state: "open" | "asked" | "declined" | "refunded"; until: string | null; amountNaira: number } | null; others?: { name: string; code: string; seat?: string | null }[]; seat?: string | null; tableGuest?: boolean; group?: boolean; paidNaira?: number; after?: After; joinUrl?: string | null; code: string; name: string | null; ticket: string | null; checkedIn: boolean };
+export type Person = { seat?: string | null; refunded?: boolean; payment?: { id: number; paidNaira: number; refundNaira: number; refundable: boolean; state: "paid" | "waiting" | "declined" | "refunded" } | null; id: number; name: string | null; email: string | null; phone: string | null; ticket: string | null; answers: Record<string, string | string[]>; code: string; checkedInAt: string | null; createdAt: string };
 export type People = { data: Person[]; total: number; page: number; lastPage: number; checkedIn: number };
 
 export const DESIGNS: [Design, string, string][] = [

@@ -19,7 +19,8 @@ export function ticketData(event: EventView, ticket: MyTicket, pictures: Picture
     place: event.isOnline ? "Online" : [event.venue, event.city].filter(Boolean).join(", "),
     guest: ticket.name ?? "Guest",
     code: ticket.code,
-    paid: ticket.paidNaira ? naira(ticket.paidNaira) : "",
+    paid: ticket.paidNaira ? naira(ticket.paidNaira) : ticket.tableGuest ? "Table guest" : "",
+    seat: ticket.seat ?? "",
     ...pictures,
   };
 }

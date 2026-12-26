@@ -2,7 +2,7 @@
 export type DoorEvent = { title: string; slug: string };
 export type DoorStatus = { event: DoorEvent; in: number; total: number };
 export type DoorScan = { code: string; at: string; ref: string };
-export type DoorResult = { ref: string; code: string; result: "in" | "used" | "refunded" | "unknown"; name: string | null; ticket: string | null; at: string | null; gate: string | null };
+export type DoorResult = { ref: string; code: string; result: "in" | "used" | "refunded" | "unknown"; name: string | null; ticket: string | null; seat?: string | null; at: string | null; gate: string | null };
 
 /** The link was turned off, or the event is over. */
 export class DoorClosed extends Error {}
