@@ -6,7 +6,7 @@ type Ctx = { params: Promise<{ action: string }> };
 
 async function pass(request: NextRequest, { params }: Ctx) {
   const { action } = await params;
-  if (action !== (request.method === "GET" ? "list" : "scans")) return NextResponse.json({ message: "Not found." }, { status: 404 });
+  if (!(request.method === "GET" ? ["list"] : ["scans", "undo"]).includes(action)) return NextResponse.json({ message: "Not found." }, { status: 404 });
 
   const headers: Record<string, string> = { Accept: "application/json", "X-Door-Token": request.headers.get("x-door-token") ?? "" };
   const body = request.method === "POST" ? await request.text() : undefined;

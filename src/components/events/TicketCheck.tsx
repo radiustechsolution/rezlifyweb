@@ -10,6 +10,7 @@ type Found = {
   ticket: string | null;
   seat?: string | null;
   used_at: string | null;
+  live?: boolean;
   event: { title: string; slug: string | null; kind: string; starts_at: string | null; venue: string | null; city: string | null };
 };
 
@@ -97,6 +98,7 @@ export function TicketCheck() {
               </div>
             ) : null)}
           </dl>
+          {found.live && found.status === "valid" && <p className="m-0 border-t border-line px-5 py-3 text-center text-[13px] font-bold">This event uses live tickets. Only the live screen on the ticket page gets in, not a picture of it.</p>}
           {found.event.slug && <a href={eventPageHref(found.event.slug)} className="block border-t border-line px-5 py-3 text-center text-sm font-bold text-ink underline">Open the event page</a>}
         </section>
       )}

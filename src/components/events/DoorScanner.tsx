@@ -2,9 +2,9 @@
 
 import jsQR from "jsqr";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { DoorClosed, fetchDoorStatus, randomId, sendScan, type DoorResult, type DoorStatus } from "@/lib/door";
+import { DoorClosed, fetchDoorStatus, randomId, sendScan, undoScan, type DoorResult, type DoorStatus } from "@/lib/door";
 
-type Shown = { good: boolean; title: string; name: string | null; seat?: string | null; detail: string; retry?: string };
+type Shown = { good: boolean; title: string; name: string | null; seat?: string | null; detail: string; retry?: string; override?: string; undo?: string };
 
 const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
 
@@ -88,37 +88,59 @@ export function DoorScanner() {
 
   const fromServer = useCallback((r: DoorResult): Shown => {
     const detail = [r.ticket, r.result === "used" && r.at ? `Let in ${clock(r.at)}${r.gate ? ` by ${r.gate.replace(/ \([a-f0-9]{4}\)$/, "")}` : ""}` : null].filter(Boolean).join(" · ");
-    const title = { in: "Let in", used: "Already used", refunded: "Refunded. Do not let in", unknown: "Not a ticket for this event" }[r.result];
-    return { good: r.result === "in", title, name: r.name, seat: r.seat, detail };
+    const title = { in: "Let in", used: "Already used", refunded: "Refunded. Do not let in", unknown: "Not a ticket for this event", not_live: "Not the live screen" }[r.result];
+    const help = r.result === "not_live" ? "Ask them to open their ticket page. If they can't, check their ID against this name." : "";
+    return { good: r.result === "in", title, name: r.name, seat: r.seat, detail: [detail, help].filter(Boolean).join(". "), undo: r.result === "in" ? r.ref : undefined };
   }, []);
 
-  const admit = useCallback(async (raw: string) => {
+  const admit = useCallback(async (raw: string, override = false) => {
     if (!token || !data || busy.current) return;
+    // A live ticket's changing code goes to the server as it is.
+    const live = raw.match(/^RZL\.(\d{1,12})\.\d{1,12}\.[0-9a-f]{12}$/i);
     const linked = raw.match(/[?&]t=([A-Za-z0-9]{10})(?![A-Za-z0-9])/)?.[1];
-    const found = (linked ?? raw.replace(/[\s-]/g, "")).toUpperCase();
+    const found = live ? raw : (linked ?? raw.replace(/[\s-]/g, "")).toUpperCase();
     const slug = raw.match(/\/e\/([a-z0-9-]+)/)?.[1];
-    if (!/^[A-Z0-9]{10}$/.test(found)) return show({ good: false, title: "Not a ticket", name: null, detail: "This is not a Rezlify ticket code." });
+    if (!live && !/^[A-Z0-9]{10}$/.test(found)) return show({ good: false, title: "Not a ticket", name: null, detail: "This is not a Rezlify ticket code." });
     if (slug && slug !== data.event.slug) return show({ good: false, title: "Ticket for another event", name: null, detail: "" });
 
     busy.current = true;
     setChecking(true);
     setShown(null);
-    const ref = (unanswered.current[found] ??= randomId());
+    const key = live ? `live-${live[1]}` : found;
+    const ref = (unanswered.current[key] ??= randomId());
     try {
-      const result = await sendScan(token, gate, { code: found, at: new Date().toISOString(), ref });
-      delete unanswered.current[found];
+      const result = await sendScan(token, gate, { code: found, at: new Date().toISOString(), ref, override });
+      delete unanswered.current[key];
       setOnline(true);
-      show(fromServer(result));
+      show({ ...fromServer(result), override: result.result === "not_live" ? found : undefined });
       void refresh();
     } catch (e) {
       if (e instanceof DoorClosed) return setClosed(e.message);
       setOnline(false);
-      show({ good: false, title: "Not approved yet", name: null, detail: "No network. Don't let them in until this shows Let in.", retry: found });
+      show({ good: false, title: "Not approved yet", name: null, detail: "No network. Don't let them in until this shows Let in.", retry: found, override: override ? found : undefined });
     } finally {
       busy.current = false;
       setChecking(false);
     }
   }, [token, gate, data, show, fromServer, refresh]);
+
+  async function wrongPerson(ref: string) {
+    if (!token || busy.current) return;
+    busy.current = true;
+    setChecking(true);
+    setShown(null);
+    try {
+      await undoScan(token, ref);
+      show({ good: false, title: "Not let in", name: null, detail: "The ticket is unused again." });
+      void refresh();
+    } catch (e) {
+      if (e instanceof DoorClosed) return setClosed(e.message);
+      show({ good: false, title: "Could not undo", name: null, detail: e instanceof Error ? e.message : "", undo: ref });
+    } finally {
+      busy.current = false;
+      setChecking(false);
+    }
+  }
 
   async function startCamera() {
     setError("");
@@ -161,8 +183,10 @@ export function DoorScanner() {
       draw.drawImage(view, 0, 0, width, height);
       const found = jsQR(draw.getImageData(0, 0, width, height).data, width, height, { inversionAttempts: "dontInvert" })?.data;
       if (!found) return;
-      const fresh = found !== last.text || Date.now() - last.seen > 3000;
-      last = { text: found, seen: Date.now() };
+      // A live code changes while the phone is still held up: it is the same ticket.
+      const same = found.startsWith("RZL.") ? found.split(".", 2).join(".") : found;
+      const fresh = same !== last.text || Date.now() - last.seen > 3000;
+      last = { text: same, seen: Date.now() };
       if (fresh) void reader.current(found);
     }, 200);
     return () => window.clearInterval(timer);
@@ -219,7 +243,9 @@ export function DoorScanner() {
           {shown.name && <p className="m-0 text-xl font-bold">{shown.name}</p>}
           {shown.seat && <p className="m-0 text-2xl font-extrabold">{shown.seat}</p>}
           {shown.detail && <p className="m-0 text-sm">{shown.detail}</p>}
-          {shown.retry && <button type="button" onClick={() => void admit(shown.retry!)} className="mt-2 h-12 rounded-full bg-white text-[16px] font-extrabold text-[#b3261e]">Try again</button>}
+          {shown.retry && <button type="button" onClick={() => void admit(shown.retry!, Boolean(shown.override))} className="mt-2 h-12 rounded-full bg-white text-[16px] font-extrabold text-[#b3261e]">Try again</button>}
+          {shown.override && !shown.retry && <button type="button" onClick={() => void admit(shown.override!, true)} className="mt-2 h-12 rounded-full bg-white text-[16px] font-extrabold text-[#b3261e]">I checked their ID, let in</button>}
+          {shown.undo && <button type="button" onClick={() => void wrongPerson(shown.undo!)} className="mt-2 h-12 rounded-full border-2 border-white text-[15px] font-extrabold text-white">Wrong ID, don’t let in</button>}
         </section>
       )}
       {checking && <p role="status" className="m-0 rounded-[16px] border border-[#c9d0cc] p-5 text-center text-xl font-extrabold">Checking…</p>}

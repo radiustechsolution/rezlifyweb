@@ -8,6 +8,7 @@ import { eventLink, shareLink, naira, type EventView, type After, type MyTicket,
 import { loadImage } from "@/lib/flyer";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { CHECK_HREF } from "@/lib/events-host";
+import { LiveTicket } from "./LiveTicket";
 import { ticketData } from "./ticket-data";
 import { seatNote, TableGuests } from "./Seating";
 import { OtherPeople, OtherTickets, ID_NOTE } from "./GroupTickets";
@@ -497,7 +498,7 @@ export function TicketView({ event, ticket, p, onAnother, onSite }: { event: Eve
     return (
       <div className="grid gap-4 py-16 text-center">
         <h1 className="m-0 text-3xl font-extrabold">This ticket was refunded</h1>
-        <p className="m-0 font-mono text-lg font-bold tracking-widest">{ticket.code}</p>
+        {!ticket.live && <p className="m-0 font-mono text-lg font-bold tracking-widest">{ticket.code}</p>}
         <p className="m-0 text-sm" style={{ color: p.soft }}>It no longer gets anyone in to {event.title}.</p>
         <RefundBlock event={event} ticket={ticket} p={p} />
         <button type="button" onClick={onAnother} className="text-sm font-bold underline">Register again</button>
@@ -508,13 +509,17 @@ export function TicketView({ event, ticket, p, onAnother, onSite }: { event: Eve
   return (
     <div className="grid gap-4">
       <h1 className="m-0 pt-4 text-center text-3xl font-extrabold">You&apos;re in{ticket.name ? `, ${ticket.name.split(" ")[0]}` : ""}</h1>
-      {ticket.seat && <p className="m-0 text-center text-xl font-extrabold">{ticket.seat}</p>}
+      {ticket.seat && !ticket.live && <p className="m-0 text-center text-xl font-extrabold">{ticket.seat}</p>}
+      {ticket.live ? <LiveTicket event={event} ticket={ticket} p={p} /> : (
+        <>
       <canvas ref={canvas} role="img" aria-label={`Your ticket for ${event.title}. Code ${ticket.code}`} className="block w-full border" style={{ borderColor: p.line, borderRadius: p.radius, aspectRatio: TICKET_RATIO }} />
       <button type="button" onClick={() => void keep()} className="h-14 rounded-full text-[16px] font-extrabold" style={{ background: p.ink, color: p.page }}>Save my ticket</button>
       <p className="m-0 text-center text-sm" style={{ color: p.soft }}>{ticket.checkedIn ? "Checked in" : event.isOnline ? "Keep this picture for your ticket code." : "Show this picture at the door."}</p>
+        </>
+      )}
       {ticket.others && ticket.others.length > 0 && <OtherTickets event={event} others={ticket.others} p={p} />}
       <p className="m-0 text-center text-[13px] font-semibold">{ticket.group ? ID_NOTE : "Bring a valid ID. You may be asked for it before you are let in."}</p>
-      <p className="m-0 text-center text-[13px]" style={{ color: p.soft }}>Anyone can check this code is real at <a href={CHECK_HREF} className="underline">events.rezlify.com/check</a></p>
+      {!ticket.live && <p className="m-0 text-center text-[13px]" style={{ color: p.soft }}>Anyone can check this code is real at <a href={CHECK_HREF} className="underline">events.rezlify.com/check</a></p>}
       {ticket.after?.message && <ThankYou text={ticket.after.message} p={p} />}
       {ticket.after && <Next after={ticket.after} p={p} />}
       {event.isOnline && (ticket.joinUrl?.startsWith("https://")

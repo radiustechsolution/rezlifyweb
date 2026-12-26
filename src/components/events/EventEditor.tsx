@@ -93,6 +93,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
   const [tickets, setTickets] = useState<Ticket[]>(event.tickets);
   const [refundsOn, setRefundsOn] = useState(Boolean(event.refunds));
   const [refundDays, setRefundDays] = useState(event.refunds?.days ?? 3);
+  const [liveOn, setLiveOn] = useState(Boolean(event.liveTickets));
   const [questions, setQuestions] = useState<Draft[]>(event.questions.map((q) => ({ ...q, typed: q.options.join("\n") })));
   const questionDrag = useQuestionDrag(questions, setQuestions);
   const [flyerOn, setFlyerOn] = useState(event.flyerOn);
@@ -151,6 +152,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
     send_email: sendEmail,
     refunds: refundsOn,
     refund_days: refundDays,
+    ...(isEvent ? { live_tickets: !online && liveOn } : {}),
     ...(isEvent ? { flyer_on: flyerOn, flyer_when: flyerWhen } : {}),
     one_per_person: onePerPerson,
     tickets: tickets.map((t) => ({ id: t.id, name: t.name, price_naira: t.priceNaira || 0, capacity: t.seating ? null : t.capacity || null, ...seatingBody(t, isEvent) })),
@@ -456,6 +458,16 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
                 {tickets.length < 10 && <button type="button" className={cn(btn, "justify-self-start")} onClick={() => setTickets([...tickets, { name: isEvent ? "" : "Payment", priceNaira: 0 }])}>{isEvent ? "+ Add ticket" : "+ Add amount"}</button>}
                 <label className={label}>{isEvent ? "Total places" : "Most responses"}<input type="number" min={1} className={input} value={f.capacity} onChange={set("capacity")} placeholder="No limit" /></label>
               </section>
+
+              {isEvent && !online && (
+                <section className={cn(card, "grid gap-3")}>
+                  {event.registered > 0 && !event.liveTickets ? (
+                    <p className="m-0 text-[13px] text-muted"><b className="text-ink">Live tickets</b> can’t be turned on now, because people already hold tickets.</p>
+                  ) : (
+                    <Switch title="Live tickets" hint={liveOn ? "The code changes every few seconds, so screenshots and printouts are refused. Every guest needs a phone with internet. Have a help desk that checks ID for those who don’t." : "Off. Guests save a picture of their ticket, or print it."} on={liveOn} onChange={setLiveOn} />
+                  )}
+                </section>
+              )}
 
               {paid && (
                 <section className={cn(card, "grid gap-3")}>
