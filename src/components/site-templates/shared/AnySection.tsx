@@ -7,6 +7,7 @@ import { Heading, Menu, Photo, Pricing, Stats, Team } from "./blocks";
 import { SeeAll, SiteButton, hasSeeAll } from "./btn";
 import { MapBox } from "./MapBox";
 import { BeforeAfter, changesOf, Listings, listingsOf, momentsOf, Timeline } from "./ShowSections";
+import { Audio, Countdown, Downloads, episodesOf, filesOf } from "./MediaSections";
 import { News, Policy, pointsOf, postsOf, Projects, projectsOf } from "./PostSections";
 import { Branches, branchesOf, clipsOf, Hours, hoursOf, Videos } from "./MoreSections";
 import { PlayVideo } from "./PlayVideo";
@@ -76,6 +77,21 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
     case "beforeafter": {
       if (changesOf(c).length === 0) return empty(text(c, "title", "Before and after"), "Add a before photo and an after photo and they show here.", "beforeafter");
       return box(<BeforeAfter c={c} variant={variant} />, "beforeafter");
+    }
+
+    case "audio": {
+      if (episodesOf(c).length === 0) return empty(text(c, "title", "Listen"), "Add an episode with its audio and it shows here.", "audio");
+      return box(<Audio c={c} variant={variant} />, "audio");
+    }
+
+    case "downloads": {
+      if (filesOf(c).length === 0) return empty(text(c, "title", "Downloads"), "Add a file in this section and it shows here.", "downloads");
+      return box(<Downloads c={c} variant={variant} />, "downloads");
+    }
+
+    case "countdown": {
+      if (!Number.isFinite(Date.parse(text(c, "endsAt")))) return empty(text(c, "title", "Coming soon"), "Choose the date and time to count down to.", "countdown");
+      return box(<Countdown c={c} variant={variant} site={site} contact={contactHref(site)} />, "countdown");
     }
 
     case "news": {

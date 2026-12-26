@@ -292,13 +292,13 @@ function TextFields({ content, busy, hide = [], onSave }: { content: Record<stri
       {keys.map((key) => {
         const value = draft[key] ?? ((content[key] as string | null) ?? "");
         const long = value.length > 70 || value.includes("\n");
-        const label = key === "updated" ? "Last changed on (optional), like 26 December 2026" : key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
+        const label = key === "endsAt" ? "Date and time to count down to" : key === "doneWords" ? "What to say when the time is up (optional)" : key === "updated" ? "Last changed on (optional), like 26 December 2026" : key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
         const commit = () => {
           if (draft[key] !== undefined && draft[key] !== content[key]) void onSave({ ...content, [key]: draft[key] });
         };
         return (
           <label key={key} className="block">
-            <span className={cn("text-[12px] text-muted", key !== "updated" && "capitalize")}>{label}</span>
+            <span className={cn("text-[12px] text-muted", key !== "endsAt" && key !== "doneWords" && key !== "updated" && "capitalize")}>{label}</span>
             {key.endsWith("At") ? (
               <input type="datetime-local" className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
             ) : long ? (

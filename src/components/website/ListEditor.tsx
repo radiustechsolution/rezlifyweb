@@ -7,6 +7,7 @@ import { ICONS, ICON_KEYS, Icon, isIconKey } from "../site-templates/shared/icon
 import { LinkChooser, type PageChoice } from "./LinkChooser";
 import { fetchGalleries, type Gallery } from "@/lib/site-galleries";
 import { AudioField } from "./AudioField";
+import { FileField } from "./FileField";
 import { MyBooksPicker } from "./MyBooksPicker";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
@@ -114,7 +115,9 @@ export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: 
               </span>
             </div>
             {kind.fields.map((f) =>
-              f.audio ? (
+              f.file ? (
+                <FileField key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onPick={(url, info) => void save(rows.map((r, n) => (n === i ? { ...r, [f.key]: url, ...(info ? { size: info.size, name: r.name || info.name } : {}) } : r)))} />
+              ) : f.audio ? (
                 <AudioField key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onPick={(v) => void change(i, f.key, v)} />
               ) : f.album ? (
                 <AlbumLink key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} galleries={galleries} busy={locked} onPick={(v) => void change(i, f.key, v)} />

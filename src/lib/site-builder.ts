@@ -257,6 +257,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "gallery", label: "Gallery" },
   { type: "beforeafter", label: "Before and after" },
   { type: "video", label: "Video" },
+  { type: "audio", label: "Audio or podcast" },
   { type: "reviews", label: "Reviews" },
   { type: "team", label: "Team" },
   { type: "pricing", label: "Pricing" },
@@ -271,8 +272,10 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "hours", label: "Opening hours" },
   { type: "branches", label: "Branches" },
   { type: "cta", label: "Call to action" },
+  { type: "countdown", label: "Countdown" },
   { type: "text", label: "Text" },
   { type: "policy", label: "Policy page" },
+  { type: "downloads", label: "Downloads" },
   { type: "booking", label: "Booking form" },
   { type: "menu", label: "Menu" },
   { type: "categories", label: "Shop by category" },
@@ -354,6 +357,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
 };
 
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
+  if (type === "countdown") return [{ key: "primaryLabel", title: "Button (shows once you add words)", usual: "your contact page", look: "filled" }];
   if (template === "orbit" && type === "about" && variant === "feature") return [{ key: "buttonLabel", title: "Link under the words", usual: "your What we do page", look: "plain" }];
   if (type === "products") return [{ key: "seeAllLabel", title: "Button under the products, like See all products (shows once you add words)", usual: "my shop page", look: "outline" }];
   if (type === "cta" && CTA_BUTTON_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "this design's usual place", look: "filled" }];
@@ -406,7 +410,7 @@ const ORBIT_WITHOUT = ["products", "events", "give"];
 const HEARTH_LABELS: Record<string, string> = { books: "Sermon books", ministries: "Ministries", hours: "Service times" };
 
 /** Kinds the designs have no look of their own for. */
-const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy", "listings", "timeline", "beforeafter"];
+const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy", "listings", "timeline", "beforeafter", "audio", "downloads", "countdown"];
 
 /** Designs no longer on offer. Sites already on them keep the list they had. */
 const RETIRED_DESIGNS = ["studio", "volt", "aura", "lens"];
@@ -423,6 +427,24 @@ export const ownSectionTypesFor = (template?: string) =>
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  audio: [
+    { key: "list", label: "Episode list" },
+    { key: "latest", label: "Newest one first, large" },
+    { key: "covers", label: "Cover cards" },
+    { key: "player", label: "Player with playlist" },
+  ],
+  downloads: [
+    { key: "rows", label: "File list" },
+    { key: "cards", label: "File cards" },
+    { key: "groups", label: "Grouped under headings" },
+    { key: "buttons", label: "Large buttons" },
+  ],
+  countdown: [
+    { key: "boxes", label: "Number boxes" },
+    { key: "band", label: "Colour band" },
+    { key: "photo", label: "Over a photo" },
+    { key: "days", label: "One big number of days" },
+  ],
   listings: [
     { key: "cards", label: "Photo cards" },
     { key: "rows", label: "Wide rows" },
@@ -1302,6 +1324,9 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   listings: { title: "Available now", intro: "", items: [{ name: "", price: "", place: "", status: "For sale", details: "", body: "", photo: "" }] },
   timeline: { title: "Our story", intro: "", items: [{ year: "", title: "", text: "", photo: "" }] },
   beforeafter: { title: "Before and after", intro: "", items: [{ name: "", text: "", before: "", after: "" }] },
+  audio: { title: "Listen", intro: "", items: [{ title: "", date: "", length: "", summary: "", audio: "", photo: "" }] },
+  downloads: { title: "Downloads", intro: "", items: [{ file: "", name: "", note: "", group: "", size: "" }] },
+  countdown: { title: "Coming soon", intro: "", endsAt: "", doneWords: "", primaryLabel: "", primaryLink: "", photo: "" },
   video: { title: "Watch", intro: "", liveNote: "", items: [{ title: "Video title", videoUrl: "", text: "", photo: "" }] },
   hours: { title: "Opening hours", intro: "", photo: "", items: [{ day: "Monday to Friday", time: "9:00 AM to 5:00 PM", note: "" }] },
   branches: { title: "Our branches", intro: "", items: [{ name: "Branch name", address: "", time: "", phone: "", photo: "" }] },
@@ -1317,6 +1342,8 @@ export type PhotoSlot = { key: string; label: string; many: boolean; main?: bool
 
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
+    case "countdown":
+      return variant === "photo" ? [{ key: "photo", label: "Photo behind the countdown", many: false }] : [];
     case "hours":
       return variant === "photo" ? [{ key: "photo", label: "Photo beside the times", many: false }] : [];
     case "hero":
@@ -1370,7 +1397,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
 export const MAX_SECTION_PHOTOS = 8;
 
 /** The rows inside a section (events, messages, questions…) and the boxes each row has. */
-export type ListField = { key: string; label: string; long?: boolean; /** A bigger box, for a whole story. */ tall?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean; /** Pick one of the owner's recordings (or upload one, or paste a link). */ audio?: boolean };
+export type ListField = { key: string; label: string; long?: boolean; /** A bigger box, for a whole story. */ tall?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean; /** Pick one of the owner's recordings (or upload one, or paste a link). */ audio?: boolean; /** Upload a PDF (or paste a link). */ file?: boolean };
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
@@ -1529,6 +1556,10 @@ export function listFor(type: string, template?: string, variant?: string): List
 
 function baseListFor(type: string): ListKind | null {
   switch (type) {
+    case "audio":
+      return { noun: "episode", fields: [{ key: "title", label: "Title" }, { key: "date", label: "Date, like 20 Dec 2026" }, { key: "length", label: "How long, like 32 min" }, { key: "summary", label: "A line about it (optional)", long: true }, { key: "audio", label: "The recording", audio: true }, { key: "photo", label: "Photo", photo: true }] };
+    case "downloads":
+      return { noun: "file", fields: [{ key: "file", label: "The file (a PDF, or a link)", file: true }, { key: "name", label: "Name, like Price list 2027" }, { key: "note", label: "A line about it (optional)" }, { key: "group", label: "Heading it belongs under (optional)" }, { key: "size", label: "Size, like 420 KB (optional)" }] };
     case "listings":
       return { noun: "listing", fields: [{ key: "name", label: "What it is, like 2-bedroom flat" }, { key: "price", label: "Price, like ₦650,000 a year" }, { key: "place", label: "Where it is" }, { key: "status", label: "Status, like For rent or Sold" }, { key: "details", label: "Key details, with commas between them" }, { key: "body", label: "More about it (optional)", long: true, tall: true }, { key: "photo", label: "Photo", photo: true }] };
     case "timeline":
