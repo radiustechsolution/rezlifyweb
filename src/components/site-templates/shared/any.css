@@ -60,3 +60,25 @@
 .anx .anx-plus::before, .anx .anx-plus::after { content: ""; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 2px; background: currentColor; }
 .anx .anx-plus::after { transform: rotate(90deg); }
 .anx .anx-fold[open] .anx-plus::after { display: none; }
+
+/* Listings, history timeline, before and after. */
+.anx .anx-badge { background: rgba(255, 255, 255, .95); color: #111; border-radius: var(--anx-b); }
+.anx .anx-tag { border: 1px solid var(--an-line); border-radius: var(--anx-b); }
+.anx .anx-gone img { filter: grayscale(1); opacity: .7; }
+.anx .anx-node { width: 13px; height: 13px; border-radius: 999px; background: var(--an-act); box-shadow: 0 0 0 5px var(--an-bg); z-index: 1; }
+.anx .anx-rail::before, .anx .anx-spine::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 1px; background: var(--an-line); }
+.anx .anx-spine .anx-node { left: 0; }
+@media (min-width: 768px) {
+  .anx .anx-spine::before { left: 50%; }
+  .anx .anx-spine .anx-node-left { left: auto; right: -6px; }
+  .anx .anx-spine .anx-node-right { left: -7px; }
+}
+.anx .anx-strip { scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.anx .anx-tick { height: 13px; }
+.anx .anx-tick::before { content: ""; position: absolute; left: 0; right: -24px; top: 6px; height: 1px; background: var(--an-line); }
+.anx .anx-tick::after { content: ""; position: absolute; left: 0; top: 0; width: 13px; height: 13px; border-radius: 999px; background: var(--an-act); }
+.anx .anx-cmp input { touch-action: pan-y; }
+.anx .anx-handle { width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 10px rgba(0, 0, 0, .35); }
+.anx .anx-handle span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; background: #fff; color: #111; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.anx .anx-cmp input:focus-visible ~ .anx-handle span { outline: 3px solid var(--an-act); outline-offset: 2px; }
+.anx .anx-small { border: 4px solid var(--an-bg); border-radius: var(--anx-r); overflow: hidden; box-shadow: 0 12px 30px rgba(0, 0, 0, .22); }

@@ -129,7 +129,7 @@ export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: 
                     <img src={row[f.key] as string} alt="" className="size-14 rounded-[10px] border border-line-strong object-cover" />
                   ) : null}
                   <label className={cn(small, "relative cursor-pointer overflow-hidden", locked && "pointer-events-none opacity-50")}>
-                    {sending === i ? "Saving…" : row[f.key] ? "Change photo" : "Add photo"}
+                    {sending === i ? "Saving…" : `${row[f.key] ? "Change" : "Add"} ${/^(Before|After) /.test(f.label) ? f.label.toLowerCase() : "photo"}`}
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default" disabled={locked} onChange={(e) => { void photo(i, f.key, e.target.files); e.target.value = ""; }} />
                   </label>
                   {typeof row[f.key] === "string" && row[f.key] ? (

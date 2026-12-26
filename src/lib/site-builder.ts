@@ -249,10 +249,13 @@ export const fetchTemplates = () => call<{ data: TemplateCatalogue }>("/api/site
 export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "hero", label: "Hero" },
   { type: "about", label: "About" },
+  { type: "timeline", label: "History timeline" },
   { type: "services", label: "Services" },
   { type: "projects", label: "Projects" },
+  { type: "listings", label: "Listings" },
   { type: "products", label: "Products" },
   { type: "gallery", label: "Gallery" },
+  { type: "beforeafter", label: "Before and after" },
   { type: "video", label: "Video" },
   { type: "reviews", label: "Reviews" },
   { type: "team", label: "Team" },
@@ -403,7 +406,7 @@ const ORBIT_WITHOUT = ["products", "events", "give"];
 const HEARTH_LABELS: Record<string, string> = { books: "Sermon books", ministries: "Ministries", hours: "Service times" };
 
 /** Kinds the designs have no look of their own for. */
-const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy"];
+const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy", "listings", "timeline", "beforeafter"];
 
 /** Designs no longer on offer. Sites already on them keep the list they had. */
 const RETIRED_DESIGNS = ["studio", "volt", "aura", "lens"];
@@ -420,6 +423,24 @@ export const ownSectionTypesFor = (template?: string) =>
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  listings: [
+    { key: "cards", label: "Photo cards" },
+    { key: "rows", label: "Wide rows" },
+    { key: "filter", label: "Tall photos with filters" },
+    { key: "sheet", label: "Price list" },
+  ],
+  timeline: [
+    { key: "line", label: "Line down the side" },
+    { key: "zigzag", label: "Left and right" },
+    { key: "strip", label: "Swipe across" },
+    { key: "years", label: "Big years" },
+  ],
+  beforeafter: [
+    { key: "slider", label: "Drag to compare" },
+    { key: "pair", label: "Side by side" },
+    { key: "switch", label: "Tap to switch" },
+    { key: "inset", label: "Small before photo" },
+  ],
   news: [
     { key: "cards", label: "Photo cards" },
     { key: "lead", label: "One lead story" },
@@ -1278,6 +1299,9 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   news: { title: "News", intro: "", items: [{ title: "", date: "", tag: "", summary: "", body: "", photo: "" }] },
   projects: { title: "Our work", intro: "", items: [{ name: "", kind: "", year: "", client: "", summary: "", body: "", website: "", photo: "" }] },
   policy: { title: "Privacy policy", updated: "", intro: "", items: [{ heading: "What we collect", text: "" }, { heading: "How we use it", text: "" }, { heading: "Contact us", text: "" }] },
+  listings: { title: "Available now", intro: "", items: [{ name: "", price: "", place: "", status: "For sale", details: "", body: "", photo: "" }] },
+  timeline: { title: "Our story", intro: "", items: [{ year: "", title: "", text: "", photo: "" }] },
+  beforeafter: { title: "Before and after", intro: "", items: [{ name: "", text: "", before: "", after: "" }] },
   video: { title: "Watch", intro: "", liveNote: "", items: [{ title: "Video title", videoUrl: "", text: "", photo: "" }] },
   hours: { title: "Opening hours", intro: "", photo: "", items: [{ day: "Monday to Friday", time: "9:00 AM to 5:00 PM", note: "" }] },
   branches: { title: "Our branches", intro: "", items: [{ name: "Branch name", address: "", time: "", phone: "", photo: "" }] },
@@ -1505,6 +1529,12 @@ export function listFor(type: string, template?: string, variant?: string): List
 
 function baseListFor(type: string): ListKind | null {
   switch (type) {
+    case "listings":
+      return { noun: "listing", fields: [{ key: "name", label: "What it is, like 2-bedroom flat" }, { key: "price", label: "Price, like ₦650,000 a year" }, { key: "place", label: "Where it is" }, { key: "status", label: "Status, like For rent or Sold" }, { key: "details", label: "Key details, with commas between them" }, { key: "body", label: "More about it (optional)", long: true, tall: true }, { key: "photo", label: "Photo", photo: true }] };
+    case "timeline":
+      return { noun: "moment", fields: [{ key: "year", label: "Year" }, { key: "title", label: "What happened" }, { key: "text", label: "A few words (optional)", long: true }, { key: "photo", label: "Photo", photo: true }] };
+    case "beforeafter":
+      return { noun: "example", fields: [{ key: "name", label: "What it was (optional)" }, { key: "text", label: "A few words (optional)", long: true }, { key: "before", label: "Before photo", photo: true }, { key: "after", label: "After photo", photo: true }] };
     case "news":
       return { noun: "post", fields: [{ key: "title", label: "Title" }, { key: "date", label: "Date, like 20 Dec 2026" }, { key: "tag", label: "Label, like Outreach (optional)" }, { key: "summary", label: "Short summary (optional)", long: true }, { key: "body", label: "The full story", long: true, tall: true }, { key: "photo", label: "Photo", photo: true }] };
     case "projects":

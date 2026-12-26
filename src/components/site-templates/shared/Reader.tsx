@@ -43,7 +43,7 @@ export function Reader({ story, className, children }: { story: Story; className
           {story.photo && <img src={story.photo} alt="" loading="lazy" className="anx-round aspect-[16/9] w-full object-cover" />}
           <div className="whitespace-pre-line text-[16px] leading-[1.75] md:text-[17px]">{story.body}</div>
           {story.link && (
-            <a href={story.link} target="_blank" rel="noopener noreferrer" className="anx-btn inline-flex min-h-[48px] items-center self-start px-6 text-[15px] font-bold no-underline" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>
+            <a href={story.link} {...(/^https?:/.test(story.link) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="anx-btn inline-flex min-h-[48px] items-center self-start px-6 text-[15px] font-bold no-underline" style={{ background: "var(--an-btn)", color: "var(--an-btnt)" }}>
               {story.linkWords ?? "Visit"}
             </a>
           )}

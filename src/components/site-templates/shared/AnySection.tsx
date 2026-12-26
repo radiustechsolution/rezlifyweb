@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { getSiteAlbums, type PublishedSection, type PublishedSite, type SiteAlbum } from "@/lib/server/sites";
-import { items, linkFor, pageHref, productsFor, safeUrl, text, youtubeThumb } from "../anchor/helpers";
+import { chatHref, items, linkFor, pageHref, productsFor, safeUrl, text, youtubeThumb } from "../anchor/helpers";
 import { BookingForm } from "../studio/BookingForm";
 import { SignupForm } from "../hearth/SignupForm";
 import { Heading, Menu, Photo, Pricing, Stats, Team } from "./blocks";
 import { SeeAll, SiteButton, hasSeeAll } from "./btn";
 import { MapBox } from "./MapBox";
+import { BeforeAfter, changesOf, Listings, listingsOf, momentsOf, Timeline } from "./ShowSections";
 import { News, Policy, pointsOf, postsOf, Projects, projectsOf } from "./PostSections";
 import { Branches, branchesOf, clipsOf, Hours, hoursOf, Videos } from "./MoreSections";
 import { PlayVideo } from "./PlayVideo";
@@ -34,6 +35,13 @@ const bookHref = (site: PublishedSite, service?: string) => {
   return `${path}${path.includes("?") ? "&" : "?"}service=${encodeURIComponent(service)}${hash ? `#${hash}` : ""}`;
 };
 
+/** Where "Ask about this" goes: the owner's WhatsApp with the question written, or else chat on Rezlify. */
+const askHref = (site: PublishedSite, name: string) => {
+  const digits = (site.contact.whatsapp ?? "").replace(/\D/g, "");
+  if (!digits) return chatHref(site);
+  return `https://wa.me/${digits.startsWith("0") ? `234${digits.slice(1)}` : digits}?text=${encodeURIComponent(`Hello, I'm asking about: ${name}`)}`;
+};
+
 /** The columns of a card grid: one on a phone, then as many as fit. */
 const grid = (min: number) => ({ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` });
 
@@ -55,6 +63,21 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
       : null;
 
   switch (section.type) {
+    case "listings": {
+      if (listingsOf(c).length === 0) return empty(text(c, "title", "Available now"), "Add what you have for sale or rent and it shows here.", "listings");
+      return box(<Listings c={c} variant={variant} ask={(name) => askHref(site, name)} />, "listings");
+    }
+
+    case "timeline": {
+      if (momentsOf(c).length === 0) return empty(text(c, "title", "Our story"), "Add the years that matter and they show here.", "timeline");
+      return box(<Timeline c={c} variant={variant} />, "timeline");
+    }
+
+    case "beforeafter": {
+      if (changesOf(c).length === 0) return empty(text(c, "title", "Before and after"), "Add a before photo and an after photo and they show here.", "beforeafter");
+      return box(<BeforeAfter c={c} variant={variant} />, "beforeafter");
+    }
+
     case "news": {
       if (postsOf(c).length === 0) return empty(text(c, "title", "News"), "Add your posts in this section and they show here.", "news");
       return box(<News c={c} variant={variant} />, "news");
