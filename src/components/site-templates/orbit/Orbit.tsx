@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { SignupSection } from "../shared/SignupSection";
-import { anySection } from "../shared/AnySection";
+import { anySection, isNewLook } from "../shared/AnySection";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -226,7 +226,7 @@ function Section({ section, next, site, first, still }: { section: PublishedSect
 
   if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
-  switch (section.type) {
+  switch (isNewLook(section) ? "shared" : section.type) {
     case "hero":
       return (
         <section {...mark} className={cn(heroBoxed && "or-boxed")}>

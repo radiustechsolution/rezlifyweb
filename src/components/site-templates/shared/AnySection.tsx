@@ -14,6 +14,7 @@ import { PlayVideo } from "./PlayVideo";
 import { ProductGrid } from "./ProductGrid";
 import { Brands, Categories, FlashSale, Promos } from "./store-blocks";
 import { Announcement, Careers, noticeOver, noticesOf } from "./NoticeSections";
+import { Booking, FindUs, Give } from "./VisitSections";
 import "./any.css";
 
 /**
@@ -46,6 +47,10 @@ const askHref = (site: PublishedSite, name: string) => {
 
 /** The columns of a card grid: one on a phone, then as many as fit. */
 const grid = (min: number) => ({ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` });
+
+/** The looks of giving, the map and the booking form that only this file draws. Designs with their own version hand these here. */
+const NEW_LOOKS: Record<string, string[]> = { give: ["accounts", "photo", "band"], map: ["card", "split", "big"], booking: ["centred", "photo", "choose"] };
+export const isNewLook = (section: PublishedSection): boolean => NEW_LOOKS[section.type]?.includes(section.variant) ?? false;
 
 export function anySection(section: PublishedSection, site: PublishedSite, wrap: Wrap): ReactNode {
   const c = section.content;
@@ -222,7 +227,8 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
     }
 
     case "give": {
-      const ways = items<{ title?: string; text?: string }>(c);
+      if (variant !== "default") return box(<Give c={c} variant={variant} site={site} contact={contactHref(site)} />, "give");
+      const ways = items<{ title?: string; text?: string; bank?: string; number?: string; holder?: string }>(c).map((w) => ({ ...w, text: w.number ? [w.number, w.bank, w.holder].filter(Boolean).join(" · ") : w.text }));
       return box(
         <div className="anx-card an-rv px-6 py-9 md:px-11 md:py-12">
           <div className="flex flex-col items-start gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
@@ -249,6 +255,7 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
 
     case "map":
       if (!site.contact.address?.trim()) return empty(text(c, "title", "Find us"), "Add your address in your website settings and the map shows here.", "map");
+      if (variant !== "default") return box(<FindUs c={c} variant={variant} site={site} />, "map");
       return box(
         <>
           {text(c, "title") && <Heading title={text(c, "title")} intro={text(c, "intro") || site.contact.address} />}
@@ -258,6 +265,7 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
       );
 
     case "booking": {
+      if (variant !== "default") return box(<Booking c={c} variant={variant} site={site} />, "book");
       const services = text(c, "services").split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 30);
       return box(
         <div className="an-rv grid gap-6 md:grid-cols-[5fr_7fr] md:gap-12">

@@ -67,7 +67,7 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.content} busy={busy} hide={[...(section.type === "rsvp" && section.variant === "big" ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
+        <TextFields content={section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.type === "map" && section.variant !== "default" ? { ...section.content, landmark: section.content.landmark ?? "" } : section.content} busy={busy} hide={[...(section.type === "rsvp" && section.variant === "big" ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
       </Group>
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>
@@ -292,13 +292,13 @@ function TextFields({ content, busy, hide = [], onSave }: { content: Record<stri
       {keys.map((key) => {
         const value = draft[key] ?? ((content[key] as string | null) ?? "");
         const long = value.length > 70 || value.includes("\n");
-        const label = key === "hideAt" ? "Take it down after (optional)" : key === "noneWords" ? "What to say when nothing is open (optional)" : key === "endsAt" ? "Date and time to count down to" : key === "doneWords" ? "What to say when the time is up (optional)" : key === "updated" ? "Last changed on (optional), like 26 December 2026" : key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
+        const label = key === "landmark" ? "A landmark to look for (optional), like Opposite the post office" : key === "hideAt" ? "Take it down after (optional)" : key === "noneWords" ? "What to say when nothing is open (optional)" : key === "endsAt" ? "Date and time to count down to" : key === "doneWords" ? "What to say when the time is up (optional)" : key === "updated" ? "Last changed on (optional), like 26 December 2026" : key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
         const commit = () => {
           if (draft[key] !== undefined && draft[key] !== content[key]) void onSave({ ...content, [key]: draft[key] });
         };
         return (
           <label key={key} className="block">
-            <span className={cn("text-[12px] text-muted", key !== "hideAt" && key !== "noneWords" && key !== "endsAt" && key !== "doneWords" && key !== "updated" && "capitalize")}>{label}</span>
+            <span className={cn("text-[12px] text-muted", key !== "landmark" && key !== "hideAt" && key !== "noneWords" && key !== "endsAt" && key !== "doneWords" && key !== "updated" && "capitalize")}>{label}</span>
             {key.endsWith("At") ? (
               <input type="datetime-local" className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
             ) : long ? (

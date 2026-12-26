@@ -13,6 +13,7 @@ export function BookingForm({
   serviceLabel = "What do you need?",
   placeholder = "Choose a service",
   detailsLabel = "Anything we should know?",
+  chips,
 }: {
   site: string;
   enabled: boolean;
@@ -22,6 +23,8 @@ export function BookingForm({
   serviceLabel?: string;
   placeholder?: string;
   detailsLabel?: string;
+  /** Show what can be booked as buttons to tap instead of a list to open. */
+  chips?: boolean;
 }) {
   const [service, setService] = useState("");
   const [name, setName] = useState("");
@@ -81,7 +84,18 @@ export function BookingForm({
         </label>
       </div>
 
-      {services.length > 0 && (
+      {services.length > 0 && chips && (
+        <fieldset className="m-0 border-0 p-0">
+          <legend className="mb-2 p-0 text-[14px] font-semibold">{serviceLabel}</legend>
+          <div className="flex flex-wrap gap-2">
+            {services.map((s) => (
+              <button key={s} type="button" aria-pressed={service === s} onClick={() => setService(service === s ? "" : s)} className="anx-chip anx-btn min-h-11 cursor-pointer px-4 text-[14px] font-semibold">{s}</button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {services.length > 0 && !chips && (
         <label className="block">
           <span className="mb-1.5 block text-[14px] font-semibold">{serviceLabel}</span>
           <select className="st-input" value={service} onChange={(e) => setService(e.target.value)}>

@@ -1,6 +1,6 @@
 import { MapBox } from "../shared/MapBox";
 import { SignupSection } from "../shared/SignupSection";
-import { anySection } from "../shared/AnySection";
+import { anySection, isNewLook } from "../shared/AnySection";
 import { BasketButton, BasketProvider } from "../anchor/Basket";
 import { OrderLookup } from "../anchor/OrderLookup";
 import { ProductPage } from "../anchor/Product";
@@ -102,7 +102,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
-  switch (section.type) {
+  switch (isNewLook(section) ? "shared" : section.type) {
     case "hero":
       return section.variant === "arches" ? wrap(<HeroArches c={c} site={site} />) : section.variant === "hours" ? wrap(<HeroHours c={c} site={site} />) : wrap(<HeroBar_ c={c} site={site} />);
 

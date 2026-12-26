@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SignupSection } from "../shared/SignupSection";
-import { anySection } from "../shared/AnySection";
+import { anySection, isNewLook } from "../shared/AnySection";
 import type { CSSProperties, ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
@@ -205,7 +205,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
-  switch (section.type) {
+  switch (isNewLook(section) ? "shared" : section.type) {
     case "hero":
       return site.templateKey === "shelf" && ["stack", "center", "author", "spotlight"].includes(section.variant) ? <ShelfHero section={section} site={site} /> : section.variant === "night" ? <BeaconHero section={section} site={site} /> : section.variant === "message" ? <LumenHero section={section} site={site} /> : section.variant === "tabs" ? <CsHero section={section} site={site} /> : section.variant === "over" ? <HeroOver section={section} site={site} /> : section.variant === "slides" ? <HeroSlideshow section={section} site={site} /> : section.variant === "strip" ? <HeroStrip section={section} site={site} /> : <Hero section={section} site={site} />;
 
@@ -403,6 +403,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                 <div key={i} className="rounded-[18px] border p-5" style={{ borderColor: "color-mix(in srgb, var(--hr-onacc) 30%, transparent)" }}>
                   <strong className="text-lg"><Words c={g} k="title" /></strong>
                   <div className="mt-1 text-sm opacity-85"><Words c={g} k="text" /></div>
+                  {Boolean((g as Record<string, unknown>).number) && <div className="mt-1 text-sm font-bold">{["number", "bank", "holder"].map((k) => (g as Record<string, unknown>)[k]).filter(Boolean).join(" · ")}</div>}
                 </div>
               ))}
             </div>

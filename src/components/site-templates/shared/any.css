@@ -122,3 +122,4 @@ body:has(.sp-bar) .anx .anx-float { bottom: 104px; }
 .anx .anx-job summary::-webkit-details-marker { display: none; }
 .anx .anx-job[open] .anx-plus { transform: rotate(45deg); }
 .anx .anx-plus { transition: transform 0.2s; }
+@media (min-width: 768px) { .anx .anx-cols > span + span { border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); } }

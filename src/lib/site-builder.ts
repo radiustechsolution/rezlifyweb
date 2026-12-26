@@ -1272,8 +1272,18 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
   },
 };
 
-export const variantsFor = (type: string, template?: string) =>
-  (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
+/** Looks every design can use, after its own. */
+const SHARED_LOOKS: Record<string, { key: string; label: string }[]> = {
+  give: [{ key: "accounts", label: "Account cards" }, { key: "photo", label: "Photo beside" }, { key: "band", label: "Colour band" }],
+  map: [{ key: "card", label: "Details over the map" }, { key: "split", label: "Details beside the map" }, { key: "big", label: "Large address" }],
+  booking: [{ key: "centred", label: "Centred" }, { key: "photo", label: "Photo beside" }, { key: "choose", label: "Tap a service" }],
+};
+
+export const variantsFor = (type: string, template?: string) => {
+  const own = (template && TEMPLATE_VARIANTS[template]?.[type]) || SECTION_VARIANTS[type] || [{ key: "default", label: "Standard" }];
+  const more = template && RETIRED_DESIGNS.includes(template) ? [] : (SHARED_LOOKS[type] ?? []).filter((m) => !own.some((o) => o.key === m.key));
+  return more.length ? [...own, ...more] : own;
+};
 
 /** What a new section starts with, so its words can be edited straight away. */
 /** Words a new section starts with in Hearth, where a church needs different ones from a shop. */
@@ -1358,6 +1368,10 @@ export type PhotoSlot = { key: string; label: string; many: boolean; main?: bool
 
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
+    case "give":
+      return variant === "photo" ? [{ key: "photo", label: "Photo beside the ways to give", many: false }] : [];
+    case "booking":
+      return variant === "photo" ? [{ key: "photo", label: "Photo beside the form", many: false }] : [];
     case "careers":
       return variant === "photo" ? [{ key: "photo", label: "Photo beside the jobs", many: false }] : [];
     case "countdown":
@@ -1558,7 +1572,16 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
 /** What a business offers, one card each. */
 const OFFERED: ListKind = { noun: "service", fields: [{ key: "name", label: "Service" }, { key: "text", label: "What it is", long: true }, { key: "price", label: "Price, if you show one" }, { key: "photo", label: "Photo", photo: true }] };
 
+/** Where an account can be written, for giving. */
+const ACCOUNT: ListField[] = [{ key: "bank", label: "Bank (optional)" }, { key: "number", label: "Account number (optional)" }, { key: "holder", label: "Account name (optional)" }];
+
 export function listFor(type: string, template?: string, variant?: string): ListKind | null {
+  const kind = kindFor(type, template, variant);
+  if (type !== "give" || !kind || (template && RETIRED_DESIGNS.includes(template))) return kind;
+  return { ...kind, fields: [...kind.fields, ...ACCOUNT] };
+}
+
+function kindFor(type: string, template?: string, variant?: string): ListKind | null {
   // A row list can belong to one look of a section only, written "type:look" (the slides of a slider hero).
   if (type === "services" && variant === "offer") return OFFERED;
   const own = template ? (variant ? DESIGN_LISTS[template]?.[`${type}:${variant}`] : undefined) ?? DESIGN_LISTS[template]?.[type] : undefined;
