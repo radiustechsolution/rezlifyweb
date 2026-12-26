@@ -9,6 +9,7 @@ import { loadImage } from "@/lib/flyer";
 import { drawTicket, loadTicketFonts, TICKET_RATIO } from "@/lib/ticket-image";
 import { CHECK_HREF } from "@/lib/events-host";
 import { LiveTicket } from "./LiveTicket";
+import { useLine, WaitingRoom } from "./WaitingLine";
 import { ticketData } from "./ticket-data";
 import { seatNote, TableGuests } from "./Seating";
 import { OtherPeople, OtherTickets, ID_NOTE } from "./GroupTickets";
@@ -256,6 +257,12 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
   const [guests, setGuests] = useState<string[]>([]);
   const groups = isEvent && !event.onePerPerson && most > 1 && !table;
   const draftKey = `rz-form-${event.slug}`;
+  const line = useLine(event.slug);
+  const { join } = line;
+  // Tapping "Get ticket" takes a turn; so does starting to type.
+  useEffect(() => {
+    if (jump && isEvent) void join();
+  }, [jump, isEvent, join]);
   // Paying needs a name and an email, on a form as much as on an event.
   const asksWho = isEvent || price > 0;
   // A form limited to one each needs something to tell people apart, unless it already insists on an email.
@@ -287,18 +294,24 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
     setBusy(true);
     setError("");
     try {
+      const mine = await line.join();
+      // Still waiting: the line shows, and what was typed stays.
+      if (mine && mine.at - Date.now() > 1000) return;
       const res = await fetch(`/api/events/${event.slug}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, table_guests: table ? guests.slice(0, table - 1) : undefined, others: groups ? others.slice(0, most - 1).map((o) => ({ ...o, name: o.name.trim(), answers: groupFields.questions ? Object.fromEntries(visible(event.questions, o.answers).map((q) => [q.id, o.answers[q.id]])) : {} })) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
+        body: JSON.stringify({ turn: mine?.turn, ticket_id: ticketId, name: who.name, phone: who.phone, email: who.email, wants_updates: who.wantsUpdates, website: who.website, table_guests: table ? guests.slice(0, table - 1) : undefined, others: groups ? others.slice(0, most - 1).map((o) => ({ ...o, name: o.name.trim(), answers: groupFields.questions ? Object.fromEntries(visible(event.questions, o.answers).map((q) => [q.id, o.answers[q.id]])) : {} })) : [], answers: Object.fromEntries(visible(event.questions, answers).map((q) => [q.id, answers[q.id]])) }),
       });
       const body = await res.json().catch(() => null);
+      if (res.status === 429 && body?.line) return void line.place(body.line);
+      if (res.status === 429) throw new Error("Too many tries from your network. Wait a minute, then try again.");
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
       // Paid tickets go to Paystack; what was typed stays until the payment is confirmed.
       if (body?.pay_url) return window.location.assign(body.pay_url);
       try {
         window.localStorage.removeItem(draftKey);
       } catch {}
+      line.clear();
       onDone(body?.data ? camelKeys<MyTicket>(body.data) : null);
     } catch (err) {
       setError(err instanceof TypeError ? "No internet connection. Your answers are kept: try again." : err instanceof Error ? err.message : "That did not send.");
@@ -311,8 +324,11 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
   const style = { borderColor: p.line, color: p.ink };
   const label = "grid gap-1.5 text-sm font-bold";
 
+  if (line.left > 0) return <WaitingRoom slug={event.slug} left={line.left} total={line.total} perMinute={line.perMinute} p={p} />;
+
   return (
-    <form onSubmit={send} className={one ? "grid gap-4 p-5" : "grid gap-3"} style={one ? { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` } : undefined} ref={(el) => { if (el && isEvent && jump && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
+    <form onSubmit={send} onFocusCapture={() => void join()} className={one ? "grid gap-4 p-5" : "grid gap-3"} style={one ? { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` } : undefined} ref={(el) => { if (el && isEvent && jump && !el.dataset.seen) { el.dataset.seen = "1"; el.scrollIntoView({ behavior: "smooth" }); } }}>
+      {line.waited && <p role="status" className={`m-0 rounded-[14px] border-2 p-3 text-center text-sm font-extrabold ${one ? "" : "mb-1"}`} style={{ borderColor: p.accent }}>It&apos;s your turn. Finish within 15 minutes.</p>}
       {event.tickets.length > 0 && (
         <div className={one ? "contents" : "grid gap-4 p-5"} style={one ? undefined : { background: p.card, borderRadius: p.radius, border: `1px solid ${p.line}` }}>
         <fieldset className="m-0 grid gap-2 border-0 p-0">
