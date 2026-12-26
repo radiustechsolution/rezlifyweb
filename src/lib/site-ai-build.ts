@@ -1,6 +1,6 @@
 "use client";
 
-import { call, json, listFor, newContentFor, photoSlotsFor, sectionTypesFor, variantsFor, type MySite } from "./site-builder";
+import { call, json, listFor, newContentFor, ownSectionTypesFor, photoSlotsFor, variantsFor, type MySite } from "./site-builder";
 import { setCurrentSite } from "./site-current";
 
 /** Parts that show the owner's own records, which only they can pick. */
@@ -13,7 +13,7 @@ const OWN_RECORDS = ["rsvp", "form"];
 function designCatalogue(keys: string[]) {
   return Object.fromEntries(
     keys.map((key) => {
-      const types = sectionTypesFor(key).map((t) => t.type).filter((type) => !OWN_RECORDS.includes(type));
+      const types = ownSectionTypesFor(key).map((t) => t.type).filter((type) => !OWN_RECORDS.includes(type));
       return [
         key,
         {
@@ -29,7 +29,7 @@ function designCatalogue(keys: string[]) {
 
 /** Where each look of one design keeps its pictures and rows. */
 function layoutOf(design: string) {
-  const types = sectionTypesFor(design).map((t) => t.type);
+  const types = ownSectionTypesFor(design).map((t) => t.type);
   const slots = Object.fromEntries(types.map((type) => [type, Object.fromEntries(variantsFor(type, design).map((v) => [v.key, photoSlotsFor(type, v.key).map(({ key, many }) => ({ key, many }))]))]));
   const rows = Object.fromEntries(
     types.map((type) => [

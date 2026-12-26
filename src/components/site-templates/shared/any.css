@@ -1,0 +1,45 @@
+/*
+ * The sections a design has no look of its own for (AnySection). Colours are the design's --an-* variables.
+ * --anx-r rounds cards and --anx-b rounds buttons, so each design keeps its own corners.
+ */
+.anx { --anx-r: 20px; --anx-b: 999px; }
+.cs-skin .anx { --anx-r: 2px; --anx-b: 3px; }
+.bc-skin .anx { --anx-r: 8px; --anx-b: 6px; }
+.or-root .anx { --anx-r: 8px; --anx-b: 6px; }
+
+.anx .anx-card { background: var(--an-card); border: 1px solid var(--an-line); border-radius: var(--anx-r); }
+.anx .anx-round { border-radius: var(--anx-r); }
+.anx .anx-inner { border: 1px solid var(--an-line); border-radius: calc(var(--anx-r) * .8); }
+.anx .anx-btn { border-radius: var(--anx-b); }
+.anx .anx-line { border: 1.5px solid var(--an-line); }
+.cs-skin .anx .anx-card, .bc-skin .anx .anx-card, .or-root .anx .anx-card { border-radius: var(--anx-r) !important; }
+.anx .anx-hint { padding: 26px 24px; font-size: 15px; color: var(--an-mu); border-style: dashed; }
+.anx .anx-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: none; width: 62px; height: 66px; border-radius: calc(var(--anx-r) * .7); background: var(--an-card2); }
+.anx .anx-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; width: 54px; height: 54px; align-items: center; justify-content: center; border-radius: 999px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 18px; text-decoration: none; }
+
+/* The church designs take their headings from their own lettering, not Anchor's tall capitals. */
+.hr-root .anx .an-big { font-family: inherit; font-stretch: 100%; font-weight: 800; text-transform: none; letter-spacing: -0.025em; }
+.cs-skin .anx .an-big { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; font-weight: 600; letter-spacing: -0.012em; }
+.lu-skin .anx .an-big, .bc-skin .anx .an-big { font-weight: 700; letter-spacing: -0.02em; }
+
+/* Form boxes, for designs that do not style their own. */
+:where(.anx) :is(.st-input, .hr-input) { width: 100%; min-height: 50px; border-radius: 12px; border: 1px solid var(--an-line); background: var(--an-bg); color: var(--an-tx); padding: 0 14px; font: inherit; font-size: 16px; }
+:where(.anx) textarea:is(.st-input, .hr-input) { min-height: 110px; padding: 12px 14px; resize: vertical; }
+:where(.anx) :is(.st-input, .hr-input):focus { outline: 2px solid var(--an-act); outline-offset: 1px; }
+
+/* Video, hours and branches. */
+.anx .anx-inside { border-radius: calc(var(--anx-r) * .65); }
+.anx .anx-live { border-radius: var(--anx-b); }
+.anx .anx-dot { width: 9px; height: 9px; border-radius: 999px; background: #e5484d; box-shadow: 0 0 0 4px rgba(229, 72, 77, .18); }
+.anx .anx-pick { background: transparent; color: inherit; border-radius: calc(var(--anx-r) * .7); font: inherit; }
+.anx .anx-pick[aria-pressed="true"] { background: var(--an-card2); }
+.anx .anx-thumb { border-radius: calc(var(--anx-r) * .45); overflow: hidden; }
+.anx .anx-choose { color: inherit; font: inherit; }
+.anx .anx-choose[aria-pressed="true"] { border-color: var(--an-act); box-shadow: inset 0 0 0 1px var(--an-act); }
+.anx .anx-map { min-height: 320px; border: 1px solid var(--an-line); }
+.anx .anx-row + .anx-row { border-top: 1px solid var(--an-line); }
+.anx .anx-split { gap: 1px; background: var(--an-line); border-top: 1px solid var(--an-line); }
+.anx .anx-cell { background: var(--an-card); }
+.anx .anx-shade { background: linear-gradient(to top, rgba(0, 0, 0, .84), rgba(0, 0, 0, .55) 55%, transparent); }
+.anx .anx-ghost { border: 1.5px solid rgba(255, 255, 255, .55); }
+.anx .anx-face img { object-position: 50% 22%; }

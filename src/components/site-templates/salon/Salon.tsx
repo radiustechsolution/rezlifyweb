@@ -1,11 +1,15 @@
 import { MapBox } from "../shared/MapBox";
 import { SignupSection } from "../shared/SignupSection";
+import { anySection } from "../shared/AnySection";
+import { BasketButton, BasketProvider } from "../anchor/Basket";
+import { OrderLookup } from "../anchor/OrderLookup";
+import { ProductPage } from "../anchor/Product";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { ContactBand, SectionBand } from "../shared/band";
 import { SiteMark } from "../shared/SiteMark";
 import type { ReactNode } from "react";
-import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
+import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./salon.css";
@@ -26,16 +30,24 @@ const lineBorder = { borderColor: "var(--an-line)" } as const;
 const cardStyle = { background: "var(--an-card)", ...lineBorder } as const;
 
 /** Salon: a calm, booking-led website for hair, nails and makeup. Draws one page of a published site. */
-export function Salon({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+export function Salon({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
   const still = page.sections.some((s) => !isOn(s, "animations"));
 
   return (
     <div className={cn("an-root sl-root", still && "an-still")} style={salonVars(site) as React.CSSProperties}>
-      <div className="an-wrap">
-        <Header site={site} page={page} />
-        {page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)}
-      </div>
-      <Footer site={site} />
+      <BasketProvider site={site.name} enabled={!site.basePath}>
+        <div className="an-wrap">
+          <Header site={site} page={page} />
+          {lookup ? (
+            <OrderLookup site={site.name} enabled={!site.basePath} />
+          ) : product ? (
+            <ProductPage site={site} product={product} />
+          ) : (
+            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)
+          )}
+        </div>
+        <Footer site={site} />
+      </BasketProvider>
     </div>
   );
 }
@@ -68,7 +80,8 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
           </a>
         ))}
       </nav>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        {(site.products?.length ?? 0) > 0 && <BasketButton />}
         <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
         <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
       </div>
@@ -149,7 +162,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<Statement c={{ before: text(c, "text") }} />);
 
     default:
-      return null;
+      return anySection(section, site, wrap);
   }
 }
 

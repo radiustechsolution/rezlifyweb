@@ -1,5 +1,6 @@
 import { MapBox } from "../shared/MapBox";
 import { SignupSection } from "../shared/SignupSection";
+import { anySection } from "../shared/AnySection";
 import { ProductGrid } from "../shared/ProductGrid";
 import { footerOf, FooterLinks } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
@@ -175,7 +176,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     default:
-      return null;
+      return anySection(section, site, wrap);
   }
 }
 

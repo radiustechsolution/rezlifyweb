@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SignupSection } from "../shared/SignupSection";
+import { anySection } from "../shared/AnySection";
 import type { CSSProperties, ReactNode } from "react";
 import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
@@ -230,6 +231,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "services": {
+      if (section.variant === "offer") return anySection(section, site, wrap);
       const rows = items<{ label?: string; value?: string }>(c);
       if (site.templateKey === "shelf" && ["trust", "cards", "numbers"].includes(section.variant)) return wrap(<TrustStrip rows={rows} look={section.variant} />);
       return wrap(
@@ -552,7 +554,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<p className="hr-h an-rv m-0 max-w-[1000px] text-[clamp(26px,4vw,44px)]"><Words c={c} k="text" /></p>);
 
     default:
-      return null;
+      return anySection(section, site, wrap);
   }
 }
 

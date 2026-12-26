@@ -67,7 +67,7 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={section.content} busy={busy} hide={[...(section.type === "rsvp" && section.variant === "big" ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
+        <TextFields content={section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.content} busy={busy} hide={[...(section.type === "rsvp" && section.variant === "big" ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
       </Group>
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>

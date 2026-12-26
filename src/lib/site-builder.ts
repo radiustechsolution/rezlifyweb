@@ -252,6 +252,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "services", label: "Services" },
   { type: "products", label: "Products" },
   { type: "gallery", label: "Gallery" },
+  { type: "video", label: "Video" },
   { type: "reviews", label: "Reviews" },
   { type: "team", label: "Team" },
   { type: "pricing", label: "Pricing" },
@@ -262,6 +263,8 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "faq", label: "Questions" },
   { type: "contact", label: "Contact" },
   { type: "map", label: "Map" },
+  { type: "hours", label: "Opening hours" },
+  { type: "branches", label: "Branches" },
   { type: "cta", label: "Call to action" },
   { type: "text", label: "Text" },
   { type: "booking", label: "Booking form" },
@@ -270,7 +273,9 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "promos", label: "Promo banners" },
   { type: "sale", label: "Flash sale" },
   { type: "logos", label: "Brands" },
-  { type: "books", label: "Sermon books" },
+  { type: "books", label: "Books" },
+  { type: "sermons", label: "Sermons" },
+  { type: "ministries", label: "Groups" },
   { type: "albums", label: "Photo albums" },
   { type: "social", label: "Follow us" },
   { type: "signup", label: "Email signup" },
@@ -375,7 +380,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
       { key: "secondaryLabel", title: "Second button", usual: HERO_BUTTONS[template][1], look: "outline" },
     ];
   }
-  if (type === "give" && ["hearth", "cornerstone", "lumen", "beacon", "shelf"].includes(template)) {
+  if (type === "give") {
     return [
       { key: "primaryLabel", title: "Button", usual: "the giving page", look: "filled" },
     ];
@@ -391,11 +396,45 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
 const ORBIT_WITHOUT = ["products", "events", "give"];
 
 /** The kinds of section an owner may add to a page of this design. */
-export const sectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => (template !== "orbit" || !ORBIT_WITHOUT.includes(t.type)) && (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || template === "orbit" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (t.type === "logos" && template === "orbit") || (template !== undefined && STORE_DESIGNS.includes(template))));
+/** Words that differ on a church design. */
+const HEARTH_LABELS: Record<string, string> = { books: "Sermon books", ministries: "Ministries", hours: "Service times" };
+
+/** Kinds the designs have no look of their own for. */
+const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches"];
+
+/** Designs no longer on offer. Sites already on them keep the list they had. */
+const RETIRED_DESIGNS = ["studio", "volt", "aura", "lens"];
+
+/** The kinds of section an owner may add to a page: every section on every design. */
+export const sectionTypesFor = (template?: string) => {
+  if (template !== undefined && RETIRED_DESIGNS.includes(template)) return ownSectionTypesFor(template);
+  return template !== undefined && HEARTH_FAMILY.includes(template) ? SECTION_TYPES.map((t) => (HEARTH_LABELS[t.type] ? { ...t, label: HEARTH_LABELS[t.type] } : t)) : SECTION_TYPES;
+};
+
+/** The kinds a design draws in its own way. The AI builder chooses from these. */
+export const ownSectionTypesFor = (template?: string) =>
+  SECTION_TYPES.filter((t) => !SHARED_ONLY.includes(t.type)).filter((t) => (template !== "orbit" || !ORBIT_WITHOUT.includes(t.type)) && (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || template === "orbit" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (t.type === "logos" && template === "orbit") || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  video: [
+    { key: "feature", label: "One large video" },
+    { key: "cards", label: "Video cards" },
+    { key: "playlist", label: "Playlist beside a large video" },
+    { key: "beside", label: "Video beside words" },
+  ],
+  hours: [
+    { key: "list", label: "Words beside the list" },
+    { key: "cards", label: "A card for each day" },
+    { key: "strip", label: "One band" },
+    { key: "photo", label: "Photo beside the list" },
+  ],
+  branches: [
+    { key: "cards", label: "Photo cards" },
+    { key: "rows", label: "Rows" },
+    { key: "map", label: "List and map" },
+    { key: "tiles", label: "Words over photos" },
+  ],
   rsvp: [
     { key: "cards", label: "Event cards" },
     { key: "big", label: "One big event" },
@@ -476,6 +515,7 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     signup: [{ key: "footer", label: "At the bottom of every page (keep it on the Home page)" }],
   },
   hearth: {
+    services: [{ key: "default", label: "Day and time cards" }, { key: "offer", label: "Cards of what you offer" }],
     hero: [
       { key: "tilted", label: "Headline beside two tilted photos" },
       { key: "over", label: "Words in the middle of one big photo" },
@@ -1160,6 +1200,12 @@ export const variantsFor = (type: string, template?: string) =>
 /** What a new section starts with, so its words can be edited straight away. */
 /** Words a new section starts with in Hearth, where a church needs different ones from a shop. */
 const HEARTH_NEW_CONTENT: Record<string, Record<string, unknown>> = {
+  services: { items: [{ label: "Sunday", value: "9:00 AM" }] },
+  hours: { title: "Service times", intro: "Come and worship with us.", photo: "", items: [{ day: "Sunday", time: "9:00 AM", note: "" }] },
+  books: { title: "Sermon books", intro: "Messages you can read, keep and share.", items: [{ title: "Book title", series: "", text: "What the book is about.", photo: "", price: "Free", pages: "", readUrl: "", pdfUrl: "", buyUrl: "" }] },
+  albums: { title: "Photos", intro: "Moments from our services and events." },
+  ministries: { title: "Get involved", intro: "There is a place for you to serve.", items: [{ name: "Team name", text: "One line about it.", photo: "" }] },
+  give: { title: "Give to what God is doing here", text: "Thank you for giving.", primaryLabel: "Give now", giveLink: "", items: [] },
   cta: { eyebrow: "Join us", title: "Your seat is waiting this Sunday.", text: "Come as you are. We would love to meet you.", buttonLabel: "Plan your visit" },
   social: { title: "Follow along", intro: "See what is happening between Sundays." },
   signup: { title: "Stay in the loop", intro: "Sunday times, events and encouragement, straight to your inbox.", buttonLabel: "Sign up", thanks: "Thank you. You are on the list.", note: "We only use your email to share church news." },
@@ -1202,8 +1248,19 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   promos: { items: [{ title: "Up to 40% off", text: "On selected items this week.", label: "Shop now", link: "", photo: "" }, { title: "New arrivals", text: "Fresh stock just landed.", label: "See what is new", link: "", photo: "" }] },
   sale: { title: "Flash sale!", endsAt: "", buttonLabel: "Shop the sale", filter: { by: "picked", categories: [], picked: [] } },
   logos: { title: "Brands we sell", items: [{ name: "Brand name", photo: "" }] },
-  albums: { title: "Photos", intro: "Moments from our services and events." },
-  books: { title: "Sermon books", intro: "Messages you can read, keep and share.", items: [{ title: "Book title", series: "", text: "What the book is about.", photo: "", price: "Free", pages: "", readUrl: "", pdfUrl: "", buyUrl: "" }] },
+  albums: { title: "Photos", intro: "" },
+  books: { title: "Books", intro: "", items: [{ title: "Book title", series: "", text: "What the book is about.", photo: "", price: "Free", pages: "", readUrl: "", pdfUrl: "", buyUrl: "" }] },
+  services: { title: "Our services", intro: "", items: [{ name: "Service name", text: "What you do for people.", price: "", photo: "" }] },
+  events: { title: "Upcoming events", intro: "", items: [{ name: "Event name", day: "12", month: "DEC", time: "10:00 AM", place: "Where it holds", photo: "" }] },
+  give: { title: "Support what we do", text: "Your support keeps the work going.", primaryLabel: "Give now", giveLink: "", items: [] },
+  map: { title: "Find us", intro: "" },
+  video: { title: "Watch", intro: "", liveNote: "", items: [{ title: "Video title", videoUrl: "", text: "", photo: "" }] },
+  hours: { title: "Opening hours", intro: "", photo: "", items: [{ day: "Monday to Friday", time: "9:00 AM to 5:00 PM", note: "" }] },
+  branches: { title: "Our branches", intro: "", items: [{ name: "Branch name", address: "", time: "", phone: "", photo: "" }] },
+  social: { title: "Follow us", intro: "" },
+  signup: { title: "Get our news by email", intro: "", buttonLabel: "Sign up", thanks: "Thank you. You are on the list.", note: "" },
+  sermons: { title: "Messages", intro: "", items: [{ title: "Message title", speaker: "", date: "", length: "", text: "", photo: "", videoUrl: "", audioUrl: "" }] },
+  ministries: { title: "Our groups", intro: "", items: [{ name: "Group name", text: "One line about it.", photo: "" }] },
 };
 
 /** Where a section shows the owner's photos. "many" is a list; otherwise one picture. */
@@ -1212,6 +1269,8 @@ export type PhotoSlot = { key: string; label: string; many: boolean; main?: bool
 
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
+    case "hours":
+      return variant === "photo" ? [{ key: "photo", label: "Photo beside the times", many: false }] : [];
     case "hero":
       if (variant.startsWith("or-")) return [{ key: "photos", label: variant === "or-row" ? "Photos in the row (up to five show)" : variant === "or-wall" ? "Photos for the wall (up to nine show)" : "Photos (the main one shows)", many: true, main: true }];
       return variant === "tilted"
@@ -1403,10 +1462,18 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
   },
 };
 
+/** What a business offers, one card each. */
+const OFFERED: ListKind = { noun: "service", fields: [{ key: "name", label: "Service" }, { key: "text", label: "What it is", long: true }, { key: "price", label: "Price, if you show one" }, { key: "photo", label: "Photo", photo: true }] };
+
 export function listFor(type: string, template?: string, variant?: string): ListKind | null {
   // A row list can belong to one look of a section only, written "type:look" (the slides of a slider hero).
+  if (type === "services" && variant === "offer") return OFFERED;
   const own = template ? (variant ? DESIGN_LISTS[template]?.[`${type}:${variant}`] : undefined) ?? DESIGN_LISTS[template]?.[type] : undefined;
   if (own) return own;
+  if (type === "services" && template && template !== "orbit" && !HEARTH_FAMILY.includes(template) && !RETIRED_DESIGNS.includes(template)) return OFFERED;
+  // Church lists work on every design.
+  if (type === "ministries") return DESIGN_LISTS.hearth.ministries;
+  if (type === "sermons") return DESIGN_LISTS.hearth.sermons;
   const kind = baseListFor(type);
   if (kind && !(template && ICON_DESIGNS.includes(template))) return { ...kind, fields: kind.fields.filter((f) => !f.icon) };
   return kind;
@@ -1414,6 +1481,16 @@ export function listFor(type: string, template?: string, variant?: string): List
 
 function baseListFor(type: string): ListKind | null {
   switch (type) {
+    case "video":
+      return { noun: "video", fields: [{ key: "title", label: "Video title" }, { key: "videoUrl", label: "Video link (a YouTube video plays on your page)" }, { key: "text", label: "A line about it", long: true }, { key: "photo", label: "Cover picture (leave empty to use YouTube\u2019s)", photo: true }] };
+    case "hours":
+      return { noun: "time", fields: [{ key: "day", label: "Day, like Monday to Friday" }, { key: "time", label: "Time, like 9:00 AM to 5:00 PM" }, { key: "note", label: "Short note (optional)" }] };
+    case "branches":
+      return { noun: "location", fields: [{ key: "name", label: "Name of the branch" }, { key: "address", label: "Address" }, { key: "time", label: "Opening times" }, { key: "phone", label: "Phone number" }, { key: "photo", label: "Photo", photo: true }] };
+    case "give":
+      return { noun: "way", fields: [{ key: "title", label: "Way to give, like Monthly support" }, { key: "text", label: "A line or your account details", long: true }] };
+    case "books":
+      return { noun: "book", fields: [{ key: "title", label: "Book title" }, { key: "series", label: "Series" }, { key: "text", label: "What the book is about", long: true }, { key: "photo", label: "Cover picture", photo: true }, { key: "price", label: "Price, like ₦2,000 (write Free for a free book)" }, { key: "pages", label: "Size, like 64 pages" }, { key: "readUrl", label: "Link to read it online" }, { key: "pdfUrl", label: "Link to the PDF (free books)" }, { key: "buyUrl", label: "Link to buy it (priced books)" }] };
     case "services":
       return { noun: "time", fields: [{ key: "label", label: "Day" }, { key: "value", label: "Time" }] };
     case "ministries":

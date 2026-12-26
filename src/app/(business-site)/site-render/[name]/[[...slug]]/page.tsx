@@ -130,7 +130,7 @@ export default async function BusinessSite({ params }: Props) {
   if (!page) notFound();
 
   // A shop's footer links to "Check an order" on every page, so any site that sells products loads them.
-  const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products"));
+  const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products" || s.type === "sale"));
   const site = sells ? await withStoreData(found.site, publishedSource(name), found.site.templateKey === "swift" ? 300 : 60) : found.site;
   return renderTemplate(site, page);
 }

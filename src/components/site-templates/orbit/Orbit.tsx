@@ -1,6 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { SignupSection } from "../shared/SignupSection";
-import type { PublishedPage, PublishedSection, PublishedSite } from "@/lib/server/sites";
+import { anySection } from "../shared/AnySection";
+import { BasketButton, BasketProvider } from "../anchor/Basket";
+import { OrderLookup } from "../anchor/OrderLookup";
+import { ProductPage } from "../anchor/Product";
+import type { PublishedPage, PublishedProduct, PublishedSection, PublishedSite } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "./orbit.css";
@@ -34,18 +38,26 @@ const workHref = (site: PublishedSite) => pageHref(site, "what-we-do", contactHr
 const away = (href: string) => (/^https?:\/\//i.test(href) ? ({ target: "_blank", rel: "noopener noreferrer" } as const) : {});
 
 /** Orbit: a calm, photo-led website for companies and tech businesses. Draws one page of a published site. */
-export function Orbit({ site, page }: { site: PublishedSite; page: PublishedPage }) {
+export function Orbit({ site, page, product, lookup }: { site: PublishedSite; page: PublishedPage; product?: PublishedProduct; lookup?: boolean }) {
   const still = page.sections.some((s) => !isOn(s, "animations"));
 
   return (
     <div className={cn("an-root or-root", still && "an-still", site.mode === "dark" && "or-night")} style={orbitVars(site) as CSSProperties}>
-      <Header site={site} page={page} />
-      <main>
-        {page.sections.map((section, i) => (
-          <Section key={section.id} section={section} next={page.sections[i + 1]} site={site} first={i === 0} still={still} />
-        ))}
-      </main>
-      <Footer site={site} />
+      <BasketProvider site={site.name} enabled={!site.basePath}>
+        <Header site={site} page={page} />
+        <main>
+          {lookup ? (
+            <div className="or-w py-14"><OrderLookup site={site.name} enabled={!site.basePath} /></div>
+          ) : product ? (
+            <div className="or-w py-10"><ProductPage site={site} product={product} /></div>
+          ) : (
+            page.sections.map((section, i) => (
+              <Section key={section.id} section={section} next={page.sections[i + 1]} site={site} first={i === 0} still={still} />
+            ))
+          )}
+        </main>
+        <Footer site={site} />
+      </BasketProvider>
     </div>
   );
 }
@@ -109,6 +121,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   );
   const actions = (
     <div className="flex items-center justify-end gap-2">
+      {(site.products?.length ?? 0) > 0 && <BasketButton />}
       <span className={phone !== "strip" && phone !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
       <MobileMenu style={phone} links={tree} buttons={buttons} />
     </div>
@@ -352,9 +365,18 @@ function Section({ section, next, site, first, still }: { section: PublishedSect
       );
     }
 
-    default:
-      // The email signup is drawn in the footer; anything else has no look in this design.
-      return null;
+    default: {
+      // The home page's first email signup is drawn in the footer.
+      const home = site.pages.find((p) => p.key === "home") ?? site.pages[0];
+      if (section.type === "signup" && home?.sections.find((s) => s.type === "signup")?.id === section.id) return null;
+      return anySection(section, site, (children, id) => (
+        <section id={id} {...mark} className={cn("or-sec", first && "!pt-14")}>
+          <div className="or-w">
+            <SectionBand c={c} type={section.type}>{children}</SectionBand>
+          </div>
+        </section>
+      ));
+    }
   }
 }
 

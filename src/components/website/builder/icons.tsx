@@ -18,6 +18,8 @@ const PATHS: Record<string, ReactNode> = {
   map: <><path d="M12 21s7-5.6 7-11a7 7 0 10-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
   cta: <><path d="M4 12h14M13 6l6 6-6 6" /></>,
   text: <><path d="M5 6h14M12 6v13M9 19h6" /></>,
+  hours: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5h4" /></>,
+  branches: <><path d="M8 20s4.5-3.6 4.5-7a4.5 4.5 0 10-9 0c0 3.4 4.5 7 4.5 7z" /><path d="M13 5.5a4.5 4.5 0 017.5 3.4c0 3-3 6-4.3 7.1" /></>,
   booking: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   rsvp: <><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" /></>,
   form: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 12h6M9 16h4" /></>,

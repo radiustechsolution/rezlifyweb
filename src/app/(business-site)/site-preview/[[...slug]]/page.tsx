@@ -44,7 +44,7 @@ export default async function Preview({ params }: { params: Promise<{ slug?: str
   const page = parts.length <= 1 ? findPage(found.site, parts.join("/")) : null;
   if (!page) return <Message title="This page is hidden" text="Show the page to see it here. Visitors can't see hidden pages." />;
 
-  const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products"));
+  const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products" || s.type === "sale"));
   const site = sells ? await withStoreData(found.site, found.source, found.site.templateKey === "swift" ? 300 : 60) : found.site;
   return renderTemplate(site, page);
 }
