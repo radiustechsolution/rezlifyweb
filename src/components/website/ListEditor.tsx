@@ -122,7 +122,7 @@ export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: 
               ) : f.album ? (
                 <AlbumLink key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} galleries={galleries} busy={locked} onPick={(v) => void change(i, f.key, v)} />
               ) : f.key === "link" ? (
-                <LinkChooser key={`${f.key}-${String(row[f.key] ?? "")}`} label={f.label.replace(/ \(leave empty[^)]*\)/, "")} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} pages={pages} onPick={(v) => void change(i, f.key, v)} />
+                <LinkChooser key={`${f.key}-${String(row[f.key] ?? "")}`} usual={f.usual} label={f.label.replace(/ \(leave empty[^)]*\)/, "")} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} pages={pages} onPick={(v) => void change(i, f.key, v)} />
               ) : f.icon ? (
                 <IconPicker key={f.key} label={f.label} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onPick={(v) => void change(i, f.key, v)} />
               ) : f.photo ? (

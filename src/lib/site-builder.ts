@@ -260,6 +260,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "audio", label: "Audio or podcast" },
   { type: "reviews", label: "Reviews" },
   { type: "team", label: "Team" },
+  { type: "careers", label: "Careers" },
   { type: "pricing", label: "Pricing" },
   { type: "stats", label: "Numbers" },
   { type: "steps", label: "Steps" },
@@ -272,6 +273,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "hours", label: "Opening hours" },
   { type: "branches", label: "Branches" },
   { type: "cta", label: "Call to action" },
+  { type: "announcement", label: "Announcement bar" },
   { type: "countdown", label: "Countdown" },
   { type: "text", label: "Text" },
   { type: "policy", label: "Policy page" },
@@ -410,7 +412,7 @@ const ORBIT_WITHOUT = ["products", "events", "give"];
 const HEARTH_LABELS: Record<string, string> = { books: "Sermon books", ministries: "Ministries", hours: "Service times" };
 
 /** Kinds the designs have no look of their own for. */
-const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy", "listings", "timeline", "beforeafter", "audio", "downloads", "countdown"];
+const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy", "listings", "timeline", "beforeafter", "audio", "downloads", "countdown", "announcement", "careers"];
 
 /** Designs no longer on offer. Sites already on them keep the list they had. */
 const RETIRED_DESIGNS = ["studio", "volt", "aura", "lens"];
@@ -427,6 +429,18 @@ export const ownSectionTypesFor = (template?: string) =>
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  announcement: [
+    { key: "bar", label: "Solid bar" },
+    { key: "moving", label: "Moving strip" },
+    { key: "card", label: "Notice card" },
+    { key: "float", label: "Corner notice" },
+  ],
+  careers: [
+    { key: "rows", label: "Job list" },
+    { key: "cards", label: "Job cards" },
+    { key: "open", label: "Click to open" },
+    { key: "photo", label: "Photo beside the list" },
+  ],
   audio: [
     { key: "list", label: "Episode list" },
     { key: "latest", label: "Newest one first, large" },
@@ -1327,6 +1341,8 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   audio: { title: "Listen", intro: "", items: [{ title: "", date: "", length: "", summary: "", audio: "", photo: "" }] },
   downloads: { title: "Downloads", intro: "", items: [{ file: "", name: "", note: "", group: "", size: "" }] },
   countdown: { title: "Coming soon", intro: "", endsAt: "", doneWords: "", primaryLabel: "", primaryLink: "", photo: "" },
+  announcement: { title: "Notice", hideAt: "", items: [{ text: "", linkWords: "", link: "" }] },
+  careers: { title: "Work with us", intro: "", noneWords: "", photo: "", items: [{ title: "", type: "", place: "", pay: "", closes: "", summary: "", body: "", link: "" }] },
   video: { title: "Watch", intro: "", liveNote: "", items: [{ title: "Video title", videoUrl: "", text: "", photo: "" }] },
   hours: { title: "Opening hours", intro: "", photo: "", items: [{ day: "Monday to Friday", time: "9:00 AM to 5:00 PM", note: "" }] },
   branches: { title: "Our branches", intro: "", items: [{ name: "Branch name", address: "", time: "", phone: "", photo: "" }] },
@@ -1342,6 +1358,8 @@ export type PhotoSlot = { key: string; label: string; many: boolean; main?: bool
 
 export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
   switch (type) {
+    case "careers":
+      return variant === "photo" ? [{ key: "photo", label: "Photo beside the jobs", many: false }] : [];
     case "countdown":
       return variant === "photo" ? [{ key: "photo", label: "Photo behind the countdown", many: false }] : [];
     case "hours":
@@ -1397,7 +1415,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
 export const MAX_SECTION_PHOTOS = 8;
 
 /** The rows inside a section (events, messages, questions…) and the boxes each row has. */
-export type ListField = { key: string; label: string; long?: boolean; /** A bigger box, for a whole story. */ tall?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean; /** Pick one of the owner's recordings (or upload one, or paste a link). */ audio?: boolean; /** Upload a PDF (or paste a link). */ file?: boolean };
+export type ListField = { key: string; label: string; long?: boolean; /** A bigger box, for a whole story. */ tall?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean; /** Pick one of the owner's recordings (or upload one, or paste a link). */ audio?: boolean; /** Upload a PDF (or paste a link). */ file?: boolean; /** What a link does when nothing is chosen. */ usual?: string };
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
@@ -1556,6 +1574,10 @@ export function listFor(type: string, template?: string, variant?: string): List
 
 function baseListFor(type: string): ListKind | null {
   switch (type) {
+    case "announcement":
+      return { noun: "message", fields: [{ key: "text", label: "The announcement", long: true }, { key: "linkWords", label: "Words on the link (optional), like See our hours" }, { key: "link", label: "Where the link goes", usual: "no link" }] };
+    case "careers":
+      return { noun: "job", fields: [{ key: "title", label: "Job title" }, { key: "type", label: "Type, like Full time" }, { key: "place", label: "Where the work is" }, { key: "pay", label: "Pay (optional)" }, { key: "closes", label: "Closing date, like 31 Jan 2027 (optional)" }, { key: "summary", label: "A line about the job", long: true }, { key: "body", label: "Duties and needs, for the Click to open look (start a line with - for a list)", tall: true }, { key: "link", label: "Where Apply goes", usual: "WhatsApp or chat" }] };
     case "audio":
       return { noun: "episode", fields: [{ key: "title", label: "Title" }, { key: "date", label: "Date, like 20 Dec 2026" }, { key: "length", label: "How long, like 32 min" }, { key: "summary", label: "A line about it (optional)", long: true }, { key: "audio", label: "The recording", audio: true }, { key: "photo", label: "Photo", photo: true }] };
     case "downloads":

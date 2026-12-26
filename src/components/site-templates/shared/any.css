@@ -97,3 +97,28 @@
 .anx .anx-file { border: 1.5px solid var(--an-line); border-radius: 4px 14px 4px 4px; background: var(--an-card2); }
 .anx .anx-get:hover .an-big { text-decoration: underline; text-underline-offset: 4px; }
 .anx .anx-split-time > span + span { border-left: 1px solid currentColor; border-left-color: color-mix(in srgb, currentColor 30%, transparent); }
+
+/* Announcement bar and careers */
+section:has(.anx-slim) { padding-top: 12px !important; padding-bottom: 12px !important; }
+section:has(.anx-floats) { padding-top: 0 !important; padding-bottom: 0 !important; }
+.anx .anx-line + .anx-line { border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.anx .anx-ticker { overflow: hidden; }
+.anx .anx-track { display: flex; width: max-content; animation: anx-slide 28s linear infinite; }
+.anx .anx-ticker:hover .anx-track, .anx .anx-ticker:focus-within .anx-track { animation-play-state: paused; }
+.anx .anx-run { display: flex; min-width: 100vw; justify-content: space-around; }
+.anx .anx-run-item { display: flex; align-items: center; gap: 16px; padding: 16px 12px; white-space: nowrap; }
+@keyframes anx-slide { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .anx .anx-track { animation: none; width: auto; }
+  .anx .anx-run { min-width: 100%; flex-wrap: wrap; justify-content: center; }
+  .anx .anx-run-item { white-space: normal; }
+  .anx .anx-run[aria-hidden] { display: none; }
+}
+.anx .anx-float { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: min(360px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; background: var(--an-bg); color: var(--an-tx); }
+@media (max-width: 767px) { .anx .anx-float { bottom: 84px; } }
+body:has(.sp-bar) .anx .anx-float { bottom: 104px; }
+.anx .anx-float-close { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; border: 0; background: transparent; color: var(--an-mu); font-size: 15px; cursor: pointer; }
+.anx .anx-tag { background: var(--an-card2); border-radius: var(--anx-b); }
+.anx .anx-job summary::-webkit-details-marker { display: none; }
+.anx .anx-job[open] .anx-plus { transform: rotate(45deg); }
+.anx .anx-plus { transition: transform 0.2s; }

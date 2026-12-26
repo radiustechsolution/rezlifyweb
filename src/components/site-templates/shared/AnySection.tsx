@@ -13,6 +13,7 @@ import { Branches, branchesOf, clipsOf, Hours, hoursOf, Videos } from "./MoreSec
 import { PlayVideo } from "./PlayVideo";
 import { ProductGrid } from "./ProductGrid";
 import { Brands, Categories, FlashSale, Promos } from "./store-blocks";
+import { Announcement, Careers, noticeOver, noticesOf } from "./NoticeSections";
 import "./any.css";
 
 /**
@@ -67,6 +68,20 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
     case "listings": {
       if (listingsOf(c).length === 0) return empty(text(c, "title", "Available now"), "Add what you have for sale or rent and it shows here.", "listings");
       return box(<Listings c={c} variant={variant} ask={(name) => askHref(site, name)} />, "listings");
+    }
+
+    case "announcement": {
+      if (noticesOf(c).length === 0) return empty(text(c, "title", "Announcement"), "Write your announcement and it shows here.", "announcement");
+      if (noticeOver(c)) return preview ? empty("Announcement", "The date to take this down has passed, so visitors no longer see it.", "announcement") : null;
+      return box(<Announcement c={c} variant={variant} site={site} preview={preview} />, "announcement");
+    }
+
+    case "careers": {
+      const apply = (title: string) => {
+        const digits = (site.contact.whatsapp ?? "").replace(/\D/g, "");
+        return digits ? `https://wa.me/${digits.startsWith("0") ? `234${digits.slice(1)}` : digits}?text=${encodeURIComponent(`Hello, I'm applying for: ${title}`)}` : chatHref(site);
+      };
+      return box(<Careers c={c} variant={variant} site={site} apply={apply} contact={contactHref(site)} />, "careers");
     }
 
     case "timeline": {
