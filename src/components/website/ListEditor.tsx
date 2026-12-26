@@ -15,14 +15,14 @@ const small = "inline-flex h-8 items-center rounded-[8px] border border-line-str
 type Row = Record<string, unknown>;
 
 /** One box in a row. Saves when the owner leaves it, and only if it changed. */
-function Box({ label, long, value, busy, onCommit }: { label: string; long?: boolean; value: string; busy: boolean; onCommit: (value: string) => void }) {
+function Box({ label, long, tall, value, busy, onCommit }: { label: string; long?: boolean; tall?: boolean; value: string; busy: boolean; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState(value);
   const commit = () => draft !== value && onCommit(draft);
   return (
     <label className="block">
       <span className="text-[12px] text-muted">{label}</span>
       {long ? (
-        <textarea className={cn(field, "mt-0.5 h-20 py-2")} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
+        <textarea className={cn(field, "mt-0.5 py-2", tall ? "h-56" : "h-20")} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
       ) : (
         <input className={cn(field, "mt-0.5")} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
       )}
@@ -137,7 +137,7 @@ export function ListEditor({ kind, content, busy, pages = [], onSave }: { kind: 
                   ) : null}
                 </div>
               ) : (
-                <Box key={`${f.key}-${String(row[f.key] ?? "")}`} label={f.label} long={f.long} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onCommit={(v) => void change(i, f.key, v)} />
+                <Box key={`${f.key}-${String(row[f.key] ?? "")}`} label={f.label} long={f.long} tall={f.tall} value={typeof row[f.key] === "string" ? (row[f.key] as string) : ""} busy={locked} onCommit={(v) => void change(i, f.key, v)} />
               ),
             )}
           </li>

@@ -43,3 +43,20 @@
 .anx .anx-shade { background: linear-gradient(to top, rgba(0, 0, 0, .84), rgba(0, 0, 0, .55) 55%, transparent); }
 .anx .anx-ghost { border: 1.5px solid rgba(255, 255, 255, .55); }
 .anx .anx-face img { object-position: 50% 22%; }
+
+/* News, projects and policy pages. */
+.anx .anx-open { font: inherit; color: inherit; }
+.anx .anx-open:hover .anx-more { text-decoration: underline; text-underline-offset: 4px; }
+.anx .anx-reader { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--an-line); border-radius: var(--anx-r); background: var(--an-bg); color: var(--an-tx); overflow-y: auto; overscroll-behavior: contain; }
+.anx .anx-reader::backdrop { background: rgba(0, 0, 0, .66); }
+.anx .anx-pin { width: 8px; height: 8px; border-radius: 999px; background: var(--an-act); }
+.anx .anx-chip { border: 1.5px solid var(--an-line); background: transparent; color: inherit; }
+.anx .anx-chip[aria-pressed="true"] { background: var(--an-btn); border-color: var(--an-btn); color: var(--an-btnt); }
+.anx .anx-facts { border-top: 1px solid var(--an-line); border-bottom: 1px solid var(--an-line); }
+.anx .anx-row-top { border-top: 1px solid var(--an-line); }
+.anx .anx-contents a:hover { color: var(--an-act) !important; }
+.anx .anx-fold summary::-webkit-details-marker { display: none; }
+.anx .anx-plus { position: relative; width: 14px; height: 14px; flex: none; }
+.anx .anx-plus::before, .anx .anx-plus::after { content: ""; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 2px; background: currentColor; }
+.anx .anx-plus::after { transform: rotate(90deg); }
+.anx .anx-fold[open] .anx-plus::after { display: none; }

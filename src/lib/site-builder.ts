@@ -250,6 +250,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "hero", label: "Hero" },
   { type: "about", label: "About" },
   { type: "services", label: "Services" },
+  { type: "projects", label: "Projects" },
   { type: "products", label: "Products" },
   { type: "gallery", label: "Gallery" },
   { type: "video", label: "Video" },
@@ -259,6 +260,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "stats", label: "Numbers" },
   { type: "steps", label: "Steps" },
   { type: "events", label: "Events" },
+  { type: "news", label: "Blog or news" },
   { type: "give", label: "Giving" },
   { type: "faq", label: "Questions" },
   { type: "contact", label: "Contact" },
@@ -267,6 +269,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "branches", label: "Branches" },
   { type: "cta", label: "Call to action" },
   { type: "text", label: "Text" },
+  { type: "policy", label: "Policy page" },
   { type: "booking", label: "Booking form" },
   { type: "menu", label: "Menu" },
   { type: "categories", label: "Shop by category" },
@@ -400,7 +403,7 @@ const ORBIT_WITHOUT = ["products", "events", "give"];
 const HEARTH_LABELS: Record<string, string> = { books: "Sermon books", ministries: "Ministries", hours: "Service times" };
 
 /** Kinds the designs have no look of their own for. */
-const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches"];
+const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy"];
 
 /** Designs no longer on offer. Sites already on them keep the list they had. */
 const RETIRED_DESIGNS = ["studio", "volt", "aura", "lens"];
@@ -417,6 +420,24 @@ export const ownSectionTypesFor = (template?: string) =>
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
+  news: [
+    { key: "cards", label: "Photo cards" },
+    { key: "lead", label: "One lead story" },
+    { key: "list", label: "Dated list" },
+    { key: "notices", label: "Notices without photos" },
+  ],
+  projects: [
+    { key: "tiles", label: "Words over photos" },
+    { key: "rows", label: "Story rows" },
+    { key: "filter", label: "Cards with filters" },
+    { key: "index", label: "Name list" },
+  ],
+  policy: [
+    { key: "document", label: "Numbered page" },
+    { key: "contents", label: "Contents at the side" },
+    { key: "folds", label: "Folding list" },
+    { key: "cards", label: "Cards" },
+  ],
   video: [
     { key: "feature", label: "One large video" },
     { key: "cards", label: "Video cards" },
@@ -1254,6 +1275,9 @@ export const NEW_SECTION_CONTENT: Record<string, Record<string, unknown>> = {
   events: { title: "Upcoming events", intro: "", items: [{ name: "Event name", day: "12", month: "DEC", time: "10:00 AM", place: "Where it holds", photo: "" }] },
   give: { title: "Support what we do", text: "Your support keeps the work going.", primaryLabel: "Give now", giveLink: "", items: [] },
   map: { title: "Find us", intro: "" },
+  news: { title: "News", intro: "", items: [{ title: "", date: "", tag: "", summary: "", body: "", photo: "" }] },
+  projects: { title: "Our work", intro: "", items: [{ name: "", kind: "", year: "", client: "", summary: "", body: "", website: "", photo: "" }] },
+  policy: { title: "Privacy policy", updated: "", intro: "", items: [{ heading: "What we collect", text: "" }, { heading: "How we use it", text: "" }, { heading: "Contact us", text: "" }] },
   video: { title: "Watch", intro: "", liveNote: "", items: [{ title: "Video title", videoUrl: "", text: "", photo: "" }] },
   hours: { title: "Opening hours", intro: "", photo: "", items: [{ day: "Monday to Friday", time: "9:00 AM to 5:00 PM", note: "" }] },
   branches: { title: "Our branches", intro: "", items: [{ name: "Branch name", address: "", time: "", phone: "", photo: "" }] },
@@ -1322,7 +1346,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
 export const MAX_SECTION_PHOTOS = 8;
 
 /** The rows inside a section (events, messages, questions…) and the boxes each row has. */
-export type ListField = { key: string; label: string; long?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean; /** Pick one of the owner's recordings (or upload one, or paste a link). */ audio?: boolean };
+export type ListField = { key: string; label: string; long?: boolean; /** A bigger box, for a whole story. */ tall?: boolean; photo?: boolean; icon?: boolean; /** Pick one of the owner's albums (or paste a link). */ album?: boolean; /** Pick one of the owner's recordings (or upload one, or paste a link). */ audio?: boolean };
 export type ListKind = { noun: string; fields: ListField[] };
 
 /** Designs whose steps and numbers can carry an icon. */
@@ -1481,6 +1505,12 @@ export function listFor(type: string, template?: string, variant?: string): List
 
 function baseListFor(type: string): ListKind | null {
   switch (type) {
+    case "news":
+      return { noun: "post", fields: [{ key: "title", label: "Title" }, { key: "date", label: "Date, like 20 Dec 2026" }, { key: "tag", label: "Label, like Outreach (optional)" }, { key: "summary", label: "Short summary (optional)", long: true }, { key: "body", label: "The full story", long: true, tall: true }, { key: "photo", label: "Photo", photo: true }] };
+    case "projects":
+      return { noun: "project", fields: [{ key: "name", label: "Project name" }, { key: "kind", label: "Kind of work, like Websites" }, { key: "year", label: "Year" }, { key: "client", label: "Who it was for (optional)" }, { key: "summary", label: "Short summary", long: true }, { key: "body", label: "The full story (optional)", long: true, tall: true }, { key: "website", label: "Web address (optional)" }, { key: "photo", label: "Photo", photo: true }] };
+    case "policy":
+      return { noun: "point", fields: [{ key: "heading", label: "Heading" }, { key: "text", label: "What you want to say", long: true, tall: true }] };
     case "video":
       return { noun: "video", fields: [{ key: "title", label: "Video title" }, { key: "videoUrl", label: "Video link (a YouTube video plays on your page)" }, { key: "text", label: "A line about it", long: true }, { key: "photo", label: "Cover picture (leave empty to use YouTube\u2019s)", photo: true }] };
     case "hours":

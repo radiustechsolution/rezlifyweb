@@ -6,6 +6,7 @@ import { SignupForm } from "../hearth/SignupForm";
 import { Heading, Menu, Photo, Pricing, Stats, Team } from "./blocks";
 import { SeeAll, SiteButton, hasSeeAll } from "./btn";
 import { MapBox } from "./MapBox";
+import { News, Policy, pointsOf, postsOf, Projects, projectsOf } from "./PostSections";
 import { Branches, branchesOf, clipsOf, Hours, hoursOf, Videos } from "./MoreSections";
 import { PlayVideo } from "./PlayVideo";
 import { ProductGrid } from "./ProductGrid";
@@ -54,6 +55,21 @@ export function anySection(section: PublishedSection, site: PublishedSite, wrap:
       : null;
 
   switch (section.type) {
+    case "news": {
+      if (postsOf(c).length === 0) return empty(text(c, "title", "News"), "Add your posts in this section and they show here.", "news");
+      return box(<News c={c} variant={variant} />, "news");
+    }
+
+    case "projects": {
+      if (projectsOf(c).length === 0) return empty(text(c, "title", "Our work"), "Add your projects in this section and they show here.", "projects");
+      return box(<Projects c={c} variant={variant} />, "projects");
+    }
+
+    case "policy": {
+      if (pointsOf(c).length === 0) return empty(text(c, "title", "Privacy policy"), "Write under each heading and it shows here.", "policy");
+      return box(<Policy c={c} variant={variant} id={section.id} />, "policy");
+    }
+
     case "video": {
       if (clipsOf(c).length === 0) return empty(text(c, "title", "Watch"), "Add a video link in this section and it shows here.", "video");
       return box(<Videos c={c} variant={variant} />, "video");
