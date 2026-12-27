@@ -35,7 +35,6 @@ export function LumenFooter({ site, logo }: { site: PublishedSite; logo: ReactNo
   const { phone, email, address, hours } = site.contact;
   const photos = photosOf(site);
   const insta = site.social.find((s) => s.platform === "instagram");
-  const cells = [0, 1, 2, 3].map((i) => photos[i] ?? null);
   const link = "no-underline hover:underline";
 
   return (
@@ -65,15 +64,15 @@ export function LumenFooter({ site, logo }: { site: PublishedSite; logo: ReactNo
             {ft.showContact && email && <a href={`mailto:${email}`} className={link}>{email}</a>}
           </div>
         )}
-        {ft.showSocial && (
+        {ft.showSocial && photos.length > 0 && (
           <div className="col-span-2 md:col-span-1">
             <strong className={head} style={{ color: "var(--an-tx)" }}>{insta ? "Follow on Instagram" : "Photos"}</strong>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              {cells.map((url, i) => {
+              {photos.map((url, i) => {
                 const pic = (
-                  <div className="hr-pic h-[72px] !rounded-[14px] md:h-[84px]" role={url ? undefined : "img"} aria-label={url ? undefined : "Photo placeholder: your church"}>
+                  <div className="hr-pic h-[72px] !rounded-[14px] md:h-[84px]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {url ? <img src={url} alt="" loading="lazy" className="hr-img" /> : <span>Photo</span>}
+                    <img src={url} alt="" loading="lazy" className="hr-img" />
                   </div>
                 );
                 return insta ? <a key={i} href={insta.url} target="_blank" rel="noopener noreferrer" aria-label="Open Instagram">{pic}</a> : <div key={i}>{pic}</div>;

@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { AiFillPanel } from "./AiFillPanel";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { PagesPanel } from "./builder/PagesPanel";
+import { PublishCheck } from "./PublishCheck";
 import { PublishDialog } from "./PublishDialog";
 import { SharePreview } from "./SharePreview";
 import { DEVICE_WIDTHS, PreviewPane, type Device } from "./builder/PreviewPane";
@@ -83,6 +84,7 @@ export function WebsiteBuilder() {
   const [version, setVersion] = useState(0);
   const [aiOpen, setAiOpen] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [theme, setTheme] = useState<Theme>(startTheme);
   const succeeded = useRef(false);
   const latest = useRef<MySite | null>(null);
@@ -305,7 +307,7 @@ export function WebsiteBuilder() {
   }
 
   function publish() {
-    if (progress.placeholders > 0 && !window.confirm(`${progress.placeholders} ${progress.placeholders === 1 ? "piece of text still has" : "pieces of text still have"} [brackets] in it, and visitors would see them. Publish anyway?`)) return;
+    setChecking(false);
     void run(async () => {
       try {
         return await publishSite();
@@ -383,11 +385,33 @@ export function WebsiteBuilder() {
             </button>
           )}
           <SharePreview />
-          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={publish} className="inline-flex h-10 items-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-5 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">
+          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={() => { endEditing(); setChecking(true); }} className="inline-flex h-10 items-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-5 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">
             {site.publishedAt ? "Publish changes" : "Publish"}
           </button>
         </div>
       </div>
+
+      {checking && (
+        <PublishCheck
+          site={site}
+          busy={busy}
+          onClose={() => setChecking(false)}
+          onPublish={publish}
+          onHide={(ids) => void run(async () => {
+            let last: Awaited<ReturnType<typeof saveSection>> | undefined;
+            for (const id of ids) last = await saveSection(id, { is_visible: false });
+            return last!;
+          }, "Hidden. You can show it again from the page list.")}
+          onFix={(issue) => {
+            setChecking(false);
+            const place = issue.place;
+            if (place.area === "menu" || place.area === "footer") return void barTap(place.area);
+            setPageId(place.pageId);
+            setSelectedId(place.sectionId);
+            setView("settings");
+          }}
+        />
+      )}
 
       {paying && (
         <PublishDialog

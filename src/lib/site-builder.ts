@@ -24,6 +24,8 @@ export type SiteSection = {
   settings: Record<string, boolean | number | string>;
   /** Copies of one part on different pages share a key: fill it in once and every copy shows it. */
   linkKey?: string | null;
+  /** Rows still exactly as the design made them up (sermons, reviews, people…). */
+  sampleRows?: number;
   /** The other pages that show this same part. */
   sharedWith?: string[];
 };

@@ -17,7 +17,33 @@ export const isOn = (section: PublishedSection | undefined, key: string): boolea
 /** An address to a page of this website: the home page is "/". */
 export const pageHref = (site: PublishedSite, key: string, fallback = "/"): string => {
   const page = site.pages.find((p) => p.key === key);
-  return page ? slugHref(site, page.slug) : fallback;
+  if (page) return slugHref(site, page.slug);
+  if (!fallback.startsWith("#")) return fallback;
+  // No page of its own: a "#book" button goes to whichever page has that part, and failing that to where
+  // people can get in touch. A bare "#book" would do nothing when the part is on another page.
+  const place = fallback.slice(1);
+  for (const type of [...(PLACES[place] ?? []), "contact"]) {
+    const holder = site.pages.find((p) => p.sections.some((s) => s.type === type));
+    if (holder) return `${slugHref(site, holder.slug)}#${type === "contact" ? "contact" : place}`;
+  }
+  return fallback;
+};
+
+/** The kinds of section that answer to each built-in "#place" a button can point at, best first. */
+const PLACES: Record<string, string[]> = {
+  about: ["about"],
+  book: ["booking"],
+  books: ["books"],
+  events: ["events"],
+  give: ["give"],
+  lookbook: ["gallery"],
+  menu: ["menu"],
+  quote: ["booking"],
+  services: ["services"],
+  team: ["team"],
+  visit: ["map", "hours", "contact"],
+  watch: ["sermons", "video"],
+  work: ["gallery", "projects"],
 };
 
 /** Where "Shop now" goes: the page whose products list is longest (the home page for new stores), at its list. */

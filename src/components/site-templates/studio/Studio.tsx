@@ -42,7 +42,7 @@ export function Studio({ site, page }: { site: PublishedSite; page: PublishedPag
 /* --------------------------------- pieces --------------------------------- */
 
 const bookHref = (site: PublishedSite, service?: string) => {
-  const base = pageHref(site, "book", "#book");
+  const [base] = pageHref(site, "book", "#book").split("#");
   return service ? `${base}${base.includes("?") ? "&" : "?"}service=${encodeURIComponent(service)}#book` : `${base}#book`;
 };
 

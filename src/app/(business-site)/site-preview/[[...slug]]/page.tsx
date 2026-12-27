@@ -20,7 +20,7 @@ function Message({ title, text }: { title: string; text: string }) {
   );
 }
 
-export default async function Preview({ params }: { params: Promise<{ slug?: string[] }> }) {
+export default async function Preview({ params, searchParams }: { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ check?: string }> }) {
   const { slug } = await params;
   const found = await getDraftSite();
 
@@ -46,5 +46,18 @@ export default async function Preview({ params }: { params: Promise<{ slug?: str
 
   const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products" || s.type === "sale"));
   const site = sells ? await withStoreData(found.site, found.source, found.site.templateKey === "swift" ? 300 : 60) : found.site;
+  // The check before publishing reads this page without showing it: the bars alone, then each part by itself,
+  // so it can tell which part has something unfinished, whichever design draws it.
+  if ((await searchParams).check) {
+    return (
+      <>
+        <div data-rz-chrome="">{renderTemplate(site, { ...page, sections: [] })}</div>
+        {page.sections.map((section) => (
+          <div key={section.id} data-rz-part={section.id}>{renderTemplate(site, { ...page, sections: [section] })}</div>
+        ))}
+      </>
+    );
+  }
+
   return renderTemplate(site, page);
 }

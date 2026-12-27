@@ -54,7 +54,7 @@ export function Muse({ site, page, product, lookup }: { site: PublishedSite; pag
 /* --------------------------------- pieces --------------------------------- */
 
 const bookHref = (site: PublishedSite, service?: string) => {
-  const base = pageHref(site, "book", "#book");
+  const [base] = pageHref(site, "book", "#book").split("#");
   return service ? `${base}${base.includes("?") ? "&" : "?"}service=${encodeURIComponent(service)}#book` : `${base}#book`;
 };
 
