@@ -18,6 +18,7 @@ export type OrderReceipt = {
   delivery: string;
   paid: number;
   fee: number | null;
+  processorFee?: number | null;
   sellerAmount: number | null;
   refunded: number | null;
   paidAt: string | null;

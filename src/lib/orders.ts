@@ -32,10 +32,14 @@ export type Order = {
   items?: OrderItem[] | null;
   itemAmount: number;
   feeAmount?: number; // seller only
+  processorFee?: number; // seller only: Paystack's charge, when the seller covers it
   sellerAmount?: number; // seller only
   deliveryMethod: DeliveryMethod;
   deliveryNote: string | null;
   payment: {
+    /** "paystack": pay in the popup. "transfer": send money to the account below. */
+    method?: "paystack" | "transfer";
+    payUrl?: string | null;
     accountNumber: string;
     bankName: string;
     accountName: string | null;

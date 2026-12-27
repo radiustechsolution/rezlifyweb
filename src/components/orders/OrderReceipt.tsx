@@ -108,6 +108,12 @@ export function OrderReceipt({ id }: { id: string }) {
                 <dt>Rezlify fee</dt>
                 <dd className="tabular-nums">−{naira(r.fee)}</dd>
               </div>
+              {r.processorFee ? (
+                <div className="flex justify-between gap-4 text-muted">
+                  <dt>Paystack charge</dt>
+                  <dd className="tabular-nums">−{naira(r.processorFee)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-4 font-semibold text-brand-700">
                 <dt>You receive</dt>
                 <dd className="tabular-nums">{naira(r.sellerAmount ?? 0)}</dd>

@@ -15,7 +15,7 @@ function accessCodeFrom(url: string): string {
 
 export type PayPopup = {
   /** Opens the payment on top of the page. When it's paid, goes to `back`, which confirms it. */
-  pay: (url: string, back: string) => Promise<void>;
+  pay: (url: string, back: string) => Promise<"paid" | "closed" | "redirected">;
   /** Set when the buyer closed the popup without finishing. */
   waiting: { url: string; back: string } | null;
   clear: () => void;
@@ -26,10 +26,14 @@ export function usePayPopup(): PayPopup {
 
   const pay = useCallback(async (url: string, back: string) => {
     const accessCode = accessCodeFrom(url);
-    if (!accessCode) return window.location.assign(url);
+    if (!accessCode) {
+      window.location.assign(url);
+      return "redirected";
+    }
     const outcome = await openPaystack({ url, accessCode });
     if (outcome === "paid") window.location.assign(back);
     else if (outcome === "closed") setWaiting({ url, back });
+    return outcome;
   }, []);
 
   const clear = useCallback(() => setWaiting(null), []);

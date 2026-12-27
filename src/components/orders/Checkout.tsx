@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePayPopup } from "@/lib/pay-popup";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { formatNaira } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
@@ -17,7 +18,7 @@ const deliveryHints: Record<DeliveryMethod, string> = {
 };
 
 const steps = [
-  { title: "You pay Rezlify", body: "Transfer to a one-time account. The seller doesn't get it yet." },
+  { title: "You pay Rezlify", body: "Your payment comes to us. The seller doesn't get it yet." },
   { title: "You get the item", body: "Meet up or receive delivery, and check it properly." },
   { title: "Seller gets paid", body: "Only when you confirm. Report a problem and we hold the money." },
 ];
@@ -29,12 +30,15 @@ export function Checkout({ listing }: { listing: ListingDetail }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const popup = usePayPopup();
 
   async function submit() {
     setBusy(true);
     setError("");
     try {
       const order = await placeOrder({ listingId: listing.id, delivery, note });
+      // Paystack opens right here. Paid or closed, they end up on the order page.
+      if (order.payment?.payUrl && (await popup.pay(order.payment.payUrl, `/orders/${order.id}?paid=1`)) !== "closed") return;
       router.push(`/orders/${order.id}`);
     } catch (e) {
       if (e instanceof OrderError && e.status === 401) {
@@ -178,7 +182,7 @@ function PayButton({ busy, price, onClick, className }: { busy: boolean; price: 
         className,
       )}
     >
-      {busy ? "Getting payment details…" : `Continue to pay ${formatNaira(price)}`}
+      {busy ? "Opening payment…" : `Continue to pay ${formatNaira(price)}`}
     </button>
   );
 }

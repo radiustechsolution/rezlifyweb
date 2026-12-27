@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { StarPicker, Stars } from "@/components/reviews/Stars";
 import { Badge, ShieldCheck } from "@/components/ui/Badge";
+import { PayWaiting } from "@/components/PayWaiting";
 import { formatNaira } from "@/lib/format";
+import { usePayPopup } from "@/lib/pay-popup";
 import { listingHref } from "@/lib/listing-url";
 import {
   OrderError,
@@ -218,6 +220,7 @@ export function OrderView({ id }: { id: string }) {
             <dl className="space-y-2">
               <Row label={order.items?.length ? `${order.quantity} items` : "Item"}>{formatNaira(order.itemAmount)}</Row>
               {selling && order.feeAmount !== undefined ? <Row label="Rezlify fee">−{formatNaira(order.feeAmount)}</Row> : null}
+              {selling && order.processorFee ? <Row label="Paystack charge">−{formatNaira(order.processorFee)}</Row> : null}
               {selling && order.sellerAmount !== undefined ? (
                 <div className="flex justify-between border-t border-line pt-2">
                   <dt className="font-bold">You receive</dt>
@@ -602,6 +605,8 @@ function PaymentBox({
   const p = order.payment;
   const now = useNow(1000, Boolean(p?.expiresAt));
   const [copied, setCopied] = useState("");
+  const popup = usePayPopup();
+  const [opening, setOpening] = useState(false);
 
   if (!p) {
     return (
@@ -622,6 +627,48 @@ function PaymentBox({
     } catch {
       /* not allowed */
     }
+  }
+
+  if (p.method === "paystack" && p.payUrl) {
+    const url = p.payUrl;
+    const pay = async () => {
+      setOpening(true);
+      await popup.pay(url, `/orders/${order.id}?paid=1`);
+      setOpening(false);
+    };
+    return (
+      <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold tracking-[-0.01em]">Pay for your order</h2>
+            <p className="mt-0.5 text-2xl font-extrabold">{formatNaira(p.amount)}</p>
+          </div>
+          {left !== null ? (
+            <span className={cn("rounded-lg px-2.5 py-1 font-mono text-sm font-bold", expired ? "bg-danger-50 text-danger-600" : "bg-sand text-ink")}>
+              {expired ? "Expired" : mmss(left)}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-muted">
+          <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-brand-500" />
+          Card or bank transfer, on Paystack. Rezlify holds the money until you confirm you have the item.
+        </p>
+        <p className="mt-2 text-xs text-muted">{expired ? "Time ran out. Go back to the item to start again." : "This page updates by itself once your payment arrives."}</p>
+        <div className="mt-4 space-y-2">
+          {!expired ? <PayWaiting popup={popup} /> : null}
+          {!expired && !popup.waiting ? (
+            <button type="button" disabled={opening} onClick={() => void pay()} className="inline-flex h-12 w-full items-center justify-center rounded-[10px] bg-ink px-5 text-[15px] font-bold text-white hover:bg-ink-3 disabled:opacity-60">
+              {opening ? "Opening payment…" : `Pay ${formatNaira(p.amount)}`}
+            </button>
+          ) : null}
+          {order.actions.cancel && !expired ? (
+            <button type="button" onClick={onCancel} className={quiet}>
+              Cancel order
+            </button>
+          ) : null}
+        </div>
+      </section>
+    );
   }
 
   return (
