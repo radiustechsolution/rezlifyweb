@@ -60,6 +60,8 @@ export type BookingInvoice = {
   charge: number;
   customerTotal: number;
   fee: number | null;
+  /** Paystack's charge, when the artisan covers it. */
+  processorFee?: number | null;
   artisanAmount: number | null;
   sentAt: string | null;
 };
@@ -100,6 +102,9 @@ export type DeliveryUploadUrl = { url: string; expiresAt: string; maxFiles: numb
 
 /** Where the customer transfers to, while the invoice waits to be paid. */
 export type BookingPaymentAccount = {
+  /** "paystack": paid in Paystack's window. "transfer": into the account below. */
+  method?: "paystack" | "transfer";
+  payUrl?: string | null;
   accountNumber: string;
   bankName: string;
   accountName: string;
@@ -215,6 +220,8 @@ export type BookingReceipt = {
   charge: number;
   paid: number;
   fee: number | null;
+  /** Paystack's charge, when the artisan covers it. */
+  processorFee?: number | null;
   artisanAmount: number | null;
   refunded: number | null;
   paidAt: string | null;
@@ -241,6 +248,7 @@ export type BookingContract = {
   charge: number;
   customerTotal: number;
   fee: number | null;
+  processorFee?: number | null;
   providerAmount: number | null;
   quotedAt: string | null;
   acceptedAt: string;

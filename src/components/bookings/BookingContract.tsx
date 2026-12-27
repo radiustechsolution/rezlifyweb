@@ -158,6 +158,12 @@ export function BookingContract({ id }: { id: string }) {
                   <dt>Rezlify fee</dt>
                   <dd className="tabular-nums">−{naira(c.fee)}</dd>
                 </div>
+                {c.processorFee ? (
+                  <div className="flex justify-between gap-4 text-muted">
+                    <dt>Paystack charge</dt>
+                    <dd className="tabular-nums">−{naira(c.processorFee)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between gap-4 font-semibold text-brand-700">
                   <dt>Provider receives</dt>
                   <dd className="tabular-nums">{naira(c.providerAmount ?? 0)}</dd>

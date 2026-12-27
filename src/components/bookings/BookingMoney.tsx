@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChangeForm, DeliveryHistory, HandOverForm } from "@/components/bookings/BookingDelivery";
+import { PayWaiting } from "@/components/PayWaiting";
 import { disputeReasons, dueLabel, naira, type Booking, type BookingTerms } from "@/lib/bookings";
+import { usePayPopup, type PayPopup } from "@/lib/pay-popup";
 import { cn } from "@/lib/utils";
 
 const DEV = process.env.NODE_ENV !== "production";
@@ -31,6 +33,9 @@ async function post(id: string, action: MoneyAction, body: object = {}) {
   return { booking: data.data, message: data.message ?? "Saved." };
 }
 
+/** Where the customer lands after paying, so the page asks whether it arrived. */
+const paidBack = (id: string) => `/account/bookings?tab=mine&booking=${id}&paid=1`;
+
 const dateTime = new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
 
 /**
@@ -48,6 +53,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
   // Online work (and any professional's) is handed over through Rezlify rather than just marked done.
   const handsOver = b.mode === "online" || b.termsRequired;
   const delivered = b.deliveries.length > 0;
+  const popup = usePayPopup();
 
   async function run(action: MoneyAction, body: object = {}) {
     setBusy(action);
@@ -56,12 +62,22 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
       const { booking, message } = await post(b.id, action, body);
       setOpen(null);
       onUpdated(booking, message);
+      // On Paystack the payment window opens straight away.
+      if (action === "pay" && booking.payment?.payUrl) await popup.pay(booking.payment.payUrl, paidBack(booking.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(null);
     }
   }
+
+  // Just back from paying: look once, rather than wait for the notice.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("paid") === "1" && q.get("booking") === b.id && b.can.pay) void refresh();
+    // Only when this booking first shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** "I've paid": look again (the payment is confirmed in the background when it arrives). */
   async function refresh() {
@@ -71,7 +87,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
       const res = await fetch(`/api/bookings/${b.id}`, { headers: { Accept: "application/json" }, cache: "no-store" });
       const data = (await res.json()) as { data?: Booking };
       if (!res.ok || !data.data) throw new Error();
-      onUpdated(data.data, data.data.status === "paid" ? "Payment received. Thank you!" : "We haven't received it yet. Transfers can take a few minutes.");
+      onUpdated(data.data, data.data.status === "paid" ? "Payment received. Thank you!" : "We haven't received it yet. It can take a few minutes.");
     } catch {
       setError("We couldn't check right now. Please try again.");
     } finally {
@@ -119,7 +135,11 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
       {/* Customer: pay. */}
       {b.can.pay ? (
         b.payment ? (
-          <PayBox booking={b} busy={busy} onSimulate={() => void run("simulate-payment")} onRefresh={() => void refresh()} />
+          b.payment.method === "paystack" && b.payment.payUrl ? (
+            <PaystackBox booking={b} popup={popup} busy={busy} onRefresh={() => void refresh()} />
+          ) : (
+            <PayBox booking={b} busy={busy} onSimulate={() => void run("simulate-payment")} onRefresh={() => void refresh()} />
+          )
         ) : (
           <div>
             {mustAgree ? (
@@ -136,7 +156,7 @@ export function BookingMoney({ booking: b, onUpdated }: { booking: Booking; onUp
               onClick={() => void run("pay", mustAgree ? { accept_terms: true } : {})}
               className={cn(dark, "w-full sm:w-auto")}
             >
-              {busy === "pay" ? "Getting account…" : mustAgree ? `Agree and pay ${naira(b.invoice?.customerTotal ?? 0)}` : `Pay ${naira(b.invoice?.customerTotal ?? 0)}`}
+              {busy === "pay" ? "Opening payment…" : mustAgree ? `Agree and pay ${naira(b.invoice?.customerTotal ?? 0)}` : `Pay ${naira(b.invoice?.customerTotal ?? 0)}`}
             </button>
             <p className="mt-2 text-xs text-muted">Your money is held by Rezlify. {b.shop.name} is only paid after you confirm the job is done.</p>
           </div>
@@ -323,6 +343,12 @@ function InvoiceView({ booking: b }: { booking: Booking }) {
               <dt>Rezlify fee</dt>
               <dd className="tabular-nums">−{naira(inv.fee)}</dd>
             </div>
+            {inv.processorFee ? (
+              <div className="flex justify-between gap-4 text-muted">
+                <dt>Paystack charge</dt>
+                <dd className="tabular-nums">−{naira(inv.processorFee)}</dd>
+              </div>
+            ) : null}
             <div className="flex justify-between gap-4 font-semibold text-brand-700">
               <dt>You receive</dt>
               <dd className="tabular-nums">{naira(inv.artisanAmount ?? 0)}</dd>
@@ -431,7 +457,7 @@ function InvoiceForm({
         <span>Total</span>
         <span className="tabular-nums">{naira(total)}</span>
       </div>
-      <p className="mt-1.5 text-xs text-muted">Rezlify&apos;s small fee comes off what you receive. You&apos;ll see the exact amount after sending.</p>
+      <p className="mt-1.5 text-xs text-muted">Rezlify&apos;s small fee and any payment charge come off what you receive. You&apos;ll see the exact amounts after sending.</p>
 
       {withTerms ? (
         <TermsFields terms={terms} setTerms={setTerms} required={b.termsRequired} onRemove={b.termsRequired ? undefined : () => setWithTerms(false)} />
@@ -662,6 +688,36 @@ function TermsView({ terms: t, viewer }: { terms: BookingTerms; viewer: Booking[
 }
 
 /* ---------------------------------- paying --------------------------------- */
+
+function PaystackBox({ booking: b, popup, busy, onRefresh }: { booking: Booking; popup: PayPopup; busy: MoneyAction | null; onRefresh: () => void }) {
+  const p = b.payment!;
+  const [opening, setOpening] = useState(false);
+
+  async function pay() {
+    setOpening(true);
+    await popup.pay(p.payUrl!, paidBack(b.id));
+    setOpening(false);
+  }
+
+  return (
+    <div className="space-y-2">
+      <PayWaiting popup={popup} />
+      {!popup.waiting ? (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={opening} onClick={() => void pay()} className={cn(dark, "w-full sm:w-auto")}>
+              {opening ? "Opening payment…" : `Pay ${naira(p.amount)}`}
+            </button>
+            <button type="button" disabled={busy !== null} onClick={onRefresh} className={cn(outline, "w-full sm:w-auto")}>
+              {busy === "pay" ? "Checking…" : "I've paid, check"}
+            </button>
+          </div>
+          <p className="text-xs text-muted">Pay with card, bank transfer or USSD on Paystack. Your money is held by Rezlify and {b.shop.name} is only paid after you confirm the job is done.</p>
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 function PayBox({ booking: b, busy, onSimulate, onRefresh }: { booking: Booking; busy: MoneyAction | null; onSimulate: () => void; onRefresh: () => void }) {
   const p = b.payment!;
