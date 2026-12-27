@@ -71,7 +71,7 @@ function loadPaystack(): Promise<new () => Pop> {
  * Opens Paystack's payment window on top of the page. Resolves "paid" when they finish, "closed" if they close it.
  * If the window can't load (blocked, offline), sends them to Paystack's own page instead; they come back to the callback address.
  */
-export async function openPaystack(p: PublishPayment): Promise<"paid" | "closed" | "redirected"> {
+export async function openPaystack(p: Partial<PublishPayment> & Pick<PublishPayment, "url" | "accessCode">): Promise<"paid" | "closed" | "redirected"> {
   let Pop: new () => Pop;
   try {
     Pop = await loadPaystack();
@@ -80,7 +80,12 @@ export async function openPaystack(p: PublishPayment): Promise<"paid" | "closed"
     return "redirected";
   }
   return new Promise((resolve) => {
-    new Pop().resumeTransaction(p.accessCode, { onSuccess: () => resolve("paid"), onCancel: () => resolve("closed"), onError: () => resolve("closed") });
+    try {
+      new Pop().resumeTransaction(p.accessCode, { onSuccess: () => resolve("paid"), onCancel: () => resolve("closed"), onError: () => resolve("closed") });
+    } catch {
+      window.location.assign(p.url);
+      resolve("redirected");
+    }
   });
 }
 

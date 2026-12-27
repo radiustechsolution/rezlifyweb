@@ -1,5 +1,7 @@
 "use client";
 
+import { PayWaiting } from "@/components/PayWaiting";
+import { usePayPopup } from "@/lib/pay-popup";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useSessionStatus } from "@/lib/session";
@@ -193,15 +195,19 @@ export function BookEditor({ id }: { id: number }) {
     }
   }
 
+  const popup = usePayPopup();
+
   async function pay() {
     setPaying(true);
+    popup.clear();
     setError("");
     try {
       await settle();
       const started = await startPublish(id);
-      window.location.assign(started.url);
+      await popup.pay(started.url, `${window.location.pathname}?paid=${started.reference}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The payment could not be started.");
+    } finally {
       setPaying(false);
     }
   }
@@ -542,7 +548,8 @@ export function BookEditor({ id }: { id: number }) {
           <button type="button" onClick={() => void recheck()} className={smallButton}>Check again</button>
         </div>
       )}
-      {offer && !book.paid && (
+      {popup.waiting && !book.paid && <div className="shrink-0"><PayWaiting popup={popup} /></div>}
+      {offer && !book.paid && !popup.waiting && (
         <div className="shrink-0 space-y-3 rounded-[14px] border border-line bg-card p-4 shadow-card">
           <h2 className="m-0 text-[15px] font-extrabold">Publish this book for ₦{book.price.toLocaleString()}</h2>
           <p className="m-0 text-[13px] text-muted">You pay once, for this book, on Paystack. Publishing unlocks the print-ready PDF with your cover, and you can keep editing the book afterwards. The PDF always shows your latest version. It also gives you a share link that opens a reader on any phone, with an optional PIN. A Books section for your website is planned next.</p>

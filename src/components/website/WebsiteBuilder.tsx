@@ -322,7 +322,7 @@ export function WebsiteBuilder() {
   return (
     <div className={cn("flex h-dvh flex-col gap-2 overflow-hidden bg-sand p-2 text-ink sm:gap-3 sm:p-3", theme === "dark" && "builder-dark")}>
       {/* Top bar */}
-      <div className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 shadow-card lg:grid-cols-[1fr_auto_1fr]">
+      <div className="grid shrink-0 grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_auto] sm:gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 shadow-card lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/account/websites" aria-label="Back to your websites" title="Back to your websites" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand">
             <Ico name="back" />
@@ -350,8 +350,9 @@ export function WebsiteBuilder() {
           <span className="text-[13px] tabular-nums text-muted">{DEVICE_WIDTHS[device]} <span className="text-subtle">px</span></span>
         </div>
 
-        <div className="flex items-center justify-end gap-2">
-          <div className="inline-flex rounded-[12px] bg-sand p-1" role="group" aria-label="Undo and redo">
+        {/* On a phone the tools get their own row, so they never cover the back button. */}
+        <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+          <div className="mr-auto inline-flex rounded-[12px] bg-sand p-1 sm:mr-0" role="group" aria-label="Undo and redo">
             <button type="button" disabled={busy || history.undo === 0} onClick={() => stepHistory("undo")} aria-label="Undo" title="Undo (Ctrl+Z)" className="flex size-9 items-center justify-center rounded-[9px] text-ink hover:bg-card disabled:opacity-35 disabled:hover:bg-transparent">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
             </button>
@@ -385,8 +386,8 @@ export function WebsiteBuilder() {
             </button>
           )}
           <SharePreview />
-          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={() => { endEditing(); setChecking(true); }} className="inline-flex h-10 items-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-5 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50">
-            {site.publishedAt ? "Publish changes" : "Publish"}
+          <button type="button" disabled={busy || (!!site.publishedAt && !site.hasUnpublishedChanges)} onClick={() => { endEditing(); setChecking(true); }} className="inline-flex h-10 items-center rounded-[12px] bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50 sm:px-5">
+            Publish{site.publishedAt ? <span className="hidden sm:inline">&nbsp;changes</span> : null}
           </button>
         </div>
       </div>

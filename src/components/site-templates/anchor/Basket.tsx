@@ -1,5 +1,7 @@
 "use client";
 
+import { PayWaiting } from "@/components/PayWaiting";
+import { usePayPopup } from "@/lib/pay-popup";
 import { cardFeeOn } from "@/lib/card-fee";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -17,7 +19,7 @@ import type { PublishedProduct } from "@/lib/server/sites";
 import { cn } from "@/lib/utils";
 import { choiceText, dayText, deltaText, money, perUnit } from "./helpers";
 
-type View = "basket" | "checkout" | "done";
+type View = "basket" | "checkout" | "pay" | "done";
 
 type Ctx = {
   enabled: boolean;
@@ -266,6 +268,7 @@ function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slot
   const [placed, setPlaced] = useState<{ order: PlacedOrder | null; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const popup = usePayPopup();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -301,7 +304,7 @@ function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slot
       <button type="button" aria-label="Close basket" className="absolute inset-0 cursor-default bg-black/60" onClick={onClose} />
       <div className="relative flex h-full w-full max-w-[460px] flex-col overflow-y-auto border-l" style={{ background: "var(--an-bg)", color: "var(--an-tx)", ...lineBorder }}>
         <div className="flex items-center justify-between gap-3 border-b p-4 md:p-5" style={lineBorder}>
-          <h2 className="an-big m-0 text-[34px] leading-none">{view === "checkout" ? "Checkout" : view === "done" ? "Thank you" : "Basket"}</h2>
+          <h2 className="an-big m-0 text-[34px] leading-none">{view === "checkout" ? "Checkout" : view === "done" ? "Thank you" : view === "pay" ? "Payment" : "Basket"}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 items-center justify-center rounded-full border-[1.5px] text-xl" style={lineBorder}>×</button>
         </div>
 
@@ -358,9 +361,12 @@ function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slot
             onBack={() => setView("basket")}
             onPlace={async (data) => {
               const result = await placeOrder(site, data);
-              // Paying online: off to Paystack. They come back to their order page.
-              if (result.paymentUrl) {
-                window.location.href = result.paymentUrl;
+              // Paying online: Paystack opens on top of the page. Once paid, they land on their order page.
+              if (result.paymentUrl && result.order) {
+                setPlaced(result);
+                setBasket(EMPTY_BASKET);
+                setView("pay");
+                await popup.pay(result.paymentUrl, `/shop/order?code=${encodeURIComponent(result.order.code)}`);
                 return;
               }
               setPlaced(result);
@@ -368,6 +374,13 @@ function Panel({ site, slots, basket, setBasket, onClose }: { site: string; slot
               setView("done");
             }}
           />
+        )}
+
+        {view === "pay" && (
+          <div className="flex flex-1 flex-col gap-4 p-4 md:p-5">
+            <p className="m-0 text-base leading-[1.6]">Order <strong>{placed?.order?.code}</strong> is waiting for your payment.</p>
+            <PayWaiting popup={popup} style={accentBg} />
+          </div>
         )}
 
         {view === "done" && (

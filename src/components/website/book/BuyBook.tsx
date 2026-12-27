@@ -1,5 +1,7 @@
 "use client";
 
+import { PayWaiting } from "@/components/PayWaiting";
+import { usePayPopup } from "@/lib/pay-popup";
 import { useEffect, useState } from "react";
 import { Stars } from "./Stars";
 import { checkSale, fetchOffer, naira, nairaFromKobo, startBuying, type BookOffer, type SaleCheck } from "@/lib/book-sales";
@@ -48,6 +50,10 @@ export function BuyBook({ token, paid }: { token: string; paid: string | null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paid]);
 
+  const popup = usePayPopup();
+  const forgetPayment = popup.clear;
+  useEffect(() => forgetPayment(), [name, email, applied, forgetPayment]);
+
   async function buy(e: React.FormEvent) {
     e.preventDefault();
     if (phase.k !== "offer") return;
@@ -55,10 +61,11 @@ export function BuyBook({ token, paid }: { token: string; paid: string | null })
     setBusy(true);
     setError("");
     try {
-      const { url } = await startBuying(token, { name: name.trim(), email: email.trim(), code: applied?.code });
-      window.location.assign(url);
+      const { url, reference } = await startBuying(token, { name: name.trim(), email: email.trim(), code: applied?.code });
+      await popup.pay(url, `${window.location.pathname}?paid=${reference}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The payment could not be started.");
+    } finally {
       setBusy(false);
     }
   }
@@ -122,7 +129,8 @@ export function BuyBook({ token, paid }: { token: string; paid: string | null })
               </label>
               {error && <p role="alert" className="m-0 text-sm font-semibold">{error}</p>}
               {offer.hasCodes && <CodeBox token={token} price={offer.price} applied={applied} onApplied={setApplied} />}
-              <button type="submit" disabled={busy} className={primary}>{busy ? "Opening Paystack…" : `Buy for ${applied ? nairaFromKobo(applied.final) : naira(offer.price)}`}</button>
+              <PayWaiting popup={popup} />
+              <button type="submit" hidden={!!popup.waiting} disabled={busy} className={primary}>{busy ? "Opening Paystack…" : `Buy for ${applied ? nairaFromKobo(applied.final) : naira(offer.price)}`}</button>
               <p className="m-0 text-[12px] text-muted">You pay on Paystack, with a card or bank transfer. When it is done you can download the book as a PDF straight away.</p>
             </form>
           )}

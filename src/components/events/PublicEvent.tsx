@@ -1,5 +1,7 @@
 "use client";
 
+import { PayWaiting } from "@/components/PayWaiting";
+import { usePayPopup } from "@/lib/pay-popup";
 import QRCode from "qrcode";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -289,8 +291,15 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
     } catch {}
   }, [who, answers, draftKey]);
 
+  // A changed form is a new payment: forget the one left unfinished.
+  const popup = usePayPopup();
+  const forgetPayment = popup.clear;
+  useEffect(() => forgetPayment(), [who, answers, ticketId, others, guests, forgetPayment]);
+
   async function send(e: FormEvent) {
     e.preventDefault();
+    // Pressing Enter again with the same details carries on with the same payment.
+    if (popup.waiting) return void popup.pay(popup.waiting.url, popup.waiting.back);
     setBusy(true);
     setError("");
     try {
@@ -307,7 +316,7 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
       if (res.status === 429) throw new Error("Too many tries from your network. Wait a minute, then try again.");
       if (!res.ok) throw new Error((Object.values(body?.errors ?? {})[0] as string[] | undefined)?.[0] ?? body?.message ?? "That did not send. Please try again.");
       // Paid tickets go to Paystack; what was typed stays until the payment is confirmed.
-      if (body?.pay_url) return window.location.assign(body.pay_url);
+      if (body?.pay_url) return await popup.pay(body.pay_url, `${window.location.pathname}?paid=${body.reference}`);
       try {
         window.localStorage.removeItem(draftKey);
       } catch {}
@@ -387,7 +396,8 @@ export function RegisterForm({ event, p, jump, flat, onDone }: { event: EventVie
       {isEvent && <p className="m-0 text-[13px]" style={{ color: p.soft }}>Bring a valid ID. You may be asked for it before you are let in. Got a ticket from someone else? <a href={CHECK_HREF} target="_blank" rel="noopener" className="underline">Check it</a>.</p>}
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} className="absolute -left-[9999px]" />
       {error && <p role="alert" className="m-0 text-sm font-bold" style={{ color: p.dark ? "#ffb4ab" : "#b3261e" }}>{error}</p>}
-      <button type="submit" disabled={busy} className="h-14 rounded-full text-[16px] font-extrabold disabled:opacity-50" style={{ background: p.accent, color: p.onAccent }}>
+      <PayWaiting popup={popup} style={{ background: p.accent, color: p.onAccent }} />
+      <button type="submit" hidden={!!popup.waiting} disabled={busy} className="h-14 rounded-full text-[16px] font-extrabold disabled:opacity-50" style={{ background: p.accent, color: p.onAccent }}>
         {busy ? "Sending…" : price ? `Pay ${naira(price * (1 + (groups ? others.length : 0)))}` : isEvent ? "Complete registration" : "Send"}
       </button>
       <p className="m-0 text-center text-[12px]" style={{ color: p.soft }}>What you enter goes to the organiser. Never share passwords or PINs.</p>

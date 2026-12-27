@@ -1,5 +1,7 @@
 "use client";
 
+import { PayWaiting } from "@/components/PayWaiting";
+import { usePayPopup } from "@/lib/pay-popup";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { buyGalleryPack, fetchGalleryPacks, type Gallery, type GalleryPacks } from "@/lib/site-galleries";
@@ -36,14 +38,18 @@ export function AddRoom({ gallery, onClose }: { gallery: Gallery; onClose: () =>
     };
   }, [onClose]);
 
+  const popup = usePayPopup();
+
   async function buy(key: string) {
+    popup.clear();
     setBusy(key);
     setError("");
     try {
-      const { url } = await buyGalleryPack(gallery.id, key);
-      window.location.assign(url);
+      const { url, reference } = await buyGalleryPack(gallery.id, key);
+      await popup.pay(url, `${window.location.pathname}?pack=${reference}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't start the payment. Please try again.");
+    } finally {
       setBusy(null);
     }
   }
@@ -66,6 +72,8 @@ export function AddRoom({ gallery, onClose }: { gallery: Gallery; onClose: () =>
         </div>
 
         {error ? <p role="alert" className="mt-4 rounded-[12px] bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{error}</p> : null}
+
+        {popup.waiting && <div className="mt-4"><PayWaiting popup={popup} /></div>}
 
         {!packs && !error ? <p className="mt-6 text-center text-sm text-muted">Loading the packs…</p> : null}
 
