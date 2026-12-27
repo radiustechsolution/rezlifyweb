@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { answerRefund, fetchRefunds, naira, refundAll, type OwnerEvent, type Person, type RefundRequest } from "@/lib/events";
 import { btn, card, primary, problem } from "./ui";
+import { useActingAs } from "@/lib/team";
 
 type Done = (message: string) => void;
 type Failed = (message: string) => void;
@@ -12,6 +13,8 @@ export function OrganiserRefunds({ event, tick, onDone, onError }: { event: Owne
   const [requests, setRequests] = useState<RefundRequest[]>([]);
   const [held, setHeld] = useState(0);
   const [busy, setBusy] = useState(false);
+  // Sending money back is the owner's alone.
+  const team = useActingAs();
 
   useEffect(() => {
     let live = true;
@@ -51,16 +54,16 @@ export function OrganiserRefunds({ event, tick, onDone, onError }: { event: Owne
               <p className="m-0 font-bold">{r.name}</p>
               <p className="m-0 text-[13px] text-muted">{[r.phone, r.email, r.ticket, r.quantity > 1 ? `${r.quantity} people` : null, `paid ${naira(r.paidNaira)}`].filter(Boolean).join(" · ")}</p>
               <p className="m-0 text-sm">{r.reason}</p>
-              <div className="flex flex-wrap gap-2">
+              {!team && <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={busy} className={primary} onClick={() => { if (window.confirm(`Send ${naira(r.refundNaira)} back to ${r.name}? ${event.kind === "event" ? "Their ticket stops working." : ""}`)) void act(() => answerRefund(event.id, r.id, true)); }}>Refund {naira(r.refundNaira)}</button>
                 <button type="button" disabled={busy} className={btn} onClick={() => { if (window.confirm(`Decline ${r.name}'s request?`)) void act(() => answerRefund(event.id, r.id, false)); }}>Decline</button>
-              </div>
+              </div>}
             </div>
           ))}
-          <p className="m-0 text-[13px] text-muted">Each person&apos;s money stays with us until you answer. Paystack&apos;s charge is not returned to the buyer.</p>
+          <p className="m-0 text-[13px] text-muted">{team ? "Only the owner can refund or decline these." : "Each person\u2019s money stays with us until you answer. Paystack\u2019s charge is not returned to the buyer."}</p>
         </section>
       )}
-      {held > 0 && (
+      {held > 0 && !team && (
         <details className="text-[13px]">
           <summary className="cursor-pointer font-bold">{event.kind === "event" ? "Cancelled the event?" : "Need to refund everyone?"}</summary>
           <p className="m-0 my-2 text-muted">This closes registration and sends back every payment we still hold ({held}). Each buyer gets what they paid less Paystack&apos;s charge. It can&apos;t be undone.</p>
@@ -74,6 +77,7 @@ export function OrganiserRefunds({ event, tick, onDone, onError }: { event: Owne
 /** Under one person in the list: what they paid, and a refund while we still hold the money. */
 export function PersonPayment({ event, person, onDone, onError }: { event: OwnerEvent; person: Person; onDone: Done; onError: Failed }) {
   const [busy, setBusy] = useState(false);
+  const team = useActingAs();
   const pay = person.payment;
   if (!pay) return null;
 
@@ -95,7 +99,7 @@ export function PersonPayment({ event, person, onDone, onError }: { event: Owner
   return (
     <p className="m-0 mt-1.5 flex flex-wrap items-center gap-x-3 text-[13px] font-semibold">
       <span>{words}</span>
-      {pay.refundable && pay.state !== "refunded" && !person.checkedInAt && <button type="button" disabled={busy} className="underline disabled:opacity-50" onClick={() => void refund()}>Refund</button>}
+      {!team && pay.refundable && pay.state !== "refunded" && !person.checkedInAt && <button type="button" disabled={busy} className="underline disabled:opacity-50" onClick={() => void refund()}>Refund</button>}
     </p>
   );
 }

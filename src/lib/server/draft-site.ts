@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { camelKeys } from "@/lib/camel";
 import { API_URL, TOKEN_COOKIE } from "./laravel";
+import { teamHeaders } from "./team";
 import { draftSource, type SliceSource } from "./store-data";
 import type { PublishedSite } from "./sites";
 
@@ -25,6 +26,8 @@ export async function getDraftSite(): Promise<DraftLookup> {
   // The website being worked on (a business can have several); none means the oldest.
   const chosen = jar.get("rz_site")?.value ?? "";
   const authHeaders: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${token}`, ...(/^[0-9A-Za-z]{26}$/.test(chosen) ? { "X-Site": chosen } : {}) };
+
+  Object.assign(authHeaders, await teamHeaders());
 
   let res: Response;
   try {

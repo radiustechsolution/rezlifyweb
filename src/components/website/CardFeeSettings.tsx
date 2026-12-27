@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { call, json } from "@/lib/site-builder";
+import { useActingAs } from "@/lib/team";
 import { cn } from "@/lib/utils";
 
 type Payer = "business" | "customer";
@@ -16,6 +17,8 @@ type State = { payer: Payer; online: boolean; hasAccount: boolean; live: boolean
 
 /** Whether customers can pay online, and who pays Paystack's card charge. Applies to orders placed from now on. */
 export function CardFeeSettings() {
+  // Money settings are the owner's alone.
+  const team = useActingAs();
   const [state, setState] = useState<State | null>(null);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,6 +47,7 @@ export function CardFeeSettings() {
     }
   }
 
+  if (team) return null;
   if (!state) return problem ? <p role="alert" className="mt-4 text-sm text-red-600">{problem}</p> : null;
 
   return (

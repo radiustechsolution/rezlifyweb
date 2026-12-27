@@ -7,6 +7,7 @@ import { styleOf, toneOf } from "@/lib/ticket-image";
 import { removeLogoBackground } from "@/lib/logo-bg";
 import { ACCENTS, checkShortLink, DESIGNS, eventLink, removeEvent, removeImage, saveEvent, uploadImage, type OwnerEvent, type Question, type QuestionType, type Theme, type Ticket, naira } from "@/lib/events";
 import { studioHref } from "@/lib/studio-host";
+import { useActingAs } from "@/lib/team";
 import { shrinkImage } from "@/lib/shrink-image";
 import { cn } from "@/lib/utils";
 import { EventHero, paint } from "./EventDesigns";
@@ -69,6 +70,7 @@ function Switch({ title, hint, on, onChange }: { title: string; hint?: ReactNode
 }
 
 export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; onSaved: (message: string) => Promise<void>; onDeleted: () => Promise<void> }) {
+  const team = useActingAs();
   const [f, setF] = useState({
     title: event.title,
     subtitle: event.subtitle ?? "",
@@ -722,7 +724,7 @@ export function EventEditor({ event, onSaved, onDeleted }: { event: OwnerEvent; 
                   {event.status !== "draft" && <a className="rounded-[8px] px-3 py-2 text-sm font-semibold hover:bg-sand" href={eventLink(event.slug)} target="_blank" rel="noopener">View page</a>}
                   {event.status === "open" && <button type="button" disabled={busy || linkBlocked} className="rounded-[8px] px-3 py-2 text-left text-sm font-semibold hover:bg-sand" onClick={() => void save("closed")}>{isEvent ? "Close registration" : "Stop responses"}</button>}
                   {event.status !== "open" && nextStep && <button type="button" disabled={busy || linkBlocked} className="rounded-[8px] px-3 py-2 text-left text-sm font-semibold hover:bg-sand" onClick={() => void save("open")}>{event.status === "closed" ? "Reopen now" : "Publish now"}</button>}
-                  {event.registered === 0 && <button type="button" disabled={busy} className="rounded-[8px] px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-sand" onClick={() => { if (window.confirm("Delete this for good?")) void removeEvent(event.id).then(onDeleted).catch((e) => setError(problem(e))); }}>Delete</button>}
+                  {!team && event.registered === 0 && <button type="button" disabled={busy} className="rounded-[8px] px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-sand" onClick={() => { if (window.confirm("Delete this for good?")) void removeEvent(event.id).then(onDeleted).catch((e) => setError(problem(e))); }}>Delete</button>}
                 </div>
               </details>
             </div>

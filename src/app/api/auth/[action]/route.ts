@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { TOKEN_COOKIE, clientIp, laravel } from "@/lib/server/laravel";
 import { clearTokenCookie, setTokenCookie } from "@/lib/server/token-cookie";
+import { forgetTeam } from "@/lib/server/team";
 
 /**
  * The browser talks to these routes; they talk to Laravel.
@@ -11,6 +12,8 @@ import { clearTokenCookie, setTokenCookie } from "@/lib/server/token-cookie";
  *   POST /api/auth/login     { email, password }
  *   POST /api/auth/register  { name, email, phone?, password }
  *   POST /api/auth/google    { credential }
+ *   POST /api/auth/two-step         { challenge, code }   when sign-in codes are on
+ *   POST /api/auth/two-step-resend  { challenge }
  *   GET  /api/auth/me
  *   POST /api/auth/logout
  *   POST /api/auth/forgot-password  { email }
@@ -19,7 +22,7 @@ import { clearTokenCookie, setTokenCookie } from "@/lib/server/token-cookie";
 
 type Ctx = { params: Promise<{ action: string }> };
 
-const SIGN_IN_ACTIONS = new Set(["login", "register", "google"]);
+const SIGN_IN_ACTIONS = new Set(["login", "register", "google", "two-step"]);
 const PASSWORD_ACTIONS = new Set(["forgot-password", "reset-password"]);
 
 async function readJson(res: Response) {
@@ -37,12 +40,23 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const { action } = await params;
   const jar = await cookies();
 
+  if (action === "two-step-resend") {
+    const body = await request.json().catch(() => ({}));
+    try {
+      const res = await laravel("/auth/two-step/resend", { method: "POST", body, ip: clientIp(request.headers) });
+      return NextResponse.json(await readJson(res), { status: res.status });
+    } catch {
+      return unreachable();
+    }
+  }
+
   if (action === "logout") {
     const token = jar.get(TOKEN_COOKIE)?.value;
     if (token) {
       await laravel("/auth/logout", { method: "POST", token }).catch(() => null);
     }
     await clearTokenCookie();
+    await forgetTeam();
     return NextResponse.json({ ok: true });
   }
 
@@ -81,7 +95,12 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     return NextResponse.json(data, { status: res.status });
   }
 
+  // The password was right, but this account also wants the emailed code. No sign-in yet.
+  if (data.two_step) return NextResponse.json({ twoStep: true, challenge: data.challenge, email: data.email });
+
   await setTokenCookie(data.token);
+  // Whoever signed in starts on their own account.
+  await forgetTeam();
   return NextResponse.json({ user: data.user }, { status: res.status });
 }
 

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 const PATHS: Record<string, ReactNode> = {
   ticket: <path d="M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4zM14 8v2M14 14v2" />,
   home: <path d="M4 11l8-7 8 7M6 10v10h12V10" />,
+  users: <><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19a5.5 5.5 0 0111 0M16 6.2a3 3 0 010 5.6M17.5 14.5a5 5 0 013 4.5" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3" /></>,
   photo: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01" /></>,
   video: <><rect x="3" y="7" width="12" height="10" rx="2" /><path d="M15 11l6-3v8l-6-3" /></>,

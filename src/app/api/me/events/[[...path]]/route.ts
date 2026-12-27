@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { API_URL, TOKEN_COOKIE } from "@/lib/server/laravel";
 import { forwardToLaravel } from "@/lib/server/proxy";
+import { teamHeaders } from "@/lib/server/team";
 
 /** The organiser's forms and events, passed on to the API with their sign-in. */
 type Ctx = { params: Promise<{ path?: string[] }> };
@@ -24,7 +25,7 @@ async function pass(request: NextRequest, { params }: Ctx) {
   if (rest.endsWith("/logo-file")) {
     const token = (await cookies()).get(TOKEN_COOKIE)?.value;
     if (!token) return NextResponse.json({ message: "Please sign in to continue." }, { status: 401 });
-    const event = await fetch(`${API_URL}/me/events/${rest.split("/")[0]}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store" });
+    const event = await fetch(`${API_URL}/me/events/${rest.split("/")[0]}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(await teamHeaders()) }, cache: "no-store" });
     const url = event.ok ? (await event.json())?.data?.logo_url : null;
     const file = url ? await fetch(new URL(url, API_URL), { cache: "no-store" }) : null;
     const type = file?.headers.get("content-type") ?? "";
@@ -36,7 +37,7 @@ async function pass(request: NextRequest, { params }: Ctx) {
   if (rest.endsWith(".csv")) {
     const token = (await cookies()).get(TOKEN_COOKIE)?.value;
     if (!token) return NextResponse.json({ message: "Please sign in to continue." }, { status: 401 });
-    const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: "text/csv" }, cache: "no-store" });
+    const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: "text/csv", ...(await teamHeaders()) }, cache: "no-store" });
     if (!res.ok) return NextResponse.json({ message: "We couldn't make the file." }, { status: res.status });
     return new NextResponse(res.body, {
       headers: { "Content-Type": "text/csv; charset=UTF-8", "Content-Disposition": res.headers.get("content-disposition") ?? 'attachment; filename="registrations.csv"' },

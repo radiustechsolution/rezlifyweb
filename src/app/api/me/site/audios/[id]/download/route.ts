@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { API_URL, TOKEN_COOKIE, clientIp } from "@/lib/server/laravel";
+import { teamHeaders } from "@/lib/server/team";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
   if (!token) return NextResponse.json({ message: "Please sign in to continue." }, { status: 401 });
 
   const file = request.nextUrl.searchParams.get("file") === "original" ? "original" : "play";
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: "*/*" };
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: "*/*", ...(await teamHeaders()) };
   const ip = clientIp(request.headers);
   if (ip && process.env.API_PROXY_KEY) {
     headers["X-Client-IP"] = ip;

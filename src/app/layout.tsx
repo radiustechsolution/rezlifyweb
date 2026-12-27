@@ -5,6 +5,7 @@ import { PageTracker } from "@/components/analytics/PageTracker";
 import { site } from "@/lib/site";
 import "./globals.css";
 import { AiTopUpDialog } from "@/components/AiTopUpDialog";
+import { TwoStepDialog } from "@/components/auth/TwoStepDialog";
 
 // Plus Jakarta Sans (variable, weights 200–800), kept in the project so builds never need
 // to reach Google Fonts. Licence: SIL Open Font License (fonts/PlusJakartaSans-OFL.txt).
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <RemoveServiceWorker />
         <PageTracker />
         <AiTopUpDialog />
+        <TwoStepDialog />
       </body>
     </html>
   );

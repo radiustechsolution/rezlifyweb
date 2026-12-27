@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { API_URL, TOKEN_COOKIE, clientIp } from "./laravel";
 import { clearTokenCookie } from "./token-cookie";
+import { forgetTeam, teamHeaders } from "./team";
 
 /**
  * Passes a signed-in browser request on to Laravel with the login token from the
@@ -35,6 +36,9 @@ export async function forwardToLaravel(
   const siteId = request.headers.get("x-site");
   if (siteId && /^[0-9A-Za-z]{26}$/.test(siteId)) headers["X-Site"] = siteId;
 
+  // A team member working on the owner's account.
+  Object.assign(headers, await teamHeaders());
+
   const ip = clientIp(request.headers);
   if (ip && process.env.API_PROXY_KEY) {
     headers["X-Client-IP"] = ip;
@@ -54,5 +58,7 @@ export async function forwardToLaravel(
   if (res.status === 401) await clearTokenCookie();
 
   const data = await res.json().catch(() => ({ message: "Something went wrong. Please try again." }));
+  // Removed from the team: go back to their own account.
+  if (res.status === 403 && data?.code === "team_gone") await forgetTeam();
   return NextResponse.json(data, { status: res.status });
 }

@@ -18,6 +18,9 @@ const LIVE = process.env.NEXT_PUBLIC_VERCEL_ENV === "production";
 /** Links from other addresses to the ticket check. */
 export const CHECK_HREF = LIVE ? `${EVENTS_ORIGIN}/check` : "/check";
 
+/** The door page without a team link: it says how to get one. */
+export const DOOR_HREF = LIVE ? `${EVENTS_ORIGIN}/door` : "/door";
+
 /** The door team's link. The token sits after the #, so it is never sent to the server with the page. */
 export const doorAddress = (token: string) => `${LIVE ? EVENTS_ORIGIN : window.location.origin}/door#${token}`;
 

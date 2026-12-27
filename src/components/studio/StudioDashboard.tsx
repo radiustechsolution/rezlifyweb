@@ -14,6 +14,7 @@ import { formatNaira } from "@/lib/format";
 import { studioHref } from "@/lib/studio-host";
 import { BuilderLoading } from "../website/builder/BuilderLoading";
 import { StudioIcon } from "./studio-icons";
+import { fetchTeam, useActingAs } from "@/lib/team";
 
 function greeting() {
   const h = new Date().getHours();
@@ -61,6 +62,8 @@ export function StudioDashboard() {
   const [audios, setAudios] = useState<SiteAudio[] | null>(null);
   const [error, setError] = useState("");
   const [pick, setPick] = useState<string | null>(null);
+  const [invites, setInvites] = useState<string[]>([]);
+  const team = useActingAs();
 
   useEffect(() => {
     if (session === "guest") window.location.replace(`${studioHref("/studio/login")}?next=${encodeURIComponent("/studio")}`);
@@ -71,6 +74,7 @@ export function StudioDashboard() {
       fetchGalleries().then((g) => live && setProjects(g.length)).catch(() => undefined);
       fetchBooks().then((r) => live && setBooks(r.list)).catch(() => undefined);
       fetchAudios().then((r) => live && setAudios(r.list)).catch(() => undefined);
+      fetchTeam().then((t) => live && setInvites(t.invites.map((i) => i.ownerName))).catch(() => undefined);
     }, 0);
     return () => {
       live = false;
@@ -86,7 +90,7 @@ export function StudioDashboard() {
   const first = (user?.name ?? "").trim().split(/\s+/)[0];
   const noun = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-  const tiles: Tile[] = [
+  const every: Tile[] = [
     { label: "Website", icon: "globe", sub: sites.length === 0 ? "Make your first one" : `${sites.length} of ${list.limit} used`, href: studioHref("/account/websites") },
     { label: "Audio", icon: "mic", sub: audios === null ? "Your recordings" : audios.length === 0 ? "Upload your first one" : noun(audios.length, "recording", "recordings"), href: studioHref("/account/website/audio") },
     { label: "Books", icon: "book", sub: books === null ? "Your books" : books.length === 0 ? "Write your first book" : noun(books.length, "book", "books"), href: studioHref("/account/website/books") },
@@ -97,10 +101,13 @@ export function StudioDashboard() {
     { label: "Meet", icon: "video", sub: "Opens in a new tab", href: MEET_HOME_HREF, external: true },
   ];
 
+  // Books, videos, flyers and meetings belong to the person, not to the team they are helping.
+  const tiles = team ? every.filter((t) => ["Website", "Events", "Audio", "Gallery"].includes(t.label)) : every;
+
   const time = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() || 0 : 0);
   const recents: Recent[] = [];
   if (current) recents.push({ key: "site", icon: "globe", name: current.title, sub: current.publishedAt ? (current.hasUnpublishedChanges ? "Website, changes not published yet" : "Website, live") : "Website, not published yet", tag: current.publishedAt ? (current.hasUnpublishedChanges ? "Changes" : "Live") : "Draft", href: studioHref("/account/website"), at: time(current.publishedAt) });
-  const book = books?.slice().sort((a, b) => time(b.updatedAt) - time(a.updatedAt))[0];
+  const book = team ? undefined : books?.slice().sort((a, b) => time(b.updatedAt) - time(a.updatedAt))[0];
   if (book) recents.push({ key: "book", icon: "book", name: book.title, sub: `Book, ${book.words.toLocaleString()} words`, tag: book.paid ? "Published" : "Draft", href: studioHref(`/account/website/books/${book.id}`), at: time(book.updatedAt) });
   const audio = audios?.slice().sort((a, b) => time(b.createdAt) - time(a.createdAt))[0];
   if (audio) recents.push({ key: "audio", icon: "mic", name: audio.title, sub: `Recording${audio.seconds ? `, ${minutes(audio.seconds)}` : ""}`, tag: audio.status === "ready" ? "Ready" : audio.status === "failed" ? "Failed" : "Working", href: studioHref("/account/website/audio"), at: time(audio.createdAt) });
@@ -110,13 +117,19 @@ export function StudioDashboard() {
     { label: "Enquiries", icon: "mail", href: studioHref("/account/website/enquiries"), value: String(current?.newEnquiries ?? 0), hint: current && current.newEnquiries > 0 ? "Waiting for a reply" : "No new messages", alert: Boolean(current && current.newEnquiries > 0) },
     { label: "Earnings", icon: "wallet", href: studioHref("/account/website/earnings"), value: formatNaira(current?.earned ?? 0), hint: current && current.earned > 0 ? "Paid by customers" : "Nothing paid yet" },
     { label: "Products", icon: "tag", href: studioHref("/account/website/products"), value: String(current?.productCount ?? 0), hint: "In your shop" },
-  ];
+  ].filter((s) => !team || s.label === "Products" || (team.role === "manager" && s.label !== "Earnings"));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
       <p className={cn("m-0 text-[13px] font-bold", accentText)}>{greeting()}</p>
       <h1 className="m-0 mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[34px]">{first ? `${first}, what are we making today?` : "What are we making today?"}</h1>
       <p className="m-0 mt-2 max-w-xl text-[15px] text-muted">Pick a tool to start, or carry on where you left off.</p>
+
+      {!team && invites.length > 0 && (
+        <Link href={studioHref("/account/team")} className="mt-5 block rounded-[14px] border border-brand-500 px-4 py-3 text-sm font-bold">
+          {invites[0]} invited you to their team. Open Team to answer.
+        </Link>
+      )}
 
       <h2 className="m-0 mt-8 text-[13px] font-bold uppercase tracking-wide text-muted">Start something</h2>
       <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 xl:grid-cols-5">

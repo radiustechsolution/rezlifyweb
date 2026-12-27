@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { disconnectLive } from "@/lib/echo";
 import { isMeetReturn } from "./meet-host";
+import { askForCode } from "./two-step";
 
 /**
  * The signed-in user on the website.
@@ -158,7 +159,12 @@ async function post(path: string, body?: unknown): Promise<SessionUser> {
     throw new AuthError(first ?? data?.message ?? "Something went wrong. Please try again.", res.status, errors);
   }
 
-  const user = data.user as SessionUser;
+  // Accounts with sign-in codes on: the password was right, now the code from their email.
+  const user = data.twoStep
+    ? await askForCode(data.challenge as string, data.email as string).catch(() => {
+        throw new AuthError("Sign-in was not finished.", 0);
+      })
+    : (data.user as SessionUser);
   loadPromise = Promise.resolve(user);
   setState({ status: "authenticated", user });
   return user;
@@ -177,6 +183,7 @@ export function signInWithGoogle(credential: string) {
 }
 
 export async function signOut() {
+  document.cookie = "rz_site=; path=/; max-age=0; samesite=lax";
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
   disconnectLive();
   loadPromise = Promise.resolve(null);

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { useSessionStatus } from "@/lib/session";
+import { useActingAs } from "@/lib/team";
 import { deleteMySite, fetchMySites, type MySiteList, type MySiteSummary } from "@/lib/site-builder";
 import { getCurrentSite, setCurrentSite } from "@/lib/site-current";
 import { fetchPublishing, stateLabel, type Publishing } from "@/lib/site-publishing";
@@ -33,6 +34,7 @@ function Mark({ site }: { site: MySiteSummary }) {
 
 /** Every website this business has (up to five): open one to edit it, make another, or delete one. */
 export function WebsitesList() {
+  const team = useActingAs();
   const session = useSessionStatus();
   const [list, setList] = useState<MySiteList | null>(null);
   const [pub, setPub] = useState<Publishing | null>(null);
@@ -172,7 +174,7 @@ export function WebsitesList() {
                     {site.publishedAt && site.name ? (
                       <a href={`https://${site.name}.rezlify.com`} target="_blank" rel="noopener noreferrer" className={small}>View live</a>
                     ) : null}
-                    <button type="button" onClick={() => setAskingId(site.id)} className={cn(small, "ml-auto text-red-700")}>Delete</button>
+                    {!team && <button type="button" onClick={() => setAskingId(site.id)} className={cn(small, "ml-auto text-red-700")}>Delete</button>}
                   </div>
                 )}
                 </div>

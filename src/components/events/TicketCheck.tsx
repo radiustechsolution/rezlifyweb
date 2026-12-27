@@ -68,21 +68,25 @@ export function TicketCheck() {
   const good = found?.status === "valid";
 
   return (
-    <div className="mx-auto grid max-w-md gap-4 px-4 py-10">
-      <h1 className="m-0 text-3xl font-extrabold tracking-[-0.02em]">Check a ticket</h1>
-      <p className="m-0 text-muted">Type the code on the ticket to see if it is genuine.</p>
-      <form onSubmit={send} className="grid gap-3">
-        <input aria-label="Ticket code" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Ticket code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={300} required className="h-14 rounded-[14px] border border-line-strong bg-card px-4 font-mono text-lg tracking-widest text-ink" />
-        <button type="submit" disabled={busy} className="h-14 rounded-full bg-brand-500 text-[16px] font-extrabold text-white disabled:opacity-50">{busy ? "Checking…" : "Check"}</button>
-      </form>
-      {error && <p role="alert" className="m-0 font-bold text-red-600">{error}</p>}
-      {found && (
+    <section className="mx-auto grid max-w-6xl items-start gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 lg:py-16">
+      <div className="grid gap-4 lg:pt-6">
+        <h1 className="m-0 text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl lg:text-5xl">Check a ticket</h1>
+        <p className="m-0 text-muted lg:text-lg">Type the code on the ticket to see if it is genuine.</p>
+        <form onSubmit={send} className="mt-1 grid gap-3 sm:flex">
+          <input aria-label="Ticket code" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Ticket code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={300} required className="h-14 w-full min-w-0 rounded-[14px] border border-line-strong bg-card px-4 font-mono text-lg tracking-widest text-ink sm:flex-1" />
+          <button type="submit" disabled={busy} className="h-14 shrink-0 rounded-full bg-brand-500 px-9 text-[16px] font-extrabold text-white hover:bg-brand-600 disabled:opacity-50">{busy ? "Checking…" : "Check"}</button>
+        </form>
+        {error && <p role="alert" className="m-0 font-bold text-red-600">{error}</p>}
+        <p className="m-0 text-[13px] text-muted">10 letters and numbers, printed beside the QR code. You can also paste a ticket link.</p>
+      </div>
+
+      {found ? (
         <section role="status" className="overflow-hidden rounded-[16px] border border-line bg-card">
-          <div className="px-5 py-4 text-white" style={{ background: good ? "#0a7a55" : "#b3261e" }}>
-            <p className="m-0 text-xl font-extrabold">{found.event.kind === "form" && good ? "Genuine reference" : WORDS[found.status][0]}</p>
+          <div className="px-5 py-5 text-white sm:px-6" style={{ background: good ? "#0a7a55" : "#b3261e" }}>
+            <p className="m-0 text-2xl font-extrabold">{found.event.kind === "form" && good ? "Genuine reference" : WORDS[found.status][0]}</p>
             <p className="m-0 text-sm">{found.event.kind === "form" && good ? "This response is on record." : WORDS[found.status][1]}{found.used_at ? ` Used ${when(found.used_at)}.` : ""}</p>
           </div>
-          <dl className="m-0 grid gap-3 p-5 text-sm">
+          <dl className="m-0 grid gap-3 p-5 text-sm sm:p-6">
             {[
               ["Event", found.event.title],
               ["Date", found.event.starts_at ? when(found.event.starts_at) : null],
@@ -101,8 +105,34 @@ export function TicketCheck() {
           {found.live && found.status === "valid" && <p className="m-0 border-t border-line px-5 py-3 text-center text-[13px] font-bold">This event uses live tickets. Only the live screen on the ticket page gets in, not a picture of it.</p>}
           {found.event.slug && <a href={eventPageHref(found.event.slug)} className="block border-t border-line px-5 py-3 text-center text-sm font-bold text-ink underline">Open the event page</a>}
         </section>
+      ) : (
+        <WhereTheCodeIs />
       )}
-      <p className="m-0 text-[13px] text-muted">Buying a ticket from another person? A genuine code can be copied, and only the first one to show it gets in. It is safest to buy from the event page.</p>
-    </div>
+    </section>
+  );
+}
+
+/** A drawing of a ticket, to show which letters to type. The QR squares are only for show. */
+function WhereTheCodeIs() {
+  return (
+    <figure className="m-0 grid justify-items-center gap-3 rounded-[20px] bg-[#f6f6f7] px-5 py-8 sm:py-10">
+      <div aria-hidden="true" className="w-full max-w-sm overflow-hidden rounded-[16px] border border-[#e0e3e1] bg-white">
+        <div className="grid gap-2 bg-[#0b0f0e] px-5 py-5">
+          <span className="h-3.5 w-3/5 rounded-full bg-white/85" />
+          <span className="h-2.5 w-2/5 rounded-full bg-white/40" />
+        </div>
+        <div className="grid gap-2 px-5 py-4">
+          <span className="h-2.5 w-4/5 rounded-full bg-[#e6e8e7]" />
+          <span className="h-2.5 w-1/2 rounded-full bg-[#e6e8e7]" />
+        </div>
+        <div className="flex items-center gap-4 border-t border-dashed border-[#cfd3d1] px-5 py-4">
+          <svg width="76" height="76" viewBox="0 0 11 11" className="shrink-0" fill="#0b0f0e" shapeRendering="crispEdges">
+            <path d="M0 0h4v4H0zm1 1v2h2V1zM7 0h4v4H7zm1 1v2h2V1zM0 7h4v4H0zm1 1v2h2V8zM5 0h1v2H5zM5 3h1v2H5zM0 5h2v1H0zM3 5h2v1H3zM6 5h1v2H6zM8 5h3v1H8zM5 7h1v1H5zM7 7h2v2H7zM10 7h1v2h-1zM5 9h2v1H5zM9 10h2v1H9zM6 10h1v1H6z" />
+          </svg>
+          <p className="m-0 rounded-[10px] border-2 border-brand-500 px-3 py-1.5 font-mono text-xl font-bold leading-tight tracking-widest">AB12CD<br />34EF</p>
+        </div>
+      </div>
+      <figcaption className="text-center text-[13px] font-bold text-muted">The code is the 10 letters and numbers beside the QR code.</figcaption>
+    </figure>
   );
 }

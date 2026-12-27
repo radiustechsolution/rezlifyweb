@@ -8,6 +8,8 @@ import { MEET_HOME_HREF } from "@/lib/meet-host";
 import { signOut, useSession } from "@/lib/session";
 import { marketHref, studioHref, studioPathForPage } from "@/lib/studio-host";
 import { StudioIcon } from "./studio-icons";
+import { TeamBanner } from "./TeamBanner";
+import { useActingAs } from "@/lib/team";
 import { useStudioTheme } from "./useStudioTheme";
 
 const NAV = [
@@ -15,6 +17,7 @@ const NAV = [
   ["Orders", "/account/website/orders", "bag"],
   ["Enquiries", "/account/website/enquiries", "mail"],
   ["Earnings", "/account/website/earnings", "wallet"],
+  ["Team", "/account/team", "users"],
 ] as const;
 
 const iconButton = "flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line-strong text-ink hover:bg-sand";
@@ -50,6 +53,9 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
   const here = (page: string) => path === page || path === studioPathForPage(page);
   const first = (user?.name ?? "").trim().charAt(0).toUpperCase() || "R";
   const dark = theme === "dark";
+  // On someone else's account, only what the role can open.
+  const team = useActingAs();
+  const nav = NAV.filter(([, page]) => !team || (page !== "/account/website/earnings" && (team.role === "manager" || (page !== "/account/website/orders" && page !== "/account/website/enquiries"))));
 
   const item = ([label, page, icon]: readonly [string, string, string], row: boolean) => (
     <Link
@@ -58,11 +64,11 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
       aria-current={here(page) ? "page" : undefined}
       className={cn(
         "flex shrink-0 items-center gap-2.5 rounded-[10px] text-sm font-semibold",
-        row ? "px-3 py-2.5" : "px-3 py-1.5",
+        row ? "px-3 py-2.5" : "px-2 py-1.5 sm:px-3",
         here(page) ? "bg-brand-500/10 text-brand-500 [.builder-dark_&]:text-brand-400" : "text-muted hover:bg-sand hover:text-ink",
       )}
     >
-      <StudioIcon name={icon} className="size-[18px]" />
+      <StudioIcon name={icon} className={cn("size-[18px]", !row && "max-sm:hidden")} />
       {label}
     </Link>
   );
@@ -80,7 +86,7 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
           <LogoMark tone={dark ? "dark" : "light"} className="size-7" title="Rezlify" />
           <span className="text-[17px] font-extrabold tracking-[-0.02em]">Studio</span>
         </Link>
-        <nav aria-label="Studio" className="grid gap-1">{NAV.map((n) => item(n, true))}</nav>
+        <nav aria-label="Studio" className="grid gap-1">{nav.map((n) => item(n, true))}</nav>
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-4">
           <AccountMenu first={first} placement="above" />
           <div className="min-w-0 flex-1">
@@ -99,8 +105,9 @@ export function StudioFrame({ children }: { children: React.ReactNode }) {
             </Link>
             <div className="ml-auto flex items-center gap-2">{toggle}<AccountMenu first={first} placement="below" /></div>
           </div>
-          <nav aria-label="Studio" className="flex gap-1 overflow-x-auto px-3 pb-2">{NAV.map((n) => item(n, false))}</nav>
+          <nav aria-label="Studio" className="flex gap-1 overflow-x-auto px-3 pb-2">{nav.map((n) => item(n, false))}</nav>
         </header>
+        <TeamBanner />
         <main>{children}</main>
       </div>
     </div>
