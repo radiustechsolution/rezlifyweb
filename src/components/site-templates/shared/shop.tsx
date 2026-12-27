@@ -238,7 +238,7 @@ export function ShopCard({ site, product, ratio = "aspect-[4/5]" }: { site: Publ
       <a href={href} className="relative block overflow-hidden rounded-[16px] no-underline md:rounded-[22px]" aria-label={product.name}>
         <div className={cn("an-ph w-full", ratio)} role={first ? undefined : "img"} aria-label={first ? undefined : `Photo placeholder: ${product.name}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {first ? <img src={first} alt={product.name} loading="lazy" className="transition-transform duration-700 group-hover:scale-[1.04]" /> : <span>Photo</span>}
+          {first ? <img src={first} alt={product.name} loading="lazy" className="transition-transform duration-700 group-hover:scale-[1.04]" /> : site.basePath ? <span>Photo</span> : <span aria-hidden="true" className="!text-4xl font-bold uppercase">{product.name.slice(0, 1)}</span>}
         </div>
         {second && (
           // eslint-disable-next-line @next/next/no-img-element

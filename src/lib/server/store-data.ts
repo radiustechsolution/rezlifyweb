@@ -72,6 +72,7 @@ type Section = { id: number; type: string; content: Record<string, unknown> };
 export async function withStoreData(site: PublishedSite, source: SliceSource, pool = POOL): Promise<PublishedSite> {
   const first = await source({ limit: Math.min(pool, POOL) });
   if (!first) return { ...site, products: [] };
+  if (!site.basePath && first.all === 0) return { ...withoutEmptyShop(site), products: [], productTotal: 0 };
 
   let products = first.data;
   // A menu design lists everything in groups, so it asks for more than one slice, up to 300.
@@ -99,6 +100,19 @@ export async function withStoreData(site: PublishedSite, source: SliceSource, po
   );
 
   return { ...site, products, productTotal: first.all, productCategories: first.categories, sectionProducts };
+}
+
+/**
+ * A live shop with nothing in it yet shows no empty shop: the products parts are left out, and a page that was only
+ * about them drops out of the menu. Both come back by themselves as soon as there is a product.
+ */
+function withoutEmptyShop(site: PublishedSite): PublishedSite {
+  const pages = site.pages.map((page) => {
+    const sections = page.sections.filter((s) => s.type !== "products" && s.type !== "sale");
+    const bare = page.slug !== "" && sections.length < page.sections.length && sections.every((s) => s.type === "cta" || s.type === "text");
+    return { ...page, sections, showInMenu: bare ? false : page.showInMenu };
+  });
+  return { ...site, pages };
 }
 
 /** What a product page needs: the product's neighbours for "You may also like". */

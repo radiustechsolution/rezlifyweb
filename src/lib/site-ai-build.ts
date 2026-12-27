@@ -46,11 +46,15 @@ function layoutOf(design: string) {
   return { slots, rows };
 }
 
-export type AiBuildResult = { data: MySite; design: string; notes: string[]; remaining: number };
+/** The owner's answers before building. What is empty is left off the website. */
+export type AiFacts = { whatsapp: string | null; address: string | null; hours: string | null; items: { name: string; price: number | null }[]; photos: number };
+
+/** "products" are the shop items made from their answers, by their row in the form, so each can get its photo. */
+export type AiBuildResult = { data: MySite; design: string; notes: string[]; remaining: number; products?: { row: number; id: number }[] };
 
 /** Creates a new draft website from the owner's description, and makes it the one being worked on. */
-export async function aiBuildSite(description: string, title: string, designKeys: string[]): Promise<AiBuildResult> {
-  const result = await call<AiBuildResult>("/api/me/site/ai-build", json("POST", { description, title: title || null, designs: designCatalogue(designKeys) }));
+export async function aiBuildSite(description: string, title: string, designKeys: string[], facts: AiFacts): Promise<AiBuildResult> {
+  const result = await call<AiBuildResult>("/api/me/site/ai-build", json("POST", { description, title: title || null, designs: designCatalogue(designKeys), facts }));
   setCurrentSite(result.data.id);
   return result;
 }
@@ -61,8 +65,8 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
  * Writes every word of the website just built, or fills its picture boxes with free photos.
  * A big website takes more than one request, so this asks again until the server says it is done.
  */
-export async function aiFinishSite(step: "words" | "pictures", description: string, design: string): Promise<{ data: MySite; count: number }> {
-  const body = { step, description, design: step === "words" ? layoutOf(design) : null };
+export async function aiFinishSite(step: "words" | "pictures", description: string, design: string, own?: { photos: string[]; item_photos: { name: string; url: string }[] }): Promise<{ data: MySite; count: number }> {
+  const body = { step, description, design: step === "words" ? layoutOf(design) : null, ...own };
   let done = 0;
   for (let turn = 1; ; turn++) {
     const result = await call<{ data: MySite; count: number; more: boolean }>("/api/me/site/ai-finish", json("POST", body));

@@ -132,5 +132,6 @@ export default async function BusinessSite({ params }: Props) {
   // A shop's footer links to "Check an order" on every page, so any site that sells products loads them.
   const sells = found.site.pages.some((p) => p.sections.some((s) => s.type === "products" || s.type === "sale"));
   const site = sells ? await withStoreData(found.site, publishedSource(name), found.site.templateKey === "swift" ? 300 : 60) : found.site;
-  return renderTemplate(site, page);
+  // The shop data may have left empty shop parts off, so the page is read again from what it gave back.
+  return renderTemplate(site, findPage(site, page.slug) ?? page);
 }
