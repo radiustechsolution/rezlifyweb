@@ -110,6 +110,17 @@ export const fetchRefunds = (id: string) => call<{ data: RefundRequest[]; held: 
 export const answerRefund = (id: string, order: number, yes: boolean) => call<{ message: string }>(`${base}/${id}/refunds/${order}/${yes ? "approve" : "decline"}`, json("POST"));
 export const refundAll = (id: string) => call<{ message: string }>(`${base}/${id}/refunds/all`, json("POST", { confirm: true }));
 
+/** Naira. taken − refunded = commission + paystack + yours, and yours = sent + on the way + waiting. */
+export type MoneyReport = {
+  totals: { taken: number; refunded: number; sentBack: number; commission: number; paystack: number; yours: number; sent: number; onTheWay: number; waiting: number; tickets: number; payments: number; refundedTickets: number };
+  waiting: { why: string; amount: number }[];
+  ticketTypes: { name: string; tickets: number; taken: number; yours: number }[];
+  days: { date: string; tickets: number; taken: number }[];
+  transfers: { amount: number; state: "sent" | "sending"; at: string; bank: string | null; reference: string | null }[];
+};
+export const fetchMoneyReport = (id: string) => call<{ data: MoneyReport }>(`${base}/${id}/money`).then((r) => r.data);
+export const moneyFile = (id: string, list: "summary" | "payments") => `${base}/${id}/money.csv?list=${list}`;
+
 export const makeDoorLink = (id: string) => call<{ data: { token: string } }>(`${base}/${id}/door`, json("POST")).then((r) => r.data.token);
 export const stopDoorLink = (id: string) => call(`${base}/${id}/door`, json("DELETE"));
 

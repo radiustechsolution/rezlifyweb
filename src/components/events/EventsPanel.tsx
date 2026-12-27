@@ -8,6 +8,7 @@ import { studioHref } from "@/lib/studio-host";
 import { useActingAs } from "@/lib/team";
 import { AiStart } from "./AiStart";
 import { EventEditor } from "./EventEditor";
+import { EventMoney } from "./EventMoney";
 import { EventPeople } from "./EventPeople";
 import { FlyerSetup } from "./FlyerSetup";
 import { btn, card, input, primary, problem } from "./ui";
@@ -18,7 +19,7 @@ export function EventsPanel() {
   const team = useActingAs();
   const [list, setList] = useState<OwnerEvent[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"edit" | "people" | "flyer">("edit");
+  const [tab, setTab] = useState<"edit" | "people" | "money" | "flyer">("edit");
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<"event" | "form">("event");
   const [note, setNote] = useState("");
@@ -98,6 +99,8 @@ export function EventsPanel() {
   );
 
   if (open) {
+    // Money is the owner's alone, and only there is something to show where tickets cost money or have sold.
+    const hasMoney = !team && (open.money.sold > 0 || open.tickets.some((t) => t.priceNaira > 0));
     return (
       <div>
         <button type="button" onClick={() => { setOpenId(null); setNote(""); setError(""); }} className="text-sm font-semibold text-muted hover:text-ink">← All events and forms</button>
@@ -106,13 +109,15 @@ export function EventsPanel() {
           {open.status !== "draft" && <button type="button" className={`${btn} shrink-0`} onClick={() => void share(open)}>Share link</button>}
         </div>
         <div className="mt-3 flex max-w-full gap-1 overflow-x-auto rounded-[12px] bg-sand p-1 sm:inline-flex">
-          {([["edit", "Edit"], ...(team?.role === "editor" ? [] : [["people", `${open.kind === "event" ? "Guests" : "Responses"} (${open.registered})`]]), ...(open.kind === "event" ? [["flyer", "I will be attending"]] : [])] as [typeof tab, string][]).map(([key, name]) => (
+          {([["edit", "Edit"], ...(team?.role === "editor" ? [] : [["people", `${open.kind === "event" ? "Guests" : "Responses"} (${open.registered})`]]), ...(hasMoney ? [["money", "Money"]] : []), ...(open.kind === "event" ? [["flyer", "I will be attending"]] : [])] as [typeof tab, string][]).map(([key, name]) => (
             <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`h-9 flex-1 whitespace-nowrap rounded-[9px] px-4 text-sm font-bold sm:flex-none ${tab === key ? "border border-line bg-card text-ink" : "text-muted hover:text-ink"}`}>{name}</button>
           ))}
         </div>
         {open.suspended && <p className="mt-3 text-sm font-bold text-red-600">This page has been taken down. Contact Rezlify support.</p>}
         {messages}
-        {tab === "flyer" ? (
+        {tab === "money" && hasMoney ? (
+          <EventMoney key={open.id} event={open} />
+        ) : tab === "flyer" ? (
           <FlyerSetup key={`${open.id}:${open.flyer?.artUrl}`} event={open} onChanged={async (message) => { await load(); setNote(message); }} />
         ) : tab === "edit" || team?.role === "editor" ? (
           <EventEditor key={`${open.id}:${open.tickets.map((t) => t.id).join()}:${open.questions.map((q) => q.id).join()}`} event={open} onSaved={async (message) => { await load(); setNote(message); }} onDeleted={async () => { setOpenId(null); await load(); }} />

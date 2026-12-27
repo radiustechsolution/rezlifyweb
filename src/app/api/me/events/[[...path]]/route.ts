@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ path?: string[] }> };
 
 const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
-  GET: new RegExp(`^(|${ID}|${ID}/registrations(\\.csv)?|${ID}/logo-file|${ID}/flyer-guests|${ID}/refunds)$`),
+  GET: new RegExp(`^(|${ID}|${ID}/registrations(\\.csv)?|${ID}/logo-file|${ID}/flyer-guests|${ID}/refunds|${ID}/money(\\.csv)?)$`),
   POST: new RegExp(`^(|${ID}/(duplicate|images|checkin|flyer|remove-mark|remove-mark/check|door|refunds/(all|[0-9]{1,18}/(approve|decline))))$`),
   PATCH: new RegExp(`^${ID}$`),
   DELETE: new RegExp(`^${ID}(/flyer|/images/(banner|logo)|/door)?$`),
@@ -37,7 +37,7 @@ async function pass(request: NextRequest, { params }: Ctx) {
   if (rest.endsWith(".csv")) {
     const token = (await cookies()).get(TOKEN_COOKIE)?.value;
     if (!token) return NextResponse.json({ message: "Please sign in to continue." }, { status: 401 });
-    const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: "text/csv", ...(await teamHeaders()) }, cache: "no-store" });
+    const res = await fetch(`${API_URL}${path}${request.nextUrl.search}`, { headers: { Authorization: `Bearer ${token}`, Accept: "text/csv", ...(await teamHeaders()) }, cache: "no-store" });
     if (!res.ok) return NextResponse.json({ message: "We couldn't make the file." }, { status: res.status });
     return new NextResponse(res.body, {
       headers: { "Content-Type": "text/csv; charset=UTF-8", "Content-Disposition": res.headers.get("content-disposition") ?? 'attachment; filename="registrations.csv"' },
