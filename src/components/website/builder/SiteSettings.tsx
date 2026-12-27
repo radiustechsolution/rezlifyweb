@@ -190,7 +190,9 @@ function DetailsForm({ site, busy, onSave }: { site: MySite; busy: boolean; onSa
     address: site.contact.address ?? "",
     hours: site.contact.hours ?? "",
   });
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
+  // An address is small letters, numbers and dashes, so it is tidied as it is typed.
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm({ ...form, [key]: key === "name" ? e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") : e.target.value });
 
   return (
     <form
@@ -217,7 +219,13 @@ function DetailsForm({ site, busy, onSave }: { site: MySite; busy: boolean; onSa
       ] as const).map(([key, label, placeholder]) => (
         <label key={key} className="block">
           <span className="text-[13px] font-semibold">{label}</span>
-          <input className={cn(fieldClass, "mt-1")} value={form[key]} placeholder={placeholder} onChange={set(key)} />
+          <input className={cn(fieldClass, "mt-1")} value={form[key]} placeholder={placeholder} onChange={set(key)} {...(key === "name" ? { maxLength: 30, autoCapitalize: "none", spellCheck: false } : {})} />
+          {key === "name" && (
+            <span className="mt-1 block text-[12px] text-muted">
+              It changes as soon as you save. {site.publishedAt ? "Your old address will keep forwarding visitors here." : "Change it to anything that is free."}
+              {site.oldNames?.length ? ` Also forwarding: ${site.oldNames.map((n) => `${n}.rezlify.com`).join(", ")}.` : ""}
+            </span>
+          )}
         </label>
       ))}
       <button type="submit" data-save="form" disabled={busy || form.title.trim().length < 2} className="h-10 w-full rounded-[10px] bg-ink text-sm font-semibold text-white hover:bg-ink-3 disabled:opacity-50">

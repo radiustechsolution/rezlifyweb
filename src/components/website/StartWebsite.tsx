@@ -276,7 +276,7 @@ export function StartWebsite({ defaultTitle, onStarted }: { defaultTitle: string
               <input className={field} value={address} maxLength={30} placeholder="gracechapel" autoCapitalize="none" onChange={(e) => setAddress(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} />
               <span className="shrink-0 text-sm text-muted">.rezlify.com</span>
             </span>
-            {errors.name ? <span className="mt-1 block text-[13px] text-red-600">{errors.name[0]}</span> : <span className="mt-1 block text-[13px] text-subtle">Letters, numbers and dashes. You can choose later, but you need one to publish.</span>}
+            {errors.name ? <span className="mt-1 block text-[13px] text-red-600">{errors.name[0]}</span> : <span className="mt-1 block text-[13px] text-subtle">Letters, numbers and dashes. Leave it empty and we&rsquo;ll make one from your name. You can change it later.</span>}
           </label>
           {errors.template_key && <p className="text-[13px] text-red-600 sm:col-span-2">{errors.template_key[0]}</p>}
         </div>

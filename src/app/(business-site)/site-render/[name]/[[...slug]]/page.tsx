@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { renderBook, renderOrderLookup, renderCategory, renderProduct, renderTemplate } from "@/components/site-templates";
 import { findShelfBook } from "@/components/site-templates/hearth/shelfFind";
 import { safeUrl } from "@/components/site-templates/anchor/helpers";
 import { categorySlug, findCategory } from "@/components/site-templates/anchor/helpers";
 import { publishedSource, withCategory, withProduct, withStoreData } from "@/lib/server/store-data";
 import { findPage, getPublishedProduct, getPublishedSite } from "@/lib/server/sites";
+import { siteOrigin } from "@/lib/server/site-seo";
 
 /**
  * A business website. Visitors reach it at name.rezlify.com: src/proxy.ts maps that onto this route.
@@ -13,6 +14,15 @@ import { findPage, getPublishedProduct, getPublishedSite } from "@/lib/server/si
  */
 
 type Props = { params: Promise<{ name: string; slug?: string[] }> };
+
+/** The same page at the website's new address, keeping what came after the "?" (an order's code, a chosen service). */
+function movedTo(to: string, slug: string[] | undefined, query: Record<string, string | string[] | undefined>): string {
+  const path = slug?.length ? `/${slug.map(encodeURIComponent).join("/")}` : "";
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) for (const one of [value].flat()) if (one !== undefined) search.append(key, one);
+
+  return `${siteOrigin(to)}${path}${search.size ? `?${search}` : ""}`;
+}
 
 async function pageMetadata({ params }: Props): Promise<Metadata> {
   const { name, slug } = await params;
@@ -79,11 +89,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { ...meta, icons: { icon: [{ url: logo }], shortcut: [{ url: logo }], apple: [{ url: logo }] } };
 }
 
-export default async function BusinessSite({ params }: Props) {
+export default async function BusinessSite({ params, searchParams }: Props & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { name, slug } = await params;
   const found = await getPublishedSite(name);
 
   if (found.kind === "missing") notFound();
+  // The website changed its address: the same page, at the new one. Temporary, as an owner can change back.
+  if (found.kind === "moved") redirect(movedTo(found.to, slug, await searchParams));
   if (found.kind === "paused") {
     return (
       <main className="flex min-h-dvh items-center justify-center px-6 text-center">

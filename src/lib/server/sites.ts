@@ -127,7 +127,7 @@ export type PublishedSite = {
   sectionProducts?: Record<string, PublishedProduct[]>;
 };
 
-export type SiteLookup = { kind: "site"; site: PublishedSite } | { kind: "missing" } | { kind: "down" } | { kind: "paused"; title: string };
+export type SiteLookup = { kind: "site"; site: PublishedSite } | { kind: "missing" } | { kind: "down" } | { kind: "paused"; title: string } | { kind: "moved"; to: string };
 
 /** Fetches a published website by its address name. Cached for a minute, so a busy site is cheap. */
 export async function getPublishedSite(name: string): Promise<SiteLookup> {
@@ -139,7 +139,11 @@ export async function getPublishedSite(name: string): Promise<SiteLookup> {
   } catch {
     return { kind: "down" };
   }
-  if (res.status === 404) return { kind: "missing" };
+  if (res.status === 404) {
+    // An address the website used to have says where it went.
+    const gone = await res.json().catch(() => null);
+    return typeof gone?.moved === "string" && /^[a-z0-9-]{3,30}$/.test(gone.moved) && gone.moved !== name ? { kind: "moved", to: gone.moved } : { kind: "missing" };
+  }
   // 410: the website's time ran out and it is paused. The owner can bring it back by renewing.
   if (res.status === 410) {
     const gone = await res.json().catch(() => null);

@@ -61,6 +61,8 @@ export type MySite = {
   footer: SiteFooter | null;
   nav: SiteNav | null;
   name: string | null;
+  /** Addresses the website used to have, which still forward to it. */
+  oldNames?: string[];
   publishedAt: string | null;
   hasUnpublishedChanges: boolean;
   /** The design the website had before the last change; null when there is nothing to go back to. */

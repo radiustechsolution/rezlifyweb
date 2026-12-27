@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SiteChatStart } from "@/components/chat/SiteChatStart";
 import { getPublishedSite } from "@/lib/server/sites";
 
@@ -11,6 +11,7 @@ export default async function NewSiteChat({ searchParams }: { searchParams: Prom
   const name = typeof site === "string" ? site.toLowerCase() : "";
   const found = await getPublishedSite(name);
   if (found.kind === "missing") notFound();
+  if (found.kind === "moved") redirect(`/messages/new?site=${found.to}`);
 
   return <SiteChatStart name={name} title={found.kind === "site" ? found.site.title : name} />;
 }
