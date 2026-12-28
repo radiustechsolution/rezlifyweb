@@ -32,6 +32,8 @@ export type SiteProduct = {
   /** What the customer's note is called on this item, like "Message on the cake". */
   noteLabel?: string | null;
   position: number;
+  /** How many websites it is on. */
+  websites?: number;
   options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
   /** What customers pick on this item (Protein, Size, Extras…). Price changes are kobo and can be negative. */
   choiceGroups?: { id: number; name: string; required: boolean; multiple: boolean; min: number; max: number | null; choices: { id: number; name: string; priceDelta: number; available: boolean; default: boolean }[] }[];
@@ -52,7 +54,7 @@ export type ProductList = {
   max: number;
 };
 
-export type BulkAction = "show" | "hide" | "delete" | "feature" | "unfeature" | "top" | "category";
+export type BulkAction = "show" | "hide" | "delete" | "remove" | "feature" | "unfeature" | "top" | "category";
 
 export type ProductInput = Partial<{
   name: string;
@@ -152,3 +154,16 @@ export function fetchLibrary({ page, q, show }: { page: number; q: string; show:
   const qs = p.toString();
   return call<Library>(`${ALL_PRODUCTS}${qs ? `?${qs}` : ""}`);
 }
+
+/** One of the owner's products, to pick from for this website. Price is kobo. */
+export type PickRow = { id: number; name: string; price: number; photo: string | null; stock: number | null; soldOut: boolean; here: boolean; websites: string[] };
+
+export function fetchMine({ page, q }: { page: number; q: string }): Promise<{ data: PickRow[]; meta: { total: number; page: number; lastPage: number } }> {
+  const p = new URLSearchParams();
+  if (page > 1) p.set("page", String(page));
+  if (q) p.set("q", q);
+  const qs = p.toString();
+  return call(`${SITE_PRODUCTS}/mine${qs ? `?${qs}` : ""}`);
+}
+export const addFromMine = (ids: number[]) => call<{ added: number; message: string }>(`${SITE_PRODUCTS}/add`, json("POST", { ids }));
+export const removeFromSite = (id: number) => call<unknown>(`${SITE_PRODUCTS}/${id}/remove`, json("POST", {}));

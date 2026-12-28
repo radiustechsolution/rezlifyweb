@@ -11,6 +11,7 @@ import {
   fetchProducts,
   keepProductPhotos,
   MAX_PRODUCT_PHOTOS,
+  removeFromSite,
   saveProduct,
   type BulkAction,
   type ProductInput,
@@ -23,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { ProductChoices } from "./ProductChoices";
+import { ProductPicker } from "./ProductPicker";
 
 const field = "h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[14px] placeholder:text-subtle focus:border-ink/40 focus:outline-none";
 const small = "inline-flex h-8 items-center rounded-[8px] border border-line-strong bg-card px-2.5 text-[13px] font-semibold text-ink hover:border-ink/40 disabled:opacity-40";
@@ -48,6 +50,7 @@ export function ProductManager() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<SiteProduct | "new" | null>(null);
+  const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [bulkCategory, setBulkCategory] = useState<string | null>(null);
   const ticket = useRef(0);
@@ -125,11 +128,12 @@ export function ProductManager() {
 
   async function bulk(action: BulkAction, category?: string) {
     const ids = [...picked];
-    if (action === "delete" && !window.confirm(`Remove ${ids.length} ${ids.length === 1 ? "product" : "products"}? You can hide them instead.`)) return;
+    const many = `${ids.length} ${ids.length === 1 ? "product" : "products"}`;
+    if (action === "delete" && !window.confirm(`Delete ${many} everywhere? They come off all your websites and your Products list. This cannot be undone.`)) return;
     const ok = await run(async () => {
       // The API takes up to 200 at a time; more are sent in turns.
       for (let i = 0; i < ids.length; i += 200) await bulkProducts(ids.slice(i, i + 200), action, category);
-    }, action === "delete" ? "Removed." : "Updated.");
+    }, action === "delete" ? "Deleted." : action === "remove" ? "Removed from this website." : "Updated.");
     if (ok) {
       setPicked(new Set());
       setBulkCategory(null);
@@ -154,7 +158,10 @@ export function ProductManager() {
           <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Products</h1>
           <p className="mt-1 text-sm text-muted">{counts.all.toLocaleString("en-NG")} on your website. Changes go live when you publish.</p>
         </div>
-        <button type="button" disabled={busy || counts.all >= list.max} onClick={() => setEditing("new")} className="inline-flex h-11 items-center rounded-[10px] bg-ink px-5 text-sm font-semibold text-white disabled:opacity-40">+ Add product</button>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <button type="button" disabled={busy || counts.all >= list.max} onClick={() => setPicking(true)} className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] border border-line-strong bg-card px-4 text-sm font-semibold hover:border-ink/40 disabled:opacity-40 sm:flex-none">Add from my products</button>
+          <button type="button" disabled={busy || counts.all >= list.max} onClick={() => setEditing("new")} className="inline-flex h-11 items-center whitespace-nowrap rounded-[10px] bg-ink px-5 text-sm font-semibold text-white disabled:opacity-40">+ New product</button>
+        </div>
       </div>
 
       {notice && <p role="status" className="mt-3 rounded-[10px] bg-ink px-4 py-2.5 text-sm font-medium text-white">{notice}</p>}
@@ -192,7 +199,8 @@ export function ProductManager() {
             <button type="button" className={small} disabled={busy} onClick={() => void bulk("top")}>Move to top</button>
             <button type="button" className={small} disabled={busy} onClick={() => void bulk("feature")}>Feature</button>
             <button type="button" className={small} disabled={busy} onClick={() => setBulkCategory(bulkCategory === null ? "" : null)}>Set category</button>
-            <button type="button" className={cn(small, "text-red-600")} disabled={busy} onClick={() => void bulk("delete")}>Remove</button>
+            <button type="button" className={small} disabled={busy} onClick={() => void bulk("remove")}>Remove from this website</button>
+            <button type="button" className={cn(small, "text-red-600")} disabled={busy} onClick={() => void bulk("delete")}>Delete everywhere</button>
             <button type="button" className="ml-auto text-[13px] font-semibold text-muted hover:text-ink" onClick={() => { setPicked(new Set()); setBulkCategory(null); }}>Clear</button>
           </div>
           {bulkCategory !== null && (
@@ -219,7 +227,7 @@ export function ProductManager() {
                 <button type="button" className="mt-2 font-semibold text-ink underline" onClick={() => { setTyped(""); filter({ q: "", category: "", status: "" }); }}>Clear the search and filters</button>
               </>
             ) : (
-              <p className="m-0">No products yet. Add your first one.</p>
+              <p className="m-0">No products on this website yet. Add from your products, or make a new one.</p>
             )}
           </div>
         ) : (
@@ -265,6 +273,18 @@ export function ProductManager() {
         </div>
       )}
 
+      {picking && (
+        <ProductPicker
+          onClose={() => setPicking(false)}
+          onAdded={(message) => {
+            setPicking(false);
+            setPicked(new Set());
+            flash(message);
+            reload();
+          }}
+        />
+      )}
+
       {editing && (
         <Drawer title={editing === "new" ? "Add a product" : editing.name} onClose={() => setEditing(null)}>
           {editing === "new" ? (
@@ -305,21 +325,38 @@ export function ProductManager() {
                 }}
               />
               <ProductChoices key={`choices-${editing.id}`} product={editing} busy={busy} run={run} onChange={replace} />
-              <button
-                type="button"
-                disabled={busy}
-                className="text-[13px] font-semibold text-red-600 hover:underline"
-                onClick={() => {
-                  if (!window.confirm(`Remove “${editing.name}”? You can hide it instead.`)) return;
-                  void run(async () => {
-                    await deleteProduct(editing.id);
-                    setEditing(null);
-                    reload();
-                  }, "Product removed.");
-                }}
-              >
-                Remove this product
-              </button>
+              <div className="space-y-2 border-t border-line pt-3">
+                {(editing.websites ?? 1) > 1 && <p className="text-[12px] text-muted">This product is on {editing.websites} websites. Price, stock and other changes apply to all of them.</p>}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={small}
+                    onClick={() => void run(async () => {
+                      await removeFromSite(editing.id);
+                      setEditing(null);
+                      reload();
+                    }, "Removed from this website. It is still in your products.")}
+                  >
+                    Remove from this website
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="text-[13px] font-semibold text-red-600 hover:underline"
+                    onClick={() => {
+                      if (!window.confirm(`Delete “${editing.name}” everywhere? It comes off all your websites and your Products list. This cannot be undone.`)) return;
+                      void run(async () => {
+                        await deleteProduct(editing.id);
+                        setEditing(null);
+                        reload();
+                      }, "Product deleted.");
+                    }}
+                  >
+                    Delete everywhere
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </Drawer>
