@@ -65,6 +65,8 @@ export type ListingDetail = ListingSummary & {
   specs: SpecRow[];
   viewsCount: number;
   deliveryOptions: ("meetup" | "seller_delivery")[];
+  /** Sizes to pick from, with how many are left of each. Missing when it has none. */
+  sizes?: { label: string; left: number }[] | null;
   status: ListingStatus;
   /** Food: its best-before date (YYYY-MM-DD), and whether that has passed (then it's hidden and can't be bought). */
   bestBefore?: string | null;

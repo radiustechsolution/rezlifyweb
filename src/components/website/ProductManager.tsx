@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
 import { MarketSwitch } from "./MarketSwitch";
+import { SizeStock } from "./SizeStock";
 import { ProductChoices } from "./ProductChoices";
 import { ProductPicker } from "./ProductPicker";
 
@@ -325,6 +326,7 @@ export function ProductManager() {
                   return ok;
                 }}
               />
+              <SizeStock key={`sizes-${editing.id}`} product={editing} busy={busy} run={run} onChange={replace} />
               <MarketSwitch key={`market-${editing.id}`} product={editing} />
               <ProductChoices key={`choices-${editing.id}`} product={editing} busy={busy} run={run} onChange={replace} />
               <div className="space-y-2 border-t border-line pt-3">
@@ -463,6 +465,8 @@ export function ProductForm({ product, units, categories, busy, submitLabel, onS
     noteLabel: product?.noteLabel ?? "",
   });
   const [problem, setProblem] = useState("");
+  // With sizes, stock is counted size by size, under Sizes.
+  const sized = (product?.options.length ?? 0) > 0;
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [key]: e.target.value });
 
   async function submit(e: React.FormEvent) {
@@ -481,8 +485,7 @@ export function ProductForm({ product, units, categories, busy, submitLabel, onS
       price_naira: price,
       compare_at_price_naira: compare,
       unit: form.unit,
-      track_stock: form.track,
-      stock: form.track ? Math.max(0, Number(form.stock) || 0) : null,
+      ...(sized ? {} : { track_stock: form.track, stock: form.track ? Math.max(0, Number(form.stock) || 0) : null }),
       is_visible: form.visible,
       is_featured: form.featured,
       lead_days: Math.max(0, Math.min(30, Math.round(Number(form.lead) || 0))),
@@ -527,11 +530,11 @@ export function ProductForm({ product, units, categories, busy, submitLabel, onS
           ))}
         </select>
       </label>
-      <label className="flex items-center gap-2.5 text-[13px]">
+      {!sized && <label className="flex items-center gap-2.5 text-[13px]">
         <input type="checkbox" className="size-4" checked={form.track} disabled={busy} onChange={(e) => setForm({ ...form, track: e.target.checked })} />
         <span className="font-semibold">Count how many I have</span>
-      </label>
-      {form.track && (
+      </label>}
+      {!sized && form.track && (
         <label className="block">
           <span className="text-[13px] font-semibold">How many in stock</span>
           <input className={cn(field, "mt-1")} inputMode="decimal" value={form.stock} disabled={busy} onChange={set("stock")} />

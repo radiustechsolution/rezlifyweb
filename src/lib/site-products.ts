@@ -35,6 +35,8 @@ export type SiteProduct = {
   /** How many websites it is on. */
   websites?: number;
   options: { id: number; name: string; kind: string; values: { id: number; label: string; swatch?: string | null }[] }[];
+  /** One per size (or size and colour…). Stock is only sent to the owner. */
+  variants?: { id: number; valueIds: number[]; label: string; price: number; inStock: boolean; stock?: number }[];
   /** What customers pick on this item (Protein, Size, Extras…). Price changes are kobo and can be negative. */
   choiceGroups?: { id: number; name: string; required: boolean; multiple: boolean; min: number; max: number | null; choices: { id: number; name: string; priceDelta: number; available: boolean; default: boolean }[] }[];
 };
@@ -128,6 +130,9 @@ export type ChoiceGroupInput = {
 
 export const saveProductChoices = (id: number, groups: ChoiceGroupInput[], base = SITE_PRODUCTS) =>
   call<{ data: SiteProduct }>(`${base}/${id}/choices`, json("PUT", { groups })).then((r) => r.data);
+
+export const saveProductSizes = (id: number, sizes: { label: string; stock: number }[], base = SITE_PRODUCTS) =>
+  call<{ data: SiteProduct }>(`${base}/${id}/sizes`, json("PUT", { sizes })).then((r) => r.data);
 
 /** One line of Studio's Products page: a product, or a marketplace ad. Money is kobo. */
 export type LibraryRow = {

@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Gallery } from "@/components/item/Gallery";
 import { TrackInterest } from "@/components/home/TrackInterest";
 import { ItemActions } from "@/components/item/ItemActions";
+import { SizePicker } from "@/components/item/SizePicker";
 import { SellerCard } from "@/components/item/SellerCard";
 import { ListingGrid } from "@/components/listing/ListingCard";
 import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
@@ -273,6 +274,10 @@ export default async function ItemPage({ params }: Props) {
               ))}
             </div>
 
+            {listing.sizes?.length && listing.status === "active" && !isStaffPreview && !isOwner ? (
+              <SizePicker listingId={listing.id} sizes={listing.sizes} />
+            ) : null}
+
             {listing.status === "active" && !isStaffPreview ? (
               <div className="mt-4 lg:hidden">
                 <ItemActions
@@ -280,6 +285,7 @@ export default async function ItemPage({ params }: Props) {
                   title={listing.title}
                   price={listing.price}
                   canBuyNow={listing.canBuyNow}
+                sized={!!listing.sizes?.length}
                   initialSaved={listing.isSaved}
                   isOwner={isOwner}
                   variant="share"
@@ -302,6 +308,7 @@ export default async function ItemPage({ params }: Props) {
                 title={listing.title}
                 price={listing.price}
                 canBuyNow={listing.canBuyNow}
+                sized={!!listing.sizes?.length}
                 initialSaved={listing.isSaved}
                 isOwner={isOwner}
               />
@@ -456,6 +463,7 @@ export default async function ItemPage({ params }: Props) {
                 title={listing.title}
                 price={listing.price}
                 canBuyNow={listing.canBuyNow}
+                sized={!!listing.sizes?.length}
                 initialSaved={listing.isSaved}
                 isOwner={isOwner}
                 variant="bar"

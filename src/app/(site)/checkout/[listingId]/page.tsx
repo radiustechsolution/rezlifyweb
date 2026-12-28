@@ -13,10 +13,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Props = { params: Promise<{ listingId: string }> };
+type Props = { params: Promise<{ listingId: string }>; searchParams: Promise<{ size?: string | string[] }> };
 
-export default async function CheckoutPage({ params }: Props) {
+export default async function CheckoutPage({ params, searchParams }: Props) {
   const { listingId } = await params;
+  const { size } = await searchParams;
   if (!/^[0-9a-z]{26}$/i.test(listingId)) notFound();
 
   const signedIn = Boolean((await cookies()).get(TOKEN_COOKIE)?.value);
@@ -57,7 +58,7 @@ export default async function CheckoutPage({ params }: Props) {
 
   return (
     <div className="container-x py-5 sm:py-10">
-      <Checkout listing={listing} />
+      <Checkout listing={listing} pickedSize={typeof size === "string" ? size : null} />
     </div>
   );
 }

@@ -42,7 +42,7 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
   const [done, setDone] = useState("");
 
   // Asked again whenever the product is saved, so "what is missing" is never out of date.
-  const stamp = `${product.id}|${product.name}|${product.priceNaira}|${product.stock}|${product.trackStock}|${product.description}|${product.photos.length}|${product.leadDays}|${product.unit}|${product.choiceGroups?.length}`;
+  const stamp = `${product.id}|${product.name}|${product.priceNaira}|${product.stock}|${product.trackStock}|${product.description}|${product.photos.length}|${product.leadDays}|${product.unit}|${product.choiceGroups?.length}|${product.options.length}`;
   useEffect(() => {
     let live = true;
     marketCall(product.id)

@@ -6,6 +6,7 @@ import { addProduct, ALL_PRODUCTS, deleteProduct, fetchLibrary, saveProduct, typ
 import { marketHref, studioHref } from "@/lib/studio-host";
 import { cn } from "@/lib/utils";
 import { MarketSwitch } from "../website/MarketSwitch";
+import { SizeStock } from "../website/SizeStock";
 import { BuilderLoading } from "../website/builder/BuilderLoading";
 import { ProductChoices } from "../website/ProductChoices";
 import { Drawer, Photos, ProductForm } from "../website/ProductManager";
@@ -162,6 +163,7 @@ export function ProductLibrary() {
                 visibleLabel="Visible to customers"
                 onSubmit={(input) => run(async () => changed(await saveProduct(editing.id, input, ALL_PRODUCTS)), "Saved.")}
               />
+              <SizeStock base={ALL_PRODUCTS} key={`sizes-${editing.id}`} product={editing} busy={busy} run={run} onChange={changed} />
               <MarketSwitch key={`market-${editing.id}`} product={editing} onChanged={() => load(query)} />
               <ProductChoices base={ALL_PRODUCTS} key={`choices-${editing.id}`} product={editing} busy={busy} run={run} onChange={changed} />
               <button

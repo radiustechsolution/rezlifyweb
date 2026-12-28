@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { usePayPopup } from "@/lib/pay-popup";
+import { SizeChips, sizeNote } from "@/components/item/SizePicker";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { formatNaira } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
@@ -23,7 +24,9 @@ const steps = [
   { title: "Seller gets paid", body: "Only when you confirm. Report a problem and we hold the money." },
 ];
 
-export function Checkout({ listing }: { listing: ListingDetail }) {
+export function Checkout({ listing, pickedSize = null }: { listing: ListingDetail; pickedSize?: string | null }) {
+  const sizes = listing.sizes ?? [];
+  const [size, setSize] = useState<string | null>(() => (sizes.some((s) => s.label === pickedSize && s.left > 0) ? pickedSize : null));
   const router = useRouter();
   const options = listing.deliveryOptions.length ? listing.deliveryOptions : (["meetup"] as DeliveryMethod[]);
   const [delivery, setDelivery] = useState<DeliveryMethod>(options[0]);
@@ -33,10 +36,11 @@ export function Checkout({ listing }: { listing: ListingDetail }) {
   const popup = usePayPopup();
 
   async function submit() {
+    if (sizes.length && !size) return setError("Choose a size first.");
     setBusy(true);
     setError("");
     try {
-      const order = await placeOrder({ listingId: listing.id, delivery, note });
+      const order = await placeOrder({ listingId: listing.id, delivery, note, size });
       // Paystack opens right here. Paid or closed, they end up on the order page.
       if (order.payment?.payUrl && (await popup.pay(order.payment.payUrl, `/orders/${order.id}?paid=1`)) !== "closed") return;
       router.push(`/orders/${order.id}`);
@@ -80,6 +84,21 @@ export function Checkout({ listing }: { listing: ListingDetail }) {
               </p>
             </div>
           </section>
+
+          {sizes.length > 0 && (
+            <section className="rounded-2xl border border-line bg-card p-4">
+              <h2 className="mb-3 text-sm font-bold">Size</h2>
+              <SizeChips
+                sizes={sizes}
+                value={size}
+                onPick={(label) => {
+                  setSize(label);
+                  setError("");
+                }}
+              />
+              <p className="mt-2 text-xs text-muted">{sizeNote(sizes, size)}</p>
+            </section>
+          )}
 
           {/* Delivery */}
           <section className="rounded-2xl border border-line bg-card p-4">

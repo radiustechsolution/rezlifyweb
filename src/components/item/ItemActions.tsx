@@ -1,5 +1,6 @@
 "use client";
 
+import { askForSize, usePickedSize } from "@/components/item/SizePicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,6 +20,8 @@ type Props = {
   initialSaved: boolean;
   /** The signed-in user posted this ad: show "manage" instead of chat and buy. */
   isOwner?: boolean;
+  /** It comes in sizes: one is picked before buying. */
+  sized?: boolean;
   /**
    * "panel" for the desktop side panel, "bar" for the sticky mobile bar,
    * "share" for the row of save and share buttons on mobile.
@@ -64,7 +67,8 @@ const barChatClass =
 const iconBtn =
   "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-line-strong bg-card text-ink-3 transition-colors hover:border-ink/30 hover:text-ink";
 
-export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, isOwner = false, variant = "panel" }: Props) {
+export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, isOwner = false, sized = false, variant = "panel" }: Props) {
+  const size = usePickedSize(listingId);
   const saved = useIsSaved(listingId, initialSaved);
   const [shared, setShared] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -134,7 +138,12 @@ export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, 
     );
   }
 
-  const buyHref = `/checkout/${listingId}`;
+  const buyHref = `/checkout/${listingId}${size ? `?size=${encodeURIComponent(size)}` : ""}`;
+  const needSize = (e: React.MouseEvent) => {
+    if (!sized || size) return;
+    e.preventDefault();
+    askForSize(listingId);
+  };
 
   if (isOwner) {
     return variant === "bar" ? (
@@ -165,7 +174,7 @@ export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, 
           Chat
         </button>
         {canBuyNow ? (
-          <Link href={buyHref} className={barBuyClass}>
+          <Link href={buyHref} onClick={needSize} className={barBuyClass}>
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             Buy now
           </Link>
@@ -178,9 +187,9 @@ export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, 
   return (
     <div className="space-y-2.5">
       {canBuyNow ? (
-        <Link href={buyHref} className={cn(buyClass, "w-full")}>
+        <Link href={buyHref} onClick={needSize} className={cn(buyClass, "w-full")}>
           <ShieldCheck className="h-4 w-4" />
-          Buy now
+          {size ? `Buy now · size ${size}` : "Buy now"}
         </Link>
       ) : null}
       <div className="flex gap-2">

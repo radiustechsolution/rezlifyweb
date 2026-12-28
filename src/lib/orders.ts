@@ -157,11 +157,12 @@ function post<T>(url: string, data?: unknown): Promise<T> {
   });
 }
 
-export async function placeOrder(input: { listingId: string; delivery: DeliveryMethod; note?: string }): Promise<Order> {
+export async function placeOrder(input: { listingId: string; delivery: DeliveryMethod; note?: string; size?: string | null }): Promise<Order> {
   const body = await post<{ data: Order }>("/api/orders", {
     listing_id: input.listingId,
     delivery_method: input.delivery,
     delivery_note: input.note?.trim() || undefined,
+    size: input.size || undefined,
   });
   return body.data;
 }
