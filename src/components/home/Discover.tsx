@@ -1,4 +1,5 @@
 import { homepageShelves } from "@/lib/server/listings";
+import { SponsoredSpot } from "@/components/listing/Sponsored";
 import { CategorySidebar } from "./CategorySidebar";
 import { HeroBanner } from "./HeroBanner";
 import { ProductShelves } from "./ProductShelves";
@@ -18,7 +19,7 @@ export async function Discover() {
         <CategorySidebar />
         <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
           <HeroBanner />
-          <StudioInvite />
+          <SponsoredSpot otherwise={<StudioInvite />} />
           {shelfData ? <ProductShelves data={shelfData} /> : null}
         </div>
       </div>

@@ -30,7 +30,7 @@ function load(query: string): Promise<Pool> {
 
 export type SponsoredFor = { category?: string; q?: string };
 
-function useSponsored({ category, q }: SponsoredFor): Pool {
+function useSponsored({ category, q }: SponsoredFor): Pool & { loaded: boolean } {
   const { ready, state, town } = useViewerPlace();
   const params = new URLSearchParams();
   if (state) params.set("state", state);
@@ -38,18 +38,18 @@ function useSponsored({ category, q }: SponsoredFor): Pool {
   if (category) params.set("category", category);
   if (q) params.set("q", q);
   const query = params.toString() ? `?${params}` : "";
-  const [got, setGot] = useState<{ query: string; pool: Pool }>({ query: "", pool: NONE });
+  const [got, setGot] = useState<Pool | null>(null);
 
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    void load(query).then((pool) => live && setGot({ query, pool }));
+    void load(query).then((pool) => live && setGot(pool));
     return () => {
       live = false;
     };
   }, [ready, query]);
 
-  return got.pool;
+  return { ...(got ?? NONE), loaded: got !== null };
 }
 
 const towns = new Map<string, Promise<string[]>>();
@@ -124,6 +124,7 @@ export function SponsoredGrid({
   filter = {},
   before = 0,
   atTop = false,
+  skip = 0,
   extra,
 }: {
   listings: ListingSummary[];
@@ -131,11 +132,13 @@ export function SponsoredGrid({
   filter?: SponsoredFor;
   before?: number;
   atTop?: boolean;
+  /** How many blocks the page has already shown above this grid. */
+  skip?: number;
   /** Something else to slip in after this many ads. */
   extra?: { after: number; node: ReactNode };
 }) {
   const { ads, every, size } = useSponsored(filter);
-  let next = before ? Math.max(1, Math.floor(before / every)) : 0;
+  let next = skip + (before ? Math.max(1, Math.floor(before / every)) : 0);
   const take = () => {
     const slice = ads.slice(next * size, (next + 1) * size);
     next += 1;
@@ -152,7 +155,7 @@ export function SponsoredGrid({
   const block = (at: number) => {
     const slice = blocks.get(at);
     if (!slice?.length) return null;
-    const first = !shownPlace && before === 0;
+    const first = !shownPlace && before === 0 && skip === 0;
     shownPlace = true;
     return <Block ads={slice} first={first} className="col-span-full" />;
   };
@@ -180,4 +183,17 @@ export function SponsoredStrip({ filter, exclude }: { filter: SponsoredFor; excl
       <Block ads={shown} first />
     </div>
   ) : null;
+}
+
+/** The spot under the home search: sponsored ads, or `otherwise` while nobody is sponsoring. */
+export function SponsoredSpot({ otherwise }: { otherwise: ReactNode }) {
+  const { ads, size, loaded } = useSponsored({});
+  if (!loaded) return <div aria-hidden className="h-[150px] rounded-[20px] border border-line bg-card sm:h-[88px]" />;
+  return ads.length ? <Block ads={ads.slice(0, size)} first /> : <>{otherwise}</>;
+}
+
+/** Shows its children only when sponsored ads have taken the spot under the search. */
+export function WhenSponsored({ children }: { children: ReactNode }) {
+  const { ads } = useSponsored({});
+  return ads.length ? <>{children}</> : null;
 }

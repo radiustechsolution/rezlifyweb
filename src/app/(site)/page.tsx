@@ -2,7 +2,8 @@ import Link from "next/link";
 import { BookArtisan } from "@/components/home/BookArtisan";
 import { Discover } from "@/components/home/Discover";
 import { ResetForYou } from "@/components/home/ResetForYou";
-import { SponsoredGrid } from "@/components/listing/Sponsored";
+import { StudioInvite } from "@/components/home/StudioInvite";
+import { SponsoredGrid, WhenSponsored } from "@/components/listing/Sponsored";
 import { LoadError } from "@/components/ui/LoadError";
 import { homeFeed } from "@/lib/server/listings";
 
@@ -66,6 +67,7 @@ export default async function HomePage() {
                 <SectionHead title="Picked for you" hint="Based on what you've been searching for." action={<ResetForYou />} />
                 <SponsoredGrid
                   listings={feed.forYou}
+                  skip={1}
                   className="mt-4 sm:mt-6"
                   extra={artisansIn === "forYou" ? { after: ARTISANS_AFTER, node: <BookArtisan /> } : undefined}
                 />
@@ -81,12 +83,17 @@ export default async function HomePage() {
                 />
                 <SponsoredGrid
                   listings={feed.fresh}
+                  skip={1}
                   before={feed.forYou.length}
                   className="mt-4 sm:mt-6"
                   extra={artisansIn === "fresh" ? { after: ARTISANS_AFTER, node: <BookArtisan /> } : undefined}
                 />
               </>
             ) : null}
+
+            <WhenSponsored>
+              <StudioInvite className="mt-8" />
+            </WhenSponsored>
 
             <div className="mt-8 flex justify-center">
               <Link
