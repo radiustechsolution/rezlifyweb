@@ -2,6 +2,10 @@
 
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { SizeSelect } from "@/components/ui/SizeSelect";
+import { FitsEditor } from "@/components/vehicles/FitsEditor";
+import { VehiclePick } from "@/components/vehicles/VehiclePick";
+import { isChatOnly } from "@/lib/mock/categories";
+import { namesFor, useVehicleLists } from "@/lib/vehicles";
 import { ImproveAd } from "./ImproveAd";
 import { chartFor } from "@/lib/sizes";
 import { cleanSpecs, conditionsFor, visibleFields } from "@/lib/mock/category-fields";
@@ -17,6 +21,7 @@ type Props = {
 };
 
 export function StepDetails({ form, errors, set, aiWriting = false }: Props) {
+  const lists = useVehicleLists(isChatOnly(form.category));
   // Only the details that fit this category and the answers so far (shoe size appears once Type is Shoes).
   const fields = visibleFields(form.category, form.specs);
   const conditions = conditionsFor(form.category);
@@ -69,6 +74,22 @@ export function StepDetails({ form, errors, set, aiWriting = false }: Props) {
               const label = `${f.label}${f.required ? " *" : ""}`;
               const value = form.specs[f.key] ?? "";
               const error = errors[`spec_${f.key}`];
+
+              if (f.list) {
+                // A new make or group empties the model or part picked under the old one.
+                const child = f.key === "make" ? "model" : f.key === "group" ? "part" : null;
+                return (
+                  <div key={`${f.key}-${f.list.includes(":") ? form.specs[f.list.split(":")[1]] ?? "" : ""}`}>
+                    <VehiclePick
+                      label={label}
+                      value={value}
+                      names={namesFor(lists, f.list, form.specs)}
+                      onChange={(v) => set("specs", cleanSpecs(form.category, { ...form.specs, [f.key]: v, ...(child && v !== value ? { [child]: "" } : {}) }))}
+                    />
+                    <FieldError message={error} />
+                  </div>
+                );
+              }
 
               const chart = chartFor(form.category, f.key);
               if (chart) {
@@ -145,6 +166,8 @@ export function StepDetails({ form, errors, set, aiWriting = false }: Props) {
           </div>
         </div>
       ) : null}
+
+      {form.specs.fit === "A particular vehicle" ? <FitsEditor fits={form.fits ?? []} lists={lists} onChange={(v) => set("fits", v)} error={errors.fits} /> : null}
 
       <div>
         <label htmlFor="sell-description" className={labelClass}>

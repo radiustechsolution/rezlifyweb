@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Gallery } from "@/components/item/Gallery";
 import { TrackInterest } from "@/components/home/TrackInterest";
+import { ContactButtons } from "@/components/item/ContactButtons";
 import { ItemActions } from "@/components/item/ItemActions";
 import { SizePicker } from "@/components/item/SizePicker";
 import { SellerCard } from "@/components/item/SellerCard";
@@ -104,6 +105,13 @@ const safetyTips = [
   `Never send money before seeing the item, and never pay outside ${site.name}.`,
   "Meet in a busy public place and check the item properly before paying.",
   "For phones, check that iCloud or Google account is signed out and the IMEI matches.",
+];
+
+const vehicleTips = [
+  "Don't pay before you see it. Test drive a vehicle and take a mechanic along.",
+  "Check the papers and the chassis number. For parts, confirm the part number.",
+  "Meet in a busy public place, in daylight.",
+  `${site.name} doesn't take payment for vehicles or parts.`,
 ];
 
 const deliveryLabels = {
@@ -314,7 +322,20 @@ export default async function ItemPage({ params }: Props) {
               />
             </div>
 
-            {listing.canBuyNow ? (
+            {listing.chatOnly && !isOwner && !isStaffPreview && listing.status === "active" ? (
+              <div className="mt-2.5">
+                <ContactButtons listingId={listing.id} title={listing.title} seller={listing.seller} hasPhone={!!listing.hasPhone} />
+              </div>
+            ) : null}
+
+            {listing.chatOnly ? (
+              <div className="mt-5 rounded-2xl border border-line bg-paper p-4">
+                <p className="text-sm font-bold">Don&apos;t pay before you see it</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                  Test a vehicle or check a part yourself, ideally with a mechanic. For vehicles, check the papers and chassis number. Rezlify doesn&apos;t take payment for vehicles or parts.
+                </p>
+              </div>
+            ) : listing.canBuyNow ? (
               <div className="mt-5 rounded-2xl border border-line bg-paper p-4">
                 <p className="flex items-center gap-2 text-sm font-bold">
                   <span className="text-brand-500">
@@ -393,6 +414,26 @@ export default async function ItemPage({ params }: Props) {
             </section>
           ) : null}
 
+          {listing.fits?.length ? (
+            <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
+              <h2 className="text-lg font-extrabold tracking-[-0.01em]">Fits</h2>
+              <ul className="mt-3 space-y-1.5 text-sm">
+                {listing.fits.map((f, i) => (
+                  <li key={i} className="font-semibold">
+                    {f.make} {f.model ?? "(any model)"}
+                    <span className="font-normal text-muted"> {f.from && f.to ? `${f.from} to ${f.to}` : f.from ? `${f.from} and newer` : f.to ? `up to ${f.to}` : "any year"}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {listing.chatOnly ? (
+            <Link href="/parts" className="flex items-center justify-between rounded-[20px] border border-line bg-card p-5 text-sm font-bold shadow-[var(--shadow-card)] hover:border-ink/30">
+              Find parts that fit your vehicle <span aria-hidden>→</span>
+            </Link>
+          ) : null}
+
           {/* Safety tips and reporting are for buyers, not the seller looking at their own ad. */}
           {!isOwner ? (
             <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
@@ -400,7 +441,7 @@ export default async function ItemPage({ params }: Props) {
                 Stay safe
               </h2>
               <ul className="mt-3 space-y-2.5">
-                {safetyTips.map((tip) => (
+                {(listing.chatOnly ? vehicleTips : safetyTips).map((tip) => (
                   <li
                     key={tip}
                     className="flex gap-2.5 text-sm leading-relaxed text-ink-3"

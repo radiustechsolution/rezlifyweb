@@ -1,9 +1,12 @@
 "use client";
 
+import { FitsEditor } from "../vehicles/FitsEditor";
+import { VehiclePick } from "../vehicles/VehiclePick";
+import { namesFor, useVehicleLists } from "@/lib/vehicles";
 import { useEffect, useState } from "react";
 import { SizeSelect } from "@/components/ui/SizeSelect";
 import { TownPicker } from "@/components/ui/TownPicker";
-import { rootCategories } from "@/lib/mock/categories";
+import { rootCategories, isChatOnly } from "@/lib/mock/categories";
 import { cleanSpecs, conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { states } from "@/lib/mock/locations";
 import { marketCall, type MarketInput, type MarketState, type SiteProduct } from "@/lib/site-products";
@@ -26,7 +29,7 @@ const EMPTY: MarketInput = { category: "", condition: "", state: "", city: "", d
 
 const fromListing = (s: MarketState): MarketInput =>
   s.listing
-    ? { category: s.listing.category, condition: s.listing.condition, state: s.listing.state ?? "", city: s.listing.city ?? "", delivery: s.listing.delivery, specs: s.listing.specs }
+    ? { category: s.listing.category, condition: s.listing.condition, state: s.listing.state ?? "", city: s.listing.city ?? "", delivery: s.listing.delivery, specs: s.listing.specs, contact_phone: s.listing.contactPhone ?? "", fits: (s.listing.fits ?? []).map((f) => ({ make: f.make, model: f.model ?? "", from: f.from ? String(f.from) : "", to: f.to ? String(f.to) : "" })) }
     : EMPTY;
 
 /**
@@ -56,6 +59,8 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
       live = false;
     };
   }, [product.id, stamp]);
+
+  const lists = useVehicleLists(isChatOnly(form.category));
 
   if (!state) return <p className="m-0 text-[13px] text-muted">{error || "Loading marketplace…"}</p>;
 
@@ -159,6 +164,10 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
           {fields.map((f) => {
             const title = `${f.label}${f.required ? " *" : ""}`;
             const value = form.specs[f.key] ?? "";
+            if (f.list) {
+              const child = f.key === "make" ? "model" : f.key === "group" ? "part" : null;
+              return <VehiclePick key={`${f.key}-${f.list.includes(":") ? form.specs[f.list.split(":")[1]] ?? "" : ""}`} label={title} value={value} names={namesFor(lists, f.list, form.specs)} onChange={(v) => set({ specs: cleanSpecs(form.category, { ...form.specs, [f.key]: v, ...(child && v !== value ? { [child]: "" } : {}) }) })} />;
+            }
             const chart = chartFor(form.category, f.key);
             if (chart) return <SizeSelect key={f.key} chart={chart} label={title} name={`market_${f.key}`} value={value} onChange={(v) => setSpec(f.key, v)} />;
             if (f.type === "boolean") {
@@ -183,6 +192,13 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
               </label>
             );
           })}
+          {form.specs.fit === "A particular vehicle" && <FitsEditor fits={form.fits ?? []} lists={lists} onChange={(fits) => set({ fits })} />}
+          {isChatOnly(form.category) && (
+            <label className="block">
+              <span className={label}>Phone number to show (optional)</span>
+              <input className={field} inputMode="tel" maxLength={20} value={form.contact_phone ?? ""} disabled={busy} placeholder="0803 123 4567" onChange={(e) => set({ contact_phone: e.target.value })} />
+            </label>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className={label}>State</span>
@@ -195,7 +211,7 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
               <TownPicker state={form.state} value={form.city} onChange={(city) => set({ city })} name="market_city" label="City" />
             </div>
           </div>
-          <fieldset className="m-0 border-0 p-0">
+          <fieldset className={isChatOnly(form.category) ? "hidden" : "m-0 border-0 p-0"}>
             <legend className={label}>How buyers get it</legend>
             {[["seller_delivery", "I deliver to them"], ["meetup", "We meet up"]].map(([key, text]) => (
               <label key={key} className="mt-1 flex items-center gap-2.5 text-[13px]">
@@ -204,6 +220,7 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
               </label>
             ))}
           </fieldset>
+          {isChatOnly(form.category) && <p className="m-0 rounded-[10px] bg-sand px-3 py-2.5 text-[12.5px]">Vehicles and parts aren&apos;t paid for on Rezlify: buyers chat or call you.</p>}
           <p className="m-0 rounded-[10px] bg-sand px-3 py-2.5 text-[12.5px]">One stock for everywhere: a sale on your website or in the marketplace comes off the same number.</p>
           <button type="button" disabled={busy} onClick={() => void change("PUT")} className="h-11 w-full rounded-[10px] bg-ink px-5 text-sm font-semibold text-white disabled:opacity-40">
             {busy ? "Saving…" : listing ? "Save marketplace details" : "Show in marketplace"}

@@ -17,6 +17,8 @@ export const metadata: Metadata = {
 type Props = { params: Promise<{ id: string }> };
 
 type EditData = {
+  contactPhone?: string | null;
+  fits?: { make: string; model: string | null; from: number | null; to: number | null }[];
   id: string;
   status: string;
   rejectionReason: string | null;
@@ -51,6 +53,8 @@ function toForm(d: EditData): SellForm {
     state: d.state ?? "",
     city: d.city ?? "",
     delivery: { meetup: d.delivery.includes("meetup"), seller_delivery: d.delivery.includes("seller_delivery") },
+    contactPhone: d.contactPhone ?? "",
+    fits: (d.fits ?? []).map((f: { make: string; model: string | null; from: number | null; to: number | null }) => ({ make: f.make, model: f.model ?? "", from: f.from ? String(f.from) : "", to: f.to ? String(f.to) : "" })),
   };
 }
 

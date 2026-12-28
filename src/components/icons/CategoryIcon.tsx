@@ -47,6 +47,12 @@ const paths: Record<CategoryIconName, React.ReactNode> = {
       <path d="m8.5 9.5 2.5-5.5M15.5 9.5 13 4M9.5 13v3.5M14.5 13v3.5" />
     </>
   ),
+  car: (
+    <>
+      <path d="M4 16v-4l2-5.2A2 2 0 0 1 7.9 5.5h8.2A2 2 0 0 1 18 6.8l2 5.2v4H4Z" strokeLinejoin="round" />
+      <path d="M4.5 12h15M7 16v2.5M17 16v2.5M7.5 14h.01M16.5 14h.01" />
+    </>
+  ),
   bricks: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="1.5" />

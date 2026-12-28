@@ -25,7 +25,8 @@ function firstStepWithError(errors: Errors): number | null {
       if (key === "category") return 0;
       if (key === "photos") return 1;
       if (key.startsWith("spec_") || ["title", "condition", "description"].includes(key)) return 2;
-      if (["price", "quantity", "state", "city", "delivery"].includes(key)) return 3;
+      if (["price", "quantity", "state", "city", "delivery", "contactPhone"].includes(key)) return 3;
+      if (key === "fits") return 2;
       return null;
     })
     .filter((s): s is number => s !== null);
@@ -42,6 +43,7 @@ function validate(step: number, form: SellForm): Errors {
     for (const f of visibleFields(form.category, form.specs)) {
       if (f.required && !form.specs[f.key]?.trim()) e[`spec_${f.key}`] = `${f.label.replace(/\s*\(.*\)$/, "")} is required.`;
     }
+    if (form.specs.fit === "A particular vehicle" && !form.fits?.some((f) => f.make.trim())) e.fits = "Say which vehicle it fits.";
     if (form.description.trim().length < DESCRIPTION_MIN) e.description = `Write at least ${DESCRIPTION_MIN} characters so buyers know what they're getting.`;
   }
   if (step === 3) {

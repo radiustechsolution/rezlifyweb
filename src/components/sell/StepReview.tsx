@@ -4,7 +4,7 @@ import { ListingCard } from "@/components/listing/ListingCard";
 import { formatNaira } from "@/lib/format";
 import { conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { chartFor, sizeLabel } from "@/lib/sizes";
-import { rootCategories } from "@/lib/mock/categories";
+import { isChatOnly, rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
 import type { ListingCondition, ListingSummary } from "@/lib/types";
 import { StepHeading } from "./Fields";
@@ -116,10 +116,14 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
             <Row label="Price" value={priceKobo ? `${formatNaira(priceKobo)}${form.negotiable ? " (negotiable)" : ""}` : ""} />
             <Row label="Quantity" value={form.quantity} />
             <Row label="Location" value={[form.city, state?.name].filter(Boolean).join(", ")} />
-            <Row
-              label="Delivery"
-              value={[form.delivery.meetup && "Meet in person", form.delivery.seller_delivery && "I can deliver"].filter(Boolean).join(", ")}
-            />
+            {isChatOnly(form.category) ? (
+              <Row label="Phone shown" value={form.contactPhone?.trim() || "No, app only"} />
+            ) : (
+              <Row
+                label="Delivery"
+                value={[form.delivery.meetup && "Meet in person", form.delivery.seller_delivery && "I can deliver"].filter(Boolean).join(", ")}
+              />
+            )}
           </Block>
 
           <p className="text-xs leading-relaxed text-muted">

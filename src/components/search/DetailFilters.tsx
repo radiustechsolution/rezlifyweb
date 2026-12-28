@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { SizeSelect } from "@/components/ui/SizeSelect";
+import { VehiclePick } from "@/components/vehicles/VehiclePick";
+import { namesFor, useVehicleLists } from "@/lib/vehicles";
 import { chartFor } from "@/lib/sizes";
 import { filterFields, type CategoryField } from "@/lib/mock/category-fields";
 import { cn } from "@/lib/utils";
@@ -26,11 +28,19 @@ export function DetailFilters({
   size?: "md" | "lg";
 }) {
   const fields = filterFields(category, values);
+  const lists = useVehicleLists(fields.some((f) => f.list));
   if (!fields.length) return null;
 
   return (
     <div className="grid gap-3">
-      {fields.map((f) => (
+      {category === "vehicle-parts" && (
+        <a href="/parts" className="text-sm font-semibold underline underline-offset-4">
+          Find parts that fit your vehicle
+        </a>
+      )}
+      {fields.map((f) => f.list ? (
+        <VehiclePick key={`${category}-${f.key}-${f.list.includes(":") ? values[f.list.split(":")[1]] ?? "" : ""}`} name={`f_${f.key}`} label={cleanLabel(f.label)} placeholder={`Any ${cleanLabel(f.label).toLowerCase()}`} value={values[f.key] ?? ""} names={namesFor(lists, f.list, values)} typed={false} onChange={(v) => onChange(f.key, v || undefined)} />
+      ) : (
         <DetailFilter
           key={`${category}-${f.key}`}
           category={category}

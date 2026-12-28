@@ -69,6 +69,10 @@ export type ListingDetail = ListingSummary & {
   sizes?: { label: string; left: number }[] | null;
   /** Building materials: the most that can be ordered at once, and what one is (Bag, Trip…). */
   bulk?: { max: number; unit: string | null } | null;
+  /** Vehicles and parts: no payment, chat or call. hasPhone: the seller shows a number. */
+  chatOnly?: boolean;
+  hasPhone?: boolean;
+  fits?: { make: string; model: string | null; from: number | null; to: number | null }[];
   status: ListingStatus;
   /** Food: its best-before date (YYYY-MM-DD), and whether that has passed (then it's hidden and can't be bought). */
   bestBefore?: string | null;

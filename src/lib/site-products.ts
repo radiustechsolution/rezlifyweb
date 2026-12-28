@@ -184,10 +184,12 @@ export type MarketListing = {
   state: string | null;
   city: string | null;
   delivery: string[];
+  contactPhone?: string | null;
+  fits?: { make: string; model: string | null; from: number | null; to: number | null }[];
   specs: Record<string, string>;
 };
 export type MarketState = { problems: string[]; listing: MarketListing | null };
-export type MarketInput = { category: string; condition: string; state: string; city: string; delivery: string[]; specs: Record<string, string> };
+export type MarketInput = { category: string; condition: string; state: string; city: string; delivery: string[]; specs: Record<string, string>; contact_phone?: string; fits?: { make: string; model: string; from: string; to: string }[] };
 
 /**
  * Detail keys such as "shoe_size" are the server's own names, so the answer is read without renaming anything inside specs.

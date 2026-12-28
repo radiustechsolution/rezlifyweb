@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { TownPicker } from "@/components/ui/TownPicker";
+import { isChatOnly } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
 import { cn } from "@/lib/utils";
 import { FieldError, StepHeading, Switch } from "./Fields";
@@ -106,7 +107,18 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
         </div>
       </div>
 
-      <div>
+      {isChatOnly(form.category) ? (
+        <div>
+          <label htmlFor="sell-phone" className={labelClass}>
+            Phone number to show (optional)
+          </label>
+          <input id="sell-phone" inputMode="tel" value={form.contactPhone ?? ""} maxLength={20} onChange={(e) => set("contactPhone", e.target.value)} placeholder="0803 123 4567" className={fieldClass} />
+          <p className="mt-1 text-xs text-muted">Buyers see it only after tapping “Show number”. Leave it empty to be reached in the app only. They can always chat or call you in the app.</p>
+          <FieldError message={errors.contactPhone} />
+        </div>
+      ) : null}
+
+      <div className={isChatOnly(form.category) ? "hidden" : undefined}>
         <p className={labelClass}>How can buyers get it?</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Check
@@ -125,7 +137,9 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
         <FieldError message={errors.delivery} />
       </div>
 
-      {isVerified ? (
+      {isChatOnly(form.category) ? (
+        <p className="rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">Posting is free. Vehicles and parts aren&apos;t paid for on Rezlify: buyers chat or call you.</p>
+      ) : isVerified ? (
         <p className="flex items-start gap-2 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-brand-700">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
           You&apos;re verified, so buyers will see a Buy now button and can pay safely.

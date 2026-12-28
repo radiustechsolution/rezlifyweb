@@ -1,5 +1,6 @@
 "use client";
 
+import { isChatOnly } from "@/lib/mock/categories";
 import { cleanSpecs } from "@/lib/mock/category-fields";
 import type { Errors, SellForm } from "./types";
 
@@ -91,7 +92,13 @@ function mapErrors(apiErrors: Record<string, string[]>): { errors: Errors; step:
     const message = messages[0];
     if (!message) continue;
 
-    if (key.startsWith("specs.")) {
+    if (key === "fits" || key.startsWith("fits.")) {
+      errors.fits = message;
+      at(2);
+    } else if (key === "contact_phone") {
+      errors.contactPhone = message;
+      at(3);
+    } else if (key.startsWith("specs.")) {
       errors[`spec_${key.slice(6)}`] = message;
       at(2);
     } else if (key === "photos" || key.startsWith("photos.") || key === "order" || key.startsWith("order.")) {
@@ -135,6 +142,19 @@ function baseForm(form: SellForm): FormData {
   if (form.delivery.seller_delivery) data.append("delivery[]", "seller_delivery");
   for (const [key, value] of Object.entries(cleanSpecs(form.category, form.specs))) {
     if (value?.trim()) data.set(`specs[${key}]`, value.trim());
+  }
+  if (isChatOnly(form.category)) {
+    data.set("contact_phone", form.contactPhone?.trim() ?? "");
+    if (form.specs.fit === "A particular vehicle") {
+      (form.fits ?? [])
+        .filter((f) => f.make.trim())
+        .forEach((f, i) => {
+          data.set(`fits[${i}][make]`, f.make.trim());
+          data.set(`fits[${i}][model]`, f.model.trim());
+          data.set(`fits[${i}][from]`, f.from);
+          data.set(`fits[${i}][to]`, f.to);
+        });
+    }
   }
   return data;
 }

@@ -13,6 +13,8 @@ import { rootCategories } from "./categories";
 export type FieldType = "text" | "number" | "select" | "boolean" | "date";
 
 export type CategoryField = {
+  /** Picked from a list staff keep: "car", or "car:make" for the models of the chosen make. A missing one can be typed. */
+  list?: string;
   key: string;
   label: string;
   type: FieldType;
@@ -87,7 +89,91 @@ const grocery = (types: string[], packaged = true): CategoryField[] =>
     packaged ? txt("nafdac", "NAFDAC number") : null,
   ].filter((f): f is CategoryField => f !== null);
 
+const VEHICLE_YEARS = Array.from({ length: 48 }, (_, i) => String(2027 - i));
+
 export const categoryFields: Record<string, CategoryField[]> = {
+  "cars": [
+    { ...txt("make", "Make", { required: true, filterable: true }), list: "car" },
+    { ...txt("model", "Model", { required: true, filterable: true }), list: "car:make" },
+    sel("year", "Year", VEHICLE_YEARS, { required: true, filterable: true }),
+    txt("trim", "Trim (e.g. SE, XLE)"),
+    num("mileage", "Mileage (km)", { filterable: true }),
+    sel("transmission", "Gear", ["Automatic", "Manual"], { filterable: true }),
+    sel("fuel", "Fuel", ["Petrol", "Diesel", "Hybrid", "Electric", "CNG"], { filterable: true }),
+    txt("engine", "Engine size (e.g. 2.5L)"),
+    sel("body", "Body", ["Saloon", "SUV", "Hatchback", "Wagon", "Coupe", "Convertible", "Pickup", "Minivan"], { filterable: true }),
+    sel("colour", "Colour", ["Black", "White", "Grey", "Silver", "Gold", "Blue", "Navy", "Green", "Red", "Wine", "Brown", "Beige / Cream", "Yellow", "Orange", "Other"], { filterable: true }),
+    sel("duty_paid", "Customs duty paid", ["Yes", "No"], { filterable: false }),
+    sel("registered", "Registered", ["Yes", "No"], { filterable: false }),
+    sel("history", "Accident or repaint", ["No", "Repainted", "Small accident, repaired", "Big accident, repaired"], { filterable: false }),
+    bool("documents", "Original documents", { filterable: false }),
+    bool("ac", "AC works", { filterable: false }),
+    bool("leather", "Leather seats", { filterable: false }),
+    bool("camera", "Reverse camera", { filterable: false }),
+    bool("sunroof", "Sunroof", { filterable: false }),
+    bool("keyless", "Keyless start", { filterable: false }),
+  ],
+  "motorcycles": [
+    { ...txt("make", "Make", { required: true, filterable: true }), list: "motorcycle" },
+    txt("model", "Model", { filterable: true }),
+    sel("year", "Year", VEHICLE_YEARS, { required: true, filterable: true }),
+    num("engine_cc", "Engine size (cc)"),
+    num("mileage", "Mileage (km)", { filterable: true }),
+    sel("colour", "Colour", ["Black", "White", "Grey", "Silver", "Gold", "Blue", "Navy", "Green", "Red", "Wine", "Brown", "Beige / Cream", "Yellow", "Orange", "Other"], { filterable: true }),
+    sel("registered", "Registered", ["Yes", "No"], { filterable: false }),
+  ],
+  "tricycles": [
+    { ...txt("make", "Make", { required: true, filterable: true }), list: "keke" },
+    txt("model", "Model", { filterable: true }),
+    sel("year", "Year", VEHICLE_YEARS, { required: true, filterable: true }),
+    sel("use", "Use", ["Passenger", "Cargo"], { required: true, filterable: true }),
+    sel("fuel", "Fuel", ["Petrol", "CNG", "Electric"], { filterable: true }),
+    sel("registered", "Registered", ["Yes", "No"], { filterable: false }),
+  ],
+  "buses-vans": [
+    { ...txt("make", "Make", { required: true, filterable: true }), list: "bus" },
+    { ...txt("model", "Model", { required: true, filterable: true }), list: "bus:make" },
+    sel("year", "Year", VEHICLE_YEARS, { required: true, filterable: true }),
+    num("seats", "Number of seats"),
+    sel("use", "Use", ["Passenger", "Goods"], { filterable: true }),
+    sel("transmission", "Gear", ["Automatic", "Manual"], { filterable: true }),
+    sel("fuel", "Fuel", ["Petrol", "Diesel", "Hybrid", "Electric", "CNG"], { filterable: true }),
+    num("mileage", "Mileage (km)", { filterable: true }),
+    sel("colour", "Colour", ["Black", "White", "Grey", "Silver", "Gold", "Blue", "Navy", "Green", "Red", "Wine", "Brown", "Beige / Cream", "Yellow", "Orange", "Other"], { filterable: true }),
+    sel("duty_paid", "Customs duty paid", ["Yes", "No"], { filterable: false }),
+    sel("registered", "Registered", ["Yes", "No"], { filterable: false }),
+    bool("ac", "AC works", { filterable: false }),
+  ],
+  "trucks-trailers": [
+    { ...txt("make", "Make", { required: true, filterable: true }), list: "truck" },
+    txt("model", "Model", { filterable: true }),
+    sel("year", "Year", VEHICLE_YEARS, { required: true, filterable: true }),
+    sel("kind", "Kind", ["Tipper", "Flatbed", "Tanker", "Container carrier", "Trailer", "Box truck", "Other"], { required: true, filterable: true }),
+    num("tonnes", "Tonnes"),
+    sel("transmission", "Gear", ["Automatic", "Manual"], { filterable: true }),
+    num("mileage", "Mileage (km)", { filterable: true }),
+    sel("registered", "Registered", ["Yes", "No"], { filterable: false }),
+  ],
+  "machines": [
+    { ...txt("make", "Make", { required: true, filterable: true }), list: "machine" },
+    txt("model", "Model", { filterable: true }),
+    sel("year", "Year", VEHICLE_YEARS, { filterable: true }),
+    sel("kind", "Kind", ["Tractor", "Excavator", "Loader", "Bulldozer", "Grader", "Roller", "Forklift", "Crane", "Other"], { required: true, filterable: true }),
+    num("hours", "Hours used"),
+  ],
+  "vehicle-parts": [
+    { ...txt("group", "Part group", { required: true, filterable: true }), list: "part" },
+    { ...txt("part", "Part", { required: true, filterable: true }), list: "part:group" },
+    sel("fit", "It fits", ["A particular vehicle", "Any vehicle"], { required: true, filterable: false }),
+    sel("position", "Position", ["Front", "Rear", "Left", "Right", "Both"], { filterable: false }),
+    sel("quality", "Quality", ["Original", "Aftermarket"], { filterable: true }),
+    txt("brand", "Brand"),
+    txt("part_number", "Part number"),
+    txt("tyre_size", "Size (e.g. 205/55 R16)", { when: {"group": ["Tyres & wheels"]} }),
+    num("battery_ah", "Battery capacity (Ah)", { when: {"part": ["Battery"]} }),
+    txt("oil_grade", "Grade (e.g. 5W-30)", { when: {"group": ["Oils & fluids"]} }),
+    num("litres", "Litres", { when: {"group": ["Oils & fluids"]} }),
+  ],
   "rice-grains-flour": grocery(["Rice", "Beans", "Garri", "Semovita", "Flour", "Yam flour (elubo)", "Poundo yam", "Oats", "Corn / maize", "Millet", "Other"]),
   "oils-spices-seasoning": grocery(["Vegetable oil", "Palm oil", "Groundnut oil", "Seasoning cubes", "Spices", "Tomato paste", "Salt", "Other"]),
   provisions: grocery(["Noodles", "Pasta / spaghetti", "Cereal", "Milk", "Sugar", "Tea / coffee", "Beverage drinks (Milo, Bournvita…)", "Biscuits & snacks", "Canned food", "Other"]),
@@ -379,7 +465,27 @@ const BUILDING: ConditionOption[] = [
   { value: "nigerian_used", label: "Used / left over" },
 ];
 
+const VEHICLE: ConditionOption[] = [
+  { value: "brand_new", label: "Brand new" },
+  { value: "foreign_used", label: "Tokunbo" },
+  { value: "nigerian_used", label: "Nigerian used" },
+  { value: "faulty", label: "Accidented / needs repair" },
+];
+const PART: ConditionOption[] = [
+  { value: "brand_new", label: "New" },
+  { value: "foreign_used", label: "Tokunbo" },
+  { value: "nigerian_used", label: "Nigerian used" },
+  { value: "refurbished", label: "Refurbished" },
+];
+
 const conditionsByCategory: Record<string, ConditionOption[]> = {
+  "cars": VEHICLE,
+  "motorcycles": VEHICLE,
+  "tricycles": VEHICLE,
+  "buses-vans": VEHICLE,
+  "trucks-trailers": VEHICLE,
+  "machines": VEHICLE,
+  "vehicle-parts": PART,
   "cement-blocks": BUILDING,
   "sand-stones": BUILDING,
   "iron-steel": BUILDING,

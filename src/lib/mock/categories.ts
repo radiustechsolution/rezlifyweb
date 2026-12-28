@@ -3,7 +3,7 @@
  * Swapped for the real API later (counts will come from live listings).
  */
 
-export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "basket" | "shirt" | "book" | "backpack" | "bricks";
+export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "basket" | "shirt" | "book" | "backpack" | "bricks" | "car";
 
 export type SubCategory = {
   name: string;
@@ -152,4 +152,23 @@ export const rootCategories: Category[] = [
       { name: "Doors, Windows & Gates", slug: "doors-windows" },
     ],
   },
+  {
+    id: 11,
+    name: "Vehicles",
+    slug: "vehicles",
+    icon: "car",
+    listingCount: 0,
+    children: [
+      { name: "Cars", slug: "cars" },
+      { name: "Motorcycles", slug: "motorcycles" },
+      { name: "Tricycles (Keke)", slug: "tricycles" },
+      { name: "Buses & Vans", slug: "buses-vans" },
+      { name: "Trucks & Trailers", slug: "trucks-trailers" },
+      { name: "Farm & Site Machines", slug: "machines" },
+      { name: "Vehicle Parts", slug: "vehicle-parts" },
+    ],
+  },
 ];
+
+/** Vehicles and parts: no payment on Rezlify, buyers chat or call. */
+export const isChatOnly = (slug: string) => rootCategories.some((c) => c.slug === "vehicles" && c.children.some((s) => s.slug === slug));

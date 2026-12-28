@@ -15,6 +15,9 @@ export type SellForm = {
   state: string; // slug
   city: string;
   delivery: { meetup: boolean; seller_delivery: boolean };
+  /** Vehicles and parts: the number to show buyers (empty shows none), and what a part fits. */
+  contactPhone?: string;
+  fits?: { make: string; model: string; from: string; to: string }[];
 };
 
 export const emptyForm: SellForm = {
