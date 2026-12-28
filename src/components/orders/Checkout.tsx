@@ -26,6 +26,10 @@ const steps = [
 
 export function Checkout({ listing, pickedSize = null }: { listing: ListingDetail; pickedSize?: string | null }) {
   const sizes = listing.sizes ?? [];
+  const bulk = listing.bulk;
+  const [typed, setTyped] = useState("1");
+  const quantity = bulk ? Math.min(Math.max(1, Number(typed) || 1), Math.max(1, bulk.max)) : 1;
+  const total = listing.price * quantity;
   const [size, setSize] = useState<string | null>(() => (sizes.some((s) => s.label === pickedSize && s.left > 0) ? pickedSize : null));
   const router = useRouter();
   const options = listing.deliveryOptions.length ? listing.deliveryOptions : (["meetup"] as DeliveryMethod[]);
@@ -40,7 +44,7 @@ export function Checkout({ listing, pickedSize = null }: { listing: ListingDetai
     setBusy(true);
     setError("");
     try {
-      const order = await placeOrder({ listingId: listing.id, delivery, note, size });
+      const order = await placeOrder({ listingId: listing.id, delivery, note, size, quantity });
       // Paystack opens right here. Paid or closed, they end up on the order page.
       if (order.payment?.payUrl && (await popup.pay(order.payment.payUrl, `/orders/${order.id}?paid=1`)) !== "closed") return;
       router.push(`/orders/${order.id}`);
@@ -100,6 +104,25 @@ export function Checkout({ listing, pickedSize = null }: { listing: ListingDetai
             </section>
           )}
 
+          {bulk && (
+            <section className="rounded-2xl border border-line bg-card p-4">
+              <label htmlFor="quantity" className="block text-sm font-bold">
+                How many{bulk.unit ? ` (per ${bulk.unit.toLowerCase()})` : ""}?
+              </label>
+              <input
+                id="quantity"
+                inputMode="numeric"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                onBlur={() => setTyped(String(quantity))}
+                className="mt-2 h-11 w-32 rounded-[10px] border border-line-strong bg-card px-3 text-base outline-none focus:border-ink sm:text-sm"
+              />
+              <p className="mt-1.5 text-xs text-muted">
+                {quantity} × {formatNaira(listing.price)} = <b className="text-ink">{formatNaira(total)}</b>. The seller has {bulk.max}.
+              </p>
+            </section>
+          )}
+
           {/* Delivery */}
           <section className="rounded-2xl border border-line bg-card p-4">
             <h2 className="text-sm font-bold">How do you want to get it?</h2>
@@ -155,9 +178,9 @@ export function Checkout({ listing, pickedSize = null }: { listing: ListingDetai
         {/* Summary: a side card on desktop, a sticky bar on phones */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="hidden rounded-2xl border border-line bg-card p-4 lg:block">
-            <Totals price={listing.price} />
+            <Totals price={total} />
             {error ? <p className="mt-3 text-sm font-medium text-danger-600">{error}</p> : null}
-            <PayButton busy={busy} price={listing.price} onClick={submit} className="mt-4" />
+            <PayButton busy={busy} price={total} onClick={submit} className="mt-4" />
             <p className="mt-2 text-center text-xs text-muted">No fee for buyers.</p>
           </div>
         </aside>
@@ -165,7 +188,7 @@ export function Checkout({ listing, pickedSize = null }: { listing: ListingDetai
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 lg:hidden">
         {error ? <p className="mb-2 text-sm font-medium text-danger-600">{error}</p> : null}
-        <PayButton busy={busy} price={listing.price} onClick={submit} />
+        <PayButton busy={busy} price={total} onClick={submit} />
       </div>
     </div>
   );

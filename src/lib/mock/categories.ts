@@ -3,7 +3,7 @@
  * Swapped for the real API later (counts will come from live listings).
  */
 
-export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "basket" | "shirt" | "book" | "backpack";
+export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "basket" | "shirt" | "book" | "backpack" | "bricks";
 
 export type SubCategory = {
   name: string;
@@ -134,6 +134,22 @@ export const rootCategories: Category[] = [
       { name: "Hostel", slug: "hostel-essentials" },
       { name: "Baby Gear", slug: "baby-gear" },
       { name: "Kids & Toys", slug: "kids-clothing-toys" },
+    ],
+  },
+  {
+    id: 10,
+    name: "Building Materials",
+    slug: "building-materials",
+    icon: "bricks",
+    listingCount: 0,
+    children: [
+      { name: "Cement & Blocks", slug: "cement-blocks" },
+      { name: "Sand & Stones", slug: "sand-stones" },
+      { name: "Iron & Steel", slug: "iron-steel" },
+      { name: "Roofing & Wood", slug: "roofing-wood" },
+      { name: "Tiles & Paint", slug: "tiles-paint" },
+      { name: "Plumbing & Electrical", slug: "plumbing-electrical" },
+      { name: "Doors, Windows & Gates", slug: "doors-windows" },
     ],
   },
 ];

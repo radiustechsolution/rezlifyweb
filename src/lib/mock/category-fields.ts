@@ -100,6 +100,45 @@ export const categoryFields: Record<string, CategoryField[]> = {
   "baby-food": grocery(["Infant formula", "Baby cereal", "Other"]),
   "household-supplies": grocery(["Detergent", "Soap", "Tissue", "Cleaning products", "Air freshener", "Other"]),
 
+  "cement-blocks": [
+    sel("type", "Type", ["Cement", "Blocks", "Interlocking stones", "Other"], req),
+    txt("brand", "Brand (e.g. Dangote, BUA)"),
+    sel("unit", "Sold per", ["Bag", "Piece", "Trip", "Tonne"], req),
+  ],
+  "sand-stones": [
+    sel("type", "Type", ["Sharp sand", "Plaster sand", "Filling sand / laterite", "Granite", "Gravel", "Stone dust", "Other"], req),
+    txt("size", "Load size (e.g. 20 tonnes)"),
+    sel("unit", "Sold per", ["Trip", "Tonne", "Bag"], req),
+  ],
+  "iron-steel": [
+    sel("type", "Type", ["Iron rods", "BRC mesh", "Binding wire", "Pipes & angle iron", "Steel sheets", "Nails", "Other"], req),
+    txt("brand", "Brand"),
+    txt("size", "Size (e.g. 12mm)"),
+    sel("unit", "Sold per", ["Length", "Tonne", "Roll", "Bag", "Piece"], req),
+  ],
+  "roofing-wood": [
+    sel("type", "Type", ["Roofing sheets", "Stone-coated roofing", "Planks", "Plywood / boards", "POP & ceiling", "Gutters", "Other"], req),
+    txt("brand", "Brand"),
+    txt("size", "Size or gauge"),
+    sel("unit", "Sold per", ["Piece", "Metre", "Bundle", "Square metre", "Bag"], req),
+  ],
+  "tiles-paint": [
+    sel("type", "Type", ["Floor tiles", "Wall tiles", "Paint", "Screeding / putty", "Tile adhesive", "Wallpaper", "Other"], req),
+    txt("brand", "Brand"),
+    txt("size", "Size (e.g. 60 x 60cm, 20 litres)"),
+    sel("unit", "Sold per", ["Carton", "Square metre", "Bucket", "Bag", "Piece"], req),
+  ],
+  "plumbing-electrical": [
+    sel("type", "Type", ["Pipes & fittings", "Water tank", "Water pump", "Toilet & basin", "Cables & wires", "Switches & sockets", "Lighting", "Other"], req),
+    txt("brand", "Brand"),
+    txt("size", "Size or rating"),
+    sel("unit", "Sold per", ["Piece", "Roll", "Length", "Set", "Pack"], req),
+  ],
+  "doors-windows": [
+    sel("type", "Type", ["Security door", "Wooden door", "Aluminium window", "Burglary proof", "Gate", "Glass", "Other"], req),
+    txt("size", "Size"),
+    sel("unit", "Sold per", ["Piece", "Set", "Square metre"], req),
+  ],
   "mobile-phones": [
     sel("brand", "Brand", PHONE_BRANDS, req),
     txt("model", "Model (e.g. iPhone 13 Pro)", req),
@@ -229,9 +268,9 @@ export const categoryFields: Record<string, CategoryField[]> = {
     sel("type", "Type", ["Clothing", "Native wear", "Shoes", "Watches", "Bags", "Accessories"], req),
     sel("item", "Item", ["T-shirt", "Shirt", "Polo", "Trousers", "Jeans", "Shorts", "Suit / Blazer", "Jacket / Hoodie", "Joggers / Tracksuit", "Underwear / Singlet", "Other"], { required: true, when: { type: ["Clothing"] } }),
     sel("native_style", "Style", ["Agbada", "Senator", "Kaftan", "Dashiki", "Buba & sokoto", "Other"], { required: true, when: { type: ["Native wear"] } }),
-    sel("size", "Size", MEN_SIZES, { required: true, when: { type: WEARABLE } }),
+    sel("size", "Size", MEN_SIZES, { when: { type: WEARABLE } }),
     sel("shoe_style", "Shoe type", ["Sneakers", "Corporate / formal", "Loafers", "Sandals / Slippers", "Boots", "Other"], { required: true, when: { type: ["Shoes"] } }),
-    sel("shoe_size", "Shoe size", MEN_SHOES, { required: true, when: { type: ["Shoes"] } }),
+    sel("shoe_size", "Shoe size", MEN_SHOES, { when: { type: ["Shoes"] } }),
     sel("material", "Fabric", FABRICS, { when: { type: WEARABLE } }),
     sel("colour", "Colour", COLOURS),
     txt("brand", "Brand"),
@@ -240,9 +279,9 @@ export const categoryFields: Record<string, CategoryField[]> = {
     sel("type", "Type", ["Clothing", "Native wear", "Shoes", "Bags", "Jewellery", "Watches", "Accessories"], req),
     sel("item", "Item", ["Dress / Gown", "Top / Blouse", "Skirt", "Trousers / Jeans", "Two-piece set", "Jumpsuit", "Jacket", "Nightwear / Lingerie", "Other"], { required: true, when: { type: ["Clothing"] } }),
     sel("native_style", "Style", ["Ankara", "Lace", "Aso-oke / Aso-ebi", "Iro & buba", "Kaftan / Bubu", "Other"], { required: true, when: { type: ["Native wear"] } }),
-    sel("size", "Size", WOMEN_SIZES, { required: true, when: { type: WEARABLE } }),
+    sel("size", "Size", WOMEN_SIZES, { when: { type: WEARABLE } }),
     sel("shoe_style", "Shoe type", ["Heels", "Flats", "Sandals / Slippers", "Sneakers", "Wedges", "Boots", "Other"], { required: true, when: { type: ["Shoes"] } }),
-    sel("shoe_size", "Shoe size", WOMEN_SHOES, { required: true, when: { type: ["Shoes"] } }),
+    sel("shoe_size", "Shoe size", WOMEN_SHOES, { when: { type: ["Shoes"] } }),
     sel("bag_type", "Bag type", ["Handbag", "Tote", "Clutch", "Crossbody", "Backpack", "Travel bag"], { when: { type: ["Bags"] } }),
     sel("jewellery_material", "Made of", ["Gold", "Silver", "Gold-plated", "Stainless steel", "Beads", "Fashion jewellery"], { when: { type: ["Jewellery"] } }),
     sel("material", "Fabric", FABRICS, { when: { type: WEARABLE } }),
@@ -335,7 +374,19 @@ const FOOD: ConditionOption[] = [{ value: "brand_new", label: "New / sealed" }];
 const FRESH: ConditionOption[] = [{ value: "brand_new", label: "Fresh" }];
 
 /** Sub-categories with their own condition list. Everything else uses the standard one. */
+const BUILDING: ConditionOption[] = [
+  { value: "brand_new", label: "Brand new" },
+  { value: "nigerian_used", label: "Used / left over" },
+];
+
 const conditionsByCategory: Record<string, ConditionOption[]> = {
+  "cement-blocks": BUILDING,
+  "sand-stones": BUILDING,
+  "iron-steel": BUILDING,
+  "roofing-wood": BUILDING,
+  "tiles-paint": BUILDING,
+  "plumbing-electrical": BUILDING,
+  "doors-windows": BUILDING,
   "rice-grains-flour": FOOD,
   "oils-spices-seasoning": FOOD,
   provisions: FOOD,

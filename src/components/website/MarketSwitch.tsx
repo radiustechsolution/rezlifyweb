@@ -62,7 +62,9 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
   const { listing, problems } = state;
   const on = !!listing || open;
   const removed = listing?.status === "removed";
-  const fields = form.category ? visibleFields(form.category, form.specs) : [];
+  // A product with sizes has its stock counted per size, so the ad's own single size box is not asked.
+  const sized = product.options.some((o) => o.kind === "size");
+  const fields = (form.category ? visibleFields(form.category, form.specs) : []).filter((f) => !sized || !["size", "shoe_size"].includes(f.key));
   const set = (patch: Partial<MarketInput>) => {
     setDone("");
     setForm((cur) => ({ ...cur, ...patch }));
