@@ -8,6 +8,8 @@ import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
 import { formatNaira, memberSince, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import { isProperty } from "@/lib/mock/categories";
+import { useSponsorPackages } from "@/lib/sponsor";
+import { SponsorDialog } from "./SponsorDialog";
 import { checkFee, confirmAvailable, payToPublish } from "@/lib/property";
 import {
   deleteListing,
@@ -40,7 +42,7 @@ const statusStyle: Partial<Record<ListingStatus, { label: string; className: str
   rejected: { label: "Not approved", className: "bg-danger-50 text-danger-600 ring-danger-500/30" },
 };
 
-type Action = "sold" | "paused" | "active" | "delete" | "pay" | "check" | "still";
+type Action = "sold" | "paused" | "active" | "delete" | "pay" | "check" | "still" | "sponsor";
 
 function initials(name: string) {
   return name
@@ -56,11 +58,13 @@ const smallButton =
 
 function AdRow({
   ad,
+  canSponsor,
   highlight,
   busy,
   onAction,
 }: {
   ad: MyListing;
+  canSponsor: boolean;
   highlight: boolean;
   busy: boolean;
   onAction: (action: Action) => void;
@@ -147,7 +151,19 @@ function AdRow({
         </div>
       ) : null}
 
+      {ad.sponsoredUntil ? (
+        <p className="mt-3 rounded-xl border border-line bg-paper px-3 py-2 text-xs">
+          <span className="font-bold">Sponsored</span> until {new Date(ad.sponsoredUntil).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+          {ad.status === "active" ? "" : ". It isn't showing while the ad is not live."}
+        </p>
+      ) : null}
+
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+        {canSponsor && ad.status === "active" ? (
+          <button type="button" disabled={busy} onClick={() => onAction("sponsor")} className={cn(smallButton, "mr-auto border-ink")}>
+            {ad.sponsoredUntil ? "Add days" : "Sponsor"}
+          </button>
+        ) : null}
         {ad.status !== "sold" && ad.status !== "removed" ? (
           <Link
             href={`/account/ads/${ad.id}/edit`}
@@ -274,6 +290,9 @@ export function MyAds() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [posted, setPosted] = useState<MyListing | null>(null);
   const [soldTarget, setSoldTarget] = useState<MyListing | null>(null);
+  const packages = useSponsorPackages();
+  const [sponsorTarget, setSponsorTarget] = useState<MyListing | null>(null);
+  const [note, setNote] = useState("");
 
   // Signed-out visitors go to sign in, then come back here.
   useEffect(() => {
@@ -328,6 +347,11 @@ export function MyAds() {
 
   async function act(ad: MyListing, action: Action, soldVia?: "rezlify" | "elsewhere") {
     if (action === "delete" && !window.confirm(`Delete "${ad.title}"? This can't be undone.`)) return;
+    if (action === "sponsor") {
+      setNote("");
+      setSponsorTarget(ad);
+      return;
+    }
     // Marking sold first asks where it sold (see SoldDialog).
     if (action === "sold" && !soldVia) {
       setSoldTarget(ad);
@@ -513,6 +537,8 @@ export function MyAds() {
           ))}
         </div>
 
+        {note ? <p role="status" className="mt-5 rounded-2xl border border-line bg-card px-4 py-3 text-sm font-medium">{note}</p> : null}
+
         {error ? (
           <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-danger-50 px-4 py-3 text-sm font-medium text-danger-600">
             {error}
@@ -532,7 +558,7 @@ export function MyAds() {
           <>
             <ul className={cn("mt-5 space-y-3 transition-opacity", loading && "opacity-60")}>
               {ads.map((ad) => (
-                <AdRow key={ad.id} ad={ad} highlight={ad.id === postedId} busy={busyId === ad.id} onAction={(a) => act(ad, a)} />
+                <AdRow canSponsor={packages.length > 0} key={ad.id} ad={ad} highlight={ad.id === postedId} busy={busyId === ad.id} onAction={(a) => act(ad, a)} />
               ))}
             </ul>
             {page < lastPage ? (
@@ -559,6 +585,19 @@ export function MyAds() {
           </div>
         ) : null}
       </div>
+      {sponsorTarget ? (
+        <SponsorDialog
+          ad={sponsorTarget}
+          packages={packages}
+          onClose={() => setSponsorTarget(null)}
+          onDone={(text) => {
+            setSponsorTarget(null);
+            setNote(text);
+            void load(tab);
+          }}
+        />
+      ) : null}
+
       {soldTarget ? (
         <SoldDialog
           ad={soldTarget}

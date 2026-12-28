@@ -257,7 +257,7 @@ export default async function ItemPage({ params }: Props) {
               )}
               {listing.isBoosted ? (
                 <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                  Boosted
+                  Sponsored
                 </span>
               ) : null}
             </div>

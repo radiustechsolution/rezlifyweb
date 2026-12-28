@@ -82,7 +82,7 @@ export function ListingCard({ listing, priority = false, className }: { listing:
             {shop ? <BusinessBadge size="sm" className="shadow-[0_2px_8px_-2px_rgb(0_0_0/0.4)] ring-2 ring-white/90 sm:px-2 sm:py-0.5 sm:text-[11px]" /> : null}
             {listing.isBoosted ? (
               <span className="rounded-md bg-ink/85 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
-                Boosted
+                Sponsored
               </span>
             ) : null}
           </div>

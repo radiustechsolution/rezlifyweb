@@ -13,6 +13,8 @@ export type MyListing = ListingSummary & {
   /** Property: the posting fee still to pay (naira), and whether we are asking if it is still available. */
   feeDue?: number | null;
   askingStillAvailable?: boolean;
+  /** When the sponsored days run out, if any are running. */
+  sponsoredUntil?: string | null;
   viewsCount: number;
   createdAt: string;
 };
