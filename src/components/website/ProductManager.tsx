@@ -23,6 +23,7 @@ import {
 } from "@/lib/site-products";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
+import { MarketSwitch } from "./MarketSwitch";
 import { ProductChoices } from "./ProductChoices";
 import { ProductPicker } from "./ProductPicker";
 
@@ -324,6 +325,7 @@ export function ProductManager() {
                   return ok;
                 }}
               />
+              <MarketSwitch key={`market-${editing.id}`} product={editing} />
               <ProductChoices key={`choices-${editing.id}`} product={editing} busy={busy} run={run} onChange={replace} />
               <div className="space-y-2 border-t border-line pt-3">
                 {(editing.websites ?? 1) > 1 && <p className="text-[12px] text-muted">This product is on {editing.websites} websites. Price, stock and other changes apply to all of them.</p>}

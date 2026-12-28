@@ -5,6 +5,7 @@ import { useSessionStatus } from "@/lib/session";
 import { addProduct, ALL_PRODUCTS, deleteProduct, fetchLibrary, saveProduct, type Library, type LibraryRow, type LibraryShow, type SiteProduct } from "@/lib/site-products";
 import { marketHref, studioHref } from "@/lib/studio-host";
 import { cn } from "@/lib/utils";
+import { MarketSwitch } from "../website/MarketSwitch";
 import { BuilderLoading } from "../website/builder/BuilderLoading";
 import { ProductChoices } from "../website/ProductChoices";
 import { Drawer, Photos, ProductForm } from "../website/ProductManager";
@@ -14,7 +15,7 @@ const small = "inline-flex h-8 items-center rounded-[8px] border border-line-str
 const COLUMNS = "md:grid-cols-[1fr_110px_90px_170px_120px_64px]";
 
 /** What an ad's state is called here. */
-const MARKET: Record<string, string> = { active: "Live", pending_review: "Being checked", rejected: "Not approved", sold: "Sold", paused: "Paused", draft: "Draft" };
+const MARKET: Record<string, string> = { active: "Live", pending_review: "Being checked", rejected: "Not approved", sold: "Sold", paused: "Paused", draft: "Draft", removed: "Taken down" };
 
 const TABS: { key: LibraryShow; label: string }[] = [
   { key: "", label: "All" },
@@ -161,6 +162,7 @@ export function ProductLibrary() {
                 visibleLabel="Visible to customers"
                 onSubmit={(input) => run(async () => changed(await saveProduct(editing.id, input, ALL_PRODUCTS)), "Saved.")}
               />
+              <MarketSwitch key={`market-${editing.id}`} product={editing} onChanged={() => load(query)} />
               <ProductChoices base={ALL_PRODUCTS} key={`choices-${editing.id}`} product={editing} busy={busy} run={run} onChange={changed} />
               <button
                 type="button"
@@ -188,7 +190,7 @@ export function ProductLibrary() {
 function Line({ row, onEdit }: { row: LibraryRow; onEdit: () => void }) {
   const stock = row.soldOut ? <span className="font-bold text-red-600">Sold out</span> : row.stock ?? "—";
   const websites = row.websites.length ? row.websites.join(", ") : "Not on a website";
-  const market = row.market ? MARKET[row.market] ?? row.market : "Not listed";
+  const market = row.market ? (row.kind === "product" && row.market === "sold" ? "Sold out" : MARKET[row.market] ?? row.market) : "Not listed";
   const edit = row.kind === "ad" ? (
     <a href={marketHref(`/account/ads/${row.id}/edit`)} className={small}>Edit</a>
   ) : (

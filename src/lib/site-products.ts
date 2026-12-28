@@ -167,3 +167,43 @@ export function fetchMine({ page, q }: { page: number; q: string }): Promise<{ d
 }
 export const addFromMine = (ids: number[]) => call<{ added: number; message: string }>(`${SITE_PRODUCTS}/add`, json("POST", { ids }));
 export const removeFromSite = (id: number) => call<unknown>(`${SITE_PRODUCTS}/${id}/remove`, json("POST", {}));
+
+/** A product's marketplace ad, if it has one, and what still stops it being listed. */
+export type MarketListing = {
+  id: string;
+  status: string;
+  reason: string | null;
+  category: string;
+  rootCategory: string | null;
+  condition: string;
+  state: string | null;
+  city: string | null;
+  delivery: string[];
+  specs: Record<string, string>;
+};
+export type MarketState = { problems: string[]; listing: MarketListing | null };
+export type MarketInput = { category: string; condition: string; state: string; city: string; delivery: string[]; specs: Record<string, string> };
+
+/**
+ * Detail keys such as "shoe_size" are the server's own names, so the answer is read without renaming anything inside specs.
+ */
+export async function marketCall(id: number, method: "GET" | "PUT" | "DELETE" = "GET", input?: MarketInput): Promise<MarketState> {
+  let res: Response;
+  try {
+    res = await fetch(`${ALL_PRODUCTS}/${id}/market`, {
+      method,
+      headers: { Accept: "application/json", ...(input ? { "Content-Type": "application/json" } : {}), ...siteHeaders() },
+      body: input ? JSON.stringify(input) : undefined,
+      cache: "no-store",
+    });
+  } catch {
+    throw new SiteError("No internet connection. Please try again.");
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors: Record<string, string[]> = body?.errors ?? {};
+    throw new SiteError(Object.values(errors)[0]?.[0] ?? body?.message ?? "That did not work. Please try again.", res.status, errors);
+  }
+  const data = body.data as { problems: string[]; listing: (Omit<MarketListing, "rootCategory"> & { root_category: string | null }) | null };
+  return { problems: data.problems, listing: data.listing ? { ...data.listing, rootCategory: data.listing.root_category } : null };
+}
