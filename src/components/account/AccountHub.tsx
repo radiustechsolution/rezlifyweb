@@ -9,6 +9,7 @@ import { useUnreadCount } from "@/lib/chat";
 import { MEET_HOME_HREF } from "@/lib/meet-host";
 import { isArtisan, isBusiness, signOut, useSession, useSessionStatus } from "@/lib/session";
 import { adminUrl, site } from "@/lib/site";
+import { STUDIO_ORIGIN } from "@/lib/studio-host";
 import { cn } from "@/lib/utils";
 
 /** Everything about "me" in one list: the Account tab on phones (and a handy page on computers). */
@@ -20,6 +21,7 @@ const icon = {
   orders: <><path d="M5 7.5h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7.5Z" /><path d="M9 10V6.5a3 3 0 0 1 6 0V10" /></>,
   heart: <path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z" />,
   messages: <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-8Z" />,
+  studio: <><rect x="3" y="3" width="7.5" height="9" rx="1.8" /><rect x="13.5" y="3" width="7.5" height="5" rx="1.8" /><rect x="13.5" y="11" width="7.5" height="10" rx="1.8" /><rect x="3" y="15" width="7.5" height="6" rx="1.8" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   verify: <><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12 2.4 2.4 4.6-4.8" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>,
@@ -92,6 +94,12 @@ export function AccountHub() {
     </Group>
   );
 
+  const studioGroup = (
+    <Group title="Studio">
+      <Row href={STUDIO_ORIGIN} label={`${site.name} Studio`} hint="Your website, products, events and forms" ico={icon.studio} />
+    </Group>
+  );
+
   const legal = (
     <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 pb-2 text-xs text-muted">
       <Link href="/about">About {site.name}</Link>
@@ -116,6 +124,7 @@ export function AccountHub() {
             </Link>
           </div>
         </section>
+        {studioGroup}
         {helpGroup}
         {legal}
       </div>
@@ -148,6 +157,8 @@ export function AccountHub() {
           <span className="block text-muted">Needed to post ads, chat and use Buy now.</span>
         </Link>
       ) : null}
+
+      {studioGroup}
 
       <Group title="Buying">
         <Row href="/account/orders" label="Orders" hint="Buy now purchases and their status" ico={icon.orders} />
