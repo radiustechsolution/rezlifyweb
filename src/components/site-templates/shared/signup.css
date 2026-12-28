@@ -125,3 +125,32 @@
   .su-count > div { flex: none; min-width: 88px; }
   .su-count strong { font-size: 34px; }
 }
+
+/* Photo cards, one under another. */
+.su-stack { display: grid; gap: 16px; }
+.su-row { display: grid; gap: 14px; padding: 12px; border: 1px solid var(--an-line); border-radius: var(--su-card); background: var(--an-card); }
+.su-row-pic { height: 190px; overflow: hidden; border-radius: var(--su-card); }
+.su-row-words { display: flex; flex-direction: column; gap: 6px; padding: 0 6px; font-size: 14px; }
+.su-row-end { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px 6px; }
+@media (min-width: 760px) {
+  .su-row { grid-template-columns: 250px minmax(0, 1fr) auto; align-items: center; gap: 24px; }
+  .su-row-pic { height: 160px; }
+  .su-row-words { padding: 0; }
+  .su-row-end { flex-direction: column; align-items: flex-end; padding: 0 12px 0 0; }
+}
+
+/* A row that slides, words over each picture. */
+.su-slide-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.su-slide-top .su-head { margin-inline: 0; text-align: left; }
+.su-arrows { display: flex; flex: none; gap: 8px; margin-bottom: 24px; }
+.su-arrows button { width: 44px; height: 44px; border: 1px solid var(--an-line); border-radius: 999px; background: transparent; color: inherit; font-size: 18px; cursor: pointer; }
+.su-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.su-track::-webkit-scrollbar { display: none; }
+.su-slide { position: relative; display: flex; flex: none; align-items: flex-end; width: min(82%, 420px); height: 460px; overflow: hidden; border-radius: var(--su-card); background: #17191d; color: #fff; scroll-snap-align: start; }
+.su-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.su-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.86)); }
+.su-slide-plain::after { display: none; }
+.su-slide-words { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 22px; font-size: 14px; }
+.su-slide-words h3 { margin: 0; color: #fff; font-size: 26px; line-height: 1.15; }
+.su-slide-words .su-price { color: #fff; }
+.su-slide .su-btn { background: #fff; border-color: #fff; color: #14161a; }

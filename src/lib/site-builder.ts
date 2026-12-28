@@ -295,7 +295,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
   { type: "albums", label: "Photo albums" },
   { type: "social", label: "Follow us" },
   { type: "signup", label: "Email signup" },
-  { type: "rsvp", label: "Event registration" },
+  { type: "rsvp", label: "Events and tickets" },
   { type: "form", label: "Form" },
 ];
 
@@ -1289,7 +1289,7 @@ const SHARED_LOOKS: Record<string, { key: string; label: string }[]> = {
   categories: [{ key: "rows", label: "List with pictures" }],
   promos: [{ key: "stack", label: "One large, two stacked" }],
   text: [{ key: "columns", label: "Title beside the words" }],
-  rsvp: [{ key: "countdown", label: "Countdown to the next one" }],
+  rsvp: [{ key: "countdown", label: "Countdown to the next one" }, { key: "stacked", label: "Stacked cards with a photo" }, { key: "slide", label: "A row that slides sideways" }],
   pricing: [{ key: "photo", label: "Photo beside the prices" }, { key: "open", label: "Tap to open" }],
   stats: [{ key: "beside", label: "Title beside the numbers" }, { key: "band", label: "Colour band" }],
   menu: [{ key: "thumbs", label: "Rows with pictures" }, { key: "tabs", label: "Tabs for each group" }],

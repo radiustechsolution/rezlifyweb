@@ -38,13 +38,14 @@ function picked(content: Record<string, unknown>): string[] {
   return Array.isArray(content.slugs) ? content.slugs.filter((s): s is string => typeof s === "string") : [];
 }
 
-function useCards(slugs: string[]): EventView[] | null {
-  const key = slugs.join(",");
+/** The picked events, or with `site` every upcoming event of the website's owner. */
+function useCards(slugs: string[], site: string | null): EventView[] | null {
+  const key = site ? `site=${encodeURIComponent(site)}` : slugs.length ? `slugs=${slugs.join(",")}` : "";
   const [found, setFound] = useState<{ key: string; cards: EventView[] } | null>(null);
   useEffect(() => {
     if (!key) return;
     let live = true;
-    fetch(`/api/signup-cards?slugs=${key}`)
+    fetch(`/api/signup-cards?${key}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => live && setFound({ key, cards: r ? camelKeys<EventView[]>(r.data) : [] }))
       .catch(() => live && setFound({ key, cards: [] }));
@@ -84,7 +85,8 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
   const isForm = section.type === "form";
   const look = section.variant;
   const chosen = picked(c);
-  const cards = useCards(isForm ? chosen.slice(0, 1) : chosen);
+  const all = !isForm && c.source === "all";
+  const cards = useCards(isForm ? chosen.slice(0, 1) : chosen, all ? site.name : null);
   const inBuilder = useInBuilder();
   const [open, setOpen] = useState<EventView | null>(null);
   const box = useRef<HTMLElement>(null);
@@ -99,19 +101,22 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
       <section ref={box} data-rz-section={section.id} style={design} className={cn("su", !inBuilder && "su-gone")}>
         {inBuilder && cards !== null && (
           <div className={wrap}>
-            <p className="su-empty">{isForm ? "Pick a form for this part in the builder. Visitors see nothing until you do." : "Pick an event for this part in the builder. Past events drop off by themselves."}</p>
+            <p className="su-empty">{isForm ? "Pick a form for this part in the builder. Visitors see nothing until you do." : all ? "You have no upcoming event that is open. Create one in Studio and it appears here." : "Pick an event for this part in the builder. Past events drop off by themselves."}</p>
           </div>
         )}
       </section>
     );
   }
 
-  const label = words(c, "buttonLabel") || (isForm ? "Fill the form" : "Register");
+  const own = words(c, "buttonLabel");
+  const label = own || (isForm ? "Fill the form" : "Register");
+  // "Register" is what a new section says; on a paid event it reads better as buying a ticket.
+  const labelFor = (e: EventView) => (e.kind === "event" && (!own || own === "Register") && e.tickets.some((t) => t.priceNaira > 0) ? "Get ticket" : label);
   const button = (e: EventView, outline = false) => {
     const full = e.closedReason !== null && e.closedReason !== undefined;
     return (
       <button type="button" className={cn("su-btn", outline && "su-btn-line")} disabled={full} onClick={() => setOpen(e)}>
-        {full ? (e.kind === "form" ? "Closed" : "Sold out") : label}
+        {full ? (e.kind === "form" ? "Closed" : "Sold out") : labelFor(e)}
       </button>
     );
   };
@@ -240,6 +245,48 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
         </div>
       </div>
     );
+  } else if (look === "stacked") {
+    body = (
+      <div className={wrap}>
+        {heading(words(c, "title"), words(c, "intro"))}
+        <div className="su-stack">
+          {list.map((e) => (
+            <article key={e.slug} className="su-row">
+              {picture(e, "su-row-pic")}
+              <div className="su-row-words">
+                {when(e) && <p className="su-when">{when(e)}</p>}
+                <h3>{e.title}</h3>
+                {place(e) && <p className="su-mu">{place(e)}</p>}
+              </div>
+              <div className="su-row-end">
+                <span className="su-price">{price(e)}</span>
+                {button(e)}
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    );
+  } else if (look === "slide") {
+    body = <Slider wrap={wrap} head={heading(words(c, "title"), words(c, "intro"))}>
+      {list.map((e) => (
+        <article key={e.slug} className={cn("su-slide", !e.bannerUrl && "su-slide-plain")}>
+          {e.bannerUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={e.bannerUrl} alt="" loading="lazy" />
+          )}
+          <div className="su-slide-words">
+            {when(e) && <p>{when(e)}</p>}
+            <h3>{e.title}</h3>
+            {place(e) && <p>{place(e)}</p>}
+            <div className="su-card-foot">
+              <span className="su-price">{price(e)}</span>
+              {button(e)}
+            </div>
+          </div>
+        </article>
+      ))}
+    </Slider>;
   } else if (look === "list") {
     body = (
       <div className={wrap}>
@@ -299,6 +346,36 @@ export function SignupSection({ section, site }: { section: PublishedSection; si
         </Dialog>
       )}
     </section>
+  );
+}
+
+/** A row that slides sideways, with arrows when there is more than fits. */
+function Slider({ wrap, head, children }: { wrap: string; head: ReactNode; children: ReactNode }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const measure = () => setMore(el.scrollWidth > el.clientWidth + 4);
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [children]);
+  const move = (way: 1 | -1) => track.current?.scrollBy({ left: way * (track.current.clientWidth * 0.8), behavior: "smooth" });
+
+  return (
+    <div className={wrap}>
+      <div className="su-slide-top">
+        {head || <span />}
+        {more && (
+          <div className="su-arrows">
+            <button type="button" aria-label="Earlier events" onClick={() => move(-1)}>←</button>
+            <button type="button" aria-label="More events" onClick={() => move(1)}>→</button>
+          </div>
+        )}
+      </div>
+      <div ref={track} className="su-track">{children}</div>
+    </div>
   );
 }
 
