@@ -335,7 +335,7 @@ function StockPill({ p }: { p: SiteProduct }) {
 }
 
 /** A panel from the right edge (the whole screen on a phone) that holds one product's details. */
-function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     close.current?.focus();
@@ -363,7 +363,7 @@ function Drawer({ title, onClose, children }: { title: string; onClose: () => vo
   );
 }
 
-function Photos({ product, busy, run, onChange }: { product: SiteProduct; busy: boolean; run: (c: () => Promise<void>, done?: string) => Promise<boolean>; onChange: (p: SiteProduct) => void }) {
+export function Photos({ product, busy, run, onChange, base }: { base?: string; product: SiteProduct; busy: boolean; run: (c: () => Promise<void>, done?: string) => Promise<boolean>; onChange: (p: SiteProduct) => void }) {
   const full = product.photos.length >= MAX_PRODUCT_PHOTOS;
   return (
     <div>
@@ -374,11 +374,11 @@ function Photos({ product, busy, run, onChange }: { product: SiteProduct; busy: 
           <li key={photo.path} className="relative size-20 overflow-hidden rounded-[10px] border border-line-strong">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photo.url} alt="" className="size-full object-cover" />
-            <button type="button" disabled={busy} aria-label="Remove this photo" className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-black/70 text-[12px] leading-none text-white" onClick={() => void run(async () => onChange(await keepProductPhotos(product.id, product.photos.filter((_, n) => n !== i).map((x) => x.path))))}>
+            <button type="button" disabled={busy} aria-label="Remove this photo" className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-black/70 text-[12px] leading-none text-white" onClick={() => void run(async () => onChange(await keepProductPhotos(product.id, product.photos.filter((_, n) => n !== i).map((x) => x.path), base)))}>
               ×
             </button>
             {i > 0 && (
-              <button type="button" disabled={busy} className="absolute bottom-0.5 left-0.5 rounded bg-black/70 px-1 text-[11px] font-semibold text-white" onClick={() => void run(async () => onChange(await keepProductPhotos(product.id, [photo.path, ...product.photos.filter((_, n) => n !== i).map((x) => x.path)])))}>
+              <button type="button" disabled={busy} className="absolute bottom-0.5 left-0.5 rounded bg-black/70 px-1 text-[11px] font-semibold text-white" onClick={() => void run(async () => onChange(await keepProductPhotos(product.id, [photo.path, ...product.photos.filter((_, n) => n !== i).map((x) => x.path)], base)))}>
                 Make main
               </button>
             )}
@@ -397,7 +397,7 @@ function Photos({ product, busy, run, onChange }: { product: SiteProduct; busy: 
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []).slice(0, MAX_PRODUCT_PHOTOS - product.photos.length);
                   e.target.value = "";
-                  if (files.length) void run(async () => onChange(await addProductPhotos(product.id, files)), "Photos saved.");
+                  if (files.length) void run(async () => onChange(await addProductPhotos(product.id, files, base)), "Photos saved.");
                 }}
               />
             </label>
@@ -408,7 +408,7 @@ function Photos({ product, busy, run, onChange }: { product: SiteProduct; busy: 
   );
 }
 
-function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }: { product?: SiteProduct; units: SiteUnit[]; categories: string[]; busy: boolean; submitLabel: string; onSubmit: (input: ProductInput) => Promise<boolean> }) {
+export function ProductForm({ product, units, categories, busy, submitLabel, onSubmit, visibleLabel = "Show on my website" }: { visibleLabel?: string; product?: SiteProduct; units: SiteUnit[]; categories: string[]; busy: boolean; submitLabel: string; onSubmit: (input: ProductInput) => Promise<boolean> }) {
   const [form, setForm] = useState({
     name: product?.name ?? "",
     description: product?.description ?? "",
@@ -500,7 +500,7 @@ function ProductForm({ product, units, categories, busy, submitLabel, onSubmit }
       )}
       <label className="flex items-center gap-2.5 text-[13px]">
         <input type="checkbox" className="size-4" checked={form.visible} disabled={busy} onChange={(e) => setForm({ ...form, visible: e.target.checked })} />
-        <span className="font-semibold">Show on my website</span>
+        <span className="font-semibold">{visibleLabel}</span>
       </label>
       <label className="flex items-center gap-2.5 text-[13px]">
         <input type="checkbox" className="size-4" checked={form.featured} disabled={busy} onChange={(e) => setForm({ ...form, featured: e.target.checked })} />

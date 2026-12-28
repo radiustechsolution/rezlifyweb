@@ -28,7 +28,7 @@ const toRows = (p: SiteProduct, keepIds: boolean): Group[] =>
   }));
 
 /** What customers pick on one item: groups like Protein or Extras, each choice with the price it adds or takes off. */
-export function ProductChoices({ product, busy, run, onChange }: { product: SiteProduct; busy: boolean; run: (c: () => Promise<void>, done?: string) => Promise<boolean>; onChange: (p: SiteProduct) => void }) {
+export function ProductChoices({ product, busy, run, onChange, base }: { base?: string; product: SiteProduct; busy: boolean; run: (c: () => Promise<void>, done?: string) => Promise<boolean>; onChange: (p: SiteProduct) => void }) {
   const [groups, setGroups] = useState<Group[]>(() => toRows(product, true));
   const [problem, setProblem] = useState("");
   const [others, setOthers] = useState<SiteProduct[]>([]);
@@ -36,10 +36,12 @@ export function ProductChoices({ product, busy, run, onChange }: { product: Site
 
   // Products that already have choices, to copy from. Only a few are asked for, however many products there are.
   useEffect(() => {
+    // Copying reads one website's products, so the account-wide list goes without it.
+    if (base) return;
     let live = true;
     fetchProducts({ withChoices: true, perPage: 50, sort: "newest" }).then((r) => live && setOthers(r.data)).catch(() => undefined);
     return () => { live = false; };
-  }, []);
+  }, [base]);
 
   const setGroup = (gi: number, patch: Partial<Group>) => setGroups(groups.map((g, i) => (i === gi ? { ...g, ...patch } : g)));
   const setRow = (gi: number, ci: number, patch: Partial<Row>) => setGroup(gi, { choices: groups[gi].choices.map((c, i) => (i === ci ? { ...c, ...patch } : c)) });
@@ -65,7 +67,7 @@ export function ProductChoices({ product, busy, run, onChange }: { product: Site
     }
     setProblem("");
     await run(async () => {
-      const saved = await saveProductChoices(product.id, out);
+      const saved = await saveProductChoices(product.id, out, base);
       onChange(saved);
       setGroups(toRows(saved, true));
     }, "Choices saved.");

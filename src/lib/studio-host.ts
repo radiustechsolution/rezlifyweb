@@ -5,7 +5,7 @@
  *   studio.rezlify.com             the Studio home (for now: your websites)
  *   studio.rezlify.com/website     the website builder
  *   studio.rezlify.com/galleries   client galleries
- *   studio.rezlify.com/orders      (also /enquiries, /earnings, /products, /websites)
+ *   studio.rezlify.com/orders      (also /enquiries, /earnings, /products for the whole account's list, /websites)
  *
  * The same Next.js app serves every domain; src/proxy.ts maps the studio address onto the pages below.
  * The pages themselves still sit at /account/website… so nothing inside them has to change yet.
@@ -33,7 +33,8 @@ const ROUTES: readonly (readonly [string, string])[] = [
   ["/orders", "/account/website/orders"],
   ["/enquiries", "/account/website/enquiries"],
   ["/earnings", "/account/website/earnings"],
-  ["/products", "/account/website/products"],
+  ["/products", "/account/products"],
+  ["/website-products", "/account/website/products"],
   ["/publish", "/account/website/publish"],
 ];
 

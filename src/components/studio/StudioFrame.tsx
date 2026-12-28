@@ -14,6 +14,7 @@ import { useStudioTheme } from "./useStudioTheme";
 
 const NAV = [
   ["Home", "/studio", "home"],
+  ["Products", "/account/products", "tag"],
   ["Orders", "/account/website/orders", "bag"],
   ["Enquiries", "/account/website/enquiries", "mail"],
   ["Earnings", "/account/website/earnings", "wallet"],

@@ -71,6 +71,10 @@ export type ProductInput = Partial<{
 
 export const MAX_PRODUCT_PHOTOS = 8;
 
+/** Where one website's products are changed, and where the whole account's list is (Studio's Products page). */
+export const SITE_PRODUCTS = "/api/me/site/products";
+export const ALL_PRODUCTS = "/api/me/products";
+
 export function fetchProducts(query: ProductQuery = {}): Promise<ProductList> {
   const p = new URLSearchParams();
   if (query.page && query.page > 1) p.set("page", String(query.page));
@@ -86,19 +90,19 @@ export function fetchProducts(query: ProductQuery = {}): Promise<ProductList> {
 }
 export const bulkProducts = (ids: number[], action: BulkAction, category?: string) =>
   call<{ changed: number; message: string }>("/api/me/site/products/bulk", json("POST", { ids, action, ...(action === "category" ? { category: category ?? "" } : {}) }));
-export const addProduct = (input: ProductInput) => call<{ data: SiteProduct }>("/api/me/site/products", json("POST", input)).then((r) => r.data);
-export const saveProduct = (id: number, input: ProductInput) => call<{ data: SiteProduct }>(`/api/me/site/products/${id}`, json("PATCH", input)).then((r) => r.data);
-export const deleteProduct = (id: number) => call<unknown>(`/api/me/site/products/${id}`, json("DELETE"));
+export const addProduct = (input: ProductInput, base = SITE_PRODUCTS) => call<{ data: SiteProduct }>(base, json("POST", input)).then((r) => r.data);
+export const saveProduct = (id: number, input: ProductInput, base = SITE_PRODUCTS) => call<{ data: SiteProduct }>(`${base}/${id}`, json("PATCH", input)).then((r) => r.data);
+export const deleteProduct = (id: number, base = SITE_PRODUCTS) => call<unknown>(`${base}/${id}`, json("DELETE"));
 export const orderProducts = (ids: number[]) => call<unknown>("/api/me/site/products/order", json("POST", { ids }));
-export const keepProductPhotos = (id: number, keep: string[]) => call<{ data: SiteProduct }>(`/api/me/site/products/${id}/photos`, json("PATCH", { keep })).then((r) => r.data);
+export const keepProductPhotos = (id: number, keep: string[], base = SITE_PRODUCTS) => call<{ data: SiteProduct }>(`${base}/${id}/photos`, json("PATCH", { keep })).then((r) => r.data);
 
 /** Sends pictures for one product (the API takes several at once). */
-export async function addProductPhotos(id: number, files: File[]): Promise<SiteProduct> {
+export async function addProductPhotos(id: number, files: File[], base = SITE_PRODUCTS): Promise<SiteProduct> {
   const form = new FormData();
   files.forEach((f) => form.append("photos[]", f));
   let res: Response;
   try {
-    res = await fetch(`/api/me/site/products/${id}/photos`, { method: "POST", body: form, headers: { Accept: "application/json", ...siteHeaders() }, cache: "no-store" });
+    res = await fetch(`${base}/${id}/photos`, { method: "POST", body: form, headers: { Accept: "application/json", ...siteHeaders() }, cache: "no-store" });
   } catch {
     throw new SiteError("No internet connection. Please try again.");
   }
@@ -120,5 +124,31 @@ export type ChoiceGroupInput = {
   choices: { id?: number; name: string; price_delta_naira: number; is_available: boolean; is_default: boolean }[];
 };
 
-export const saveProductChoices = (id: number, groups: ChoiceGroupInput[]) =>
-  call<{ data: SiteProduct }>(`/api/me/site/products/${id}/choices`, json("PUT", { groups })).then((r) => r.data);
+export const saveProductChoices = (id: number, groups: ChoiceGroupInput[], base = SITE_PRODUCTS) =>
+  call<{ data: SiteProduct }>(`${base}/${id}/choices`, json("PUT", { groups })).then((r) => r.data);
+
+/** One line of Studio's Products page: a product, or a marketplace ad. Money is kobo. */
+export type LibraryRow = {
+  kind: "product" | "ad";
+  id: number | string;
+  name: string;
+  price: number;
+  photo: string | null;
+  stock: number | null;
+  soldOut: boolean;
+  websites: string[];
+  /** The ad's state in the marketplace; null for a product that is not there. */
+  market: string | null;
+  product?: SiteProduct;
+};
+export type Library = { data: LibraryRow[]; meta: { total: number; page: number; lastPage: number }; counts: { all: number }; categories: string[]; units: SiteUnit[] };
+export type LibraryShow = "" | "website" | "market" | "sold_out";
+
+export function fetchLibrary({ page, q, show }: { page: number; q: string; show: LibraryShow }): Promise<Library> {
+  const p = new URLSearchParams();
+  if (page > 1) p.set("page", String(page));
+  if (q) p.set("q", q);
+  if (show) p.set("show", show);
+  const qs = p.toString();
+  return call<Library>(`${ALL_PRODUCTS}${qs ? `?${qs}` : ""}`);
+}

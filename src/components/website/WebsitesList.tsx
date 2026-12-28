@@ -156,7 +156,7 @@ export function WebsitesList() {
                       </p>
                     ) : (
                       <p className="m-0 text-sm">
-                        Delete <strong>{site.title}</strong>? Its pages, products, photos and enquiries go with it, and {site.name ? `${site.name}.rezlify.com` : "its address"} becomes free. This can&rsquo;t be undone.
+                        Delete <strong>{site.title}</strong>? Its pages, photos and enquiries go with it (your products stay in Products), and {site.name ? `${site.name}.rezlify.com` : "its address"} becomes free. This can&rsquo;t be undone.
                       </p>
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
