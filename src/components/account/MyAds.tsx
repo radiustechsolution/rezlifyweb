@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
 import { formatNaira, memberSince, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
+import { isProperty } from "@/lib/mock/categories";
+import { checkFee, confirmAvailable, payToPublish } from "@/lib/property";
 import {
   deleteListing,
   fetchMyListings,
@@ -38,7 +40,7 @@ const statusStyle: Partial<Record<ListingStatus, { label: string; className: str
   rejected: { label: "Not approved", className: "bg-danger-50 text-danger-600 ring-danger-500/30" },
 };
 
-type Action = "sold" | "paused" | "active" | "delete";
+type Action = "sold" | "paused" | "active" | "delete" | "pay" | "check" | "still";
 
 function initials(name: string) {
   return name
@@ -89,12 +91,15 @@ function AdRow({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-bold ring-1 ring-inset", status.className)}>{status.label}</span>
-            <ConditionBadge condition={ad.condition} label={ad.conditionLabel} className="text-[11px]" />
+            {isProperty(ad.category.slug) ? null : <ConditionBadge condition={ad.condition} label={ad.conditionLabel} className="text-[11px]" />}
           </div>
           <Link href={listingHref(ad)} className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-snug hover:underline">
             {ad.title}
           </Link>
-          <p className="mt-1 text-base font-extrabold">{formatNaira(ad.price)}</p>
+          <p className="mt-1 text-base font-extrabold">
+            {formatNaira(ad.price)}
+            {ad.priceUnit ? <span className="text-xs font-medium text-muted"> / {ad.priceUnit}</span> : null}
+          </p>
           <p className="mt-auto pt-1 text-xs text-muted">
             {ad.location.city}, {ad.location.state} · posted {timeAgo(ad.createdAt)} · {ad.viewsCount} view
             {ad.viewsCount === 1 ? "" : "s"}
@@ -107,6 +112,39 @@ function AdRow({
           <span className="font-bold">Why: </span>
           {ad.rejectionReason}
         </p>
+      ) : null}
+
+      {ad.feeDue ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2.5">
+          <p className="text-xs leading-relaxed">
+            <span className="font-bold">Not visible yet.</span> Pay the posting fee to publish this property.
+          </p>
+          <span className="flex gap-2">
+            <button type="button" disabled={busy} onClick={() => onAction("check")} className={smallButton}>
+              I&apos;ve paid
+            </button>
+            <button type="button" disabled={busy} onClick={() => onAction("pay")} className={cn(smallButton, "border-ink bg-ink text-white hover:bg-ink-3")}>
+              Pay {formatNaira(ad.feeDue * 100)}
+            </button>
+          </span>
+        </div>
+      ) : null}
+
+      {ad.askingStillAvailable ? (
+        <div className="mt-3 rounded-xl border border-line bg-paper px-3 py-2.5">
+          <p className="text-xs leading-relaxed">
+            <span className="font-bold">Is it still available?</span>{" "}
+            {ad.status === "paused" ? "It's hidden until you confirm." : "Confirm within 5 days or the ad is hidden."}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" disabled={busy} onClick={() => onAction("still")} className={cn(smallButton, "border-ink bg-ink text-white hover:bg-ink-3")}>
+              Yes, still available
+            </button>
+            <button type="button" disabled={busy} onClick={() => onAction("sold")} className={smallButton}>
+              It&apos;s taken
+            </button>
+          </div>
+        </div>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
@@ -124,7 +162,7 @@ function AdRow({
               Pause
             </button>
             <button type="button" disabled={busy} onClick={() => onAction("sold")} className={smallButton}>
-              Mark sold
+              {isProperty(ad.category.slug) ? "Mark taken" : "Mark sold"}
             </button>
           </>
         ) : null}
@@ -134,7 +172,7 @@ function AdRow({
               Reactivate
             </button>
             <button type="button" disabled={busy} onClick={() => onAction("sold")} className={smallButton}>
-              Mark sold
+              {isProperty(ad.category.slug) ? "Mark taken" : "Mark sold"}
             </button>
           </>
         ) : null}
@@ -185,12 +223,12 @@ function SoldDialog({
         className="w-full max-w-sm rounded-[20px] bg-card p-5 shadow-[var(--shadow-lift)] animate-fade-up"
       >
         <h2 id="sold-title" className="text-lg font-extrabold">
-          Where did you sell it?
+          {isProperty(ad.category.slug) ? "Who took it?" : "Where did you sell it?"}
         </h2>
         <p className="mt-1 truncate text-sm text-muted">{ad.title}</p>
         <div className="mt-5 space-y-2">
           <button type="button" onClick={() => onPick("rezlify")} className={cn(option, "bg-ink text-white hover:bg-ink-3")}>
-            On Rezlify
+            {isProperty(ad.category.slug) ? "Someone from Rezlify" : "On Rezlify"}
           </button>
           <button type="button" onClick={() => onPick("elsewhere")} className={cn(option, "border border-line-strong hover:bg-sand")}>
             Somewhere else
@@ -300,6 +338,10 @@ export function MyAds() {
     setError("");
     try {
       if (action === "delete") await deleteListing(ad.id);
+      else if (action === "pay") await payToPublish(ad.id);
+      else if (action === "check") {
+        if (!(await checkFee(ad.id)).paid) throw new Error("We haven't received that payment yet. If you were charged, try again in a minute.");
+      } else if (action === "still") await confirmAvailable(ad.id);
       else await setListingStatus(ad.id, action, soldVia);
       if (posted?.id === ad.id) setPosted(null);
       await load(tab);
@@ -425,13 +467,15 @@ export function MyAds() {
             </span>
             <div className="min-w-0">
               <p className="font-bold text-brand-800">
-                {updatedId ? (posted.status === "pending_review" ? "Changes sent for review" : "Changes saved") : postedLive ? "Your ad is live" : "Your ad has been submitted"}
+                {updatedId ? (posted.status === "pending_review" ? "Changes sent for review" : "Changes saved") : posted.feeDue ? "Saved: pay to publish it" : postedLive ? "Your ad is live" : "Your ad has been submitted"}
               </p>
               <p className="mt-0.5 text-sm text-brand-700">
                 &ldquo;{posted.title}&rdquo;{" "}
                 {posted.status === "pending_review"
                   ? "is under review. It usually goes live within a few hours."
-                  : updatedId
+                  : posted.feeDue
+                    ? "is saved. People see it once the posting fee is paid."
+                    : updatedId
                     ? posted.status === "paused"
                       ? "is updated. It's still paused."
                       : "is updated and visible to buyers."

@@ -10,6 +10,9 @@ import type { ListingStatus, ListingSummary } from "@/lib/types";
 export type MyListing = ListingSummary & {
   status: ListingStatus;
   rejectionReason: string | null;
+  /** Property: the posting fee still to pay (naira), and whether we are asking if it is still available. */
+  feeDue?: number | null;
+  askingStillAvailable?: boolean;
   viewsCount: number;
   createdAt: string;
 };

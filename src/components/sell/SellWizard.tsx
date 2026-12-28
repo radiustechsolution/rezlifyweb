@@ -1,5 +1,7 @@
 "use client";
 
+import { isProperty } from "@/lib/mock/categories";
+import { payToPublish, usePostingFee } from "@/lib/property";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { conditionsFor, visibleFields } from "@/lib/mock/category-fields";
@@ -98,6 +100,7 @@ export function SellWizard({ edit, photoFill = false, aiWriting = false }: { edi
   const router = useRouter();
   const resumed = useSearchParams().get("resume") === "1";
   const user = useSession();
+  const fee = usePostingFee(!edit && isProperty(form.category));
   const seller = { name: user?.name ?? "You", isVerified: user?.isVerified ?? false };
 
   // Restore once, after the page loads: a failed post (with its photos and errors) first, otherwise the saved draft.
@@ -156,6 +159,7 @@ export function SellWizard({ edit, photoFill = false, aiWriting = false }: { edi
 
   function next() {
     const e = validate(step, form);
+    if (step === 1 && !editing && isProperty(form.category) && form.photos.length < 3) e.photos = "Add at least 3 photos of the property.";
     setErrors(e);
     if (Object.keys(e).length) return;
     goTo(Math.min(step + 1, STEPS.length - 1));
@@ -201,6 +205,8 @@ export function SellWizard({ edit, photoFill = false, aiWriting = false }: { edi
     try {
       const ad = await publishListing(form);
       clearDraft();
+      // A property with a posting fee stays unseen until it is paid. My ads offers it again if this is closed.
+      if (ad.feeDue) await payToPublish(ad.id).catch(() => false);
       router.push(`/account/ads?posted=${ad.id}`);
     } catch (err) {
       setPosting(false);
@@ -277,6 +283,8 @@ export function SellWizard({ edit, photoFill = false, aiWriting = false }: { edi
                 rootCategory: rootSlug,
                 category: subSlug,
                 specs: subSlug === f.category ? f.specs : {},
+                // A property has no condition or quantity to choose.
+                ...(isProperty(subSlug) ? { condition: "nigerian_used" as const, quantity: "1", delivery: { meetup: true, seller_delivery: false } } : {}),
               }));
               setErrors({});
             }}
@@ -307,7 +315,7 @@ export function SellWizard({ edit, photoFill = false, aiWriting = false }: { edi
             className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-ink px-6 text-[15px] font-semibold text-white transition-colors hover:bg-ink-3 disabled:opacity-60 sm:ml-auto sm:flex-none sm:px-10"
           >
             {posting ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
-            {isLast ? (posting ? (editing ? "Saving" : "Posting") : editing ? "Save changes" : "Post ad") : "Continue"}
+            {isLast ? (posting ? (editing ? "Saving" : "Posting") : editing ? "Save changes" : fee && isProperty(form.category) ? `Pay ₦${fee.toLocaleString("en-NG")} and post` : "Post ad") : "Continue"}
           </button>
         </div>
       </div>

@@ -7,7 +7,7 @@ import { BusinessBadge, CacBadge } from "@/components/shop/BusinessBadge";
 import type { ListingDetail, ShopBadge } from "@/lib/types";
 import { site } from "@/lib/site";
 
-export function SellerCard({ seller, shop = null }: { seller: ListingDetail["seller"]; shop?: ShopBadge | null }) {
+export function SellerCard({ seller, shop = null, tip = "meet the seller in person and check the item before you pay" }: { seller: ListingDetail["seller"]; shop?: ShopBadge | null; tip?: string }) {
   const profileHref = `/u/${seller.id}`;
 
   return (
@@ -74,7 +74,7 @@ export function SellerCard({ seller, shop = null }: { seller: ListingDetail["sel
         </p>
       ) : (
         <p className="mt-4 rounded-xl bg-sand px-3 py-2.5 text-xs leading-relaxed text-muted">
-          Tip: meet the seller in person and check the item before you pay.
+          Tip: {tip}.
         </p>
       )}
 

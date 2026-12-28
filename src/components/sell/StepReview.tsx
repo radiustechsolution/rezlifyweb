@@ -1,10 +1,11 @@
 "use client";
 
+import { isFeeField } from "@/lib/property";
 import { ListingCard } from "@/components/listing/ListingCard";
 import { formatNaira } from "@/lib/format";
 import { conditionsFor, visibleFields } from "@/lib/mock/category-fields";
 import { chartFor, sizeLabel } from "@/lib/sizes";
-import { isChatOnly, rootCategories } from "@/lib/mock/categories";
+import { isChatOnly, isProperty, rootCategories } from "@/lib/mock/categories";
 import { states } from "@/lib/mock/locations";
 import type { ListingCondition, ListingSummary } from "@/lib/types";
 import { StepHeading } from "./Fields";
@@ -49,6 +50,8 @@ function specText(category: string, key: string, value: string): string {
   return systems.map((s) => sizeLabel(chart, value, s)).join(" · ");
 }
 
+const unitFor = (slug: string) => (["house-rent", "shop-office", "roommate"].includes(slug) ? "year" : slug === "short-let" ? "night" : null);
+
 export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
   const root = rootCategories.find((c) => c.slug === form.rootCategory);
   const sub = root?.children.find((c) => c.slug === form.category);
@@ -79,6 +82,7 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
     isBoosted: false,
     canBuyNow: isVerified,
     isSaved: false,
+    priceUnit: unitFor(form.category),
     publishedAt: new Date().toISOString(),
     seller: { id: "me", name: sellerName, avatarUrl: null, isVerified, ratingAvg: 0, ratingCount: 0 },
   };
@@ -104,17 +108,24 @@ export function StepReview({ form, sellerName, isVerified, onEdit }: Props) {
 
           <Block title="Details" step={2} onEdit={onEdit}>
             <Row label="Title" value={form.title} />
-            <Row label="Condition" value={conditionLabel} />
+            {isProperty(form.category) ? null : <Row label="Condition" value={conditionLabel} />}
             {fields
               .filter((f) => form.specs[f.key])
               .map((f) => (
-                <Row key={f.key} label={f.label.replace(/\s*\(.*\)$/, "")} value={specText(form.category, f.key, form.specs[f.key])} />
+                <Row key={f.key} label={f.label.replace(/\s*\(.*\)$/, "")} value={isFeeField(f.key) ? formatNaira(Number(form.specs[f.key]) * 100) : specText(form.category, f.key, form.specs[f.key])} />
               ))}
           </Block>
 
           <Block title="Price and location" step={3} onEdit={onEdit}>
             <Row label="Price" value={priceKobo ? `${formatNaira(priceKobo)}${form.negotiable ? " (negotiable)" : ""}` : ""} />
-            <Row label="Quantity" value={form.quantity} />
+            {isProperty(form.category) ? (
+              <Row
+                label={form.category === "land" || form.category === "house-sale" ? "Total to pay" : "Total to move in"}
+                value={formatNaira(priceKobo + fields.filter((f) => isFeeField(f.key)).reduce((n, f) => n + Number(form.specs[f.key] || 0) * 100, 0))}
+              />
+            ) : (
+              <Row label="Quantity" value={form.quantity} />
+            )}
             <Row label="Location" value={[form.city, state?.name].filter(Boolean).join(", ")} />
             {isChatOnly(form.category) ? (
               <Row label="Phone shown" value={form.contactPhone?.trim() || "No, app only"} />

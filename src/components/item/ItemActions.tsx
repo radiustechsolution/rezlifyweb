@@ -4,7 +4,7 @@ import { askForSize, usePickedSize } from "@/components/item/SizePicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { StartChatSheet } from "@/components/chat/StartChatSheet";
+import { StartChatSheet, type ChatKind } from "@/components/chat/StartChatSheet";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { toggleSaved, useIsSaved } from "@/lib/saved";
 import { useSessionStatus } from "@/lib/session";
@@ -27,6 +27,8 @@ type Props = {
    * "share" for the row of save and share buttons on mobile.
    */
   variant?: "panel" | "bar" | "share";
+  /** Wording of the ready-made chat questions. */
+  kind?: ChatKind;
 };
 
 function HeartIcon({ filled }: { filled: boolean }) {
@@ -67,7 +69,7 @@ const barChatClass =
 const iconBtn =
   "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-line-strong bg-card text-ink-3 transition-colors hover:border-ink/30 hover:text-ink";
 
-export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, isOwner = false, sized = false, variant = "panel" }: Props) {
+export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, isOwner = false, sized = false, variant = "panel", kind = "item" }: Props) {
   const size = usePickedSize(listingId);
   const saved = useIsSaved(listingId, initialSaved);
   const [shared, setShared] = useState(false);
@@ -83,7 +85,7 @@ export function ItemActions({ listingId, title, price, canBuyNow, initialSaved, 
     setChatOpen(true);
   }
 
-  const sheet = <StartChatSheet listingId={listingId} title={title} open={chatOpen} onClose={() => setChatOpen(false)} />;
+  const sheet = <StartChatSheet kind={kind} listingId={listingId} title={title} open={chatOpen} onClose={() => setChatOpen(false)} />;
 
   const shareText = `${title} for ${formatNaira(price)} on Rezlify`;
 

@@ -168,7 +168,24 @@ export const rootCategories: Category[] = [
       { name: "Vehicle Parts", slug: "vehicle-parts" },
     ],
   },
+  {
+    id: 12,
+    name: "Property",
+    slug: "property",
+    icon: "home",
+    listingCount: 0,
+    children: [
+      { name: "House for rent", slug: "house-rent" },
+      { name: "House for sale", slug: "house-sale" },
+      { name: "Short let", slug: "short-let" },
+      { name: "Land", slug: "land" },
+      { name: "Shop or office", slug: "shop-office" },
+      { name: "Roommate", slug: "roommate" },
+    ],
+  },
 ];
 
-/** Vehicles and parts: no payment on Rezlify, buyers chat or call. */
-export const isChatOnly = (slug: string) => rootCategories.some((c) => c.slug === "vehicles" && c.children.some((s) => s.slug === slug));
+const under = (root: string, slug: string) => rootCategories.some((c) => c.slug === root && c.children.some((s) => s.slug === slug));
+/** Vehicles, parts and property: no payment on Rezlify, buyers chat or call. */
+export const isChatOnly = (slug: string) => under("vehicles", slug) || under("property", slug);
+export const isProperty = (slug: string) => under("property", slug);

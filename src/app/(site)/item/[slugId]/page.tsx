@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Gallery } from "@/components/item/Gallery";
 import { TrackInterest } from "@/components/home/TrackInterest";
+import { isProperty } from "@/lib/mock/categories";
+import { FEE_FIELDS, FEE_LABELS } from "@/lib/property-fields";
 import { ContactButtons } from "@/components/item/ContactButtons";
 import { ItemActions } from "@/components/item/ItemActions";
 import { SizePicker } from "@/components/item/SizePicker";
@@ -105,6 +107,13 @@ const safetyTips = [
   `Never send money before seeing the item, and never pay outside ${site.name}.`,
   "Meet in a busy public place and check the item properly before paying.",
   "For phones, check that iCloud or Google account is signed out and the IMEI matches.",
+];
+
+const propertyTips = [
+  "Don't pay any fee before you have seen the property inside.",
+  "Confirm who owns it, and ask an agent to show their link to the owner.",
+  "Get a written agreement and a receipt for every payment.",
+  `${site.name} doesn't take payment for property.`,
 ];
 
 const vehicleTips = [
@@ -240,10 +249,12 @@ export default async function ItemPage({ params }: Props) {
         <aside className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
           <section className="rounded-[20px] border border-line bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <ConditionBadge
-                condition={listing.condition}
-                label={listing.conditionLabel}
-              />
+              {isProperty(listing.category.slug) ? null : (
+                <ConditionBadge
+                  condition={listing.condition}
+                  label={listing.conditionLabel}
+                />
+              )}
               {listing.isBoosted ? (
                 <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                   Boosted
@@ -259,6 +270,7 @@ export default async function ItemPage({ params }: Props) {
               <span className="text-3xl font-extrabold tracking-[-0.02em]">
                 {formatNaira(listing.price)}
               </span>
+              {listing.priceUnit ? <span className="text-sm font-semibold text-muted">per {listing.priceUnit}</span> : null}
               {listing.isNegotiable ? (
                 <span className="text-sm font-medium text-subtle">
                   Negotiable
@@ -272,7 +284,7 @@ export default async function ItemPage({ params }: Props) {
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
-              {listing.deliveryOptions.map((d) => (
+              {(isProperty(listing.category.slug) ? [] : listing.deliveryOptions).map((d) => (
                 <span
                   key={d}
                   className="rounded-md bg-sand px-2 py-1 text-xs font-medium text-ink-3"
@@ -282,6 +294,21 @@ export default async function ItemPage({ params }: Props) {
               ))}
             </div>
 
+            {isProperty(listing.category.slug) && listing.totalCost && listing.totalCost > listing.price ? (
+              <dl className="mt-4 text-sm">
+                {[
+                  [listing.priceUnit === "year" ? "Rent (1 year)" : listing.priceUnit === "night" ? "Price (1 night)" : "Price", listing.price] as [string, number],
+                  ...FEE_FIELDS.filter((k) => (listing.fees?.[k] ?? 0) > 0).map((k) => [FEE_LABELS[k], listing.fees![k]] as [string, number]),
+                  [listing.category.slug === "house-sale" || listing.category.slug === "land" ? "Total to pay" : "Total to move in", listing.totalCost] as [string, number],
+                ].map(([name, amount]) => (
+                  <div key={name} className="flex justify-between border-b border-line py-1.5 last:font-bold">
+                    <dt className="text-muted">{name}</dt>
+                    <dd className="font-semibold">{formatNaira(amount)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+
             {listing.sizes?.length && listing.status === "active" && !isStaffPreview && !isOwner ? (
               <SizePicker listingId={listing.id} sizes={listing.sizes} />
             ) : null}
@@ -289,6 +316,7 @@ export default async function ItemPage({ params }: Props) {
             {listing.status === "active" && !isStaffPreview ? (
               <div className="mt-4 lg:hidden">
                 <ItemActions
+                kind={isProperty(listing.category.slug) ? "property" : listing.chatOnly ? "vehicle" : "item"}
                   listingId={listing.id}
                   title={listing.title}
                   price={listing.price}
@@ -312,6 +340,7 @@ export default async function ItemPage({ params }: Props) {
 
             <div className={isStaffPreview ? "hidden" : "mt-5 hidden lg:block"}>
               <ItemActions
+                kind={isProperty(listing.category.slug) ? "property" : listing.chatOnly ? "vehicle" : "item"}
                 listingId={listing.id}
                 title={listing.title}
                 price={listing.price}
@@ -330,9 +359,11 @@ export default async function ItemPage({ params }: Props) {
 
             {listing.chatOnly ? (
               <div className="mt-5 rounded-2xl border border-line bg-paper p-4">
-                <p className="text-sm font-bold">Don&apos;t pay before you see it</p>
+                <p className="text-sm font-bold">{isProperty(listing.category.slug) ? "Don't pay before you see the property" : "Don't pay before you see it"}</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Test a vehicle or check a part yourself, ideally with a mechanic. For vehicles, check the papers and chassis number. Rezlify doesn&apos;t take payment for vehicles or parts.
+                  {isProperty(listing.category.slug)
+                    ? "Inspect it in person and confirm who owns it. Rezlify doesn't take payment for property."
+                    : "Test a vehicle or check a part yourself, ideally with a mechanic. For vehicles, check the papers and chassis number. Rezlify doesn't take payment for vehicles or parts."}
                 </p>
               </div>
             ) : listing.canBuyNow ? (
@@ -377,7 +408,7 @@ export default async function ItemPage({ params }: Props) {
             )}
           </section>
 
-          <SellerCard seller={listing.seller} shop={listing.shop} />
+          <SellerCard seller={listing.seller} shop={listing.shop} tip={isProperty(listing.category.slug) ? "see the property in person before you pay anyone" : undefined} />
         </aside>
 
         {/* Details */}
@@ -428,7 +459,7 @@ export default async function ItemPage({ params }: Props) {
             </section>
           ) : null}
 
-          {listing.chatOnly ? (
+          {listing.chatOnly && !isProperty(listing.category.slug) ? (
             <Link href="/parts" className="flex items-center justify-between rounded-[20px] border border-line bg-card p-5 text-sm font-bold shadow-[var(--shadow-card)] hover:border-ink/30">
               Find parts that fit your vehicle <span aria-hidden>→</span>
             </Link>
@@ -441,7 +472,7 @@ export default async function ItemPage({ params }: Props) {
                 Stay safe
               </h2>
               <ul className="mt-3 space-y-2.5">
-                {(listing.chatOnly ? vehicleTips : safetyTips).map((tip) => (
+                {(isProperty(listing.category.slug) ? propertyTips : listing.chatOnly ? vehicleTips : safetyTips).map((tip) => (
                   <li
                     key={tip}
                     className="flex gap-2.5 text-sm leading-relaxed text-ink-3"
@@ -500,6 +531,7 @@ export default async function ItemPage({ params }: Props) {
             </div>
             <div className="min-w-0 flex-1">
               <ItemActions
+                kind={isProperty(listing.category.slug) ? "property" : listing.chatOnly ? "vehicle" : "item"}
                 listingId={listing.id}
                 title={listing.title}
                 price={listing.price}

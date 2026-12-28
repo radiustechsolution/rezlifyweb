@@ -9,6 +9,7 @@ export type SearchFilters = {
   brand?: string;
   min_price?: string; // naira
   max_price?: string; // naira
+  max_total?: string; // property: everything to move in, naira
   condition?: string;
   state?: string;
   verified?: string; // "1"
@@ -22,6 +23,7 @@ export const FILTER_KEYS: (keyof SearchFilters)[] = [
   "brand",
   "min_price",
   "max_price",
+  "max_total",
   "condition",
   "state",
   "verified",
@@ -114,6 +116,8 @@ export function filterLabel(key: keyof SearchFilters, value: string): string {
       return `From ₦${naira.format(Number(value))}`;
     case "max_price":
       return `Up to ₦${naira.format(Number(value))}`;
+    case "max_total":
+      return `Move in with ₦${naira.format(Number(value))}`;
     case "condition":
       return conditions.find((c) => c.value === value)?.label ?? value;
     case "state":

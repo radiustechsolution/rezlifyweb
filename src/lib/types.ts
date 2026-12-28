@@ -48,6 +48,9 @@ export type ListingSummary = {
   photoCount: number;
   isBoosted: boolean;
   canBuyNow: boolean;
+  /** Property: how often the price is paid, and everything it takes to move in (kobo). */
+  priceUnit?: "year" | "night" | null;
+  totalCost?: number | null;
   /** Still has stock (it may be in stock but not payable online yet). */
   inStock?: boolean;
   isSaved: boolean;
@@ -63,6 +66,8 @@ export type ListingDetail = ListingSummary & {
   description: string;
   photos: Photo[];
   specs: SpecRow[];
+  /** Property: fees on top of the price, in kobo. */
+  fees?: Record<string, number>;
   viewsCount: number;
   deliveryOptions: ("meetup" | "seller_delivery")[];
   /** Sizes to pick from, with how many are left of each. Missing when it has none. */

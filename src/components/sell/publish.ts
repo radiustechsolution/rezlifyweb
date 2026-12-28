@@ -36,7 +36,7 @@ export class PostError extends Error {
   }
 }
 
-export type PostedAd = { id: string; status: string };
+export type PostedAd = { id: string; status: string; feeDue?: number | null };
 
 /* --------------------------- photo compression --------------------------- */
 

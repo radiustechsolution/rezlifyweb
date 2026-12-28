@@ -1,6 +1,6 @@
 import { rangeLabel } from "@/lib/search-params";
 import { chartFor, sizeLabel, sizeValues } from "@/lib/sizes";
-import { rootCategories } from "./categories";
+import { rootCategories, isProperty } from "./categories";
 
 /**
  * The details sellers fill per sub-category, and which conditions fit each one.
@@ -92,6 +92,111 @@ const grocery = (types: string[], packaged = true): CategoryField[] =>
 const VEHICLE_YEARS = Array.from({ length: 48 }, (_, i) => String(2027 - i));
 
 export const categoryFields: Record<string, CategoryField[]> = {
+  "house-rent": [
+    sel("property_type", "Property type", ["Single room", "Self contain", "Mini flat", "1 bedroom flat", "2 bedroom flat", "3 bedroom flat", "4 bedroom flat", "Duplex", "Bungalow", "Other"], { required: true, filterable: true }),
+    sel("bedrooms", "Bedrooms", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { required: true, filterable: true }),
+    sel("bathrooms", "Bathrooms", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { filterable: false }),
+    sel("toilets", "Toilets", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { filterable: false }),
+    sel("furnishing", "Furnishing", ["Unfurnished", "Semi furnished", "Furnished"], { filterable: true }),
+    txt("landmark", "Street or landmark", { required: true }),
+    bool("water", "Steady water", { filterable: false }),
+    bool("prepaid", "Prepaid meter", { filterable: false }),
+    bool("fenced", "Fenced", { filterable: false }),
+    bool("parking", "Parking", { filterable: false }),
+    bool("security", "Security", { filterable: false }),
+    bool("borehole", "Borehole", { filterable: false }),
+    bool("tiled", "Tiled", { filterable: false }),
+    bool("wardrobes", "Wardrobes", { filterable: false }),
+    sel("poster", "Listed by", ["Owner", "Agent", "Current tenant"], { required: true, filterable: true }),
+    num("agency_fee", "Agency fee (\u20a6)", { filterable: false }),
+    num("agreement_fee", "Agreement fee (\u20a6)", { filterable: false }),
+    num("caution_fee", "Caution deposit (\u20a6)", { filterable: false }),
+    num("service_charge", "Service charge (\u20a6)", { filterable: false }),
+  ],
+  "house-sale": [
+    sel("property_type", "Property type", ["Bungalow", "Duplex", "Block of flats", "Semi-detached", "Terrace", "Flat", "Uncompleted building", "Other"], { required: true, filterable: true }),
+    sel("bedrooms", "Bedrooms", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { required: true, filterable: true }),
+    sel("bathrooms", "Bathrooms", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { filterable: false }),
+    sel("toilets", "Toilets", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { filterable: false }),
+    sel("furnishing", "Furnishing", ["Unfurnished", "Semi furnished", "Furnished"], { filterable: true }),
+    sel("title_doc", "Title document", ["C of O", "Governor's consent", "Deed of assignment", "Survey plan", "Family receipt", "None yet"], { filterable: true }),
+    txt("landmark", "Street or landmark", { required: true }),
+    bool("water", "Steady water", { filterable: false }),
+    bool("prepaid", "Prepaid meter", { filterable: false }),
+    bool("fenced", "Fenced", { filterable: false }),
+    bool("parking", "Parking", { filterable: false }),
+    bool("security", "Security", { filterable: false }),
+    bool("borehole", "Borehole", { filterable: false }),
+    bool("tiled", "Tiled", { filterable: false }),
+    bool("wardrobes", "Wardrobes", { filterable: false }),
+    sel("poster", "Listed by", ["Owner", "Agent", "Current tenant"], { required: true, filterable: true }),
+    num("agency_fee", "Agency fee (\u20a6)", { filterable: false }),
+    num("agreement_fee", "Agreement fee (\u20a6)", { filterable: false }),
+  ],
+  "short-let": [
+    sel("property_type", "Property type", ["Room", "Studio", "1 bedroom flat", "2 bedroom flat", "3 bedroom flat", "Whole house", "Other"], { required: true, filterable: true }),
+    sel("bedrooms", "Bedrooms", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { required: true, filterable: true }),
+    sel("bathrooms", "Bathrooms", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { filterable: false }),
+    sel("toilets", "Toilets", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], { filterable: false }),
+    sel("furnishing", "Furnishing", ["Unfurnished", "Semi furnished", "Furnished"], { filterable: true }),
+    txt("landmark", "Street or landmark", { required: true }),
+    bool("water", "Steady water", { filterable: false }),
+    bool("prepaid", "Prepaid meter", { filterable: false }),
+    bool("fenced", "Fenced", { filterable: false }),
+    bool("parking", "Parking", { filterable: false }),
+    bool("security", "Security", { filterable: false }),
+    bool("borehole", "Borehole", { filterable: false }),
+    bool("tiled", "Tiled", { filterable: false }),
+    bool("wardrobes", "Wardrobes", { filterable: false }),
+    sel("poster", "Listed by", ["Owner", "Agent", "Current tenant"], { required: true, filterable: true }),
+    num("caution_fee", "Caution deposit (\u20a6)", { filterable: false }),
+    num("service_charge", "Service charge (\u20a6)", { filterable: false }),
+  ],
+  "land": [
+    sel("property_type", "Property type", ["Residential", "Commercial", "Farm land", "Mixed use", "Other"], { required: true, filterable: true }),
+    txt("land_size", "Size (e.g. 1 plot, 100 x 100 ft)", { required: true }),
+    sel("title_doc", "Title document", ["C of O", "Governor's consent", "Deed of assignment", "Survey plan", "Family receipt", "None yet"], { filterable: true }),
+    txt("landmark", "Street or landmark", { required: true }),
+    bool("fenced", "Fenced", { filterable: false }),
+    sel("poster", "Listed by", ["Owner", "Agent", "Current tenant"], { required: true, filterable: true }),
+    num("agency_fee", "Agency fee (\u20a6)", { filterable: false }),
+    num("agreement_fee", "Agreement fee (\u20a6)", { filterable: false }),
+  ],
+  "shop-office": [
+    sel("property_type", "Property type", ["Shop", "Office", "Warehouse", "Hall", "Other"], { required: true, filterable: true }),
+    txt("land_size", "Size (e.g. 10 x 12 ft)"),
+    txt("landmark", "Street or landmark", { required: true }),
+    bool("water", "Steady water", { filterable: false }),
+    bool("prepaid", "Prepaid meter", { filterable: false }),
+    bool("fenced", "Fenced", { filterable: false }),
+    bool("parking", "Parking", { filterable: false }),
+    bool("security", "Security", { filterable: false }),
+    bool("borehole", "Borehole", { filterable: false }),
+    bool("tiled", "Tiled", { filterable: false }),
+    bool("wardrobes", "Wardrobes", { filterable: false }),
+    sel("poster", "Listed by", ["Owner", "Agent", "Current tenant"], { required: true, filterable: true }),
+    num("agency_fee", "Agency fee (\u20a6)", { filterable: false }),
+    num("agreement_fee", "Agreement fee (\u20a6)", { filterable: false }),
+    num("caution_fee", "Caution deposit (\u20a6)", { filterable: false }),
+    num("service_charge", "Service charge (\u20a6)", { filterable: false }),
+  ],
+  "roommate": [
+    sel("property_type", "Property type", ["Own room", "Shared room"], { required: true, filterable: true }),
+    sel("furnishing", "Furnishing", ["Unfurnished", "Semi furnished", "Furnished"], { filterable: true }),
+    sel("wanted", "Who can apply", ["Male", "Female", "Anyone"], { required: true, filterable: true }),
+    txt("landmark", "Street or landmark", { required: true }),
+    bool("water", "Steady water", { filterable: false }),
+    bool("prepaid", "Prepaid meter", { filterable: false }),
+    bool("fenced", "Fenced", { filterable: false }),
+    bool("parking", "Parking", { filterable: false }),
+    bool("security", "Security", { filterable: false }),
+    bool("borehole", "Borehole", { filterable: false }),
+    bool("tiled", "Tiled", { filterable: false }),
+    bool("wardrobes", "Wardrobes", { filterable: false }),
+    sel("poster", "Listed by", ["Owner", "Agent", "Current tenant"], { required: true, filterable: true }),
+    num("caution_fee", "Caution deposit (\u20a6)", { filterable: false }),
+    num("service_charge", "Service charge (\u20a6)", { filterable: false }),
+  ],
   "cars": [
     { ...txt("make", "Make", { required: true, filterable: true }), list: "car" },
     { ...txt("model", "Model", { required: true, filterable: true }), list: "car:make" },
@@ -478,7 +583,16 @@ const PART: ConditionOption[] = [
   { value: "refurbished", label: "Refurbished" },
 ];
 
+// Property has no condition to choose; the form fills this in.
+const PROPERTY: ConditionOption[] = [{ value: "nigerian_used", label: "Property" }];
+
 const conditionsByCategory: Record<string, ConditionOption[]> = {
+  "house-rent": PROPERTY,
+  "house-sale": PROPERTY,
+  "short-let": PROPERTY,
+  "land": PROPERTY,
+  "shop-office": PROPERTY,
+  "roommate": PROPERTY,
   "cars": VEHICLE,
   "motorcycles": VEHICLE,
   "tricycles": VEHICLE,
@@ -533,6 +647,7 @@ export function conditionsFor(category: string): ConditionOption[] {
 export function conditionsForAny(slug?: string): ConditionOption[] {
   if (!slug) return STANDARD;
   const root = rootCategories.find((c) => c.slug === slug);
+  if (slug === "property" || isProperty(slug)) return [];
   if (!root) return conditionsFor(slug);
   const seen = new Map<string, ConditionOption>();
   for (const child of root.children) for (const c of conditionsFor(child.slug)) if (!seen.has(c.value)) seen.set(c.value, c);

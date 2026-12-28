@@ -4,7 +4,8 @@ import { FilterSelect } from "@/components/ui/FilterSelect";
 import { SizeSelect } from "@/components/ui/SizeSelect";
 import { FitsEditor } from "@/components/vehicles/FitsEditor";
 import { VehiclePick } from "@/components/vehicles/VehiclePick";
-import { isChatOnly } from "@/lib/mock/categories";
+import { isChatOnly, isProperty } from "@/lib/mock/categories";
+import { isFeeField } from "@/lib/property";
 import { namesFor, useVehicleLists } from "@/lib/vehicles";
 import { ImproveAd } from "./ImproveAd";
 import { chartFor } from "@/lib/sizes";
@@ -53,6 +54,7 @@ export function StepDetails({ form, errors, set, aiWriting = false }: Props) {
         </div>
       </div>
 
+      {isProperty(form.category) ? null : (
       <div>
         <p className={labelClass}>Condition</p>
         <div className="flex flex-wrap gap-2">
@@ -64,13 +66,15 @@ export function StepDetails({ form, errors, set, aiWriting = false }: Props) {
         </div>
         <FieldError message={errors.condition} />
       </div>
+      )}
 
       {fields.length ? (
         <div className="rounded-2xl border border-line bg-paper p-4 sm:p-5">
-          <p className="text-sm font-bold">Item details</p>
+          <p className="text-sm font-bold">{isProperty(form.category) ? "About the property" : "Item details"}</p>
           <p className="mt-0.5 text-xs text-muted">Buyers use these to filter. Fields marked * are required.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {fields.map((f) => {
+            {/* A property's fees are asked with the price. */}
+            {fields.filter((f) => !isFeeField(f.key)).map((f) => {
               const label = `${f.label}${f.required ? " *" : ""}`;
               const value = form.specs[f.key] ?? "";
               const error = errors[`spec_${f.key}`];

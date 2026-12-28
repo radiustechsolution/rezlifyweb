@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { TOKEN_COOKIE, clientIp, laravel } from "@/lib/server/laravel";
 import { forwardToLaravel } from "@/lib/server/proxy";
 
-const PUBLIC_FILTERS = ["q", "category", "brand", "min_price", "max_price", "condition", "state", "verified", "buy_now", "sort", "page", "fit_make", "fit_model", "fit_year"];
+const PUBLIC_FILTERS = ["q", "category", "brand", "min_price", "max_price", "condition", "state", "verified", "buy_now", "sort", "page", "fit_make", "fit_model", "fit_year", "max_total"];
 
 /**
  * GET /api/listings: public search, for parts of the page that load in the browser

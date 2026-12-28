@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
+import { isProperty } from "@/lib/mock/categories";
 import { formatNaira, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import type { ListingSummary } from "@/lib/types";
@@ -108,6 +109,7 @@ export function ListingCard({ listing, priority = false, className }: { listing:
       <div className="flex flex-1 flex-col px-0.5 pb-0.5 pt-2 sm:px-1 sm:pb-1 sm:pt-3">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-[15px] font-extrabold tracking-[-0.01em] sm:text-lg">{formatNaira(listing.price)}</span>
+          {listing.priceUnit ? <span className="text-xs font-medium text-muted">/ {listing.priceUnit}</span> : null}
           {listing.isNegotiable ? <span className="hidden text-xs font-medium text-subtle sm:inline">Negotiable</span> : null}
         </div>
 
@@ -117,8 +119,10 @@ export function ListingCard({ listing, priority = false, className }: { listing:
           </Link>
         </h3>
 
+        {listing.totalCost && listing.totalCost > listing.price ? <p className="mt-1 text-[11px] text-muted sm:text-xs">{formatNaira(listing.totalCost)} to move in</p> : null}
+
         <div className="mt-2 hidden flex-wrap items-center gap-1.5 sm:flex">
-          <ConditionBadge condition={listing.condition} label={listing.conditionLabel} />
+          {isProperty(listing.category.slug) ? null : <ConditionBadge condition={listing.condition} label={listing.conditionLabel} />}
           {listing.highlights.slice(0, 2).map((h) => (
             <span key={h} className="rounded-md bg-sand px-2 py-0.5 text-xs text-muted">
               {h}

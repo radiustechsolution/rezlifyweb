@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ShieldCheck } from "@/components/ui/Badge";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { TownPicker } from "@/components/ui/TownPicker";
-import { isChatOnly } from "@/lib/mock/categories";
+import { isChatOnly, isProperty } from "@/lib/mock/categories";
+import { visibleFields } from "@/lib/mock/category-fields";
+import { isFeeField, priceLabel, usePostingFee } from "@/lib/property";
 import { states } from "@/lib/mock/locations";
 import { cn } from "@/lib/utils";
 import { FieldError, StepHeading, Switch } from "./Fields";
@@ -47,6 +49,11 @@ function Check({ checked, onChange, label, hint }: { checked: boolean; onChange:
 }
 
 export function StepPrice({ form, errors, set, isVerified }: Props) {
+  const property = isProperty(form.category);
+  const fee = usePostingFee(property);
+  const feeFields = property ? visibleFields(form.category, form.specs).filter((f) => isFeeField(f.key)) : [];
+  const total = Number(form.price || 0) + feeFields.reduce((sum, f) => sum + Number(form.specs[f.key] || 0), 0);
+
   return (
     <div className="space-y-6">
       <StepHeading title="Price and location" hint="Set a fair price. Check similar items if you're not sure." />
@@ -54,7 +61,7 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
       <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
         <div>
           <label htmlFor="sell-price" className={labelClass}>
-            Price
+            {property ? priceLabel(form.category) : "Price"}
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-muted">₦</span>
@@ -69,7 +76,7 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
           </div>
           <FieldError message={errors.price} />
         </div>
-        <div>
+        <div className={property ? "hidden" : undefined}>
           <label htmlFor="sell-qty" className={labelClass}>
             Quantity
           </label>
@@ -83,6 +90,33 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
           <FieldError message={errors.quantity} />
         </div>
       </div>
+
+      {feeFields.length ? (
+        <div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {feeFields.map((f) => (
+              <div key={f.key}>
+                <label htmlFor={`sell-${f.key}`} className={labelClass}>
+                  {f.label}
+                </label>
+                <input
+                  id={`sell-${f.key}`}
+                  inputMode="numeric"
+                  value={form.specs[f.key] ? grouped.format(Number(form.specs[f.key])) : ""}
+                  onChange={(e) => set("specs", { ...form.specs, [f.key]: e.target.value.replace(/\D/g, "").slice(0, 11) })}
+                  placeholder="0"
+                  className={fieldClass}
+                />
+                <FieldError message={errors[`spec_${f.key}`]} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 flex justify-between rounded-2xl border border-line bg-paper px-4 py-3 text-sm">
+            <span>{form.category === "land" || form.category === "house-sale" ? "Total to pay" : "Total to move in"}</span>
+            <b>₦{grouped.format(total)}</b>
+          </p>
+        </div>
+      ) : null}
 
       <Switch label="Price is negotiable" hint="Buyers can send you offers in chat." checked={form.negotiable} onChange={(v) => set("negotiable", v)} />
 
@@ -138,7 +172,11 @@ export function StepPrice({ form, errors, set, isVerified }: Props) {
       </div>
 
       {isChatOnly(form.category) ? (
-        <p className="rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">Posting is free. Vehicles and parts aren&apos;t paid for on Rezlify: buyers chat or call you.</p>
+        <p className="rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">
+          {property
+            ? `${fee ? `Posting this property costs ₦${grouped.format(fee)}, paid once.` : fee === 0 ? "Posting is free." : ""} Property isn't paid for on Rezlify: people chat or call you.`
+            : "Posting is free. Vehicles and parts aren't paid for on Rezlify: buyers chat or call you."}
+        </p>
       ) : isVerified ? (
         <p className="flex items-start gap-2 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-brand-700">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />

@@ -5,7 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { ChatError, startConversation } from "@/lib/chat";
 import { cn } from "@/lib/utils";
 
-const quick = ["Is this still available?", "What's your last price?", "Where can we meet?", "Can you deliver?"];
+const questions = {
+  item: ["Is this still available?", "What's your last price?", "Where can we meet?", "Can you deliver?"],
+  vehicle: ["Is this still available?", "What's your last price?", "Where can I inspect it?"],
+  property: ["Is this still available?", "When can I come and see it?", "What's your last price?"],
+};
+export type ChatKind = keyof typeof questions;
 
 /** "Chat with seller": pick a ready-made question or write your own, then go straight into the chat. */
 export function StartChatSheet({
@@ -13,13 +18,16 @@ export function StartChatSheet({
   title,
   open,
   onClose,
+  kind = "item",
 }: {
+  kind?: ChatKind;
   listingId: string;
   title: string;
   open: boolean;
   onClose: () => void;
 }) {
   const router = useRouter();
+  const quick = questions[kind];
   const [text, setText] = useState(quick[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -80,7 +88,7 @@ export function StartChatSheet({
       >
         <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden />
         <h2 id="start-chat-title" className="text-lg font-extrabold tracking-[-0.01em]">
-          Message the seller
+          {kind === "property" ? "Send a message" : "Message the seller"}
         </h2>
         <p className="mt-0.5 truncate text-sm text-muted">About: {title}</p>
 
@@ -137,7 +145,9 @@ export function StartChatSheet({
             Send message
           </button>
         </div>
-        <p className="mt-3 text-center text-[11px] text-subtle">Never pay before you see the item. Use Buy now where available.</p>
+        <p className="mt-3 text-center text-[11px] text-subtle">
+          {kind === "item" ? "Never pay before you see the item. Use Buy now where available." : `Never pay before you see the ${kind}.`}
+        </p>
       </div>
     </div>
   );

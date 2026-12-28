@@ -145,7 +145,7 @@ export function MarketSwitch({ product, onChanged }: { product: SiteProduct; onC
             <span className={label}>Category</span>
             <select className={field} value={form.category} disabled={busy} onChange={(e) => set({ category: e.target.value, condition: "", specs: {} })}>
               <option value="">Choose</option>
-              {rootCategories.map((root) => (
+              {rootCategories.filter((r) => r.slug !== "property").map((root) => (
                 <optgroup key={root.slug} label={root.name}>
                   {root.children.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                 </optgroup>

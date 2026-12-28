@@ -7,6 +7,7 @@ import { conditionsForAny, filterFields } from "@/lib/mock/category-fields";
 import { pricePresets } from "@/lib/mock/filters";
 import { states } from "@/lib/mock/locations";
 import { cn } from "@/lib/utils";
+import { isProperty } from "@/lib/mock/categories";
 import { DetailFilters } from "./DetailFilters";
 import { useFilters } from "./useFilters";
 
@@ -197,6 +198,25 @@ export function FiltersPanel({ className }: { className?: string }) {
             values={detailValues}
             onChange={(key, value) => (key === "brand" ? update({ brand: value }) : updateSpec(key, value))}
           />
+        </Section>
+      ) : null}
+
+      {isProperty(current.category ?? "") || current.category === "property" ? (
+        <Section title="Most you can pay in total (₦)">
+          <form
+            key={current.max_total ?? ""}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const v = String(new FormData(e.currentTarget).get("max_total") ?? "").replace(/\D/g, "");
+              update({ max_total: v || undefined });
+            }}
+            className="flex gap-2"
+          >
+            <input name="max_total" inputMode="numeric" defaultValue={current.max_total} placeholder="e.g. 700000" aria-label="Most you can pay in total" className="h-10 w-full min-w-0 rounded-[10px] border border-line-strong bg-card px-3 text-base outline-none focus:border-ink/40 sm:text-sm" />
+            <button type="submit" className="h-10 shrink-0 rounded-[10px] border border-line-strong px-3 text-sm font-semibold">
+              Apply
+            </button>
+          </form>
         </Section>
       ) : null}
 
