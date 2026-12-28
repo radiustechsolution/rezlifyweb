@@ -15,6 +15,9 @@ export type MyListing = ListingSummary & {
   askingStillAvailable?: boolean;
   /** When the sponsored days run out, if any are running. */
   sponsoredUntil?: string | null;
+  sponsorReach?: "town" | "state" | "nation" | null;
+  /** Views gained since the sponsored days started. */
+  sponsoredViews?: number | null;
   viewsCount: number;
   createdAt: string;
 };

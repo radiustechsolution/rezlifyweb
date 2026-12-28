@@ -21,6 +21,12 @@ const paths: Record<CategoryIconName, React.ReactNode> = {
     </>
   ),
   bolt: <path d="M13.2 2.75 5.5 13.25h6l-1.2 8 7.7-10.5h-6l1.2-8Z" strokeLinejoin="round" />,
+  building: (
+    <>
+      <path d="M4.5 20.5v-16a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14.5 9.5h4a1 1 0 0 1 1 1v10M3 20.5h18" />
+      <path d="M8 7.5h1M11 7.5h1M8 11h1M11 11h1M8 14.5h1M11 14.5h1" />
+    </>
+  ),
   home: (
     <>
       <path d="M3.5 10.5 12 3.75l8.5 6.75" strokeLinejoin="round" />

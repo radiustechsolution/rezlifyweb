@@ -8,7 +8,7 @@ import { ConditionBadge, ShieldCheck } from "@/components/ui/Badge";
 import { formatNaira, memberSince, timeAgo } from "@/lib/format";
 import { listingHref } from "@/lib/listing-url";
 import { isProperty } from "@/lib/mock/categories";
-import { useSponsorPackages } from "@/lib/sponsor";
+import { useSponsoring } from "@/lib/sponsor";
 import { SponsorDialog } from "./SponsorDialog";
 import { checkFee, confirmAvailable, payToPublish } from "@/lib/property";
 import {
@@ -56,15 +56,19 @@ function initials(name: string) {
 const smallButton =
   "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] border border-line-strong px-3 text-xs font-semibold transition-colors hover:bg-sand disabled:opacity-50";
 
+const threeDaysOld = (iso: string) => Date.now() - new Date(iso).getTime() > 3 * 86_400_000;
+
 function AdRow({
   ad,
   canSponsor,
+  remindViews,
   highlight,
   busy,
   onAction,
 }: {
   ad: MyListing;
   canSponsor: boolean;
+  remindViews: number;
   highlight: boolean;
   busy: boolean;
   onAction: (action: Action) => void;
@@ -154,8 +158,23 @@ function AdRow({
       {ad.sponsoredUntil ? (
         <p className="mt-3 rounded-xl border border-line bg-paper px-3 py-2 text-xs">
           <span className="font-bold">Sponsored</span> until {new Date(ad.sponsoredUntil).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
-          {ad.status === "active" ? "" : ". It isn't showing while the ad is not live."}
+          {ad.status === "active" ? ` · shows in ${ad.sponsorReach === "town" ? ad.location.city : ad.sponsorReach === "state" ? ad.location.state : "all of Nigeria"}` : ". It isn't showing while the ad is not live."}
+          {ad.sponsoredViews != null ? ` · ${ad.sponsoredViews} ${ad.sponsoredViews === 1 ? "view" : "views"} since it started` : ""}
         </p>
+      ) : null}
+
+      {canSponsor && ad.status === "active" && !ad.sponsoredUntil && ad.viewsCount < remindViews && threeDaysOld(ad.createdAt) ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2.5">
+          <p className="text-xs">
+            <span className="font-bold">
+              Only {ad.viewsCount} {ad.viewsCount === 1 ? "view" : "views"} so far.
+            </span>{" "}
+            Sponsor it?
+          </p>
+          <button type="button" disabled={busy} onClick={() => onAction("sponsor")} className={cn(smallButton, "border-ink bg-ink text-white hover:bg-ink-3")}>
+            Sponsor
+          </button>
+        </div>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
@@ -290,7 +309,7 @@ export function MyAds() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [posted, setPosted] = useState<MyListing | null>(null);
   const [soldTarget, setSoldTarget] = useState<MyListing | null>(null);
-  const packages = useSponsorPackages();
+  const { packages, remindViews } = useSponsoring();
   const [sponsorTarget, setSponsorTarget] = useState<MyListing | null>(null);
   const [note, setNote] = useState("");
 
@@ -508,6 +527,14 @@ export function MyAds() {
                   {postedLive ? "View ad" : "Preview"}
                 </Link>
               </p>
+              {!updatedId && postedLive && !posted.sponsoredUntil && packages.length > 0 ? (
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-brand-200 pt-3">
+                  <p className="text-sm text-brand-800">Want more buyers to see it?</p>
+                  <button type="button" onClick={() => setSponsorTarget(posted)} className="inline-flex h-9 items-center rounded-[10px] bg-ink px-3.5 text-xs font-semibold text-white hover:bg-ink-3">
+                    Sponsor it
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -558,7 +585,7 @@ export function MyAds() {
           <>
             <ul className={cn("mt-5 space-y-3 transition-opacity", loading && "opacity-60")}>
               {ads.map((ad) => (
-                <AdRow canSponsor={packages.length > 0} key={ad.id} ad={ad} highlight={ad.id === postedId} busy={busyId === ad.id} onAction={(a) => act(ad, a)} />
+                <AdRow canSponsor={packages.length > 0} remindViews={remindViews} key={ad.id} ad={ad} highlight={ad.id === postedId} busy={busyId === ad.id} onAction={(a) => act(ad, a)} />
               ))}
             </ul>
             {page < lastPage ? (
@@ -591,6 +618,7 @@ export function MyAds() {
           packages={packages}
           onClose={() => setSponsorTarget(null)}
           onDone={(text) => {
+            if (posted?.id === sponsorTarget.id) setPosted(null);
             setSponsorTarget(null);
             setNote(text);
             void load(tab);

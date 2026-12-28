@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Gallery } from "@/components/item/Gallery";
 import { TrackInterest } from "@/components/home/TrackInterest";
+import { SponsoredStrip } from "@/components/listing/Sponsored";
 import { isProperty } from "@/lib/mock/categories";
 import { FEE_FIELDS, FEE_LABELS } from "@/lib/property-fields";
 import { ContactButtons } from "@/components/item/ContactButtons";
@@ -506,6 +507,8 @@ export default async function ItemPage({ params }: Props) {
           ) : null}
         </div>
       </div>
+
+      {!isStaffPreview ? <SponsoredStrip filter={{ category: listing.category.slug }} exclude={listing.id} /> : null}
 
       {/* Similar items */}
       {similar.length ? (

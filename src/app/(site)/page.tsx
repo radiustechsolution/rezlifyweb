@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookArtisan } from "@/components/home/BookArtisan";
 import { Discover } from "@/components/home/Discover";
 import { ResetForYou } from "@/components/home/ResetForYou";
-import { ListingGrid } from "@/components/listing/ListingCard";
+import { SponsoredGrid } from "@/components/listing/Sponsored";
 import { LoadError } from "@/components/ui/LoadError";
 import { homeFeed } from "@/lib/server/listings";
 
@@ -64,9 +64,11 @@ export default async function HomePage() {
             {feed.forYou.length ? (
               <div className="mb-10 sm:mb-14">
                 <SectionHead title="Picked for you" hint="Based on what you've been searching for." action={<ResetForYou />} />
-                <ListingGrid listings={feed.forYou.slice(0, ARTISANS_AFTER)} className="mt-4 sm:mt-6" />
-                {artisansIn === "forYou" ? <BookArtisan className="my-8 sm:my-12" /> : null}
-                {feed.forYou.length > ARTISANS_AFTER ? <ListingGrid listings={feed.forYou.slice(ARTISANS_AFTER)} /> : null}
+                <SponsoredGrid
+                  listings={feed.forYou}
+                  className="mt-4 sm:mt-6"
+                  extra={artisansIn === "forYou" ? { after: ARTISANS_AFTER, node: <BookArtisan /> } : undefined}
+                />
               </div>
             ) : null}
 
@@ -77,9 +79,12 @@ export default async function HomePage() {
                   hint="Just posted by sellers across Nigeria."
                   action={seeAll}
                 />
-                <ListingGrid listings={feed.fresh.slice(0, ARTISANS_AFTER)} className="mt-4 sm:mt-6" />
-                {artisansIn === "fresh" ? <BookArtisan className="my-8 sm:my-12" /> : null}
-                {feed.fresh.length > ARTISANS_AFTER ? <ListingGrid listings={feed.fresh.slice(ARTISANS_AFTER)} /> : null}
+                <SponsoredGrid
+                  listings={feed.fresh}
+                  before={feed.forYou.length}
+                  className="mt-4 sm:mt-6"
+                  extra={artisansIn === "fresh" ? { after: ARTISANS_AFTER, node: <BookArtisan /> } : undefined}
+                />
               </>
             ) : null}
 

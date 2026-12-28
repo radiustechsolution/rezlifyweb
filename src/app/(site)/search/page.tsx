@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TrackInterest } from "@/components/home/TrackInterest";
 import { ListingGrid } from "@/components/listing/ListingCard";
+import { SponsoredGrid } from "@/components/listing/Sponsored";
 import { FiltersPanel } from "@/components/search/FiltersPanel";
 import { MobileFilters } from "@/components/search/MobileFilters";
 import { Pagination } from "@/components/search/Pagination";
@@ -262,7 +263,7 @@ export default async function SearchPage({ searchParams }: Props) {
               <LoadError retryHref={pageHref(pageFrom(raw.page))} />
             ) : results.length ? (
               <>
-                <ListingGrid listings={results} className="md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3" />
+                <SponsoredGrid listings={results} atTop filter={{ category: filters.category, q: filters.q }} className="md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3" />
                 <Pagination page={data.page} lastPage={data.lastPage} hrefFor={pageHref} className="mt-8" />
               </>
             ) : (

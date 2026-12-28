@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SellCard } from "@/components/home/SellCard";
 import { CategoryIcon } from "@/components/icons/CategoryIcon";
 import { rootCategories } from "@/lib/mock/categories";
 import { brandsBySubcategory } from "@/lib/mock/filters";
@@ -92,24 +93,11 @@ export function CategorySidebar() {
             </svg>
             <span className="flex-1 truncate">Hire</span>
             <span className="truncate text-[11px] text-subtle">Artisans &amp; pros</span>
-            <span className="rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-700">New</span>
           </Link>
         </div>
 
-        {/* Fills the space under the list with the other half of the marketplace: selling */}
-        <div className="mt-auto rounded-2xl bg-sand p-4">
-          <p className="text-sm font-bold text-ink">Got something to sell?</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Post an ad in 2 minutes. It&apos;s free.</p>
-          <Link
-            href="/sell"
-            className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-semibold text-white transition-colors hover:bg-ink-3"
-          >
-            Post an ad
-          </Link>
-          <Link href="/account/business" className="mt-2.5 block text-center text-xs font-semibold text-ink-3 underline-offset-4 hover:text-ink hover:underline">
-            Artisan or professional? Get hired
-          </Link>
-        </div>
+        {/* Fills the space under the list */}
+        <SellCard />
       </div>
     </nav>
   );

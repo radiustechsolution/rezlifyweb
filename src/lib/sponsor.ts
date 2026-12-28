@@ -5,21 +5,25 @@ import { openPaystack } from "@/lib/site-publishing";
 
 export type SponsorPackage = { id: number; days: number; price: number };
 
-/** The packages on sale; empty while loading or when staff have switched selling off. */
-export function useSponsorPackages(): SponsorPackage[] {
-  const [packages, setPackages] = useState<SponsorPackage[]>([]);
+export type Sponsoring = { loaded: boolean; packages: SponsorPackage[]; remindViews: number };
+
+/** What's on sale; no packages while loading or when staff have switched selling off. */
+export function useSponsoring(): Sponsoring {
+  const [state, setState] = useState<Sponsoring>({ loaded: false, packages: [], remindViews: 0 });
   useEffect(() => {
     let live = true;
     fetch("/api/sponsor/packages", { headers: { Accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((b: { data: { packages: SponsorPackage[] } }) => live && setPackages(b.data.packages))
+      .then((b: { data: { packages: SponsorPackage[]; remindViews?: number } }) => live && setState({ loaded: true, packages: b.data.packages, remindViews: b.data.remindViews ?? 0 }))
       .catch(() => {});
     return () => {
       live = false;
     };
   }, []);
-  return packages;
+  return state;
 }
+
+export type Reach = "town" | "state" | "nation";
 
 async function post(path: string, body?: object) {
   const res = await fetch(path, {
@@ -33,8 +37,8 @@ async function post(path: string, body?: object) {
 }
 
 /** "paid" once Paystack's word has reached us, "waiting" if paid but not yet confirmed, "no" if closed. */
-export async function sponsorAd(id: string, pack: number): Promise<"paid" | "waiting" | "no"> {
-  const started: { url: string; accessCode: string; reference: string } = await post(`/api/me/listings/${id}/sponsor`, { package: pack });
+export async function sponsorAd(id: string, pack: number, reach: Reach): Promise<"paid" | "waiting" | "no"> {
+  const started: { url: string; accessCode: string; reference: string } = await post(`/api/me/listings/${id}/sponsor`, { package: pack, reach });
   const outcome = await openPaystack({ url: started.url, accessCode: started.accessCode });
   if (outcome !== "paid") return "no";
   for (let i = 0; i < 6; i++) {

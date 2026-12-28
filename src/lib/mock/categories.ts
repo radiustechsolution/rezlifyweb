@@ -3,7 +3,7 @@
  * Swapped for the real API later (counts will come from live listings).
  */
 
-export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "basket" | "shirt" | "book" | "backpack" | "bricks" | "car";
+export type CategoryIconName = "phone" | "laptop" | "tv" | "bolt" | "home" | "basket" | "shirt" | "book" | "backpack" | "bricks" | "car" | "building";
 
 export type SubCategory = {
   name: string;
@@ -172,7 +172,7 @@ export const rootCategories: Category[] = [
     id: 12,
     name: "Property",
     slug: "property",
-    icon: "home",
+    icon: "building",
     listingCount: 0,
     children: [
       { name: "House for rent", slug: "house-rent" },
