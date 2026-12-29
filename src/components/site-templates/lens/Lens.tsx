@@ -29,6 +29,7 @@ import { LensHero } from "./LensHero";
 import { LensYou } from "./LensYou";
 import { LensMode } from "./LensMode";
 import { LensCalendar } from "./LensCalendar";
+import { takenDays } from "../shared/takenDays";
 import { lensFont } from "./fonts";
 import { LensList, LensStatement } from "./LensParts";
 import { lensModeOf, lensVars } from "./theme";
@@ -404,7 +405,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
     case "booking": {
       if (variant === "calendar") {
-        const taken = items<{ name?: string; text?: string }>(c).filter((d) => d.name && !/open|free/i.test(d.text ?? "")).map((d) => String(d.name));
+        const taken = takenDays(site);
         return wrap(
           <>
             <Heading cap={text(c, "eyebrow")} title={text(c, "title", "Pick your date")} intro={text(c, "intro")} />
@@ -603,14 +604,19 @@ function Footer({ site }: { site: PublishedSite }) {
             <a href={book} className="ln-pill flex min-h-[50px] items-center px-7 text-sm font-semibold no-underline" style={ft.custom ? { background: ft.ink, color: ft.paper } : { background: "#fff", color: "#111" }}>Book a date</a>
           </div>
         </div>
-        {frames.length > 0 && (
+        {/* In the editor the strip keeps its place before there are photos, so the owner knows it is there. */}
+        {(frames.length > 0 || Boolean(site.basePath)) && (
           <div aria-hidden="true" className="bg-black py-2">
             <div className="ln-holes" />
             <div className="my-2 flex gap-1.5 overflow-hidden">
-              {Array.from({ length: Math.max(frames.length, 10) }, (_, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={frames[i % frames.length]} alt="" loading="lazy" className="h-24 min-w-[110px] flex-1 object-cover" />
-              ))}
+              {Array.from({ length: Math.max(frames.length, 10) }, (_, i) =>
+                frames.length > 0 ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={i} src={frames[i % frames.length]} alt="" loading="lazy" className="h-24 min-w-[110px] flex-1 object-cover" />
+                ) : (
+                  <span key={i} className="flex h-24 min-w-[110px] flex-1 items-center justify-center bg-white/10 text-[11px] text-white/50">Your photo</span>
+                ),
+              )}
             </div>
             <div className="ln-holes" />
           </div>

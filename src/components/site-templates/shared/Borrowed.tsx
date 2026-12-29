@@ -13,6 +13,7 @@ import { Messages, type Message } from "../hearth/Messages";
 import { MissionLayout } from "../hearth/MissionLayouts";
 import { PrayerForm } from "../hearth/PrayerForm";
 import { LensCalendar } from "../lens/LensCalendar";
+import { takenDays } from "./takenDays";
 import { LensHero } from "../lens/LensHero";
 import { LensYou } from "../lens/LensYou";
 import { ShelfBand } from "../hearth/ShelfBlocks";
@@ -330,8 +331,7 @@ export function borrowedLook(section: PublishedSection, site: PublishedSite, wra
 
     case "booking": {
       if (v === "calendar") {
-        // A row is a taken day unless it says it is open.
-        const taken = items<Row>(c).filter((r) => r.name && !/open|free/i.test(String(r.text ?? ""))).map((r) => String(r.name));
+        const taken = takenDays(site);
         return box(
           <>
             {head("Pick your date")}
