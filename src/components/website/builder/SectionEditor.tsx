@@ -35,6 +35,12 @@ export function sectionSummary(section: SiteSection): string {
   return "";
 }
 
+/** The word boxes of the house agent's sections, shown even when the section was made as another look. */
+function homeBoxes(type: string, variant: string): Record<string, string> {
+  const keys = type === "hero" && variant === "finder" ? ["headline", "intro"] : type === "hero" && variant === "onehome" ? ["eyebrow", "headline", "intro"] : type === "hero" && variant === "agent" ? ["headline", "intro"] : type === "listings" && variant === "homes" ? ["title", "intro", "buttonLabel"] : type === "listings" && variant === "movein" ? ["title", "intro"] : type === "booking" && variant === "viewing" ? ["title", "intro", "buttonLabel", "times", "thanks", "note"] : type === "services" && variant === "areas" ? ["title", "intro"] : type === "about" && variant === "agent" ? ["title", "text", "quote", "quoteBy"] : type === "cta" && variant === "landlord" ? ["title", "text"] : [];
+  return Object.fromEntries(keys.map((k) => [k, ""]));
+}
+
 const LENS_FONTS = [
   { key: "jakarta", label: "Plus Jakarta Sans" },
   { key: "playfair", label: "Playfair Display" },
@@ -76,9 +82,9 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={{ ...borrowedBoxes(template, section.type, section.variant), ...(section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.type === "map" && section.variant !== "default" ? { ...section.content, landmark: section.content.landmark ?? "" } : section.type === "logos" && (section.variant === "moving" || section.variant === "beside") ? { title: "", ...section.content, intro: section.content.intro ?? "" } : section.type === "text" && section.variant === "columns" ? { title: "", ...section.content } : section.type === "stats" && (section.variant === "beside" || section.variant === "band") ? { title: "", intro: "", ...section.content } : section.type === "pricing" && section.variant === "photo" ? { ...section.content, buttonLabel: section.content.buttonLabel ?? "" } : section.content) }} busy={busy} hide={[...(section.type === "hero" && template === "lens" ? ["font"] : []), ...(section.type === "rsvp" && (section.variant === "big" || section.variant === "countdown") ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...(isPrayer(template, section) ? ["services"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
+        <TextFields content={{ ...borrowedBoxes(template, section.type, section.variant), ...homeBoxes(section.type, section.variant), ...(section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.type === "map" && section.variant !== "default" ? { ...section.content, landmark: section.content.landmark ?? "" } : section.type === "logos" && (section.variant === "moving" || section.variant === "beside") ? { title: "", ...section.content, intro: section.content.intro ?? "" } : section.type === "text" && section.variant === "columns" ? { title: "", ...section.content } : section.type === "stats" && (section.variant === "beside" || section.variant === "band") ? { title: "", intro: "", ...section.content } : section.type === "pricing" && section.variant === "photo" ? { ...section.content, buttonLabel: section.content.buttonLabel ?? "" } : section.content) }} busy={busy} hide={[...(section.type === "hero" && (template === "lens" || template === "dwell") ? ["font"] : []), ...(section.type === "rsvp" && (section.variant === "big" || section.variant === "countdown") ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...(isPrayer(template, section) ? ["services"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
       </Group>
-      {template === "lens" && home && section.type === "hero" && (
+      {(template === "lens" || template === "dwell") && home && section.type === "hero" && (
         <Group title="Font for the whole website" icon="text" defaultOpen>
           <div className="flex flex-wrap gap-1.5">
             {LENS_FONTS.map((f) => {
@@ -315,13 +321,13 @@ function TextFields({ content, busy, hide = [], onSave }: { content: Record<stri
       {keys.map((key) => {
         const value = draft[key] ?? ((content[key] as string | null) ?? "");
         const long = value.length > 70 || value.includes("\n");
-        const label = key === "landmark" ? "A landmark to look for (optional), like Opposite the post office" : key === "hideAt" ? "Take it down after (optional)" : key === "noneWords" ? "What to say when nothing is open (optional)" : key === "endsAt" ? "Date and time to count down to" : key === "doneWords" ? "What to say when the time is up (optional)" : key === "updated" ? "Last changed on (optional), like 26 December 2026" : key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
+        const label = key === "landmark" ? "A landmark to look for (optional), like Opposite the post office" : key === "hideAt" ? "Take it down after (optional)" : key === "noneWords" ? "What to say when nothing is open (optional)" : key === "endsAt" ? "Date and time to count down to" : key === "doneWords" ? "What to say when the time is up (optional)" : key === "updated" ? "Last changed on (optional), like 26 December 2026" : key === "times" ? "Viewing times, separated by commas" : key === "quote" ? "A client’s own words (optional)" : key === "quoteBy" ? "Who said it (optional)" : key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ");
         const commit = () => {
           if (draft[key] !== undefined && draft[key] !== content[key]) void onSave({ ...content, [key]: draft[key] });
         };
         return (
           <label key={key} className="block">
-            <span className={cn("text-[12px] text-muted", key !== "landmark" && key !== "hideAt" && key !== "noneWords" && key !== "endsAt" && key !== "doneWords" && key !== "updated" && "capitalize")}>{label}</span>
+            <span className={cn("text-[12px] text-muted", key !== "landmark" && key !== "hideAt" && key !== "noneWords" && key !== "endsAt" && key !== "doneWords" && key !== "updated" && key !== "times" && key !== "quote" && key !== "quoteBy" && "capitalize")}>{label}</span>
             {key.endsWith("At") ? (
               <input type="datetime-local" className={cn(fieldClass, "mt-0.5")} value={value} disabled={busy} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} onBlur={commit} />
             ) : long ? (

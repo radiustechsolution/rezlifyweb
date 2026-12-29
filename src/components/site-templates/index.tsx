@@ -8,6 +8,7 @@ import { Salon } from "./salon/Salon";
 import { Volt } from "./volt/Volt";
 import { Aura } from "./aura/Aura";
 import { Lens } from "./lens/Lens";
+import { Haven } from "./haven/Haven";
 import { Home } from "./home/Home";
 import { Tech } from "./tech/Tech";
 import { Mall } from "./mall/Mall";
@@ -32,6 +33,8 @@ export function renderTemplate(site: PublishedSite, page: PublishedPage): ReactN
       return <Aura site={site} page={page} />;
     case "lens":
       return <Lens site={site} page={page} />;
+    case "dwell":
+      return <Haven site={site} page={page} />;
     case "orbit":
       return <Orbit site={site} page={page} />;
     case "studio":
@@ -96,6 +99,7 @@ export function renderProduct(site: PublishedSite, product: PublishedProduct): R
   if (site.templateKey === "volt") return <Volt site={site} page={shop} product={product} />;
   if (site.templateKey === "aura") return <Aura site={site} page={shop} product={product} />;
   if (site.templateKey === "lens") return <Lens site={site} page={shop} product={product} />;
+  if (site.templateKey === "dwell") return <Haven site={site} page={shop} product={product} />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} product={product} />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} product={product} />;
   if (site.templateKey === "home") return <Home site={site} page={shop} product={product} />;
@@ -134,6 +138,7 @@ export function renderOrderLookup(site: PublishedSite): ReactNode {
   if (site.templateKey === "volt") return <Volt site={site} page={shop} lookup />;
   if (site.templateKey === "aura") return <Aura site={site} page={shop} lookup />;
   if (site.templateKey === "lens") return <Lens site={site} page={shop} lookup />;
+  if (site.templateKey === "dwell") return <Haven site={site} page={shop} lookup />;
   if (site.templateKey === "feast") return <Feast site={site} page={shop} lookup />;
   if (site.templateKey === "muse") return <Muse site={site} page={shop} lookup />;
   if (site.templateKey === "home") return <Home site={site} page={shop} lookup />;

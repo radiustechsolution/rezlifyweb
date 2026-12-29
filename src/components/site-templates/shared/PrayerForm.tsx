@@ -51,7 +51,7 @@ export function PrayerForm({
     e.preventDefault();
     if (!enabled) return setError("This is a preview. The form works on your live website.");
     if (name.trim().length < 2) return setError("Tell us your name.");
-    if (!phone.trim()) return setError("Enter a phone or WhatsApp number so we can pray with you.");
+    if (!phone.trim()) return setError(service === "Prayer request" ? "Enter a phone or WhatsApp number so we can pray with you." : "Enter a phone or WhatsApp number so we can reply.");
     if (messageRequired && !lead && !request.trim()) return setError("Write your message.");
     setError("");
     setBusy(true);

@@ -313,8 +313,8 @@ export const STORE_DESIGNS: string[] = ["home", "tech", "mall", "fashion", "hush
 /** A button an owner can set up in a section: the name of its words, what to call it, and what it does when nothing is chosen. */
 export type ButtonSpec = { key: string; title: string; usual: string; look: "filled" | "outline" | "plain" };
 
-const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "lens", "aura", "volt", "hearth", "cornerstone", "lumen", "beacon", "shelf"];
-const CTA_BUTTON_DESIGNS = ["orbit", "hearth", "cornerstone", "lumen", "beacon", "shelf", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
+const CONTACT_BUTTON_DESIGNS = ["feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow", "lens", "dwell", "aura", "volt", "hearth", "cornerstone", "lumen", "beacon", "shelf"];
+const CTA_BUTTON_DESIGNS = ["dwell", "orbit", "hearth", "cornerstone", "lumen", "beacon", "shelf", "feast", "bakery", "tech", "mall", "muse", "fashion", "swift", "hush", "home", "studio", "salon", "market", "glow"];
 
 /** Whether this hero can run edge to edge or stay in a box. The photo heroes of the shop designs can; the others already do or have no room to. */
 export function hasWidthChoice(type: string, variant: string, template: string): boolean {
@@ -354,7 +354,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
   orbit: ["Contact us", "your contact page"],
   aura: ["Get a free quote", "your quote section"], bakery: ["Order now", "my shop"], fashion: ["Chat on Rezlify", "Chat on Rezlify"],
   feast: ["Reserve a table", "your booking section"], home: ["Chat on Rezlify", "Chat on Rezlify"],
-  hush: ["Order now", "my shop"], lens: ["Book a date", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
+  hush: ["Order now", "my shop"], lens: ["Book a date", "your booking section"], dwell: ["Call us", "your phone"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
   muse: ["Book now", "your booking section"], studio: ["Book now", "your booking section"], salon: ["Book now", "your booking section"], swift: ["Order now", "my shop"],
   tech: ["Chat on Rezlify", "Chat on Rezlify"], volt: ["Get a quote", "your quote section"],
   hearth: ["Give", "your giving section"],
@@ -367,6 +367,11 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
 function ownButtonsFor(type: string, variant: string, template: string): ButtonSpec[] {
   if (type === "countdown") return [{ key: "primaryLabel", title: "Button (shows once you add words)", usual: "your contact page", look: "filled" }];
   if (template === "orbit" && type === "about" && variant === "feature") return [{ key: "buttonLabel", title: "Link under the words", usual: "your What we do page", look: "plain" }];
+  // The house agent's openings and band have the same buttons on every design.
+  if (type === "hero" && variant === "finder") return [];
+  if (type === "hero" && variant === "onehome") return [{ key: "primaryLabel", title: "Button", usual: "your viewing page", look: "filled" }];
+  if (type === "hero" && variant === "agent") return [{ key: "primaryLabel", title: "Main button", usual: "See homes", look: "filled" }, { key: "secondaryLabel", title: "Second button", usual: "Call us", look: "outline" }];
+  if (type === "cta" && variant === "landlord") return [{ key: "buttonLabel", title: "Button", usual: "your landlords page", look: "filled" }];
   if (type === "products") return [{ key: "seeAllLabel", title: "Button under the products, like See all products (shows once you add words)", usual: "my shop page", look: "outline" }];
   if (type === "cta" && CTA_BUTTON_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "this design's usual place", look: "filled" }];
   if (type === "sale" && STORE_DESIGNS.includes(template)) return [{ key: "buttonLabel", title: "Button", usual: "the product, or my shop", look: "filled" }];
@@ -384,6 +389,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     studio: ["Book now", "See our prices"],
     salon: ["Book now", "See prices"],
     lens: ["Book a date", "See my work"],
+    dwell: ["See homes", "Call us"],
     aura: ["Get a free quote", "Message us"],
     volt: ["Get a free quote", "Message us"],
     hearth: ["Plan your visit", "Watch a message"],
@@ -431,7 +437,7 @@ export const sectionTypesFor = (template?: string) => {
 
 /** The kinds a design draws in its own way. The AI builder chooses from these. */
 export const ownSectionTypesFor = (template?: string) =>
-  SECTION_TYPES.filter((t) => !SHARED_ONLY.includes(t.type)).filter((t) => (template !== "orbit" || !ORBIT_WITHOUT.includes(t.type)) && (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || template === "orbit" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (t.type === "logos" && template === "orbit") || (template !== undefined && STORE_DESIGNS.includes(template))));
+  SECTION_TYPES.filter((t) => !SHARED_ONLY.includes(t.type) || (template === "dwell" && t.type === "listings")).filter((t) => (template !== "orbit" || !ORBIT_WITHOUT.includes(t.type)) && (t.type !== "books" || (template !== undefined && BOOK_DESIGNS.includes(template))) && (t.type !== "albums" || (template !== undefined && ALBUM_DESIGNS.includes(template))) && (t.type !== "social" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (t.type !== "signup" || template === "orbit" || (template !== undefined && SOCIAL_DESIGNS.includes(template))) && (!STORE_SECTION_TYPES.includes(t.type) || (t.type === "logos" && template === "orbit") || (template !== undefined && STORE_DESIGNS.includes(template))));
 
 /** The looks a section can switch between. The first one is what a new section starts with. */
 export const SECTION_VARIANTS: Record<string, { key: string; label: string }[]> = {
@@ -671,6 +677,41 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
       { key: "strip", label: "A sliding strip" },
       { key: "mosaic", label: "One big album and the rest around it" },
       { key: "masonry", label: "Staggered, like a pinboard" },
+    ],
+  },
+  dwell: {
+    hero: [
+      { key: "finder", label: "Search for a home: rent or buy, area and budget" },
+      { key: "onehome", label: "One home filling the opening, with its total" },
+      { key: "agent", label: "Your photo across the opening, with words over it" },
+    ],
+    listings: [
+      { key: "homes", label: "Homes with the cost to move in" },
+      { key: "movein", label: "What you pay on day one" },
+      { key: "cards", label: "Photo cards" },
+      { key: "rows", label: "Wide rows" },
+      { key: "filter", label: "Tall photos with filters" },
+      { key: "sheet", label: "Price list" },
+    ],
+    booking: [
+      { key: "viewing", label: "Pick a viewing day and time" },
+      { key: "centred", label: "Centred form" },
+      { key: "photo", label: "Form with a photo beside it" },
+      { key: "choose", label: "Tap a service" },
+    ],
+    services: [{ key: "areas", label: "Areas you cover" }, { key: "default", label: "Day and time cards" }],
+    about: [{ key: "agent", label: "Meet the agent" }],
+    cta: [{ key: "landlord", label: "Band for landlords" }, { key: "band", label: "Coloured band" }, { key: "centered", label: "Centred card" }],
+    gallery: [{ key: "grid", label: "Even grid" }, { key: "mosaic", label: "First photo big" }],
+    reviews: [{ key: "cards", label: "Kind words" }],
+    faq: [{ key: "list", label: "Questions beside the title" }],
+    steps: [{ key: "cards", label: "Numbered cards" }, { key: "list", label: "A numbered list" }],
+    team: [{ key: "cards", label: "Big photo cards" }],
+    contact: [
+      { key: "find", label: "Map beside your details" },
+      { key: "cards", label: "A card for each way to reach you, map underneath" },
+      { key: "form", label: "Message form beside your details" },
+      { key: "map", label: "Big map with your details on it" },
     ],
   },
   lens: {
@@ -1308,7 +1349,11 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
 const SHARED_LOOKS: Record<string, { key: string; label: string }[]> = {
   give: [{ key: "accounts", label: "Account cards" }, { key: "photo", label: "Photo beside" }, { key: "band", label: "Colour band" }],
   map: [{ key: "card", label: "Details over the map" }, { key: "split", label: "Details beside the map" }, { key: "big", label: "Large address" }],
-  booking: [{ key: "centred", label: "Centred" }, { key: "photo", label: "Photo beside" }, { key: "choose", label: "Tap a service" }],
+  booking: [{ key: "centred", label: "Centred" }, { key: "photo", label: "Photo beside" }, { key: "choose", label: "Tap a service" }, { key: "viewing", label: "Pick a viewing day and time" }],
+  listings: [{ key: "homes", label: "Homes with the cost to move in" }, { key: "movein", label: "What you pay on day one" }],
+  services: [{ key: "areas", label: "Areas you cover" }],
+  about: [{ key: "agent", label: "Meet the agent" }],
+  cta: [{ key: "landlord", label: "Band for landlords" }],
   form: [{ key: "centred", label: "Centred" }, { key: "bar", label: "Slim bar with a button" }],
   logos: [{ key: "strip", label: "A title with a line of logos" }, { key: "moving", label: "Moving logos" }, { key: "beside", label: "Title beside the logos" }],
   products: [{ key: "feature", label: "One large, four beside" }],
@@ -1342,6 +1387,16 @@ const HEARTH_NEW_CONTENT: Record<string, Record<string, unknown>> = {
   signup: { title: "Stay in the loop", intro: "Sunday times, events and encouragement, straight to your inbox.", buttonLabel: "Sign up", thanks: "Thank you. You are on the list.", note: "We only use your email to share church news." },
 };
 
+/** What a new section starts with in Haven. */
+const HAVEN_NEW_CONTENT: Record<string, Record<string, unknown>> = {
+  hero: { headline: "Houses in [your town], with the full cost on the door.", intro: "", photo: "" },
+  listings: { title: "Homes to rent", intro: "", buttonLabel: "", items: [{ name: "[2 bedroom flat]", place: "[Area]", price: "₦ [rent] a year", status: "For rent", agency: "₦ [amount]", agreement: "₦ [amount]", caution: "₦ [amount]", service: "₦ [amount]", details: "", photo: "" }] },
+  booking: { title: "See it before you pay.", buttonLabel: "Ask", times: "10:00 am, 1:00 pm, 4:00 pm", thanks: "Thank you. We will call you to confirm the time.", note: "", items: [{ title: "Pick a day.", text: "Choose a day and a time that suit you." }, { title: "Visit the house.", text: "Check the water, the light and the road." }, { title: "Pay and collect keys.", text: "Only after you have seen it and agreed." }] },
+  services: { title: "Where we work", intro: "", items: [{ name: "[Area you cover]", text: "", link: "" }] },
+  about: { title: "Meet [your name]", text: "", quote: "", quoteBy: "", photo: "" },
+  cta: { title: "Have a house to let or sell?", text: "Send the area, a few photos and your price.", buttonLabel: "List your property" },
+};
+
 /** The words a new section starts with in this design. */
 /** What a new section starts with in Orbit, whose sections ask for their own things. */
 const ORBIT_NEW_CONTENT: Record<string, Record<string, unknown>> = {
@@ -1357,6 +1412,7 @@ const ORBIT_NEW_CONTENT: Record<string, Record<string, unknown>> = {
 };
 
 export function newContentFor(type: string, template: string | undefined): Record<string, unknown> | undefined {
+  if (template === "dwell" && HAVEN_NEW_CONTENT[type]) return HAVEN_NEW_CONTENT[type];
   if (template === "lens" && type === "booking") return { title: "Pick your date", intro: "Choose a free day and send your request.", buttonLabel: "Send request", thanks: "Thank you. We will reply shortly to confirm your date.", note: "No payment needed to ask.", items: [] };
   if (template === "orbit" && ORBIT_NEW_CONTENT[type]) return ORBIT_NEW_CONTENT[type];
   return (template && HEARTH_FAMILY.includes(template) ? HEARTH_NEW_CONTENT[type] : undefined) ?? NEW_SECTION_CONTENT[type];
@@ -1425,6 +1481,9 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
     case "hours":
       return variant === "photo" ? [{ key: "photo", label: "Photo beside the times", many: false }] : [];
     case "hero":
+      if (variant === "finder") return [{ key: "photo", label: "A wide photo of a house you let", many: false }];
+      if (variant === "onehome") return [{ key: "photo", label: "Photo (leave empty to use your newest home’s)", many: false }];
+      if (variant === "agent") return [{ key: "photo", label: "Your picture (a wide one is best)", many: false }];
       if (variant === "camera") return [{ key: "photos", label: "Your photos (three show at a time, and the shutter button brings the next)", many: true }];
       if (variant === "justme") return [{ key: "photo", label: "Your picture (a wide one fills the space; an upright one stays whole)", many: false }];
       if (variant === "onephoto") return [{ key: "photo", label: "The photo beside your words", many: false }];
@@ -1461,7 +1520,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
     case "contact":
       return variant === "card" ? [{ key: "photo", label: "Photo beside the form", many: false }] : [];
     case "about":
-      return variant === "intro" ? [{ key: "photo", label: "Wide photo under the words", many: false }] : variant === "feature" ? [{ key: "photo", label: "Photo on the card", many: false }] : variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
+      return variant === "agent" ? [{ key: "photo", label: "Your picture", many: false }] : variant === "intro" ? [{ key: "photo", label: "Wide photo under the words", many: false }] : variant === "feature" ? [{ key: "photo", label: "Photo on the card", many: false }] : variant === "card" ? [{ key: "photo", label: "Your photo, shown round", many: false }] : variant === "book" ? [{ key: "photo", label: "Large photo of you, beside your words", many: false }] : variant === "marquee" ? [{ key: "photo", label: "Tall photo beside the statement", many: false }] : variant === "photoquote" ? [{ key: "photo", label: "Photo behind the words", many: false }] : variant === "quote" ? [{ key: "photo", label: "Photo beside the quote", many: false }] : variant === "split" ? [{ key: "photo", label: "Photo beside the story", many: false }] : variant === "welcome" ? [{ key: "photo", label: "Pastor's photo", many: false }] : variant === "portrait" ? [{ key: "photo", label: "Your portrait", many: false }] : [];
     case "sermons":
       return variant === "photo-player" ? [{ key: "photo", label: "Picture on the big player", many: false }] : variant === "latest" ? [{ key: "photo", label: "Photo on the latest sermon card (leave empty to use the message's own picture)", many: false }] : [];
     case "ministries":
@@ -1623,6 +1682,9 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
 /** What a business offers, one card each. */
 const OFFERED: ListKind = { noun: "service", fields: [{ key: "name", label: "Service" }, { key: "text", label: "What it is", long: true }, { key: "price", label: "Price, if you show one" }, { key: "photo", label: "Photo", photo: true }] };
 
+/** A house agent's homes. The move-in total is shown once the price and all four fees are written. */
+const HOMES: ListKind = { noun: "home", fields: [{ key: "name", label: "Name, like 2 bedroom flat" }, { key: "place", label: "Area, like Alagbaka" }, { key: "price", label: "Price, like ₦250,000 a year" }, { key: "status", label: "For rent, For sale, Short let or Taken" }, { key: "agency", label: "Agency fee (write 0 if there is none)" }, { key: "agreement", label: "Agreement fee (write 0 if there is none)" }, { key: "caution", label: "Caution deposit (write 0 if there is none)" }, { key: "service", label: "Service charge (write 0 if there is none)" }, { key: "details", label: "Details, separated by commas, like 2 bed, prepaid meter" }, { key: "photo", label: "Photo", photo: true }] };
+
 /** Where an account can be written, for giving. */
 const ACCOUNT: ListField[] = [{ key: "bank", label: "Bank (optional)" }, { key: "number", label: "Account number (optional)" }, { key: "holder", label: "Account name (optional)" }];
 
@@ -1633,6 +1695,9 @@ export function listFor(type: string, template?: string, variant?: string): List
 }
 
 function kindFor(type: string, template?: string, variant?: string): ListKind | null {
+  if (type === "listings" && (variant === "homes" || variant === "movein")) return HOMES;
+  if (type === "services" && variant === "areas") return { noun: "area", fields: [{ key: "name", label: "Area, like Alagbaka" }, { key: "text", label: "A line about it (optional)" }, { key: "link", label: "Where it goes (leave empty for the homes there)" }] };
+  if (type === "booking" && variant === "viewing") return { noun: "step", fields: [{ key: "title", label: "Step, like Pick a day" }, { key: "text", label: "What happens", long: true }] };
   // The calendar look keeps the taken days in its rows, on every design.
   if (type === "booking" && variant === "calendar") return DESIGN_LISTS.lens.booking;
   if (type === "services" && (variant === "titled" || variant === "showcase") && template && HEARTH_FAMILY.includes(template)) {

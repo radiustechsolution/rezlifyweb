@@ -34,7 +34,7 @@ const STYLED = [...NAV_DESIGNS, ...STORE_DESIGNS, "orbit"];
 const OTHER_BUTTON: Record<string, [string, string]> = {
   orbit: ["Contact us", "contact"],
   aura: ["Get a free quote", "quote"], bakery: ["Order now", "shop"], fashion: ["Chat on Rezlify", "chat"], feast: ["Reserve a table", "book"],
-  glow: ["Shop now", "shop"], home: ["Chat on Rezlify", "chat"], hush: ["Order now", "shop"], lens: ["Book a date", "book"],
+  glow: ["Shop now", "shop"], home: ["Chat on Rezlify", "chat"], hush: ["Order now", "shop"], lens: ["Book a date", "book"], dwell: ["Call us", "about"],
   mall: ["Chat on Rezlify", "chat"], market: ["Shop now", "shop"], muse: ["Book now", "book"], salon: ["Book now", "book"],
   studio: ["Book now", "book"], swift: ["Order now", "shop"], tech: ["Chat on Rezlify", "chat"], volt: ["Get a quote", "quote"],
 };
