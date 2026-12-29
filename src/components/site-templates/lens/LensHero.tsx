@@ -85,8 +85,8 @@ export function LensHero({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-9 md:p-12">
           <div className="min-w-0 flex-[1_1_300px]">
-            <h1 className="an-big m-0 max-w-[660px] text-[clamp(38px,5.6vw,80px)] leading-[1.02]">{headline}</h1>
-            {intro && <p className="mb-0 mt-3.5 max-w-[440px] leading-[1.6] opacity-90">{intro}</p>}
+            <h1 className="an-big pointer-events-auto m-0 max-w-[660px] text-[clamp(38px,5.6vw,80px)] leading-[1.02]">{headline}</h1>
+            {intro && <p className="pointer-events-auto mb-0 mt-3.5 max-w-[440px] leading-[1.6] opacity-90">{intro}</p>}
             <div className="pointer-events-auto mt-5 flex flex-wrap gap-3">{primary}{secondary}</div>
           </div>
           {turns > 1 && (

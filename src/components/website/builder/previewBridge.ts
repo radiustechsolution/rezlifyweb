@@ -479,7 +479,9 @@ export function wirePreview(doc: Document, handlers: () => Handlers): () => void
       return;
     }
     // The top bar and the foot open their own settings. The phone menu's own buttons and the drop-down arrows keep working.
-    if (target.closest("header, nav, footer")) {
+    // A menu-like list inside a section, such as a shop's category list, belongs to that section.
+    const bar = target.closest("header, nav, footer");
+    if (bar && (!bar.closest("[data-rz-section]") || bar.closest(".hr-bar"))) {
       if (target.closest(".hr-mm, .hr-mm-toggle, .hr-mm-back, .hr-mb, .hr-dd-btn")) return;
       const which = target.closest("footer") ? "footer" : "menu";
       if (handlers().bar?.(which)) {

@@ -32,7 +32,7 @@ export function Studio({ site, page }: { site: PublishedSite; page: PublishedPag
     <div className={cn("an-root st-root", still && "an-still")} style={studioVars(site) as React.CSSProperties}>
       <div className="an-wrap">
         <Header site={site} page={page} />
-        {page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)}
+        {page.sections.map((section, i) => <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>)}
       </div>
       <Footer site={site} />
     </div>

@@ -42,7 +42,7 @@ export function Feast({ site, page, product, lookup }: { site: PublishedSite; pa
           ) : product ? (
             <ProductPage site={site} product={product} />
           ) : (
-            page.sections.map((section, i) => <Section key={section.id} section={section} site={site} first={i === 0} />)
+            page.sections.map((section, i) => <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>)
           )}
         </div>
         <Footer site={site} />
