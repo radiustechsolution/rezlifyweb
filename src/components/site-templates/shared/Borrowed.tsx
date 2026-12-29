@@ -373,6 +373,7 @@ const WELCOME: Record<string, { first: string; second: string; page: string }> =
   feast: { first: "Reserve a table", second: "See the menu", page: "menu" },
   muse: { first: "Book now", second: "See the lookbook", page: "lookbook" },
   salon: { first: "Book now", second: "See our prices", page: "services" },
+  lens: { first: "Book a date", second: "See my work", page: "portfolio" },
 };
 
 /** A welcome over one photo, over sliding photos, or above a row of photos. It reads whichever words the section holds. */

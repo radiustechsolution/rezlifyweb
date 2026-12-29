@@ -303,7 +303,7 @@ export const SECTION_TYPES: { type: string; label: string }[] = [
 /** Hearth and the designs built on its sections. */
 export const HEARTH_FAMILY: string[] = ["hearth", "cornerstone", "lumen", "beacon", "shelf"];
 export const BOOK_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon", "shelf"];
-export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon", "shelf"];
+export const ALBUM_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon", "shelf", "lens"];
 export const SOCIAL_DESIGNS: string[] = ["hearth", "cornerstone", "lumen", "beacon", "shelf"];
 
 /** Sections only online shops have. Each shop design lists itself in STORE_DESIGNS, and only those offer these. */
@@ -354,7 +354,7 @@ const HEADER_BUTTON: Record<string, [string, string]> = {
   orbit: ["Contact us", "your contact page"],
   aura: ["Get a free quote", "your quote section"], bakery: ["Order now", "my shop"], fashion: ["Chat on Rezlify", "Chat on Rezlify"],
   feast: ["Reserve a table", "your booking section"], home: ["Chat on Rezlify", "Chat on Rezlify"],
-  hush: ["Order now", "my shop"], lens: ["Book a shoot", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
+  hush: ["Order now", "my shop"], lens: ["Book a date", "your booking section"], mall: ["Chat on Rezlify", "Chat on Rezlify"], market: ["Shop now", "my shop"], glow: ["Shop now", "my shop"],
   muse: ["Book now", "your booking section"], studio: ["Book now", "your booking section"], salon: ["Book now", "your booking section"], swift: ["Order now", "my shop"],
   tech: ["Chat on Rezlify", "Chat on Rezlify"], volt: ["Get a quote", "your quote section"],
   hearth: ["Give", "your giving section"],
@@ -383,7 +383,7 @@ function ownButtonsFor(type: string, variant: string, template: string): ButtonS
     feast: ["Reserve a table", "See the menu"],
     studio: ["Book now", "See our prices"],
     salon: ["Book now", "See prices"],
-    lens: ["Book a shoot", "See the work"],
+    lens: ["Book a date", "See my work"],
     aura: ["Get a free quote", "Message us"],
     volt: ["Get a free quote", "Message us"],
     hearth: ["Plan your visit", "Watch a message"],
@@ -421,7 +421,7 @@ const HEARTH_LABELS: Record<string, string> = { books: "Sermon books", ministrie
 const SHARED_ONLY = ["sermons", "ministries", "video", "hours", "branches", "news", "projects", "policy", "listings", "timeline", "beforeafter", "audio", "downloads", "countdown", "announcement", "careers"];
 
 /** Designs no longer on offer. Sites already on them keep the list they had. */
-const RETIRED_DESIGNS = ["studio", "volt", "aura", "lens"];
+const RETIRED_DESIGNS = ["studio", "volt", "aura"];
 
 /** The kinds of section an owner may add to a page: every section on every design. */
 export const sectionTypesFor = (template?: string) => {
@@ -674,20 +674,46 @@ export const TEMPLATE_VARIANTS: Record<string, Record<string, { key: string; lab
     ],
   },
   lens: {
-    hero: [{ key: "reel", label: "Full-screen photos in a viewfinder" }],
+    hero: [
+      { key: "reel", label: "Through a camera: viewfinder and shutter button" },
+      { key: "you", label: "Just you: one picture with your name on it" },
+      { key: "beside", label: "Words beside one photo" },
+    ],
     about: [
       { key: "statement", label: "Big statement and numbers" },
       { key: "portrait", label: "Your portrait, story and numbers" },
     ],
     gallery: [
-      { key: "work", label: "Photo grid with filters" },
+      { key: "work", label: "Contact sheet with filters" },
       { key: "strip", label: "Sliding film strip" },
+      { key: "grid", label: "Even grid" },
+      { key: "mosaic", label: "First photo big" },
+      { key: "lookbook", label: "Magazine lookbook" },
     ],
     text: [{ key: "ticker", label: "Sliding words" }],
     pricing: [
       { key: "list", label: "List with hover photos" },
       { key: "cards", label: "Package cards" },
     ],
+    booking: [
+      { key: "calendar", label: "Calendar: pick a date" },
+      { key: "enquiry", label: "Open dates beside a form" },
+      { key: "centred", label: "Centred form" },
+      { key: "photo", label: "Form with a photo beside it" },
+      { key: "choose", label: "Tap a service" },
+    ],
+    steps: [{ key: "cards", label: "Numbered cards" }, { key: "list", label: "A numbered list" }],
+    reviews: [{ key: "cards", label: "Kind words" }, { key: "spotlight", label: "One big review, others smaller" }],
+    faq: [{ key: "list", label: "Questions beside the title" }, { key: "stacked", label: "Questions under a centred title" }],
+    team: [{ key: "cards", label: "Big photo cards" }],
+    cta: [{ key: "band", label: "Coloured band" }, { key: "centered", label: "Centred card" }],
+    contact: [
+      { key: "find", label: "Map beside your details" },
+      { key: "cards", label: "A card for each way to reach you, map underneath" },
+      { key: "form", label: "Message form beside your details" },
+      { key: "map", label: "Big map with your details on it" },
+    ],
+    albums: [{ key: "cards", label: "Album cards" }],
   },
   aura: {
     hero: [{ key: "aurora", label: "Headline, photo and problem picker" }],
@@ -1331,6 +1357,7 @@ const ORBIT_NEW_CONTENT: Record<string, Record<string, unknown>> = {
 };
 
 export function newContentFor(type: string, template: string | undefined): Record<string, unknown> | undefined {
+  if (template === "lens" && type === "booking") return { title: "Pick your date", intro: "Choose a free day and send your request.", buttonLabel: "Send request", thanks: "Thank you. We will reply shortly to confirm your date.", note: "No payment needed to ask.", items: [] };
   if (template === "orbit" && ORBIT_NEW_CONTENT[type]) return ORBIT_NEW_CONTENT[type];
   return (template && HEARTH_FAMILY.includes(template) ? HEARTH_NEW_CONTENT[type] : undefined) ?? NEW_SECTION_CONTENT[type];
 }
@@ -1398,6 +1425,8 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
     case "hours":
       return variant === "photo" ? [{ key: "photo", label: "Photo beside the times", many: false }] : [];
     case "hero":
+      if (variant === "you") return [{ key: "photo", label: "Your picture (a wide one fills the space; an upright one stays whole)", many: false }];
+      if (variant === "beside") return [{ key: "photo", label: "The photo beside your words", many: false }];
       if (variant.startsWith("or-")) return [{ key: "photos", label: variant === "or-row" ? "Photos in the row (up to five show)" : variant === "or-wall" ? "Photos for the wall (up to nine show)" : "Photos (the main one shows)", many: true, main: true }];
       return variant === "tilted"
         ? [{ key: "photos", label: "Two photos (the first is the larger one)", many: true }]
@@ -1414,7 +1443,7 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
         : variant === "photo-pill"
         ? [{ key: "photo", label: "Photo in the headline", many: false }, { key: "photos", label: "Sliding photos", many: true }]
         : variant === "reel"
-          ? [{ key: "photos", label: "Full-screen photos (they fade into each other)", many: true }]
+          ? [{ key: "photos", label: "Your photos (three show at a time, and the shutter button brings the next)", many: true }]
           : variant === "arches"
             ? [{ key: "photos", label: "Three photos (the second one is the tallest)", many: true }]
             : variant === "slider" || variant === "showcase" || variant === "duo" || variant === "grid" || variant === "ritual" || variant === "basket" || variant === "aisles" || variant === "board" || variant === "combos" || variant === "craving" || variant === "promise"
@@ -1528,7 +1557,7 @@ const DESIGN_LISTS: Record<string, Record<string, ListKind>> = {
     about: { noun: "number", fields: [{ key: "value", label: "Number, like 12" }, { key: "label", label: "What it counts, like years behind the lens" }] },
     gallery: { noun: "photo", fields: [{ key: "title", label: "Title" }, { key: "category", label: "Kind of shoot, like Weddings" }, { key: "photo", label: "Photo", photo: true }] },
     pricing: { noun: "package", fields: [{ key: "name", label: "Name, like Weddings or Essential" }, { key: "price", label: "Price, like From ₦150,000" }, { key: "text", label: "One line (list) or what is included, one per line (cards)", long: true }, { key: "photo", label: "Hover photo (list only)", photo: true }] },
-    booking: { noun: "date", fields: [{ key: "name", label: "Date, like Sat 12 Apr" }, { key: "text", label: "Open or Booked" }] },
+    booking: { noun: "date", fields: [{ key: "name", label: "Date, like 16 Jan 2027" }, { key: "text", label: "Booked (or Open)" }] },
   },
   aura: {
     hero: { noun: "problem", fields: [{ key: "name", label: "Short name, like Not working" }, { key: "text", label: "What you tell them", long: true }] },

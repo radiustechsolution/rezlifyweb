@@ -3,110 +3,110 @@
 import { useEffect, useState } from "react";
 
 const SLIDE_MS = 6000;
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (n: number) => String(n).padStart(3, "0");
+/** The frame is three photos side by side on a computer and one on a phone. */
+const COLUMNS = 3;
 
-/** The opening: a full-width photo that fades into the next and leans a little with the mouse, a big headline mixing plain and italic words, and a small card with a note and a button. */
+/** The opening seen through a camera: the thirds grid, the corner marks, a focus point that moves where you tap, and a shutter button that brings the next photos. */
 export function LensHero({
   photos,
-  badge,
-  start,
-  end,
+  headline,
   intro,
   primary,
   secondary,
-  place,
   still,
 }: {
   photos: string[];
-  badge: string;
-  start: string;
-  end: string;
+  headline: string;
   intro: string;
   primary: React.ReactNode;
   secondary: React.ReactNode;
-  place: string;
   still?: boolean;
 }) {
-  const [at, setAt] = useState(0);
-  const [lean, setLean] = useState({ x: 0, y: 0 });
-  const count = Math.max(photos.length, 1);
+  const [shot, setShot] = useState(0);
+  const [focus, setFocus] = useState({ x: 50, y: 40 });
+  const count = photos.length;
+  const columns = Math.min(Math.max(count, 1), COLUMNS);
+  const turns = Math.max(1, Math.ceil(count / columns));
+  const at = (n: number) => (count ? photos[n % count] : "");
 
   useEffect(() => {
-    if (still || count < 2) return;
-    const t = window.setTimeout(() => setAt((i) => (i + 1) % count), SLIDE_MS);
+    if (still || turns < 2) return;
+    const t = window.setTimeout(() => setShot((s) => s + 1), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [at, count, still]);
+  }, [shot, turns, still]);
+
+  const first = (shot % turns) * columns;
+  const view = Array.from({ length: columns }, (_, i) => at(first + i));
+  /** On a phone only one column shows, so the middle of the three comes first in view. */
+  const main = columns === COLUMNS ? 1 : 0;
+  const roll = count > columns ? Array.from({ length: Math.min(3, count - columns) }, (_, i) => at(first + columns + i)) : [];
 
   return (
-    <section
-      id="top"
-      onMouseMove={still ? undefined : (e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        setLean({ x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 });
-      }}
-      className="an-bleed relative mt-3 flex min-h-[640px] flex-col justify-end overflow-hidden text-white md:min-h-[min(880px,100svh)]"
-      style={{ background: "var(--ln-sage)", ["--px" as string]: lean.x, ["--py" as string]: lean.y }}
-    >
-      <div className="absolute inset-0" aria-hidden="true">
-        {(photos.length ? photos : [""]).map((src, i) => (
-          <div key={i} className={`ln-slide ${i === at ? "on" : ""}`}>
-            <div className="ln-zoom">
+    <section id="top" className="an-bleed px-3 pt-3">
+      <div className="ln-open relative overflow-hidden rounded-[18px] bg-black text-white">
+        <div className="absolute inset-0 flex gap-[3px]">
+          {view.map((src, i) => (
+            <div key={`${shot}-${i}`} className={`ln-col min-w-0 flex-1 overflow-hidden ${i === main ? "" : "max-md:hidden"}`}>
               {src ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={src} alt="" className="object-cover" loading={i === 0 ? "eager" : "lazy"} />
+                <img src={src} alt="" className="size-full object-cover" loading={shot === 0 ? "eager" : "lazy"} />
               ) : (
-                <div className="an-ph" />
+                <div className="ln-empty size-full" role="img" aria-label="Photo placeholder" />
               )}
             </div>
-          </div>
-        ))}
-        <div className="ln-tint absolute inset-0" />
-        <div className="ln-shade absolute inset-0" />
-        <i className="ln-plus left-[8%] top-[34%]" />
-        <i className="ln-plus left-[30%] top-[34%] hidden md:block" />
-        <i className="ln-plus left-[52%] top-[34%] hidden md:block" />
-        <i className="ln-plus left-[74%] top-[34%] hidden md:block" />
-      </div>
+          ))}
+        </div>
 
-      <div className="ln-ui absolute inset-x-5 top-6 flex items-center justify-between gap-3 text-[13px] font-semibold md:inset-x-[48px] md:top-8">
-        <span className="flex items-center gap-2.5">
-          {photos.length > 1 && (
-            <span className="flex -space-x-2" aria-hidden="true">
-              {photos.slice(0, 4).map((src, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={src} alt="" className="size-7 rounded-full border-2 border-white object-cover" />
-              ))}
-            </span>
+        <button
+          type="button"
+          aria-label="Move the focus point"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            if (e.clientX || e.clientY) setFocus({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
+          }}
+          className="ln-shade absolute inset-0 size-full cursor-crosshair border-0 p-0"
+        />
+
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <i className="ln-third inset-y-0 left-1/3 w-px" />
+          <i className="ln-third inset-y-0 left-2/3 w-px" />
+          <i className="ln-third inset-x-0 top-1/3 h-px" />
+          <i className="ln-third inset-x-0 top-2/3 h-px" />
+          <div className="ln-corners absolute inset-[18px]"><i /><i /><i /><i /></div>
+          <i className="ln-focus" style={{ left: `${focus.x}%`, top: `${focus.y}%` }} />
+          <div className="absolute inset-x-[34px] top-[30px] flex items-center justify-between gap-3 text-[12px] tracking-[.14em] tabular-nums">
+            <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-[#FF5A4E]" />RAW</span>
+            <span>[ {pad((shot % turns) + 1)} ]</span>
+            <span className="flex items-center gap-[3px]"><span className="flex h-3 w-[26px] rounded-[2px] border border-white p-px"><span className="w-[70%] bg-white" /></span><span className="h-[5px] w-0.5 bg-white" /></span>
+          </div>
+        </div>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-9 md:p-12">
+          <div className="min-w-0 flex-[1_1_300px]">
+            <h1 className="an-big m-0 max-w-[660px] text-[clamp(38px,5.6vw,80px)] leading-[1.02]">{headline}</h1>
+            {intro && <p className="mb-0 mt-3.5 max-w-[440px] leading-[1.6] opacity-90">{intro}</p>}
+            <div className="pointer-events-auto mt-5 flex flex-wrap gap-3">{primary}{secondary}</div>
+          </div>
+          {turns > 1 && (
+            <div className="pointer-events-auto flex items-center gap-4">
+              <div className="flex gap-1.5" aria-hidden="true">
+                {roll.map((src, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={i} src={src} alt="" className="h-[58px] w-[46px] rounded-[3px] border-2 border-white object-cover" />
+                ))}
+              </div>
+              <button type="button" onClick={() => setShot((s) => s + 1)} aria-label="Take the next photograph" className="size-[78px] flex-none cursor-pointer rounded-full border-[3px] border-white bg-transparent p-1.5">
+                <span className="block size-full rounded-full bg-white" />
+              </button>
+            </div>
           )}
-          {badge}
-        </span>
-        <span className="hidden md:inline">{place}</span>
-      </div>
-
-      <div className="relative mx-auto grid w-full max-w-[1232px] items-end gap-6 px-5 pb-[84px] md:grid-cols-[1fr_340px] md:gap-10 md:px-6 md:pb-[72px]">
-        <h1 className="an-big m-0 text-[clamp(60px,15vw,200px)] leading-[.88] md:text-[clamp(60px,11.5vw,180px)]">
-          {start}
-          <br />
-          <span className="ln-it">{end}</span>
-        </h1>
-        <div className="ln-ui flex flex-col gap-4 rounded-[24px] p-5 backdrop-blur-xl md:p-6" style={{ background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.3)" }}>
-          <p className="m-0 text-base leading-[1.5] md:text-[17px]">{intro}</p>
-          <div className="flex flex-wrap gap-2.5">
-            {primary}
-            {secondary}
-          </div>
         </div>
-      </div>
 
-      {count > 1 && (
-        <div className="ln-ui absolute inset-x-5 bottom-6 flex items-center gap-3 text-[12px] font-semibold tracking-[.12em] md:inset-x-[48px] md:bottom-7">
-          <span>{pad(at + 1)}</span>
-          <span className="ln-bar w-[120px]" aria-hidden="true">
-            <i key={at} style={{ ["--ln-ms" as string]: `${SLIDE_MS}ms`, animationPlayState: still ? "paused" : "running" }} />
-          </span>
-          <span className="opacity-70">{pad(count)}</span>
-        </div>
-      )}
+        {shot > 0 && (
+          <div key={shot} className="ln-blink pointer-events-none absolute inset-0" aria-hidden="true"><i /><i /></div>
+        )}
+      </div>
     </section>
   );
 }

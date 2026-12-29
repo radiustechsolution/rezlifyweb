@@ -65,7 +65,7 @@ export function LensList({ rows }: { rows: ListRow[] }) {
               <span className="an-big text-[30px] leading-none md:text-[48px]">{r.name}</span>
               <sup className="ln-ui mt-1 text-[12px] opacity-60">[{String(i + 1).padStart(2, "0")}]</sup>
             </span>
-            <span className="ln-ui hidden max-w-[260px] pt-2 text-right text-[14px] leading-[1.45] opacity-70 md:block">{r.price || r.text}</span>
+            <span className="ln-ui ml-auto max-w-[140px] pt-2 text-right text-[13px] leading-[1.45] opacity-70 md:max-w-[260px] md:text-[14px]">{r.price || r.text}</span>
           </a>
         ))}
       </div>

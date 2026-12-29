@@ -35,6 +35,13 @@ export function sectionSummary(section: SiteSection): string {
   return "";
 }
 
+const LENS_FONTS = [
+  { key: "jakarta", label: "Plus Jakarta Sans" },
+  { key: "playfair", label: "Playfair Display" },
+  { key: "cormorant", label: "Cormorant Garamond" },
+  { key: "grotesk", label: "Space Grotesk" },
+];
+
 /** Everything about the chosen section, grouped: its words, photos, rows, and how it looks and moves. */
 export function SectionEditor({ section, template, siteId, busy, pages, home, menuCustom, onMenu, onChange, onUnlink, onRemove, onClose }: { section: SiteSection; template: string; siteId?: string; busy: boolean; pages?: { slug: string; title: string }[]; home?: boolean; /** The owner has made their own menu. */ menuCustom?: boolean; /** Opens the Menu settings. */ onMenu?: () => void; onChange: (input: Change) => Promise<void>; onUnlink: () => void; onRemove: () => void; onClose: () => void }) {
   const variants = variantsFor(section.type, template);
@@ -69,8 +76,22 @@ export function SectionEditor({ section, template, siteId, busy, pages, home, me
       )}
 
       <Group title="Words" icon="text" defaultOpen>
-        <TextFields content={{ ...borrowedBoxes(template, section.type, section.variant), ...(section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.type === "map" && section.variant !== "default" ? { ...section.content, landmark: section.content.landmark ?? "" } : section.type === "logos" && (section.variant === "moving" || section.variant === "beside") ? { title: "", ...section.content, intro: section.content.intro ?? "" } : section.type === "text" && section.variant === "columns" ? { title: "", ...section.content } : section.type === "stats" && (section.variant === "beside" || section.variant === "band") ? { title: "", intro: "", ...section.content } : section.type === "pricing" && section.variant === "photo" ? { ...section.content, buttonLabel: section.content.buttonLabel ?? "" } : section.content) }} busy={busy} hide={[...(section.type === "rsvp" && (section.variant === "big" || section.variant === "countdown") ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...(isPrayer(template, section) ? ["services"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
+        <TextFields content={{ ...borrowedBoxes(template, section.type, section.variant), ...(section.type === "services" && section.variant === "offer" ? { title: "", intro: "", ...section.content } : section.type === "map" && section.variant !== "default" ? { ...section.content, landmark: section.content.landmark ?? "" } : section.type === "logos" && (section.variant === "moving" || section.variant === "beside") ? { title: "", ...section.content, intro: section.content.intro ?? "" } : section.type === "text" && section.variant === "columns" ? { title: "", ...section.content } : section.type === "stats" && (section.variant === "beside" || section.variant === "band") ? { title: "", intro: "", ...section.content } : section.type === "pricing" && section.variant === "photo" ? { ...section.content, buttonLabel: section.content.buttonLabel ?? "" } : section.content) }} busy={busy} hide={[...(section.type === "hero" && template === "lens" ? ["font"] : []), ...(section.type === "rsvp" && (section.variant === "big" || section.variant === "countdown") ? ["title", "intro"] : []), ...(tiedSale ? ["text"] : []), ...(isPrayer(template, section) ? ["services"] : []), ...buttons.map((b) => b.key), ...(menuOwnsButton ? ["headerLabel", "headerLink", "headerIcon", "headerStyle"] : [])]} onSave={(content) => onChange({ content })} />
       </Group>
+      {template === "lens" && home && section.type === "hero" && (
+        <Group title="Font for the whole website" icon="text" defaultOpen>
+          <div className="flex flex-wrap gap-1.5">
+            {LENS_FONTS.map((f) => {
+              const on = (section.content.font ?? "jakarta") === f.key;
+              return (
+                <button key={f.key} type="button" disabled={busy} aria-pressed={on} onClick={() => void onChange({ content: { ...section.content, font: f.key } })} className={`cursor-pointer rounded-[8px] border px-3 py-1.5 text-[13px] font-semibold disabled:opacity-50 ${on ? "border-ink bg-ink text-white" : "border-line-strong bg-transparent hover:border-ink/40"}`}>
+                  {f.label}
+                </button>
+              );
+            })}
+          </div>
+        </Group>
+      )}
       {hasWidthChoice(section.type, section.variant, template) && (
         <Group title="Width" icon="hero" defaultOpen>
           <HeroWidth hero={section.type === "hero" && template !== "shelf" && !(template === "orbit" && section.variant === "slides")} content={section.content} busy={busy} onSave={(content) => onChange({ content })} />

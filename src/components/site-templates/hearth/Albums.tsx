@@ -8,13 +8,16 @@ const SAMPLE: SiteAlbum[] = [
   { title: "Christmas carols", token: "", eventDate: null, count: 31, cover: null, locked: false, url: "#", photos: [] },
 ];
 
+/** The same three, named for a photographer. */
+const LENS_SAMPLE: SiteAlbum[] = ["Tola and Femi", "Adaeze at 30", "Product launch"].map((title, i) => ({ ...SAMPLE[i], title }));
+
 /**
  * The owner's albums on the website. They are live: whatever the owner switched on shows here, a minute later at most.
  * A live website with none shows no Photos section at all; the editor's preview says how to add one.
  */
 export async function Albums({ site, layout, render }: { site: PublishedSite; layout: string; render: (body: ReactNode) => ReactNode }) {
   const preview = Boolean(site.basePath);
-  const albums = site.name === "preview" ? SAMPLE : await getSiteAlbums(site.name);
+  const albums = site.name === "preview" ? (site.templateKey === "lens" ? LENS_SAMPLE : SAMPLE) : await getSiteAlbums(site.name);
 
   if (albums.length === 0) {
     if (!preview) return null;

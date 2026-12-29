@@ -14,6 +14,7 @@ export function PrayerForm({
   messagePlaceholder = "Your prayer request",
   messageRequired = true,
   prefillParam,
+  lead,
 }: {
   site: string;
   enabled: boolean;
@@ -25,6 +26,8 @@ export function PrayerForm({
   messageRequired?: boolean;
   /** A web address ending in ?name=something fills the message with it (for example the problem picked on the home page). */
   prefillParam?: string;
+  /** A first line added to what is sent, for example the date picked on a calendar. It stands in for a message. */
+  lead?: string;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -49,11 +52,11 @@ export function PrayerForm({
     if (!enabled) return setError("This is a preview. The form works on your live website.");
     if (name.trim().length < 2) return setError("Tell us your name.");
     if (!phone.trim()) return setError("Enter a phone or WhatsApp number so we can pray with you.");
-    if (messageRequired && !request.trim()) return setError("Write your message.");
+    if (messageRequired && !lead && !request.trim()) return setError("Write your message.");
     setError("");
     setBusy(true);
     try {
-      await sendEnquiry(site, { name, phone, service, details: request.trim() || undefined, website: trap });
+      await sendEnquiry(site, { name, phone, service, details: [lead, request.trim()].filter(Boolean).join("\n") || undefined, website: trap });
       setSent(true);
     } catch (err) {
       setError(err instanceof StoreError ? err.message : "We could not send your request. Please try again.");

@@ -1,7 +1,6 @@
-import localFont from "next/font/local";
 import { SignupSection } from "../shared/SignupSection";
 import { ProductGrid } from "../shared/ProductGrid";
-import { footerOf, FooterLinks } from "../shared/footer";
+import { footerOf } from "../shared/footer";
 import { ContactStyles, isContactStyle } from "../shared/Contact";
 import { ContactBand, SectionBand } from "../shared/band";
 import Link from "next/link";
@@ -26,24 +25,15 @@ import { PrayerForm } from "../shared/PrayerForm";
 import { Reviews } from "../volt/Reviews";
 import { LensGallery, type Frame } from "./LensGallery";
 import { LensHero } from "./LensHero";
+import { LensYou } from "./LensYou";
+import { LensMode } from "./LensMode";
+import { LensCalendar } from "./LensCalendar";
+import { lensFont } from "./fonts";
 import { LensList, LensStatement } from "./LensParts";
-import { lensVars } from "./theme";
-
-const serif = localFont({
-  src: [
-    { path: "../../../app/fonts/dm-serif-display-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "../../../app/fonts/dm-serif-display-latin-400-italic.woff2", weight: "400", style: "italic" },
-  ],
-  variable: "--font-dmserif",
-  display: "swap",
-});
-
-const archivo = localFont({
-  src: "../../../app/fonts/Archivo-latin-wdth-variable.woff2",
-  weight: "100 900",
-  variable: "--font-archivo",
-  display: "swap",
-});
+import { lensModeOf, lensVars } from "./theme";
+import { anySection, isNewLook } from "../shared/AnySection";
+import { Cta, Faq, Gallery, Reviews as ReviewLooks, Steps, Team } from "../shared/blocks";
+import { Albums } from "../hearth/Albums";
 
 const muted = { color: "var(--an-mu)" } as const;
 const lineBorder = { borderColor: "var(--an-line)" } as const;
@@ -55,8 +45,10 @@ export function Lens({ site, page, product, lookup }: { site: PublishedSite; pag
   const still = page.sections.some((s) => !isOn(s, "animations"));
   const noMarquee = page.sections.some((s) => !isOn(s, "marquee"));
 
+  const font = lensFont(homeHero(site).font);
+
   return (
-    <div className={cn("an-root ln-root", serif.variable, archivo.variable, still && "an-still ln-still", noMarquee && "ln-nomarquee")} style={lensVars(site) as React.CSSProperties}>
+    <div className={cn("an-root ln-root", font.className, still && "an-still ln-still", noMarquee && "ln-nomarquee")} style={{ ...lensVars(site), ...font.style, background: "var(--an-bg)", color: "var(--an-tx)" } as React.CSSProperties}>
       <BasketProvider site={site.name} enabled={!site.basePath}>
         <div className="an-wrap flex flex-col">
           <Header site={site} page={page} />
@@ -76,16 +68,12 @@ export function Lens({ site, page, product, lookup }: { site: PublishedSite; pag
 
 /* --------------------------------- pieces --------------------------------- */
 
-/** The last word of a heading in the italic serif. */
+/** The home page's opening keeps the settings that belong to the whole website, like the font. */
+const homeHero = (site: PublishedSite): Record<string, unknown> => site.pages.find((p) => p.key === "home")?.sections.find((s) => s.type === "hero")?.content ?? {};
+
+/** A heading, in the website's one font. */
 function Em({ title }: { title: string }) {
-  const all = title.trim().split(/\s+/);
-  if (all.length < 2) return <span className="ln-it">{title}</span>;
-  const tail = all.pop();
-  return (
-    <>
-      {all.join(" ")} <span className="ln-it">{tail}</span>
-    </>
-  );
+  return <>{title}</>;
 }
 
 function Aperture({ size = 26 }: { size?: number }) {
@@ -103,18 +91,18 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   const mm: MobileStyle = site.nav?.mobile ?? "strip";
   const book = pageHref(site, "book", "#book");
   const link = (p: NavSub, extra: string) => (
-    <a key={p.key} href={p.href} {...ext(p)} className={`ln-ui flex items-center whitespace-nowrap rounded-full no-underline ${extra}`} style={p.current ? { background: "rgba(255,255,255,.14)" } : { color: "rgba(255,255,255,.72)" }} aria-current={p.current ? "page" : undefined}>
+    <a key={p.key} href={p.href} {...ext(p)} className={`ln-ui flex items-center whitespace-nowrap rounded-full no-underline ${extra}`} style={p.current ? { background: "var(--an-card2)", color: "var(--an-tx)" } : muted} aria-current={p.current ? "page" : undefined}>
       {p.label}
     </a>
   );
   const buttons = (
-    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Book a shoot" fallbackHref={book} className="hr-btn ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold md:min-h-12 md:px-6 md:text-[15px]" />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book a shoot" fallbackHref={book} className="hr-btn ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap rounded-full bg-white px-5 text-sm font-bold md:min-h-12 md:px-6 md:text-[15px]" />
+    nav.buttons ? nav.buttons.map((b) => <SiteButton key={b.key} site={site} c={b.c} labelKey="label" fallbackLabel="Book a date" fallbackHref={book} className="hr-btn ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap px-5 text-sm font-semibold md:px-6" filled={{ background: "var(--an-btn)", color: "var(--an-btnt)" }} />) : <SiteButton site={site} c={headerContent(site)} labelKey="headerLabel" fallbackLabel="Book a date" fallbackHref={book} className="hr-btn ln-ui ln-pill min-h-11 gap-2 whitespace-nowrap px-5 text-sm font-semibold md:px-6" filled={{ background: "var(--an-btn)", color: "var(--an-btnt)" }} />
   );
   const look = navLook(site.nav);
   return (
     <div className={cn("hr-bar nv-d nv-pillbar", look.className)} {...look.attrs} style={look.style}>
-      <header className="nv-pill mt-3 flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2 text-white md:mt-5 md:py-2.5 md:pl-6 md:pr-2.5" style={{ background: "#0B0C0B" }}>
-        <Link href={slugHref(site, "")} className="an-big flex items-center gap-2.5 text-[20px] leading-none text-white no-underline md:text-[22px]">
+      <header className="nv-pill flex items-center justify-between gap-3 border-b py-3.5 md:py-4" style={lineBorder}>
+        <Link href={slugHref(site, "")} className="ln-ui flex items-center gap-2.5 font-extrabold text-[20px] leading-none text-inherit no-underline md:text-[22px]">
           <SiteMark site={site}>
             <Aperture />
           </SiteMark>
@@ -124,6 +112,7 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
         </nav>
         <div className="flex items-center gap-2">
           <BasketButton />
+          <LensMode site={site.name ?? "site"} start={lensModeOf(site)} light={lensVars(site, "light")} dark={lensVars(site, "dark")} />
           <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>
           <MobileMenu style={mm} links={nav.mobile} buttons={buttons} />
         </div>
@@ -157,7 +146,7 @@ function Heading({ title, intro, link, cap }: { title: string; intro?: string; l
         <h2 className="an-big m-0 max-w-[860px] text-[clamp(40px,6.4vw,88px)] leading-[.95]"><Em title={title} /></h2>
       </div>
       {link ? (
-        <a href={link.href} className="ln-ui ln-pill flex min-h-[50px] items-center self-start rounded-full border px-6 font-semibold no-underline md:self-auto" style={{ ...cardStyle }}>{link.label} ↗</a>
+        <a href={link.href} className="ln-ui ln-pill flex min-h-[50px] items-center self-start border px-6 font-semibold no-underline md:self-auto" style={{ ...cardStyle }}>{link.label} ↗</a>
       ) : intro ? (
         <p className="ln-ui m-0 max-w-[340px] text-base leading-[1.6] md:text-[17px]" style={muted}>{intro}</p>
       ) : null}
@@ -185,9 +174,35 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
 
   if (section.type === "rsvp" || section.type === "form") return <SignupSection section={section} site={site} />;
 
+  const variant = section.variant;
+  const contactAt = pageHref(site, "book", "#book");
+
+  // A look made for every design, or borrowed from another one, is drawn by the shared pieces.
+  if (isNewLook(section, site.templateKey)) return anySection(section, site, wrap);
+
   switch (section.type) {
     case "hero":
       return <Hero section={section} site={site} />;
+
+    case "albums":
+      return (
+        <Albums
+          site={site}
+          layout={variant}
+          render={(body) =>
+            wrap(
+              <>
+                <Heading title={text(c, "title", "Client gallery")} intro={text(c, "intro")} />
+                <div className="anx anx-hr">{body}</div>
+              </>,
+              "albums",
+            )
+          }
+        />
+      );
+
+    case "cta":
+      return wrap(<div className="anx"><Cta site={site} c={c} variant={variant} href={contactAt} fallbackTitle="Your day happens once." fallbackLabel="Book a date" /></div>);
 
     case "text": {
       const words = items<{ word?: string }>(c).map((w) => String(w.word ?? "")).filter(Boolean);
@@ -197,7 +212,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       }
       const run = (k: string) => words.map((w, i) => (
         <span key={`${k}${i}`} className="flex items-center gap-6 md:gap-12">
-          <span className={i % 2 ? "ln-it" : undefined}>{w}</span>
+          <span className={undefined}>{w}</span>
           <span className="text-[.4em]" style={muted} aria-hidden="true">✦</span>
         </span>
       ));
@@ -211,6 +226,10 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "gallery": {
+      if (variant !== "work" && variant !== "strip") {
+        const own = Array.isArray(c.photos) && c.photos.length > 0 ? c.photos : items<{ photo?: string }>(c).map((r) => r.photo).filter(Boolean);
+        return wrap(<Gallery c={{ ...c, photos: own }} variant={variant} card="rounded-[10px]" label="your work" fallback="Selected work" />, "work");
+      }
       const rows = items<{ title?: string; category?: string; place?: string; photo?: string }>(c);
       const photos = Array.isArray(c.photos) ? (c.photos as unknown[]) : [];
       const frames: Frame[] =
@@ -264,7 +283,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
                     <span className="ln-cap opacity-60">{String(i + 1).padStart(2, "0")}</span>
                     <h3 className="an-big m-0 text-[32px] leading-none md:text-[40px]">{r.name}</h3>
                   </div>
-                  {r.price && <strong className="ln-it text-[30px] leading-none md:text-[38px]">{r.price}</strong>}
+                  {r.price && <strong className="an-big text-[30px] leading-none md:text-[38px]">{r.price}</strong>}
                   <ul className="ln-ui m-0 flex list-none flex-col gap-2.5 p-0 text-[15px] leading-[1.45]">
                     {lines(r.text ?? "").map((l, k) => (
                       <li key={k} className="flex gap-2.5"><span aria-hidden="true">✓</span><span style={k === 0 ? undefined : { opacity: 0.72 }}>{l}</span></li>
@@ -324,6 +343,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "steps": {
+      if (variant === "list") return wrap(<Steps c={c} variant="list" badge="rounded-[6px]" fallback="From booking to album" />);
       const steps = items<{ title?: string; text?: string }>(c);
       return wrap(
         <>
@@ -331,7 +351,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
           <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 md:gap-4 lg:grid-cols-4">
             {steps.map((s, i) => (
               <li key={i} className="an-rv flex min-h-[240px] flex-col justify-between gap-10 rounded-[22px] border p-6 md:min-h-[300px] md:rounded-[28px] md:p-7" style={cardStyle}>
-                <span className="ln-it text-[72px] leading-[.8] md:text-[96px]">{i + 1}</span>
+                <span className="an-big text-[72px] leading-[.8] md:text-[96px]">{i + 1}</span>
                 <div className="flex flex-col gap-2">
                   <h3 className="an-big m-0 text-[24px] leading-[1.05] md:text-[28px]">{s.title}</h3>
                   <p className="ln-ui m-0 text-[15px] leading-[1.55]" style={muted}>{s.text}</p>
@@ -344,6 +364,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "reviews": {
+      if (variant === "spotlight") return wrap(<ReviewLooks c={c} variant={variant} fallback="Kind words" />, "reviews");
       const list = items<{ name?: string; text?: string; role?: string }>(c);
       return wrap(
         <div className="an-rv grid items-center gap-7 rounded-[28px] border p-6 md:grid-cols-[1fr_2fr] md:gap-14 md:rounded-[40px] md:p-14" style={cardStyle}>
@@ -359,6 +380,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "faq": {
+      if (variant === "stacked") return wrap(<Faq c={c} variant={variant} fallback="Good to know" />);
       const faqs = items<{ q?: string; a?: string }>(c);
       return wrap(
         <div className="grid gap-6 md:grid-cols-[5fr_7fr] md:gap-14">
@@ -379,6 +401,16 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     case "booking": {
+      if (variant === "calendar") {
+        const taken = items<{ name?: string; text?: string }>(c).filter((d) => d.name && !/open|free/i.test(d.text ?? "")).map((d) => String(d.name));
+        return wrap(
+          <>
+            <Heading cap={text(c, "eyebrow")} title={text(c, "title", "Pick your date")} intro={text(c, "intro")} />
+            <LensCalendar taken={taken} site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel", "Send request")} thanks={text(c, "thanks", "Thank you. We will reply shortly to confirm your date.")} note={text(c, "note", "No payment needed to ask.")} />
+          </>,
+          "book",
+        );
+      }
       const { phone, whatsapp } = site.contact;
       const digits = (whatsapp ?? phone ?? "").replace(/\D/g, "");
       const wa = digits ? `https://wa.me/${digits.startsWith("0") ? `234${digits.slice(1)}` : digits}` : null;
@@ -431,6 +463,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
       return wrap(<ContactBand c={c}>{isContactStyle(section.variant) ? <ContactStyles c={c} site={site} variant={section.variant} /> : <Visit c={c} site={site} />}</ContactBand>, "contact");
 
     case "team": {
+      if (variant === "list") return wrap(<Team c={c} variant={variant} card="rounded-[10px]" />);
       const people = items<{ name?: string; role?: string; text?: string; photo?: string }>(c);
       return wrap(
         <>
@@ -471,7 +504,7 @@ function Section({ section, site, first }: { section: PublishedSection; site: Pu
     }
 
     default:
-      return null;
+      return anySection(section, site, wrap);
   }
 }
 
@@ -481,21 +514,33 @@ function Hero({ section, site }: { section: PublishedSection; site: PublishedSit
   const c = section.content;
   const photos = (Array.isArray(c.photos) ? (c.photos as unknown[]) : []).map((p) => safeUrl(p)).filter((p): p is string => !!p);
   const single = safeUrl(c.photo);
-  if (single && photos.length === 0) photos.push(single);
+  const headline = text(c, "headline").trim() || [text(c, "headlineStart"), text(c, "headlineEnd")].join(" ").trim() || "Photographs you’ll keep looking at.";
+  const you = section.variant === "you" || section.variant === "beside";
+  // On a dark photograph the buttons are white; beside it they follow the page.
+  const onPhoto = section.variant !== "beside";
+  const primary = <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Book a date" fallbackHref={pageHref(site, "book", "#book")} className="ln-pill min-h-[50px] gap-2 px-7 text-sm font-semibold" filled={onPhoto ? { background: "#fff", color: "#111" } : { background: "var(--an-btn)", color: "var(--an-btnt)" }} />;
+  const secondary = <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See my work" fallbackHref={pageHref(site, "portfolio", "#work")} defaultLook="outline" arrow={false} className="ln-pill min-h-[50px] px-7 text-sm font-semibold" outline={onPhoto ? { borderColor: "rgba(255,255,255,.55)", color: "#fff" } : { borderColor: "var(--an-line)" }} />;
+  const picture = single ?? photos[0] ?? "";
+  const intro = text(c, "intro");
+  const name = text(c, "name").trim() || site.title;
 
-  return (
-    <LensHero
-      photos={photos}
-      badge={text(c, "badge")}
-      start={text(c, "headlineStart", "Light,")}
-      end={text(c, "headlineEnd", "held still.")}
-      intro={text(c, "intro")}
-      primary={<SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel="Book a shoot" fallbackHref={pageHref(site, "book", "#book")} className="ln-pill min-h-12 gap-2 rounded-full px-6 font-bold" filled={{ background: "#fff", color: "#111" }} />}
-      secondary={<SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel="See the work" fallbackHref={pageHref(site, "portfolio", "#work")} defaultLook="outline" arrow={false} className="ln-pill min-h-12 rounded-full px-5 font-semibold text-white" outline={{ borderColor: "rgba(255,255,255,.5)" }} />}
-      place={text(c, "place")}
-      still={!isOn(section, "animations")}
-    />
-  );
+  if (section.variant === "you") return <LensYou photo={picture} name={name} intro={intro} primary={primary} secondary={secondary} />;
+  if (you) {
+    return (
+      <section id="top" className="pt-6 md:pt-10">
+        <div className="grid items-stretch gap-7 md:grid-cols-2 md:gap-14">
+          <div className="order-2 flex flex-col justify-end gap-5 md:order-1 md:pb-6">
+            <h1 className="an-big m-0 text-[clamp(44px,7vw,96px)] leading-[.98]">{headline}</h1>
+            {intro && <p className="m-0 max-w-[440px] text-[18px] leading-[1.6]" style={muted}>{intro}</p>}
+            <div className="flex flex-wrap gap-3">{primary}{secondary}</div>
+          </div>
+          <Photo src={picture} label="you, or your best photo" className="ln-tall order-1 rounded-[18px] md:order-2" />
+        </div>
+      </section>
+    );
+  }
+
+  return <LensHero photos={photos.length ? photos : single ? [single] : []} headline={headline} intro={intro} primary={primary} secondary={secondary} still={!isOn(section, "animations")} />;
 }
 
 function Visit({ c, site }: { c: Record<string, unknown>; site: PublishedSite }) {
@@ -528,46 +573,87 @@ function Footer({ site }: { site: PublishedSite }) {
   const menu = site.pages.filter((p) => p.showInMenu);
   const { phone, email, address, hours } = site.contact;
   const label = (platform: string) => platform.charAt(0).toUpperCase() + platform.slice(1);
-  const head = "ln-cap opacity-55";
-  const dim = { opacity: 0.55 } as const;
+  const head = "ln-cap mb-1 opacity-55";
+  const sections = site.pages.flatMap((p) => p.sections);
+  // The strip of film and the picture behind the closing words come from the owner's own photos.
+  const frames = Array.from(
+    new Set(
+      sections
+        .filter((s) => s.type === "gallery" || s.type === "hero")
+        .flatMap((s) => [...items<{ photo?: string }>(s.content).map((r) => r.photo), ...(Array.isArray(s.content.photos) ? (s.content.photos as unknown[]) : [])])
+        .map((p) => safeUrl(p))
+        .filter((p): p is string => !!p),
+    ),
+  ).slice(0, 12);
+  const kinds = Array.from(new Set(sections.filter((s) => s.type === "pricing").flatMap((s) => items<{ name?: string }>(s.content).map((r) => String(r.name ?? "").trim())).filter(Boolean))).slice(0, 5);
+  const book = pageHref(site, "book", "#book");
 
   return (
-    <footer className="an-bleed ln-ui mt-[72px] overflow-hidden md:mt-[120px]" style={{ background: "var(--ln-band)", color: "var(--ln-bandtx)", ...ft.style }}>
-      <div className="an-wrap pt-14 md:pt-20">
-        {ft.showTagline && <p className="an-big m-0 max-w-[900px] text-[clamp(36px,6vw,80px)] leading-[.98]"><Em title={ft.tagline || "Let's capture your best moment"} /></p>}
-        <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 border-t pt-8 md:mt-14 md:grid-cols-4 md:gap-8" style={{ borderColor: ft.line ?? "rgba(255,255,255,.16)" }}>
-          {ft.showContact && (
-          <div className="flex flex-col gap-3 text-base">
-            <strong className={head}>Contact</strong>
-            {email && <a href={`mailto:${email}`} className="text-inherit no-underline">{email}</a>}
-            {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-inherit no-underline">{phone}</a>}
-            {address && <span style={dim}>{address}</span>}
-            {hours && <span style={dim}>{hours}</span>}
-          </div>
+    <footer className="an-bleed ln-ui mt-[72px] px-3 pb-3 md:mt-[120px]">
+      <div className="overflow-hidden rounded-[18px]" style={{ background: "var(--ln-band)", color: "var(--ln-bandtx)", ...ft.style }}>
+        <div className="relative">
+          {frames[1] && !ft.custom && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={frames[1]} alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-40" />
           )}
-          {ft.showMenu && (
-          <div className="flex flex-col gap-3 text-base">
-            <strong className={head}>Menu</strong>
-            {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="text-inherit no-underline">{p.title}</a>)}
-            {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="text-inherit no-underline">Check an order</a>}
-          </div>
-          )}
-          {ft.showSocial && (
-          <div className="flex flex-col gap-3 text-base">
-            <strong className={head}>Social</strong>
-            {site.social.length === 0 && <span style={dim}>—</span>}
-            {site.social.map((s) => <a key={s.platform} href={s.url} className="text-inherit no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
-          </div>
-          )}
-          <div className="col-span-2 flex flex-col gap-3 text-sm md:col-span-1 md:col-start-4 md:items-end md:text-right" style={dim}>
-            {ft.links.map((l) => <a key={`${l.label}${l.url}`} href={l.url} target="_blank" rel="noopener noreferrer" className="text-inherit no-underline">{l.label}</a>)}
-            <span>{ft.customCopyright ?? `© ${new Date().getFullYear()} ${site.title}`}</span>
-            {ft.credit && <a href={ft.credit.url} className="text-inherit no-underline">{ft.credit.text}</a>}
+          <div className="an-wrap relative flex flex-wrap items-end justify-between gap-6 py-14 md:py-24">
+            {ft.showTagline && <p className="an-big m-0 max-w-[660px] text-[clamp(34px,5vw,68px)] leading-[1.08]">{ft.tagline || "Your day happens once."}</p>}
+            <a href={book} className="ln-pill flex min-h-[50px] items-center px-7 text-sm font-semibold no-underline" style={ft.custom ? { background: ft.ink, color: ft.paper } : { background: "#fff", color: "#111" }}>Book a date</a>
           </div>
         </div>
-      </div>
-      <div className="an-wrap mt-10 md:mt-14">
-        <div className="an-big ln-mark select-none" aria-hidden="true">{site.title}</div>
+        {frames.length > 0 && (
+          <div aria-hidden="true" className="bg-black py-2">
+            <div className="ln-holes" />
+            <div className="my-2 flex gap-1.5 overflow-hidden">
+              {Array.from({ length: Math.max(frames.length, 10) }, (_, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={i} src={frames[i % frames.length]} alt="" loading="lazy" className="h-24 min-w-[110px] flex-1 object-cover" />
+              ))}
+            </div>
+            <div className="ln-holes" />
+          </div>
+        )}
+        <div className="an-wrap">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-9 py-12 text-sm md:grid-cols-4">
+            {ft.showMenu && (
+              <div className="flex flex-col gap-3">
+                <strong className={head}>Pages</strong>
+                {menu.map((p) => <a key={p.key} href={slugHref(site, p.slug)} className="text-inherit no-underline">{p.title}</a>)}
+                {(site.products?.length ?? 0) > 0 && <a href={`${site.basePath ?? ""}/shop/order`} className="text-inherit no-underline">Check an order</a>}
+              </div>
+            )}
+            {kinds.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <strong className={head}>Sessions</strong>
+                {kinds.map((k) => <a key={k} href={bookWith(book, k)} className="text-inherit no-underline">{k}</a>)}
+              </div>
+            )}
+            {ft.showContact && (
+              <div className="flex flex-col gap-3">
+                <strong className={head}>Studio</strong>
+                {address && <span>{address}</span>}
+                {hours && <span>{hours}</span>}
+                {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-inherit no-underline">{phone}</a>}
+                {email && <a href={`mailto:${email}`} className="break-all text-inherit no-underline">{email}</a>}
+              </div>
+            )}
+            {ft.showSocial && (
+              <div className="flex flex-col gap-3">
+                <strong className={head}>Follow</strong>
+                {site.social.map((s) => <a key={s.platform} href={s.url} className="text-inherit no-underline" target="_blank" rel="noopener noreferrer">{label(s.platform)}</a>)}
+              </div>
+            )}
+          </div>
+          <div className="ln-mark an-big select-none" aria-hidden="true">{site.title}</div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t py-6 text-[13px] opacity-70" style={{ borderColor: ft.line ?? "rgba(255,255,255,.16)" }}>
+            <span>{ft.customCopyright ?? `© ${new Date().getFullYear()} ${site.title}`}</span>
+            <span className="flex flex-wrap gap-4">
+              {ft.links.map((l) => <a key={`${l.label}${l.url}`} href={l.url} target="_blank" rel="noopener noreferrer" className="text-inherit no-underline">{l.label}</a>)}
+              {ft.credit && <a href={ft.credit.url} className="text-inherit no-underline">{ft.credit.text}</a>}
+              <a href="#top" className="text-inherit no-underline">Back to top</a>
+            </span>
+          </div>
+        </div>
       </div>
     </footer>
   );

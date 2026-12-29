@@ -12,7 +12,7 @@ export const NAMED_SECTIONS: Named[] = [
 ];
 
 const CHURCH = ["hearth", "cornerstone", "lumen", "beacon", "shelf"];
-const RETIRED = ["studio", "volt", "aura", "lens"];
+const RETIRED = ["studio", "volt", "aura"];
 const PRAY = "How can we pray for you?";
 
 type Preset = { type: string; variant: string; content: Record<string, unknown> };
