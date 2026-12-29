@@ -14,12 +14,14 @@
 
 /* The header floats over the dark welcome, in white. */
 .bc-skin .cs-float { z-index: 30; }
-.bc-skin .bc-head { color: #fff; }
+/* White words only while the menu lies over the dark welcome. Elsewhere it takes the page's own colours. */
+.bc-skin .bc-over { color: #fff; }
 .bc-skin .bc-head header { padding-top: 18px; padding-bottom: 18px; }
-.bc-skin .bc-head .hr-nav a { color: #fff; font-size: 11px; letter-spacing: .16em; opacity: .92; }
+.bc-skin .bc-head .hr-nav a { font-size: 11px; letter-spacing: .16em; opacity: .92; }
+.bc-skin .bc-over .hr-nav a { color: #fff; }
 .bc-skin .bc-head .hr-nav a:hover { opacity: 1; }
 .bc-skin .bc-head .hr-nav .hr-dd-panel a { font-size: 13px; letter-spacing: 0; opacity: 1; }
-.bc-skin .bc-head a.hr-btn { background: #fff !important; color: #0d0c1d !important; border-color: #fff !important; }
+.bc-skin .bc-over a.hr-btn { background: #fff !important; color: #0d0c1d !important; border-color: #fff !important; }
 
 /* The welcome. */
 .bc-hero { position: relative; overflow: hidden; background: var(--bc-dk); color: #fff; min-height: clamp(520px, 84vh, 740px); padding-top: 96px; display: flex; flex-direction: column; }

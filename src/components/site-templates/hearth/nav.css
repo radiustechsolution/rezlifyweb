@@ -6,7 +6,7 @@
 /* Pill: the whole bar is a rounded capsule. */
 .hr-nl-pill > header { border: 1px solid var(--an-line); background: var(--an-card); border-radius: 999px; margin-top: 14px; padding: 10px 14px 10px 24px; }
 .hr-nl-pill > header .hr-btn { min-height: 38px; }
-.bc-head.hr-nl-pill > header { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .2); }
+.bc-over.hr-nl-pill > header { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .2); }
 .cs-pillhead.hr-nl-pill > header { border-radius: 999px; }
 @media (max-width: 767px) { .hr-nl-pill > header { border-radius: 22px; padding: 10px 14px; } }
 
@@ -17,7 +17,8 @@
 .hr-fl > nav a { color: #fff; }
 
 /* The page you are on, in the menu of a dark header. */
-.bc-skin .bc-head .hr-nav a[aria-current="page"] { color: #fff !important; box-shadow: 0 2px 0 currentColor; }
+.bc-skin .bc-head .hr-nav a[aria-current="page"] { box-shadow: 0 2px 0 currentColor; }
+.bc-skin .bc-over .hr-nav a[aria-current="page"] { color: #fff !important; box-shadow: 0 2px 0 currentColor; }
 .hr-fl .hr-nav a[aria-current="page"] { color: #fff !important; box-shadow: 0 2px 0 currentColor; }
 
 /* The menu on a phone. Only fades and slides, which a phone can draw smoothly. */

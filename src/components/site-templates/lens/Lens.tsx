@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import "../anchor/anchor.css";
 import "../shared/gr.css";
 import "./lens.css";
+import "../shared/openings.css";
 import { isOn, items, pageHref, safeUrl, slugHref, text, productsFor, headerContent } from "../anchor/helpers";
 import { SiteButton, SeeAll, hasSeeAll } from "../shared/btn";
 import { ext, navFor } from "../shared/navFor";
@@ -102,15 +103,16 @@ function Header({ site, page }: { site: PublishedSite; page: PublishedPage }) {
   return (
     <div className={cn("hr-bar nv-d nv-pillbar", look.className)} {...look.attrs} style={look.style}>
       <header className="nv-pill flex items-center justify-between gap-3 border-b py-3.5 md:py-4" style={lineBorder}>
-        <Link href={slugHref(site, "")} className="ln-ui flex items-center gap-2.5 font-extrabold text-[20px] leading-none text-inherit no-underline md:text-[22px]">
+        <Link href={slugHref(site, "")} className="ln-ui flex items-center gap-2.5 font-extrabold md:shrink-0 text-[20px] leading-none text-inherit no-underline md:text-[22px]">
           <SiteMark site={site}>
             <Aperture />
           </SiteMark>
         </Link>
-        <nav aria-label="Pages" className="hidden gap-1 text-[15px] font-medium md:flex">
+        {/* Many pages slide sideways instead of pushing the button off the screen. */}
+        <nav aria-label="Pages" className="ln-nav hidden min-w-0 flex-1 gap-1 overflow-x-auto text-[15px] font-medium md:flex [&>a:first-child]:ml-auto [&>a:last-child]:mr-auto">
           {menu.map((p) => link(p, "min-h-10 px-4"))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <BasketButton />
           <LensMode site={site.name ?? "site"} start={lensModeOf(site)} light={lensVars(site, "light")} dark={lensVars(site, "dark")} />
           <span className={mm !== "strip" && mm !== "bottom" ? "contents max-md:hidden" : "contents"}>{buttons}</span>

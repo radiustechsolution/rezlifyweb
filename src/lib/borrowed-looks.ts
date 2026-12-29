@@ -7,6 +7,9 @@ type Borrowed = { key: string; label: string; to: string[] };
 
 export const BORROWED: Record<string, Borrowed[]> = {
   hero: [
+    { key: "camera", label: "Through a camera: viewfinder and shutter button", to: ["hearth", "cornerstone", "lumen", "beacon", "shelf", "orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
+    { key: "justme", label: "Just you: one picture with your name on it", to: ["hearth", "cornerstone", "lumen", "beacon", "shelf", "orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
+    { key: "onephoto", label: "Words beside one photo", to: ["hearth", "cornerstone", "lumen", "beacon", "shelf", "orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
     { key: "over", label: "Words in the middle of one big photo", to: ["feast", "muse", "salon", "lens"] },
     { key: "slides", label: "Sliding photos with the words over them", to: ["feast", "muse", "salon", "lens"] },
     { key: "strip", label: "Big words with a row of photos below", to: ["feast", "muse", "salon", "lens"] },
@@ -107,6 +110,7 @@ export const BORROWED: Record<string, Borrowed[]> = {
     { key: "line", label: "One line of links", to: ["orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon", "lens"] },
   ],
   booking: [
+    { key: "calendar", label: "Calendar: pick a date", to: ["hearth", "cornerstone", "lumen", "beacon", "shelf", "orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon"] },
     { key: "prayer", label: "Prayer request form", to: ["orbit", "feast", "muse", "home", "tech", "mall", "fashion", "hush", "swift", "bakery", "market", "glow", "salon", "lens"] },
   ],
   signup: [

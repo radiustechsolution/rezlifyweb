@@ -93,7 +93,7 @@ export function Hearth({ site, page, product, lookup, bookSlug }: { site: Publis
         ) : (
           page.sections.map((section, i) =>
             floating && i === 0 ? (
-              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} over={clear} /></div><Section section={section} site={site} first /></div>
+              <div key={section.id} className="cs-top" data-rz-section={section.id}><div className="cs-float"><Header site={site} page={page} cs={cs} lu={lu} bc={bc} nl={nl} clear={clear} over={clear} onDark={bc} /></div><Section section={section} site={site} first /></div>
             ) : (
               <div key={section.id} data-rz-section={section.id}><Section section={section} site={site} first={i === 0} /></div>
             ),
@@ -132,7 +132,7 @@ function Logo({ site }: { site: PublishedSite }) {
   );
 }
 
-function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean; nl?: NavLayout; clear?: boolean; over?: boolean }) {
+function Header({ site, page, cs, lu, bc, nl = "classic", clear, over, onDark }: { site: PublishedSite; page: PublishedPage; cs?: boolean; lu?: boolean; bc?: boolean; nl?: NavLayout; clear?: boolean; over?: boolean; onDark?: boolean }) {
   const custom = customNav(site, page);
   const links = custom ? custom.links : automaticLinks(site, page);
   const menu = links.flatMap((l) => [l, ...l.children]);
@@ -143,7 +143,7 @@ function Header({ site, page, cs, lu, bc, nl = "classic", clear, over }: { site:
   );
   return (
     <div className={cn("hr-bar", look.className)} {...look.attrs} style={look.style}>
-    <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head", nl === "pill" && "hr-nl-pill", (nl === "floating" || over) && "hr-fl", clear && "hr-clear")}>
+    <div className={cn("an-wrap", cs && "cs-pillhead", bc && "bc-head", onDark && "bc-over", nl === "pill" && "hr-nl-pill", (nl === "floating" || over) && "hr-fl", clear && "hr-clear")}>
       <NavBar
         layout={nl}
         logo={<Link href={slugHref(site, "")} className="no-underline"><Logo site={site} /></Link>}

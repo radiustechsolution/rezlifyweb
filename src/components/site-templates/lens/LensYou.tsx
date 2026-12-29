@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "../shared/openings.css";
 
 /**
  * The opening with one picture of the photographer and the words on it. A wide picture fills the space. An upright

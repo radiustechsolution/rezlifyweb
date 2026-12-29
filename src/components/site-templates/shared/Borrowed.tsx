@@ -12,6 +12,9 @@ import { InvolvedLayout } from "../hearth/InvolvedLayouts";
 import { Messages, type Message } from "../hearth/Messages";
 import { MissionLayout } from "../hearth/MissionLayouts";
 import { PrayerForm } from "../hearth/PrayerForm";
+import { LensCalendar } from "../lens/LensCalendar";
+import { LensHero } from "../lens/LensHero";
+import { LensYou } from "../lens/LensYou";
 import { ShelfBand } from "../hearth/ShelfBlocks";
 import { ShelfGrid } from "../hearth/ShelfBooks";
 import { TrustStrip } from "../hearth/ShelfParts";
@@ -30,6 +33,7 @@ import { Categories } from "./store-blocks";
 import "../hearth/hearth.css";
 import "../hearth/cornerstone.css";
 import "./any.css";
+import "./openings.css";
 
 /**
  * Looks that one design made first, drawn for the others. The church designs' layouts are used as they are: the
@@ -72,6 +76,7 @@ export function borrowedLook(section: PublishedSection, site: PublishedSite, wra
 
   switch (type) {
     case "hero":
+      if (v === "camera" || v === "justme" || v === "onephoto") return wrap(<div className={cn("anx", still && "ln-still")}><Opening section={section} site={site} /></div>);
       return wrap(<div className="anx anx-hr anx-welcome"><Welcome section={section} site={site} /></div>);
 
     case "about": {
@@ -323,7 +328,18 @@ export function borrowedLook(section: PublishedSection, site: PublishedSite, wra
       if (site.social.length === 0) return undefined;
       return church(<SocialLinks c={filled(c, { title: "Follow us" })} site={site} layout={v} />, "follow");
 
-    case "booking":
+    case "booking": {
+      if (v === "calendar") {
+        // A row is a taken day unless it says it is open.
+        const taken = items<Row>(c).filter((r) => r.name && !/open|free/i.test(String(r.text ?? ""))).map((r) => String(r.name));
+        return box(
+          <>
+            {head("Pick your date")}
+            <LensCalendar taken={taken} site={site.name ?? ""} enabled={!site.basePath} buttonLabel={text(c, "buttonLabel") || "Send request"} thanks={text(c, "thanks") || "Thank you. We will reply shortly to confirm your date."} note={text(c, "note")} />
+          </>,
+          "book",
+        );
+      }
       return church(
         <div className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
           <div className="an-rv flex flex-col gap-4">
@@ -334,6 +350,7 @@ export function borrowedLook(section: PublishedSection, site: PublishedSite, wra
         </div>,
         "prayer",
       );
+    }
 
     case "signup": {
       const title = text(c, "title", "Stay in the loop");
@@ -375,6 +392,36 @@ const WELCOME: Record<string, { first: string; second: string; page: string }> =
   salon: { first: "Book now", second: "See our prices", page: "services" },
   lens: { first: "Book a date", second: "See my work", page: "portfolio" },
 };
+
+/** The photographer openings, with this design's button words and colours. Each design words its hero its own way, so several keys are read. */
+function Opening({ section, site }: { section: PublishedSection; site: PublishedSite }) {
+  const c = section.content;
+  const v = section.variant;
+  const usual = WELCOME[site.templateKey] ?? { first: "Get in touch", second: "See more", page: "about" };
+  const row = items<Row>(c)[0];
+  const headline = text(c, "headline").trim() || [text(c, "headlineStart"), text(c, "headlineEnd")].join(" ").trim() || text(c, "title").trim() || row?.title?.trim() || site.title;
+  const intro = text(c, "intro") || text(c, "subtitle") || text(c, "text") || row?.text || "";
+  const many = (Array.isArray(c.photos) && c.photos.length > 0 ? (c.photos as unknown[]) : items<Row>(c).map((r) => r.photo)).map((p) => safeUrl(p)).filter((p): p is string => !!p);
+  const single = safeUrl(c.photo) ?? many[0] ?? "";
+  const onPhoto = v !== "onephoto";
+  const primary = <SiteButton site={site} c={c} labelKey="primaryLabel" fallbackLabel={usual.first} fallbackHref={bookHref(site)} className="anx-btn min-h-[52px] px-7 text-base font-bold" filled={onPhoto ? { ...accentBg, boxShadow: "0 0 0 1px rgba(255,255,255,.55)" } : accentBg} />;
+  const secondary = <SiteButton site={site} c={c} labelKey="secondaryLabel" fallbackLabel={usual.second} fallbackHref={pageHref(site, usual.page, `#${usual.page}`)} defaultLook="outline" arrow={false} className="anx-btn min-h-[52px] px-7 text-base font-bold" outline={{ borderColor: onPhoto ? "rgba(255,255,255,.6)" : "var(--an-line)" }} />;
+
+  if (v === "justme") return <LensYou photo={single} name={text(c, "name").trim() || site.title} intro={intro} primary={primary} secondary={secondary} />;
+  if (v === "camera") return <LensHero photos={many.length ? many : single ? [single] : []} headline={headline} intro={intro} primary={primary} secondary={secondary} still={!isOn(section, "animations")} />;
+  return (
+    <section id="top" className="pt-6 md:pt-10">
+      <div className="grid items-stretch gap-7 md:grid-cols-2 md:gap-14">
+        <div className="order-2 flex flex-col justify-end gap-5 md:order-1 md:pb-6">
+          <h1 className="an-big m-0 text-[clamp(40px,6vw,80px)] leading-[1.04]">{headline}</h1>
+          {intro && <p className="m-0 max-w-[440px] text-[18px] leading-[1.6]" style={muted}>{intro}</p>}
+          <div className="flex flex-wrap gap-3">{primary}{secondary}</div>
+        </div>
+        <Photo src={single} label="your best photo" className="ln-tall order-1 rounded-[18px] md:order-2" />
+      </div>
+    </section>
+  );
+}
 
 /** A welcome over one photo, over sliding photos, or above a row of photos. It reads whichever words the section holds. */
 function Welcome({ section, site }: { section: PublishedSection; site: PublishedSite }) {

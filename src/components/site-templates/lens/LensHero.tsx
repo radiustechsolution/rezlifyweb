@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import "../shared/openings.css";
 
 const SLIDE_MS = 6000;
 const pad = (n: number) => String(n).padStart(3, "0");

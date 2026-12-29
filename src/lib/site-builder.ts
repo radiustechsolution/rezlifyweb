@@ -1425,6 +1425,9 @@ export function photoSlotsFor(type: string, variant: string): PhotoSlot[] {
     case "hours":
       return variant === "photo" ? [{ key: "photo", label: "Photo beside the times", many: false }] : [];
     case "hero":
+      if (variant === "camera") return [{ key: "photos", label: "Your photos (three show at a time, and the shutter button brings the next)", many: true }];
+      if (variant === "justme") return [{ key: "photo", label: "Your picture (a wide one fills the space; an upright one stays whole)", many: false }];
+      if (variant === "onephoto") return [{ key: "photo", label: "The photo beside your words", many: false }];
       if (variant === "you") return [{ key: "photo", label: "Your picture (a wide one fills the space; an upright one stays whole)", many: false }];
       if (variant === "beside") return [{ key: "photo", label: "The photo beside your words", many: false }];
       if (variant.startsWith("or-")) return [{ key: "photos", label: variant === "or-row" ? "Photos in the row (up to five show)" : variant === "or-wall" ? "Photos for the wall (up to nine show)" : "Photos (the main one shows)", many: true, main: true }];
@@ -1630,6 +1633,8 @@ export function listFor(type: string, template?: string, variant?: string): List
 }
 
 function kindFor(type: string, template?: string, variant?: string): ListKind | null {
+  // The calendar look keeps the taken days in its rows, on every design.
+  if (type === "booking" && variant === "calendar") return DESIGN_LISTS.lens.booking;
   if (type === "services" && (variant === "titled" || variant === "showcase") && template && HEARTH_FAMILY.includes(template)) {
     return { noun: "card", fields: [{ key: "label", label: "Title" }, { key: "value", label: "A line about it", long: true }, { key: "price", label: "Price (optional)" }, { key: "photo", label: "Photo", photo: true }] };
   }
