@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BuilderLoading } from "@/components/website/builder/BuilderLoading";
 import {
-  checkAddress, createHosted, getHosted, HOSTED_MAX_BYTES, HostedError, packFolder, sendFile, updateHosted, type HostedSite,
+  checkAddress, createHosted, getHosted, HOSTED_MAX_BYTES, HostedError, megabytes, packFolder, sendFile, updateHosted, type HostedSite,
 } from "@/lib/hosted";
 import { useSessionStatus } from "@/lib/session";
 import { studioHref } from "@/lib/studio-host";
@@ -62,7 +62,7 @@ export function PublishCode() {
     setError(null);
     setPicked(null);
     if (!/\.(zip|html?)$/i.test(file.name)) return setError({ message: "Choose an .html or .zip file, or use Choose folder.", code: "" });
-    if (file.size > HOSTED_MAX_BYTES) return setError({ message: "Your website is bigger than 30 MB.", code: "" });
+    if (file.size > HOSTED_MAX_BYTES) return setError({ message: `That file is ${megabytes(file.size)}. The limit is 30 MB.`, code: "" });
     setPicked({ blob: file, name: file.name, label: file.name });
   }
 
@@ -174,7 +174,7 @@ export function PublishCode() {
           <div className={cn(card, "flex flex-col gap-2 p-4 text-sm leading-relaxed")}>
             <h2 className="m-0 text-[15px] font-extrabold">What can I upload?</h2>
             <p className="m-0"><strong>One page:</strong> paste it or upload the .html file.</p>
-            <p className="m-0"><strong>A website folder or zip:</strong> it must have index.html. Up to 30 MB.</p>
+            <p className="m-0"><strong>A website folder or zip:</strong> it must have index.html. Up to 30 MB after unzipping.</p>
             <p className="m-0"><strong>React, Vite or Lovable:</strong> build it first, then upload the <strong>dist</strong> folder.</p>
             <p className="m-0 text-muted"><strong>Not yet:</strong> PHP, WordPress, or code that needs its own server or database.</p>
             <p className="m-0 border-t border-line pt-3 font-bold">Not sure? Ask the AI that built it</p>

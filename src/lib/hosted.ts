@@ -77,7 +77,9 @@ export async function sendFile(file: Blob, name: string, onProgress: (fraction: 
   return id;
 }
 
-const tooBig = () => new HostedError("Your website is bigger than 30 MB.");
+/** "65.8 MB", rounded up so a size just over the limit never reads as the limit. */
+export const megabytes = (bytes: number) => `${(Math.ceil((bytes / 1048576) * 10) / 10).toFixed(1)} MB`;
+const tooBig = (bytes: number) => new HostedError(`Your website is ${megabytes(bytes)}. The limit is 30 MB.`);
 
 /** A chosen folder, packed as a zip. Tool folders and hidden files stay on the computer. */
 export async function packFolder(files: File[]): Promise<{ blob: Blob; count: number }> {
@@ -95,10 +97,11 @@ export async function packFolder(files: File[]): Promise<{ blob: Blob; count: nu
     }
   }
 
-  if (picked.reduce((sum, p) => sum + p.file.size, 0) > HOSTED_MAX_BYTES) throw tooBig();
+  const size = picked.reduce((sum, p) => sum + p.file.size, 0);
+  if (size > HOSTED_MAX_BYTES) throw tooBig(size);
   const entries = await Promise.all(picked.map(async (p) => ({ path: p.path, bytes: new Uint8Array(await p.file.arrayBuffer()) })));
   const blob = zipFiles(entries);
-  if (blob.size > HOSTED_MAX_BYTES) throw tooBig();
+  if (blob.size > HOSTED_MAX_BYTES) throw tooBig(blob.size);
 
   return { blob, count: entries.length };
 }

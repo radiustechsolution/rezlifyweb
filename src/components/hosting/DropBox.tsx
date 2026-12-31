@@ -103,7 +103,7 @@ export function DropBox({ boxRef, drag, picked, children }: { boxRef: React.RefO
       </span>
 
       <p className="m-0 max-w-full break-words text-lg font-extrabold" aria-live="polite">{title}</p>
-      <p className="m-0 text-sm text-muted">It needs an index.html. Up to 30 MB.</p>
+      <p className="m-0 text-sm text-muted">It needs an index.html. Up to 30 MB after unzipping.</p>
       <div className={cn(styles.actions, "flex flex-wrap justify-center gap-2")}>{children}</div>
     </div>
   );
