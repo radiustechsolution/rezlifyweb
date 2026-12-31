@@ -5,7 +5,8 @@ import { studioHref } from "@/lib/studio-host";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
-import { HostedSection } from "@/components/hosting/HostedSection";
+import { HostedCard } from "@/components/hosting/HostedCard";
+import { listHosted, type HostedSite } from "@/lib/hosted";
 import { useSessionStatus } from "@/lib/session";
 import { useActingAs } from "@/lib/team";
 import { deleteMySite, fetchMySites, type MySiteList, type MySiteSummary } from "@/lib/site-builder";
@@ -33,11 +34,13 @@ function Mark({ site }: { site: MySiteSummary }) {
   );
 }
 
-/** Every website this business has (up to five): open one to edit it, make another, or delete one. */
+/** Every website this person has, built with Rezlify or brought as code: open one, make another, or delete one. */
 export function WebsitesList() {
   const team = useActingAs();
   const session = useSessionStatus();
   const [list, setList] = useState<MySiteList | null>(null);
+  const [hosted, setHosted] = useState<HostedSite[] | null>(null);
+  const [hostedError, setHostedError] = useState("");
   const [pub, setPub] = useState<Publishing | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -45,6 +48,16 @@ export function WebsitesList() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    // Own-code websites load on their own, so a problem there never hides the built ones.
+    listHosted()
+      .then((h) => {
+        setHosted(h.sites);
+        setHostedError("");
+      })
+      .catch((e: Error) => {
+        setHosted([]);
+        setHostedError(e.message);
+      });
     try {
       setList(await fetchMySites());
       // Payment details are extra: the list still works if they can't load.
@@ -79,9 +92,11 @@ export function WebsitesList() {
   }
 
   if (error) return <p className="text-center text-sm text-muted">{error}</p>;
-  if (!list) return <BuilderLoading label="Loading your websites…" />;
+  if (!list || (!team && !hosted)) return <BuilderLoading label="Loading your websites…" />;
 
   const full = !list.canCreate;
+  const own = team ? [] : (hosted ?? []);
+  const none = list.sites.length === 0 && own.length === 0;
   const payStates = !pub || pub.free ? new Map<string, ReturnType<typeof stateLabel> & { state: string }>() : new Map(pub.sites.map((p) => [p.id, { ...stateLabel(p), state: p.state }]));
   const needRenewal = [...payStates.values()].filter((v) => v.state === "ending" || v.state === "grace" || v.state === "paused" || v.state === "unpaid").length;
 
@@ -93,16 +108,18 @@ export function WebsitesList() {
         <div>
           <h1 className="m-0 text-[32px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[40px]">Your websites</h1>
           <p className="m-0 mt-1 text-sm text-muted">
-            {team ? `${list.sites.length} of ${list.limit} websites. Each has its own address, design and pages.` : "Build one with Rezlify, or bring your own code."}
+            {team ? `${list.sites.length} of ${list.limit} websites. Each has its own address, design and pages.` : "Every website you have made."}
           </p>
         </div>
-        {!team ? null : full ? (
+        {!team ? (
+          <Link href={studioHref("/account/websites/new")} className={primary}>New website</Link>
+        ) : full ? (
           <button type="button" disabled className={primary}>New website</button>
         ) : (
           <Link href={studioHref("/account/website?new=1")} onClick={() => setCurrentSite(null)} className={primary}>New website</Link>
         )}
       </div>
-      {full ? <p className="mt-2 text-[13px] text-muted">You have the most websites you can have. Delete one to make another.</p> : null}
+      {team && full ? <p className="mt-2 text-[13px] text-muted">You have the most websites you can have. Delete one to make another.</p> : null}
 
       {needRenewal > 0 ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
@@ -113,24 +130,20 @@ export function WebsitesList() {
         </div>
       ) : null}
 
-      {!team ? (
-        <HostedSection buildHref={studioHref("/account/website?new=1")} canBuild={!full} onBuild={() => setCurrentSite(null)} />
-      ) : null}
+      {!team && hostedError ? <p role="alert" className="mt-4 text-sm text-muted">{hostedError}</p> : null}
 
       {notice ? (
         <p role="status" className="mt-4 rounded-[12px] bg-sand px-4 py-3 text-sm font-semibold">{notice}</p>
       ) : null}
 
-      {list.sites.length === 0 ? (!team ? null : (
+      {none ? (!team && hostedError ? null : (
         <div className="mt-6 rounded-[18px] border border-dashed border-line-strong bg-card p-8 text-center">
           <p className="m-0 text-lg font-extrabold">No website yet</p>
-          <p className="m-0 mt-1 text-sm text-muted">Pick a design and answer a few questions. It takes a few minutes.</p>
-          <Link href="/account/website?new=1" className={cn(primary, "mt-4")}>Make your first website</Link>
+          <p className="m-0 mt-1 text-sm text-muted">{team ? "Pick a design and answer a few questions. It takes a few minutes." : "Build one with Rezlify, or bring your own code."}</p>
+          <Link href={studioHref(team ? "/account/website?new=1" : "/account/websites/new")} className={cn(primary, "mt-4")}>Make your first website</Link>
         </div>
       )) : (
-        <>
-          {!team ? <h2 className="m-0 mt-8 text-base font-extrabold">Built with Rezlify · {list.sites.length} of {list.limit}</h2> : null}
-        <ul className="m-0 mt-3 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
           {list.sites.map((site) => {
             const st = status(site);
             const asking = askingId === site.id;
@@ -188,8 +201,17 @@ export function WebsitesList() {
               </li>
             );
           })}
+          {own.map((site) => (
+            <HostedCard
+              key={site.id}
+              site={site}
+              onDeleted={(message) => {
+                setNotice(message);
+                void load();
+              }}
+            />
+          ))}
         </ul>
-        </>
       )}
     </div>
   );

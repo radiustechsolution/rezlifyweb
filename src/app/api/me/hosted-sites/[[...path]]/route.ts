@@ -11,6 +11,7 @@ const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
   GET: new RegExp(`^(|/check|/${ID})$`),
   POST: new RegExp(`^(|/uploads|/${ID}/versions|/${ID}/versions/\\d{1,9}/restore|/${ID}/take-down)$`),
+  DELETE: new RegExp(`^/${ID}$`),
   PUT: /^\/uploads\/[a-z0-9]{26}\/\d{1,3}$/,
 };
 
@@ -23,4 +24,4 @@ async function pass(request: NextRequest, context: Context) {
   return forwardToLaravel(request, `/me/hosted-sites${rest}${request.nextUrl.search}`, { method: request.method, body });
 }
 
-export { pass as GET, pass as POST, pass as PUT };
+export { pass as GET, pass as POST, pass as PUT, pass as DELETE };

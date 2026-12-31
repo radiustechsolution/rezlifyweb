@@ -51,6 +51,8 @@ export const checkAddress = (name: string) => call<{ free: boolean; message: str
 export const restoreHosted = (id: string, version: number) => call<HostedSite>(`/${id}/versions/${version}/restore`, post({}));
 export const takeDownHosted = (id: string) => call<HostedSite>(`/${id}/take-down`, post({}));
 
+export const deleteHosted = (id: string) => call<{ deleted: boolean }>(`/${id}`, { method: "DELETE" });
+
 export type Content = { code: string } | { upload: string };
 
 export const createHosted = (name: string, content: Content) => call<HostedSite>("", post({ name, ...content }));

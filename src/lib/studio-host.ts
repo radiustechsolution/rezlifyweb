@@ -28,6 +28,7 @@ const ROUTES: readonly (readonly [string, string])[] = [
   ["/attending", "/account/attending"],
   ["/team", "/account/team"],
   ["/websites", "/account/websites"],
+  ["/websites/new", "/account/websites/new"],
   ["/own-code", "/account/websites/code"],
   ["/own-code/site", "/account/websites/code/site"],
   ["/website", "/account/website"],

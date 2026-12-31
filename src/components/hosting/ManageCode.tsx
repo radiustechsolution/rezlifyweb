@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BuilderLoading } from "@/components/website/builder/BuilderLoading";
-import { getHosted, restoreHosted, takeDownHosted, type HostedSite, type HostedVersion } from "@/lib/hosted";
+import { deleteHosted, getHosted, restoreHosted, takeDownHosted, type HostedSite, type HostedVersion } from "@/lib/hosted";
 import { useSessionStatus } from "@/lib/session";
 import { studioHref } from "@/lib/studio-host";
 import { cn } from "@/lib/utils";
-import { STATUS } from "./HostedSection";
+import { STATUS } from "./HostedCard";
 import { button, card, primaryButton } from "./styles";
 
 const when = (v: HostedVersion) =>
   `${new Date(v.created_at).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}, ${v.source === "paste" ? "pasted code" : "uploaded files"}`;
 
-/** One hosted website: its link, versions, and taking it down. */
+/** One hosted website: its link, versions, taking it down and deleting it. */
 export function ManageCode() {
   const params = useSearchParams();
   const id = params.get("id");
@@ -24,6 +24,8 @@ export function ManageCode() {
   const [notice, setNotice] = useState(params.get("published") ? "Published. Your website is live." : "");
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (session === "guest") window.location.replace(`${studioHref("/studio/login")}?next=${encodeURIComponent("/studio")}`);
@@ -43,6 +45,18 @@ export function ManageCode() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function destroy(siteId: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await deleteHosted(siteId);
+      router.push(studioHref("/account/websites"));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
       setBusy(false);
     }
   }
@@ -94,20 +108,36 @@ export function ManageCode() {
           </ul>
         </div>
 
-        {site.status === "live" ? (
-          <div className={cn(card, "flex flex-col items-start gap-2 p-5")}>
-            <h2 className="m-0 text-base font-extrabold">Take this site down</h2>
-            <p className="m-0 text-sm text-muted">Visitors stop seeing it. Your versions are kept, and you can restore one any time.</p>
-            {asking ? (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => void change(() => takeDownHosted(site.id), "Your website is offline.")} className={cn(button, "border-red-300 text-red-700")}>Yes, take it down</button>
-                <button type="button" onClick={() => setAsking(false)} className={button}>Keep it live</button>
+        {removed ? null : (
+          <div className="flex flex-col gap-6">
+            {site.status === "live" ? (
+              <div className={cn(card, "flex flex-col items-start gap-2 p-5")}>
+                <h2 className="m-0 text-base font-extrabold">Take this site down</h2>
+                <p className="m-0 text-sm text-muted">Visitors stop seeing it. Your versions are kept, and you can restore one any time.</p>
+                {asking ? (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={busy} onClick={() => void change(() => takeDownHosted(site.id), "Your website is offline.")} className={cn(button, "border-red-300 text-red-700")}>Yes, take it down</button>
+                    <button type="button" onClick={() => setAsking(false)} className={button}>Keep it live</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setAsking(true)} className={cn(button, "text-red-700")}>Take down</button>
+                )}
               </div>
-            ) : (
-              <button type="button" onClick={() => setAsking(true)} className={cn(button, "text-red-700")}>Take down</button>
-            )}
+            ) : null}
+            <div className={cn(card, "flex flex-col items-start gap-2 p-5")}>
+              <h2 className="m-0 text-base font-extrabold">Delete permanently</h2>
+              <p className="m-0 text-sm text-muted">Erases every file and version, and frees the address for anyone to use. This can&rsquo;t be undone.</p>
+              {deleting ? (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy} onClick={() => void destroy(site.id)} className={cn(button, "border-red-600 bg-red-600 text-white hover:border-red-700")}>Yes, delete it</button>
+                  <button type="button" disabled={busy} onClick={() => setDeleting(false)} className={button}>Keep it</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setDeleting(true)} className={cn(button, "text-red-700")}>Delete website</button>
+              )}
+            </div>
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );
