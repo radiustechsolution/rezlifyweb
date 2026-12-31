@@ -37,7 +37,7 @@ const TOKEN_MAX_AGE = 60 * 60 * 24 * 30;
 const SITE_PAGES = new Set([
   "about", "account", "admin", "bookings", "c", "categories", "check", "checkout", "door", "contact", "feed",
   "forgot-password", "help", "hire", "artisans", "how-it-works", "item", "lawyers", "login", "messages",
-  "orders", "posts", "pricing", "privacy", "receipts", "report", "reset-password", "safety",
+  "orders", "posts", "pricing", "privacy", "receipts", "report", "report-website", "reset-password", "safety",
   "saved", "search", "sell", "shops", "terms", "u", "verified-sellers", "verify", "verify-email",
 ]);
 
@@ -170,7 +170,25 @@ function isOtherAddress(host: string): boolean {
   return true;
 }
 
+/** Our own addresses that may send changes to each other. */
+const OUR_ORIGINS = new Set([MAIN_ORIGIN, `https://${MAIN_HOST}`, `https://www.${MAIN_HOST}`, MEET_ORIGIN, STUDIO_ORIGIN, EVENTS_ORIGIN]);
+
+/**
+ * People's own code runs on name.sites.rezlify.com. Browsers count that as the same site as rezlify.com and send the
+ * sign-in cookie along, so a change asked for from there (or from any other subdomain posing as ours) is refused.
+ */
+function fromAnotherAddress(request: NextRequest): boolean {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false;
+  const origin = request.headers.get("origin") ?? "";
+  if (/^https?:\/\/([a-z0-9-]+\.)*sites\.rezlify\.com(:\d+)?$/i.test(origin)) return true;
+  if (request.headers.get("sec-fetch-site") !== "same-site") return false;
+  // A page may always post to its own address (a business website at name.rezlify.com).
+  return !OUR_ORIGINS.has(origin) && origin !== `https://${cleanHost(request.headers.get("host"))}`;
+}
+
 export function proxy(request: NextRequest) {
+  if (fromAnotherAddress(request)) return NextResponse.json({ message: "This request is not allowed from that address." }, { status: 403 });
+
   const host = cleanHost(request.headers.get("host"));
   const path = request.nextUrl.pathname;
 

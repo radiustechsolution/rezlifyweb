@@ -14,6 +14,7 @@ const columns = [
       { label: "How Buy now works", href: "/how-it-works" },
       { label: "Verified sellers", href: "/verified-sellers" },
       { label: "Safety tips", href: "/safety" },
+      { label: "Report a website", href: "/report-website" },
     ],
   },
   {

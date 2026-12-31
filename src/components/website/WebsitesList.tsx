@@ -5,6 +5,7 @@ import { studioHref } from "@/lib/studio-host";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { BuilderLoading } from "./builder/BuilderLoading";
+import { HostedSection } from "@/components/hosting/HostedSection";
 import { useSessionStatus } from "@/lib/session";
 import { useActingAs } from "@/lib/team";
 import { deleteMySite, fetchMySites, type MySiteList, type MySiteSummary } from "@/lib/site-builder";
@@ -92,10 +93,10 @@ export function WebsitesList() {
         <div>
           <h1 className="m-0 text-[32px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[40px]">Your websites</h1>
           <p className="m-0 mt-1 text-sm text-muted">
-            {list.sites.length} of {list.limit} websites. Each has its own address, design and pages.
+            {team ? `${list.sites.length} of ${list.limit} websites. Each has its own address, design and pages.` : "Build one with Rezlify, or bring your own code."}
           </p>
         </div>
-        {full ? (
+        {!team ? null : full ? (
           <button type="button" disabled className={primary}>New website</button>
         ) : (
           <Link href={studioHref("/account/website?new=1")} onClick={() => setCurrentSite(null)} className={primary}>New website</Link>
@@ -112,18 +113,24 @@ export function WebsitesList() {
         </div>
       ) : null}
 
+      {!team ? (
+        <HostedSection buildHref={studioHref("/account/website?new=1")} canBuild={!full} onBuild={() => setCurrentSite(null)} />
+      ) : null}
+
       {notice ? (
         <p role="status" className="mt-4 rounded-[12px] bg-sand px-4 py-3 text-sm font-semibold">{notice}</p>
       ) : null}
 
-      {list.sites.length === 0 ? (
+      {list.sites.length === 0 ? (!team ? null : (
         <div className="mt-6 rounded-[18px] border border-dashed border-line-strong bg-card p-8 text-center">
           <p className="m-0 text-lg font-extrabold">No website yet</p>
           <p className="m-0 mt-1 text-sm text-muted">Pick a design and answer a few questions. It takes a few minutes.</p>
           <Link href="/account/website?new=1" className={cn(primary, "mt-4")}>Make your first website</Link>
         </div>
-      ) : (
-        <ul className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
+      )) : (
+        <>
+          {!team ? <h2 className="m-0 mt-8 text-base font-extrabold">Built with Rezlify · {list.sites.length} of {list.limit}</h2> : null}
+        <ul className="m-0 mt-3 grid list-none gap-4 p-0 md:grid-cols-2 lg:grid-cols-3">
           {list.sites.map((site) => {
             const st = status(site);
             const asking = askingId === site.id;
@@ -182,6 +189,7 @@ export function WebsitesList() {
             );
           })}
         </ul>
+        </>
       )}
     </div>
   );
