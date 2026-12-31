@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BuilderLoading } from "@/components/website/builder/BuilderLoading";
 import {
   checkAddress, createHosted, getHosted, HOSTED_MAX_BYTES, HostedError, packFolder, sendFile, updateHosted, type HostedSite,
@@ -10,6 +10,7 @@ import {
 import { useSessionStatus } from "@/lib/session";
 import { studioHref } from "@/lib/studio-host";
 import { cn } from "@/lib/utils";
+import { DropBox, useFileDrag } from "./DropBox";
 import { HostingIcon } from "./icons";
 import { card, primaryButton, button } from "./styles";
 
@@ -34,6 +35,7 @@ export function PublishCode() {
   const [copied, setCopied] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
+  const { boxRef, drag } = useFileDrag(() => setTab("upload"), (file) => pickFile(file), busy);
 
   useEffect(() => {
     if (session === "guest") window.location.replace(`${studioHref("/studio/login")}?next=${encodeURIComponent("/studio")}`);
@@ -77,11 +79,6 @@ export function PublishCode() {
     } catch (e) {
       fail(e);
     }
-  }
-
-  function drop(e: DragEvent) {
-    e.preventDefault();
-    pickFile(e.dataTransfer.files[0]);
   }
 
   async function publish() {
@@ -131,16 +128,12 @@ export function PublishCode() {
               className="mt-4 h-[340px] w-full resize-y rounded-[14px] border border-line-strong bg-card p-4 font-mono text-[13px] leading-relaxed sm:h-[420px]"
             />
           ) : (
-            <div onDragOver={(e) => e.preventDefault()} onDrop={drop} className="mt-4 flex h-[340px] flex-col items-center justify-center gap-3 rounded-[14px] border-2 border-dashed border-line-strong p-6 text-center sm:h-[420px]">
-              <p className="m-0 text-lg font-extrabold">{picked ? picked.label : "Drop a .zip or .html file here"}</p>
-              <p className="m-0 text-sm text-muted">It needs an index.html. Up to 30 MB.</p>
-              <div className="flex flex-wrap justify-center gap-2">
+            <DropBox boxRef={boxRef} drag={drag} picked={picked?.label ?? null}>
                 <button type="button" onClick={() => fileInput.current?.click()} className={button}>Choose file</button>
                 <button type="button" onClick={() => folderInput.current?.click()} className={button}>Choose folder</button>
-              </div>
               <input ref={fileInput} type="file" accept=".zip,.html,.htm" hidden onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
               <input ref={(el) => { folderInput.current = el; el?.setAttribute("webkitdirectory", ""); }} type="file" multiple hidden onChange={(e) => { void pickFolder(e.target.files); e.target.value = ""; }} />
-            </div>
+            </DropBox>
           )}
         </div>
 

@@ -1,0 +1,169 @@
+.box {
+  background: var(--color-card);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+/* The dashed edge, drawn so that the dashes can move. */
+.border {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.border rect {
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  fill: none;
+  stroke: var(--color-line-strong);
+  stroke-width: 2;
+  stroke-dasharray: 9 7;
+  transition: stroke 0.2s ease;
+}
+
+.badge {
+  margin-block: 8px;
+  position: relative;
+  display: flex;
+  width: 64px;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.arrow {
+  display: flex;
+  transform: scale(1.5);
+}
+
+/* A file is somewhere on the page: the box wakes up. */
+.box[data-drag="page"] .border rect,
+.box[data-drag="over"] .border rect {
+  stroke: var(--color-brand-500);
+  animation: march 0.6s linear infinite;
+}
+
+.box[data-drag="page"] .badge {
+  color: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+  animation: bob 1.2s ease-in-out infinite;
+}
+
+/* The file is above the box. */
+.box[data-drag="over"] {
+  background: var(--color-brand-50);
+  transform: scale(1.015);
+}
+
+.box[data-drag="over"] .badge {
+  color: #fff;
+  background: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+  transform: scale(1.15);
+}
+
+.box[data-drag="over"] .badge::before,
+.box[data-drag="over"] .badge::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--color-brand-500);
+  border-radius: inherit;
+  animation: ripple 1.2s ease-out infinite;
+}
+
+.box[data-drag="over"] .badge::after {
+  animation-delay: 0.6s;
+}
+
+.box[data-drag="over"] .arrow {
+  animation: lift 0.7s ease-in-out infinite;
+}
+
+.box:not([data-drag="none"]) .actions {
+  opacity: 0.35;
+}
+
+/* A file has been added. */
+.landed {
+  color: #fff;
+  background: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.tick {
+  stroke-dasharray: 1;
+  animation: draw 0.35s ease-out 0.2s backwards;
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes lift {
+  0% {
+    transform: translateY(6px) scale(1.5);
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-6px) scale(1.5);
+    opacity: 0.4;
+  }
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .box *,
+  .box *::before,
+  .box *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .box[data-drag="over"] {
+    transform: none;
+  }
+}
