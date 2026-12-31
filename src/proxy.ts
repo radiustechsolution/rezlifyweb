@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cleanHost, MAIN_HOST, MEET_HOST, MEET_ORIGIN, MAIN_ORIGIN, MEETING_CODE } from "@/lib/meet-host";
 import { EVENTS_HOST, EVENTS_ORIGIN } from "@/lib/events-host";
+import { AI_HOST, AI_ORIGIN } from "@/lib/ai-host";
 import { pageForStudioPath, STUDIO_HOST, STUDIO_ORIGIN, studioPathForPage } from "@/lib/studio-host";
 
 /**
@@ -84,6 +85,15 @@ function eventsAddress(request: NextRequest, path: string): NextResponse {
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
   if (clean === "/check" || clean === "/door") return NextResponse.next();
   if (clean === "/") return NextResponse.redirect(`${EVENTS_ORIGIN}/check${search}`, 307);
+  return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
+}
+
+/** ai.rezlify.com: Rezlify AI, one page. Everything else is on the marketplace. */
+function aiAddress(request: NextRequest, path: string): NextResponse {
+  const { search } = request.nextUrl;
+  if (isAsset(path)) return NextResponse.next();
+  if (path === "/") return NextResponse.rewrite(new URL(`/rezai${search}`, request.url));
+  if (path === "/rezai") return NextResponse.redirect(`${AI_ORIGIN}/${search}`, 307);
   return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
 }
 
@@ -171,7 +181,7 @@ function isOtherAddress(host: string): boolean {
 }
 
 /** Our own addresses that may send changes to each other. */
-const OUR_ORIGINS = new Set([MAIN_ORIGIN, `https://${MAIN_HOST}`, `https://www.${MAIN_HOST}`, MEET_ORIGIN, STUDIO_ORIGIN, EVENTS_ORIGIN]);
+const OUR_ORIGINS = new Set([MAIN_ORIGIN, `https://${MAIN_HOST}`, `https://www.${MAIN_HOST}`, MEET_ORIGIN, STUDIO_ORIGIN, EVENTS_ORIGIN, AI_ORIGIN]);
 
 /**
  * People's own code runs on name.sites.rezlify.com. Browsers count that as the same site as rezlify.com and send the
@@ -195,6 +205,7 @@ export function proxy(request: NextRequest) {
   if (host === MEET_HOST) return meetAddress(request, path);
   if (host === STUDIO_HOST) return studioAddress(request, path);
   if (host === EVENTS_HOST) return eventsAddress(request, path);
+  if (host === AI_HOST) return aiAddress(request, path);
 
   const name = siteName(host);
   if (name) return businessSite(request, name, path);
@@ -213,6 +224,9 @@ export function proxy(request: NextRequest) {
 
   // The ticket check and the door scanner live on events.rezlify.com.
   if (path === "/check" || path === "/door") return NextResponse.redirect(`${EVENTS_ORIGIN}${path}${request.nextUrl.search}`, 307);
+
+  // Rezlify AI has its own address.
+  if (path === "/rezai") return shareSignIn(request, NextResponse.redirect(`${AI_ORIGIN}/${request.nextUrl.search}`, 307));
 
   // Meetings moved to their own address.
   if (path === "/meet" || path.startsWith("/meet/")) {

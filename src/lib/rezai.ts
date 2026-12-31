@@ -1,0 +1,58 @@
+/** Rezlify AI in the browser: its data and the calls to /api/me/rezai. */
+
+export type RezProject = {
+  id: string;
+  title: string;
+  status: "working" | "ready" | "failed";
+  step: "design" | "pages" | "photos" | null;
+  pages: { file: string; done: boolean }[];
+  messages: { from: "you" | "ai"; text: string }[];
+  error: string | null;
+  version: number;
+  can_undo: boolean;
+  preview_url: string | null;
+  site: { name: string; url: string; status: "live" | "taken_down" | "removed" } | null;
+  unpublished_changes: boolean;
+  left_today?: number;
+};
+
+export type RezList = { projects: RezProject[]; left_today: number; domain: string };
+
+export class RezError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public code?: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function rez<T>(path = "", method = "GET", body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/me/rezai${path}`, {
+      method,
+      cache: "no-store",
+      headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new RezError("No internet connection. Please check and try again.", 0);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const first = Object.values((data?.errors ?? {}) as Record<string, string[]>)[0]?.[0];
+    throw new RezError(first ?? data?.message ?? "Something went wrong. Please try again.", res.status, data?.code);
+  }
+  return data.data as T;
+}
+
+/** What is being written, in everyday words. */
+export function stepName(file: string): string {
+  if (file === "index.html") return "Writing the home page";
+  if (file.endsWith(".html")) return `Writing the ${file.replace(/\.html$/, "").split("/").pop()?.replace(/[-_]/g, " ")} page`;
+  if (file.endsWith(".css")) return "Styling it";
+  if (file.endsWith(".js")) return "Adding the finishing touches";
+  return `Writing ${file}`;
+}

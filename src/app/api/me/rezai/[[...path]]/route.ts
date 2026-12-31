@@ -1,0 +1,26 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { forwardToLaravel } from "@/lib/server/proxy";
+
+/**
+ * /api/me/rezai… : the signed-in person's Rezlify AI websites, passed on to the API.
+ * Only the addresses listed here go through.
+ */
+type Context = { params: Promise<{ path?: string[] }> };
+
+const ID = "[0-9A-Za-z]{26}";
+const ALLOWED: Record<string, RegExp> = {
+  GET: new RegExp(`^(|/${ID})$`),
+  POST: new RegExp(`^(|/${ID}/(changes|undo|publish))$`),
+  DELETE: new RegExp(`^/${ID}$`),
+};
+
+async function pass(request: NextRequest, context: Context) {
+  const { path = [] } = await context.params;
+  const rest = path.map((part) => `/${part}`).join("");
+  if (!ALLOWED[request.method]?.test(rest)) return NextResponse.json({ message: "Not found." }, { status: 404 });
+
+  const body = request.method === "GET" ? undefined : await request.arrayBuffer();
+  return forwardToLaravel(request, `/me/rezai${rest}`, { method: request.method, body });
+}
+
+export { pass as GET, pass as POST, pass as DELETE };
