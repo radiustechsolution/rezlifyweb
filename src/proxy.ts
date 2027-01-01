@@ -88,12 +88,14 @@ function eventsAddress(request: NextRequest, path: string): NextResponse {
   return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
 }
 
-/** ai.rezlify.com: Rezlify AI, one page. Everything else is on the marketplace. */
+/** ai.rezlify.com: Rezlify AI and its help page. Everything else is on the marketplace. */
 function aiAddress(request: NextRequest, path: string): NextResponse {
   const { search } = request.nextUrl;
   if (isAsset(path)) return NextResponse.next();
   if (path === "/") return NextResponse.rewrite(new URL(`/rezai${search}`, request.url));
   if (path === "/rezai") return NextResponse.redirect(`${AI_ORIGIN}/${search}`, 307);
+  if (path === "/help") return NextResponse.rewrite(new URL(`/rezai/help${search}`, request.url));
+  if (path === "/rezai/help") return NextResponse.redirect(`${AI_ORIGIN}/help${search}`, 307);
   return NextResponse.redirect(`${MAIN_ORIGIN}${path}${search}`, 307);
 }
 

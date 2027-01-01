@@ -28,3 +28,9 @@ export function returnHref(page: "/login" | "/verify-email"): string {
   const here = window.location.hostname === AI_HOST ? window.location.href : `${window.location.pathname}${window.location.search}`;
   return mainHref(`${page}?next=${encodeURIComponent(here)}`);
 }
+
+/** In the browser: a page of Rezlify AI itself. Locally its pages live under /rezai. */
+export function aiHref(path: "/" | "/help"): string {
+  if (window.location.hostname === AI_HOST) return path;
+  return path === "/" ? "/rezai" : `/rezai${path}`;
+}

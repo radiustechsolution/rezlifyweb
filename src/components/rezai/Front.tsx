@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { signOut, type SessionUser } from "@/lib/session";
-import { mainHref } from "@/lib/ai-host";
+import { aiHref, mainHref } from "@/lib/ai-host";
 import type { RezList, RezProject } from "@/lib/rezai";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
@@ -200,6 +200,11 @@ export function Front(props: {
               ))}
               {projects.length === 0 && <li className="none">Nothing here yet.</li>}
             </ul>
+            {user && (
+              <a className="item" href={aiHref("/help")}>
+                Help
+              </a>
+            )}
             <a className="item" href={mainHref("/")}>
               Go to Rezlify
             </a>

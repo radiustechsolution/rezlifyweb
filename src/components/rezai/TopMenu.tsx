@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { mainHref } from "@/lib/ai-host";
+import { aiHref, mainHref } from "@/lib/ai-host";
 
 /** Each of these fills the message box with a request to start from. */
 export const FOR = [
@@ -19,7 +19,7 @@ const products = () => [
   ["Events", "Sell and check tickets.", "https://events.rezlify.com"],
   ["Meet", "Video calls in your browser.", "https://meet.rezlify.com"],
   ["Marketplace", "Buy, sell and hire.", mainHref("/")],
-  ["Help", "Answers to common questions.", mainHref("/help")],
+  ["Help", "Answers about Rezlify AI.", aiHref("/help")],
 ] as const;
 
 export { products };
@@ -49,7 +49,7 @@ export function TopMenu({ onPick }: { onPick: (ask: string) => void }) {
       <button aria-expanded={open === "more"} onClick={() => setOpen(open === "more" ? null : "more")}>
         More from Rezlify <i aria-hidden="true">&#8964;</i>
       </button>
-      <a href={mainHref("/help")}>Help</a>
+      <a href={aiHref("/help")}>Help</a>
 
       {open === "for" && (
         <div className="mega">
