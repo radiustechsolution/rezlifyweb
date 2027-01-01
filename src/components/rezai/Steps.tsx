@@ -44,7 +44,6 @@ export function LiveSteps({ project }: { project: RezProject }) {
         <span>{now}…</span>
       </div>
       <p className="wait">This usually takes a few minutes. You can leave this page and come back.</p>
-      <TellMe />
     </>
   );
 }
@@ -73,26 +72,37 @@ const KEY = "rzai_tell_me";
 // Android's browsers only allow notifications through a background worker, which this page does not have.
 const canNotify = () => typeof window !== "undefined" && "Notification" in window && !/Android/i.test(navigator.userAgent);
 
-function TellMe() {
+/** A card above the box while a website is being built, offering to send word when it is ready. */
+export function NotifyCard() {
   const [state, setState] = useState<"ask" | "on" | "no">(() => {
     if (!canNotify() || Notification.permission === "denied") return "no";
     return Notification.permission === "granted" && sessionStorage.getItem(KEY) ? "on" : "ask";
   });
-  if (state === "no") return null;
+  const [later, setLater] = useState(false);
+  if (state === "no" || later) return null;
   if (state === "on") return <p className="wait">We will tell you when it is ready, as long as this tab stays open.</p>;
   return (
-    <button
-      type="button"
-      className="tellme"
-      onClick={async () => {
-        const answer = await Notification.requestPermission();
-        if (answer !== "granted") return setState("no");
-        sessionStorage.setItem(KEY, "1");
-        setState("on");
-      }}
-    >
-      Tell me when it is ready
-    </button>
+    <div className="notify">
+      <b>Hear from us when it is ready</b>
+      <span>We send a notification while this tab stays open.</span>
+      <div>
+        <button
+          type="button"
+          className="ws-pill dark"
+          onClick={async () => {
+            const answer = await Notification.requestPermission();
+            if (answer !== "granted") return setState("no");
+            sessionStorage.setItem(KEY, "1");
+            setState("on");
+          }}
+        >
+          Turn on notifications
+        </button>
+        <button type="button" className="ws-pill" onClick={() => setLater(true)}>
+          Not now
+        </button>
+      </div>
+    </div>
   );
 }
 

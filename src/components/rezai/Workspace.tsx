@@ -8,11 +8,25 @@ import { Composer } from "./Composer";
 import { Emblem } from "./Emblem";
 import { Icon } from "./Icon";
 import { Tray, usePictures } from "./pictures";
+import { Answered, splitAnswers } from "./Questions";
 import { Reply } from "./Reply";
 import { SideMenu } from "./SideMenu";
-import { LiveSteps, useReadyNotice, Worked } from "./Steps";
+import { LiveSteps, NotifyCard, useReadyNotice, Worked } from "./Steps";
 import { Tools } from "./Tools";
 import { useAway } from "./useAway";
+
+/** The pictures used on the website, shown in the chat as they arrive. */
+function Photos({ urls }: { urls?: string[] }) {
+  if (!urls?.length) return null;
+  return (
+    <div className="shots">
+      {urls.map((url) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={url} src={url} alt="A picture on your website" loading="lazy" />
+      ))}
+    </div>
+  );
+}
 
 /** One website being made: a top bar, the chat beside what it looks like, and the side menu. */
 export function Workspace(props: {
@@ -23,6 +37,7 @@ export function Workspace(props: {
   note: React.ReactNode;
   onChange: (request: string, pictures: object) => Promise<boolean>;
   onUndo: () => void;
+  onStop: () => Promise<boolean>;
   onPublish: (name?: string) => Promise<boolean>;
   onNew: () => void;
   onOpen: (p: RezProject) => void;
@@ -60,6 +75,25 @@ export function Workspace(props: {
   }, [project.messages.length, project.pages.length, project.step, view, wide]);
 
   useReadyNotice(project);
+
+  // A change typed while building waits, and is sent when the build finishes.
+  const [queued, setQueued] = useState<{ text: string; body: object } | null>(null);
+  useEffect(() => {
+    if (!queued || working) return;
+    const next = queued;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setQueued(null);
+    if (project.status !== "ready") {
+      setText(next.text);
+      return;
+    }
+    void props.onChange(next.text, next.body).then((sent) => {
+      if (sent) pictures.clear();
+      else setText(next.text);
+    });
+    // Only the end of a build sends it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [working]);
 
   const site = project.site;
   const title = shortTitle(project.title);
@@ -211,15 +245,45 @@ export function Workspace(props: {
               <Fragment key={i}>
                 {/* What was done sits just above the words that say it is done. */}
                 {project.status === "ready" && i === project.messages.length - 1 && m.from === "ai" && <Worked project={project} />}
-                {m.from === "you" ? (
+                {m.from === "you" && i === 0 ? (
+                  <>
+                    <div className="msg me">{splitAnswers(m.text).said}</div>
+                    {splitAnswers(m.text).answered.map((a) => (
+                      <Answered key={a.ask} {...a} />
+                    ))}
+                  </>
+                ) : m.from === "you" ? (
                   <div className="msg me">{m.text}</div>
+                ) : m.kind === "plan" ? (
+                  <div className="msg">{m.text}</div>
                 ) : (
+                  <>
+                    {i === lastReply && !working && <Photos urls={project.photos} />}
                   <Reply message={m} busy={working || props.busy} onUndo={i === lastReply && m.version === project.version && project.can_undo ? props.onUndo : undefined} />
+                  </>
                 )}
               </Fragment>
             ))}
             {project.status === "failed" && project.error && project.messages.at(-1)?.text !== project.error && <div className="msg">{project.error}</div>}
             {working && <LiveSteps project={project} />}
+            {working && <Photos urls={project.photos} />}
+            {queued && (
+              <div className="queued">
+                <div className="msg me">{queued.text}</div>
+                <small>
+                  I will do this when the build finishes. Keep this page open.{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setText(queued.text);
+                      setQueued(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </small>
+              </div>
+            )}
             {!working && preview && (
               <div className="ws-card">
                 <span>
@@ -272,14 +336,27 @@ export function Workspace(props: {
                 )}
               </div>
             )}
+            {working && <NotifyCard />}
             <Composer
               value={text}
               onValue={setText}
-              disabled={working || props.busy || pictures.uploading}
-              placeholder={working ? "One moment, still building" : pictures.pictures.length ? "Say what to do with them" : project.version ? "Ask for a change" : "Describe your website"}
+              disabled={props.busy || pictures.uploading || !!queued}
+              onStop={
+                working
+                  ? () => {
+                      if (window.confirm("Stop this build? If it has already started, it still counts as one of your builds.")) void props.onStop();
+                    }
+                  : undefined
+              }
+              placeholder={working ? "Send a follow-up" : pictures.pictures.length ? "Say what to do with them" : project.version ? "Ask for a change" : "Describe your website"}
               tray={<Tray pictures={pictures} />}
               tools={<Tools guest={false} text={text} pictures={pictures} onText={setText} onSignIn={() => {}} />}
               onSubmit={async () => {
+                if (working) {
+                  setQueued({ text: text.trim(), body: pictures.body() });
+                  setText("");
+                  return;
+                }
                 if (await props.onChange(text.trim(), pictures.body())) {
                   setText("");
                   pictures.clear();

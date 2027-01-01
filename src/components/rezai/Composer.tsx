@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** The box people write in. With `tools`, it has a second row of buttons under the text. */
-export function Composer({ value, onValue, onSubmit, disabled, placeholder, tools, tray }: { value: string; onValue: (v: string) => void; onSubmit: () => void; disabled: boolean; placeholder: string; tools?: React.ReactNode; tray?: React.ReactNode }) {
+export function Composer({ value, onValue, onSubmit, disabled, placeholder, tools, tray, onStop }: { value: string; onValue: (v: string) => void; onSubmit: () => void; disabled: boolean; placeholder: string; tools?: React.ReactNode; tray?: React.ReactNode; onStop?: () => void }) {
   const box = useRef<HTMLTextAreaElement>(null);
   // Grow with what is typed, up to a few lines.
   useEffect(() => {
@@ -14,9 +14,19 @@ export function Composer({ value, onValue, onSubmit, disabled, placeholder, tool
   }, [value]);
 
   const send = (
-    <button className="send" aria-label="Send" disabled={disabled}>
-      &#8593;
-    </button>
+    <>
+      {/* While something is being built, the round button stops it. Send comes back once they type. */}
+      {onStop && (
+        <button type="button" className="send stop" aria-label="Stop building" title="Stop building" onClick={onStop}>
+          <i />
+        </button>
+      )}
+      {(!onStop || value.trim()) && (
+        <button className="send" aria-label="Send" disabled={disabled}>
+          &#8593;
+        </button>
+      )}
+    </>
   );
 
   return (

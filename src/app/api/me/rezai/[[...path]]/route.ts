@@ -11,7 +11,7 @@ const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
   GET: new RegExp(`^(|/profile|/${ID})$`),
   PUT: /^\/profile$/,
-  POST: new RegExp(`^(|/pictures|/${ID}/(changes|undo|publish)|/top-ups|/top-ups/AI-[A-Z0-9]{12}/check)$`),
+  POST: new RegExp(`^(|/pictures|/${ID}/(changes|undo|stop|publish)|/top-ups|/top-ups/AI-[A-Z0-9]{12}/check)$`),
   DELETE: new RegExp(`^/${ID}$`),
 };
 

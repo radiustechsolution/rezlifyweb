@@ -8,7 +8,7 @@ import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
 import { rez, RezError, shortTitle, type RezList, type RezOffer, type RezProfile, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Front } from "./Front";
-import { Tray, usePictures } from "./pictures";
+import { usePictures } from "./pictures";
 import { confirmPayment, PayBox } from "./PayBox";
 import { Questions } from "./Questions";
 import { SignIn } from "./SignIn";
@@ -306,8 +306,7 @@ export function RezAi() {
       {screen === "ask" && status === "authenticated" && (
           <Questions
             request={text.trim()}
-            look={pictures.hasLook}
-            added={<Tray pictures={pictures} />}
+            pictures={pictures}
             busy={sending || pictures.uploading}
             note={note}
             onBack={() => {
@@ -336,6 +335,7 @@ export function RezAi() {
             note={note}
             onChange={(request, added) => send(`/${project.id}/changes`, { request, ...added })}
             onUndo={() => send(`/${project.id}/undo`)}
+            onStop={() => send(`/${project.id}/stop`)}
             onPublish={(name) => send(`/${project.id}/publish`, name ? { name } : {})}
             onNew={() => {
               void refreshList();

@@ -6,7 +6,9 @@ export type RezProject = {
   status: "working" | "ready" | "failed";
   step: "design" | "pages" | "photos" | null;
   pages: { file: string; done: boolean }[];
-  messages: { from: "you" | "ai"; text: string; at?: string; label?: string; version?: number }[];
+  messages: { from: "you" | "ai"; text: string; at?: string; label?: string; version?: number; kind?: "plan" }[];
+  /** Pictures on the website, or arriving for the one being built. */
+  photos?: string[];
   /** Every page of the version on show, the home page first. */
   site_pages?: string[];
   error: string | null;

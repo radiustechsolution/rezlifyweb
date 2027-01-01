@@ -266,7 +266,6 @@
 .rzai .pop > button.pick:not(.plain) { display: grid; grid-template-columns: 24px 1fr; column-gap: 8px; align-items: center; }
 .rzai .pop > button.pick svg { grid-row: span 2; color: var(--text); }
 .rzai .pop > button.pick span { top: 0; }
-.rzai .ask .tray { align-self: flex-end; flex: none; padding: 0; justify-content: flex-end; }
 
 /* the builder: replies, page picker, publish bar */
 .rzai .reply { flex: none; display: flex; flex-direction: column; gap: 4px; }
@@ -288,6 +287,31 @@
 .rzai .ws-dock .composer.tall textarea { min-height: 40px; }
 .rzai .ws-dock .spot .pop { top: auto; bottom: 48px; }
 
+/* while a website is being built: the chat alone, in the middle */
+.rzai .ws.first .ws-view { display: none; }
+.rzai .ws.first .ws-chat { width: 100%; max-width: 760px; margin: 0 auto; display: flex; }
+.rzai .ws.first .ws-log > :first-child { margin-top: auto; }
+.rzai .ws.first .msg.me { align-self: flex-end; }
+.rzai .ask .brandname { font-size: 15px; }
+.rzai .ask .tray { justify-content: flex-end; padding: 0; }
+.rzai .ask .qcard { box-shadow: 0 10px 30px rgba(10,60,80,.12); }
+.rzai .answered { align-self: flex-start; min-width: 220px; max-width: 88%; display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow-wrap: anywhere; }
+.rzai .answered small { font-size: 12px; color: var(--mute); }
+.rzai .answered span { font-size: 14px; }
+.rzai .shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 420px; }
+.rzai .shots img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--soft); }
+.rzai .notify { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); font-size: 13.5px; }
+.rzai .notify span { font-size: 12.5px; color: var(--mute); }
+.rzai .notify div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rzai .notify .ws-pill { height: 32px; font-size: 13px; }
+.rzai .send.stop { display: grid; place-items: center; }
+.rzai .send.stop i { width: 13px; height: 13px; border-radius: 3px; background: var(--on-strong); }
+.rzai .front .composer .send.stop:disabled { display: grid; }
+.rzai .queued { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.rzai .queued small { font-size: 12px; color: var(--mute); }
+.rzai .queued button { border: 0; background: none; padding: 0; text-decoration: underline; color: inherit; font-size: 12px; }
+@media (max-height: 640px) { .rzai .ask .ws-dock { display: none; } }
+
 /* Christmas */
 .rzai .flakes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .rzai .flakes span { position: absolute; top: -30px; color: #fff; text-shadow: 0 0 3px rgba(90,130,200,.55); animation: rz-flake linear infinite; }
@@ -301,10 +325,6 @@
 @media (max-width: 820px) { .rzai .links { display: none; } .rzai .icon.narrow { display: grid; } }
 @media (max-width: 420px) { .rzai .top { padding-left: 8px; padding-right: 10px; gap: 4px; } .rzai .plain { padding: 0 12px; font-size: 13px; } .rzai .brandname { font-size: 14.5px; } }
 /* questions before a build */
-.rzai .ask { position: absolute; inset: 0; overflow: auto; background: var(--bg2); display: flex; padding: 20px 14px; }
-.rzai .ask .hills { position: fixed; }
-.rzai .askin { position: relative; margin: auto; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
-.rzai .yours { align-self: flex-end; max-width: 88%; max-height: 84px; flex: none; overflow: auto; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px 18px 4px 18px; padding: 10px 15px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rzai .qcard { flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 18px 50px rgba(10,60,80,.18); animation: rz-rise .35s both; }
 .rzai .qhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
 .rzai .qhead h1 { font-size: 18px; font-weight: 650; margin: 0; }
