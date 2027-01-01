@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { refreshSession, useSession, useSessionStatus } from "@/lib/session";
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { mainHref, returnHref } from "@/lib/ai-host";
 import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
-import { rez, RezError, stepName, type RezList, type RezProject } from "@/lib/rezai";
+import { rez, RezError, type RezList, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Composer } from "./Composer";
 import { Front } from "./Front";
 import { SignIn } from "./SignIn";
+import { LiveSteps, useReadyNotice, Worked } from "./Steps";
 import { useTabDot } from "./useTabDot";
 import "./rezai.css";
 
@@ -252,6 +253,8 @@ function Workspace(props: {
     chat.current?.scrollTo({ top: chat.current.scrollHeight });
   }, [project.messages.length, project.pages.length, project.step]);
 
+  useReadyNotice(project);
+
   const site = project.site;
   const publishLabel = !site ? "Publish" : project.unpublished_changes || site.status === "taken_down" ? "Update live site" : "Published";
 
@@ -288,35 +291,17 @@ function Workspace(props: {
         </div>
       </header>
 
-      <div className="body">
+      <div className={project.preview_url ? "body" : "body first"}>
         <aside ref={chat} aria-live="polite">
           {project.messages.map((m, i) => (
-            <div key={i} className={m.from === "you" ? "msg me" : "msg"}>
-              {m.text}
-            </div>
+            <Fragment key={i}>
+              {/* What was done sits just above the words that say it is done. */}
+              {project.status === "ready" && i === project.messages.length - 1 && m.from === "ai" && <Worked project={project} />}
+              <div className={m.from === "you" ? "msg me" : "msg"}>{m.text}</div>
+            </Fragment>
           ))}
           {project.status === "failed" && project.error && project.messages.at(-1)?.text !== project.error && <div className="msg">{project.error}</div>}
-          {working && (
-            <>
-              <div className={project.pages.length ? "step ok" : "step"}>
-                <i />
-                Choosing the design
-              </div>
-              {project.pages.map((p) => (
-                <div key={p.file} className={p.done ? "step ok" : "step"}>
-                  <i />
-                  {stepName(p.file)}
-                </div>
-              ))}
-              {project.step === "photos" && (
-                <div className="step">
-                  <i />
-                  Adding photos
-                </div>
-              )}
-              <p className="wait">This takes about three minutes. You can leave this page and come back.</p>
-            </>
-          )}
+          {working && <LiveSteps project={project} />}
         </aside>
 
         <main>
@@ -347,7 +332,7 @@ function Workspace(props: {
             value={text}
             onValue={setText}
             disabled={working || props.busy}
-            placeholder={project.version ? "Ask for a change" : "Describe your website"}
+            placeholder={working ? "One moment, still building" : project.version ? "Ask for a change" : "Describe your website"}
             onSubmit={async () => {
               if (await props.onChange(text.trim())) setText("");
             }}

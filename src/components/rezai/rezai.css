@@ -50,9 +50,17 @@
 .rzai aside { width: 320px; flex: none; border-right: 1px solid var(--line); padding: 20px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
 .rzai .msg { font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rzai .me { align-self: flex-end; background: #eef1f1; padding: 11px 15px; border-radius: 16px 16px 4px 16px; }
-.rzai .step { display: flex; align-items: center; gap: 11px; font-size: 14px; color: var(--mute); }
-.rzai .step i { width: 10px; height: 10px; border-radius: 50%; background: var(--ring); animation: rz-spin 1.2s linear infinite, rz-pulse 1.2s infinite; flex: none; }
-.rzai .step.ok { color: var(--text); } .rzai .step.ok i { animation: none; background: var(--mint); }
+.rzai .did { flex: none; font-size: 14px; color: var(--mute); }
+.rzai .did summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.rzai .did summary::-webkit-details-marker { display: none; }
+.rzai .did summary::after { content: "\203A"; font-size: 17px; line-height: 1; transition: transform .2s; }
+.rzai .did[open] summary::after { transform: rotate(90deg); }
+.rzai .did p, .rzai .did ul { margin: 6px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); font-size: 13px; list-style: none; }
+.rzai .did li span { opacity: .65; margin-left: 4px; }
+.rzai .now { flex: none; display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.rzai .now i { width: 10px; height: 10px; border-radius: 50%; background: var(--ring); animation: rz-spin 1.2s linear infinite, rz-pulse 1.2s infinite; flex: none; }
+.rzai .now span { background: linear-gradient(90deg, #667070 30%, #151818 50%, #667070 70%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rz-flow 2.4s linear infinite; }
+.rzai .tellme { align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; flex: none; }
 .rzai .wait { font-size: 12px; color: var(--mute); }
 .rzai main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
 .rzai .frame { flex: 1; min-height: 0; width: 100%; position: relative; isolation: isolate; }
@@ -73,6 +81,13 @@
   .rzai aside { width: 100%; max-height: 32%; border-right: 0; border-bottom: 1px solid var(--line); }
   .rzai .title, .rzai .brand span { display: none; }
   .rzai main { padding: 10px; }
+}
+
+@media (max-width: 760px) {
+  /* Before there is anything to look at, the steps get the whole screen. */
+  .rzai .body.first aside { flex: 1; max-height: none; border-bottom: 0; }
+  .rzai .body.first main { flex: none; }
+  .rzai .body.first .frame { display: none; }
 }
 
 /* front page */
