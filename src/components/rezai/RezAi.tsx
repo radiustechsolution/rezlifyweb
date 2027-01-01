@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { refreshSession, useSession, useSessionStatus } from "@/lib/session";
+import { refreshSession, useSession, useSessionStatus, signOut } from "@/lib/session";
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { returnHref } from "@/lib/ai-host";
 import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
@@ -239,6 +239,12 @@ export function RezAi() {
             }
             onSend={ask}
             onAuth={showAuth}
+          onSwitch={async () => {
+            // Google would otherwise sign the same person straight back in.
+            (window.google?.accounts.id as { disableAutoSelect?: () => void } | undefined)?.disableAutoSelect?.();
+            await signOut();
+            showAuth("signin");
+          }}
             onOpen={open}
             onDelete={remove}
           />

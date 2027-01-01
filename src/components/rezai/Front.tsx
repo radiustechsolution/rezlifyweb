@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { SessionUser } from "@/lib/session";
 import type { RezList, RezProject } from "@/lib/rezai";
+import { AccountMenu } from "./AccountMenu";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
 import { Flakes, inSeason, OnTheBox } from "./Season";
@@ -59,6 +60,7 @@ export function Front(props: {
   note: React.ReactNode;
   onSend: () => void;
   onAuth: (mode: "signin" | "signup") => void;
+  onSwitch: () => void;
   onOpen: (p: RezProject) => void;
   onDelete: (p: RezProject) => void;
 }) {
@@ -100,9 +102,7 @@ export function Front(props: {
         <TopMenu onPick={props.onText} />
         <div className="side">
           {user ? (
-            <span className="avatar" title={user.name}>
-              {user.name.slice(0, 1).toUpperCase()}
-            </span>
+            <AccountMenu user={user} onWebsites={() => setMenu(true)} onSwitch={props.onSwitch} />
           ) : (
             <>
               <button className="plain" onClick={() => props.onAuth("signin")}>
