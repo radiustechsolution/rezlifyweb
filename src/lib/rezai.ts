@@ -56,3 +56,8 @@ export function stepName(file: string): string {
   if (file.endsWith(".js")) return "Adding the finishing touches";
   return `Writing ${file}`;
 }
+
+/** A website's name for lists and the top bar: the request, without the answers added under it. */
+export function shortTitle(title: string): string {
+  return title.split(/\s(?:Look and feel|Colour|Main thing visitors should do|Size|Name and contact details)\b/)[0].replace(/[\s:,…]+$/, "") || title;
+}

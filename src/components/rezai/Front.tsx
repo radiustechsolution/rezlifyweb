@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { signOut, type SessionUser } from "@/lib/session";
-import { aiHref, mainHref } from "@/lib/ai-host";
+import type { SessionUser } from "@/lib/session";
 import type { RezList, RezProject } from "@/lib/rezai";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
 import { Flakes, inSeason, OnTheBox } from "./Season";
+import { SideMenu } from "./SideMenu";
 import { Tools } from "./Tools";
 import { FOR, products, TopMenu } from "./TopMenu";
 
@@ -67,7 +67,6 @@ export function Front(props: {
   const placeholder = useTypedIdeas();
   // This page only draws in the browser, so today's date is the visitor's own.
   const [festive] = useState(() => inSeason());
-  const projects = props.list?.projects ?? [];
 
   useEffect(() => {
     if (!menu) return;
@@ -146,12 +145,12 @@ export function Front(props: {
         )}
       </div>
 
-      {menu && (
+      {menu && user && <SideMenu user={user} list={props.list} onClose={() => setMenu(false)} onNew={() => props.onText("")} onOpen={props.onOpen} onDelete={props.onDelete} />}
+      {menu && !user && (
         <>
           <div className="scrim" onClick={() => setMenu(false)} />
           <nav className="drawer" aria-label="Menu">
             {brand}
-            {!user && (
               <div className="scroll">
                 <h2>Made for</h2>
                 {FOR.map(([name, , ask]) => (
@@ -173,52 +172,6 @@ export function Front(props: {
                   </a>
                 ))}
               </div>
-            )}
-            {user && (
-              <>
-            <button
-              className="item"
-              onClick={() => {
-                setMenu(false);
-                props.onText("");
-              }}
-            >
-              New website
-            </button>
-            <h2>My websites</h2>
-            <ul>
-              {projects.map((p) => (
-                <li key={p.id}>
-                  <button className="open" onClick={() => props.onOpen(p)}>
-                    <b>{p.title}</b>
-                    <span>{p.status === "working" ? "Being built" : p.site ? p.site.url.replace("https://", "") : "Not published"}</span>
-                  </button>
-                  <button className="remove" aria-label={`Delete ${p.title}`} onClick={() => props.onDelete(p)}>
-                    Delete
-                  </button>
-                </li>
-              ))}
-              {projects.length === 0 && <li className="none">Nothing here yet.</li>}
-            </ul>
-            {user && (
-              <a className="item" href={aiHref("/help")}>
-                Help
-              </a>
-            )}
-            <a className="item" href={mainHref("/")}>
-              Go to Rezlify
-            </a>
-            <button
-              className="item"
-              onClick={() => {
-                setMenu(false);
-                void signOut();
-              }}
-            >
-              Sign out
-            </button>
-              </>
-            )}
           </nav>
         </>
       )}
