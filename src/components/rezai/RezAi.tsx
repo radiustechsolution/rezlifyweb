@@ -9,6 +9,7 @@ import { rez, RezError, type RezList, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Composer } from "./Composer";
 import { Front } from "./Front";
+import { Questions } from "./Questions";
 import { SignIn } from "./SignIn";
 import { LiveSteps, useReadyNotice, Worked } from "./Steps";
 import { useTabDot } from "./useTabDot";
@@ -20,7 +21,7 @@ type Problem = { message: string; code?: string } | null;
 export function RezAi() {
   const status = useSessionStatus();
   const user = useSession();
-  const [screen, setScreen] = useState<"loading" | "front" | "auth" | "work">("loading");
+  const [screen, setScreen] = useState<"loading" | "front" | "auth" | "ask" | "work">("loading");
   const [list, setList] = useState<RezList | null>(null);
   const [project, setProject] = useState<RezProject | null>(null);
   const [problem, setProblem] = useState<Problem>(null);
@@ -28,7 +29,6 @@ export function RezAi() {
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   // What is typed on the front page. It survives signing in, and a trip to confirm an email.
   const [text, setText] = useState("");
-  const started = useRef(false);
 
   const fail = useCallback((e: unknown) => {
     // Signed out somewhere else: find that out, and the page shows sign-in.
@@ -83,15 +83,10 @@ export function RezAi() {
       return;
     }
     void refreshList();
-    // Asked for before signing in: start it now.
+    // Asked for before signing in: carry on with it.
     if (waiting) {
       setText(waiting);
-      setScreen("front");
-      if (verified && !started.current) {
-        started.current = true;
-        dropPending();
-        void send("", { request: waiting }).then((ok) => ok && setText(""));
-      }
+      setScreen(verified ? "ask" : "front");
       return;
     }
     const wanted = new URLSearchParams(window.location.search).get("p");
@@ -100,7 +95,7 @@ export function RezAi() {
     } else {
       setScreen("front");
     }
-  }, [status, verified, open, refreshList, send]);
+  }, [status, verified, open, refreshList]);
 
   const ask = async () => {
     const request = text.trim();
@@ -114,9 +109,13 @@ export function RezAi() {
     } else if (!verified) {
       savePending(request);
       window.location.assign(returnHref("/verify-email"));
-    } else if (await send("", { request })) {
-      dropPending();
-      setText("");
+    } else if (list && (list.left_today < 1 || list.projects.some((p) => p.status === "working"))) {
+      // It cannot start now: say why at once, before any questions.
+      void send("", { request });
+    } else {
+      savePending(request);
+      setProblem(null);
+      setScreen("ask");
     }
   };
 
@@ -209,6 +208,26 @@ export function RezAi() {
       {screen === "front" && status === "guest" && <GoogleOneTap />}
 
       {screen === "auth" && status !== "authenticated" && <SignIn mode={mode} waiting={Boolean(text.trim())} onMode={setMode} onBack={() => setScreen("front")} />}
+
+      {screen === "ask" && status === "authenticated" && (
+        <Questions
+          request={text.trim()}
+          busy={sending}
+          note={note}
+          onBack={() => {
+            dropPending();
+            setProblem(null);
+            setScreen("front");
+          }}
+          onBuild={async (request) => {
+            if (await send("", { request })) {
+              dropPending();
+              setText("");
+              void refreshList();
+            }
+          }}
+        />
+      )}
 
       {screen === "work" && project && (
         <Workspace

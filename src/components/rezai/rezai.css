@@ -221,6 +221,27 @@
 .rzai .drawer a.item { display: block; }
 @media (max-width: 820px) { .rzai .links { display: none; } .rzai .icon.narrow { display: grid; } }
 @media (max-width: 420px) { .rzai .top { padding-left: 8px; padding-right: 10px; gap: 4px; } .rzai .plain { padding: 0 12px; font-size: 13px; } .rzai .brandname { font-size: 14.5px; } .rzai .spot.end .pop.card { right: -60px; } }
+/* questions before a build */
+.rzai .ask { position: absolute; inset: 0; overflow: auto; background: #f6f8f8; display: flex; padding: 20px 14px; }
+.rzai .ask .hills { position: fixed; }
+.rzai .askin { position: relative; margin: auto; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+.rzai .yours { align-self: flex-end; max-width: 88%; max-height: 84px; flex: none; overflow: auto; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 18px 18px 4px 18px; padding: 10px 15px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rzai .qcard { flex: none; background: #fff; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 18px 50px rgba(10,60,80,.18); animation: rz-rise .35s both; }
+.rzai .qhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.rzai .qhead h1 { font-size: 18px; font-weight: 650; margin: 0; }
+.rzai .qhead span { flex: none; font-size: 12px; color: var(--mute); background: #f0f3f3; border-radius: 999px; padding: 3px 10px; }
+.rzai .qbody { padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.rzai .qopt { display: flex; gap: 12px; align-items: flex-start; padding: 9px 12px; border-radius: 14px; cursor: pointer; }
+.rzai .qopt:hover, .rzai .qopt:has(:checked) { background: #f0f3f3; }
+.rzai .qopt input { width: 17px; height: 17px; margin: 3px 0 0; accent-color: #0a7a55; flex: none; }
+.rzai .qopt b { display: block; font-size: 14.5px; font-weight: 650; }
+.rzai .qopt em { font-style: normal; font-size: 10.5px; font-weight: 600; color: #0a7a55; background: rgba(29,207,159,.16); border-radius: 6px; padding: 2px 7px; margin-left: 8px; }
+.rzai .qopt small { display: block; font-size: 13px; color: var(--mute); }
+.rzai .qown { width: 100%; height: 44px; margin-top: 6px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--text); padding: 0 18px; font-size: 16px; }
+.rzai .ask .problem { padding: 0 16px 6px; margin: 0; }
+.rzai .qfoot { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.rzai .qfoot .push { margin-left: auto; }
+
 /* help page */
 .rzai .help { position: absolute; inset: 0; overflow: auto; }
 .rzai .help .helphead { position: relative; overflow: hidden; background: #f6f8f8; padding-bottom: 72px; }
