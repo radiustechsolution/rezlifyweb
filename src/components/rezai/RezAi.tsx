@@ -6,6 +6,7 @@ import { mainHref, returnHref } from "@/lib/ai-host";
 import { rez, RezError, stepName, type RezList, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Illustration, KINDS } from "./kinds";
+import { useTabDot } from "./useTabDot";
 import "./rezai.css";
 
 const SEEN = "rzai_welcomed";
@@ -64,6 +65,7 @@ export function RezAi() {
   // While a website is being built, ask how far it has got.
   const working = project?.status === "working";
   const id = project?.id;
+  useTabDot(working);
   useEffect(() => {
     if (!working || !id) return;
     let stopped = false;
