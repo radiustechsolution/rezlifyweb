@@ -58,8 +58,8 @@
 .rzai .tellme { align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 13px; flex: none; }
 .rzai .wait { font-size: 12px; color: var(--mute); }
 .rzai .frame { flex: 1; min-height: 0; width: 100%; position: relative; isolation: isolate; }
-.rzai .frame::before { content: ""; position: absolute; inset: -6px; border-radius: 22px; background: var(--ring); filter: blur(32px); opacity: .16; z-index: -1; animation: rz-spin 8s linear infinite; }
-.rzai .win { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
+.rzai .frame::before { content: ""; position: absolute; pointer-events: none; inset: -6px; border-radius: 22px; background: var(--ring); filter: blur(32px); opacity: .16; z-index: -1; animation: rz-spin 8s linear infinite; }
+.rzai .win { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 1px 2px rgba(10,40,60,.05), 0 10px 30px rgba(10,40,60,.06); }
 .rzai iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 .rzai .waiting { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 72px; font-size: 14px; color: var(--mute); text-align: center; padding: 16px; }
 .rzai .veil { position: fixed; inset: 0; background: rgba(10,20,20,.45); display: grid; place-items: center; padding: 16px; z-index: 5; }
@@ -71,7 +71,7 @@
 .rzai .address input { flex: 1; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 12px; font-size: 16px; }
 /* the screen where a website is made */
 .rzai .ws { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg2); animation: rz-rise .35s both; }
-.rzai .ws-bar { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 10px; background: var(--card); border-bottom: 1px solid var(--line); position: relative; z-index: 4; }
+.rzai .ws-bar { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 10px; position: relative; z-index: 4; }
 .rzai .ws-group { display: flex; align-items: center; gap: 4px; }
 .rzai .ws-start { min-width: 0; flex: 1; }
 .rzai .ws-end { flex: none; gap: 6px; margin-left: auto; }
@@ -155,7 +155,7 @@
 .rzai .ws-pop > button:disabled { opacity: .5; }
 .rzai .ws-pop p { font-size: 12.5px; color: var(--mute); padding: 6px 10px; margin: 0; }
 .rzai .ws-body { flex: 1; min-height: 0; display: flex; }
-.rzai .ws-chat { width: 380px; flex: none; min-height: 0; display: flex; flex-direction: column; }
+.rzai .ws-chat { width: clamp(300px, var(--chat, 380px), max(300px, min(640px, 100vw - 420px))); flex: none; min-height: 0; display: flex; flex-direction: column; }
 .rzai .ws-log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px; }
 .rzai .ws-log > * { flex: none; }
 .rzai .ws-dock { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 12px 12px; }
@@ -164,13 +164,31 @@
 .rzai .ws-card b, .rzai .ws-card small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rzai .ws-card b { font-size: 14px; }
 .rzai .ws-card small { font-size: 12px; color: var(--mute); }
-.rzai .ws-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 12px 12px 0; }
+.rzai .ws-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 12px 12px 0; }
+.rzai .ws-stage { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rzai .ws-stage.off { flex: none; }
+.rzai .ws-aside { display: contents; }
+.rzai .sizer { display: none; flex: none; width: 10px; position: relative; z-index: 2; cursor: col-resize; touch-action: none; }
+.rzai .sizer::after { content: ""; position: absolute; left: 3px; top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 4px; background: var(--line); transition: background .15s, height .15s; }
+.rzai .sizer:hover::after, .rzai .sizer:focus-visible::after, .rzai .ws.sizing .sizer:active::after { height: 72px; background: var(--mute); }
+.rzai .sizer:focus-visible { outline: none; }
+.rzai .ws.sizing { cursor: col-resize; user-select: none; }
+.rzai .ws.sizing iframe { pointer-events: none; }
+@media (min-width: 761px) { .rzai .ws-body > .sizer { display: block; } .rzai .ws.wide .ws-body > .sizer, .rzai .ws.first .ws-body > .sizer { display: none; } }
+@media (min-width: 1100px) {
+  .rzai .ws-stage { flex-direction: row; align-items: stretch; gap: 0; }
+  .rzai .ws-stage > .frame { min-width: 0; }
+  .rzai .ws-stage > .sizer { display: block; }
+  .rzai .ws-aside { display: flex; flex-direction: column; flex: none; min-height: 0; overflow: auto; width: clamp(260px, var(--side, 320px), max(260px, min(460px, 100vw - var(--chat, 380px) - 440px))); background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+  .rzai .ws-aside .edit-panel { max-width: none; border: 0; border-radius: 0; background: none; padding: 16px; }
+  .rzai .ws-aside .edit-panel.hint { flex-direction: column; align-items: stretch; }
+}
 .rzai .ws.wide .ws-chat { display: none; }
 .rzai .ws.wide .ws-view { padding-left: 12px; }
 .rzai .win.small { left: 50%; right: auto; width: min(390px, 100%); transform: translateX(-50%); }
 .rzai .ws-touch { display: none; }
 .rzai .dialog .actions button { height: 40px; }
-@media (min-width: 761px) { .rzai .ws-mid { margin-right: auto; } .rzai .ws-start { flex: 0 1 auto; width: 370px; } }
+@media (min-width: 761px) { .rzai .ws-mid { margin-right: auto; } .rzai .ws-start { flex: 0 1 auto; width: min(var(--chat, 380px) - 10px, max(290px, 100vw - 900px)); } }
 @media (max-width: 760px) {
   .rzai .ws-desk { display: none; }
   .rzai button.ws-icon.ws-touch { display: grid; }

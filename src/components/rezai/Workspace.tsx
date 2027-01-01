@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { SessionUser } from "@/lib/session";
 import { returnHref } from "@/lib/ai-host";
@@ -9,6 +9,7 @@ import { AskPanel, Code, Toolbar, type Note, type Tool } from "./Canvas";
 import { Composer } from "./Composer";
 import { EditPanel, usePicked, type Edit } from "./Edit";
 import { Emblem } from "./Emblem";
+import { Resize, useWidth } from "./Resize";
 import { Icon } from "./Icon";
 import { Inbox } from "./Inbox";
 import { Tray, usePictures } from "./pictures";
@@ -73,6 +74,8 @@ export function Workspace(props: {
   const [copied, setCopied] = useState(false);
   // On a phone only one of the two is on screen.
   const [view, setView] = useState<"chat" | "see">("chat");
+  const [chatWidth, setChatWidth] = useWidth("rz_chat_width", 380);
+  const [sideWidth, setSideWidth] = useWidth("rz_side_width", 320);
   // On a computer the chat can be put away.
   const [wide, setWide] = useState(false);
   const [small, setSmall] = useState(false);
@@ -162,7 +165,7 @@ export function Workspace(props: {
   const publishLabel = !site ? "Publish" : project.unpublished_changes || site.status === "taken_down" ? "Update live site" : "Published";
 
   return (
-    <section className={`ws ${preview ? "" : "first"} ${view === "see" && preview ? "see" : ""} ${wide && preview ? "wide" : ""}`}>
+    <section className={`ws ${preview ? "" : "first"} ${view === "see" && preview ? "see" : ""} ${wide && preview ? "wide" : ""}`} style={{ "--chat": `${chatWidth}px`, "--side": `${sideWidth}px` } as CSSProperties}>
       <div className="ws-bar">
         <div className="ws-group ws-start">
           <button className="ws-icon" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
@@ -509,6 +512,7 @@ export function Workspace(props: {
           </div>
         </div>
 
+        <Resize label="Chat width" panel="before" min={300} usual={380} max={() => Math.min(640, window.innerWidth - 420)} onWidth={setChatWidth} />
         <div className="ws-view">
           {view === "see" && props.note}
           {screen === "code" && preview && <Code project={project.id} version={project.version} />}
@@ -529,6 +533,7 @@ export function Workspace(props: {
               </ul>
             </div>
           )}
+          <div className={screen === "preview" || !preview ? "ws-stage" : "ws-stage off"}>
           <div className={screen === "preview" || !preview ? "frame" : "frame off"}>
             <div className={small ? "win small" : "win"}>
               {preview ? (
@@ -543,40 +548,48 @@ export function Workspace(props: {
             </div>
             {preview && !working && <Toolbar tool={tool} notes={notes.length} onTool={take} />}
           </div>
-          {tool && tool !== "text" && (
-            <AskPanel
-              key={`${tool}-${shown}`}
-              tool={tool}
-              page={shown}
-              frame={frame}
-              sketch={(canvas) => sketchBox && createPortal(canvas, sketchBox)}
-              busy={props.busy}
-              notes={notes}
-              onNotes={setNotes}
-              onSend={ask}
-              onDone={() => take(null)}
-            />
+          {((tool && tool !== "text") || editing) && (
+            <>
+              <Resize label="Side panel width" panel="after" min={260} usual={320} max={() => Math.max(260, Math.min(460, window.innerWidth - chatWidth - 440))} onWidth={setSideWidth} />
+              <div className="ws-aside">
+                {tool && tool !== "text" && (
+                  <AskPanel
+                    key={`${tool}-${shown}`}
+                    tool={tool}
+                    page={shown}
+                    frame={frame}
+                    sketch={(canvas) => sketchBox && createPortal(canvas, sketchBox)}
+                    busy={props.busy}
+                    notes={notes}
+                    onNotes={setNotes}
+                    onSend={ask}
+                    onDone={() => take(null)}
+                  />
+                )}
+                {editing && (
+                  <EditPanel
+                    page={shown}
+                    pages={pages.length}
+                    picked={picks.picked}
+                    missed={picks.missed}
+                    busy={props.busy}
+                    onSave={async (change, value) => {
+                      if (!(await props.onEdit(change))) return false;
+                      tell({ rz: "set", kind: change.kind, index: change.index, value });
+                      picks.reset();
+                      return true;
+                    }}
+                    onCancel={() => {
+                      tell({ rz: "clear" });
+                      picks.reset();
+                    }}
+                    onDone={() => take(null)}
+                  />
+                )}
+              </div>
+            </>
           )}
-          {editing && (
-            <EditPanel
-              page={shown}
-              pages={pages.length}
-              picked={picks.picked}
-              missed={picks.missed}
-              busy={props.busy}
-              onSave={async (change, value) => {
-                if (!(await props.onEdit(change))) return false;
-                tell({ rz: "set", kind: change.kind, index: change.index, value });
-                picks.reset();
-                return true;
-              }}
-              onCancel={() => {
-                tell({ rz: "clear" });
-                picks.reset();
-              }}
-              onDone={() => take(null)}
-            />
-          )}
+          </div>
         </div>
       </div>
 
