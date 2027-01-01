@@ -61,3 +61,6 @@ export function stepName(file: string): string {
 export function shortTitle(title: string): string {
   return title.split(/\s(?:Look and feel|Colour|Main thing visitors should do|Size|Name and contact details)\b/)[0].replace(/[\s:,…]+$/, "") || title;
 }
+
+/** What a person chose when they first arrived. `done` is false until the setup screens are finished. */
+export type RezProfile = { done: boolean; theme: "light" | "dark"; news: boolean; role: string | null; team: string | null };

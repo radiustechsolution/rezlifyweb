@@ -9,7 +9,8 @@ type Context = { params: Promise<{ path?: string[] }> };
 
 const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
-  GET: new RegExp(`^(|/${ID})$`),
+  GET: new RegExp(`^(|/profile|/${ID})$`),
+  PUT: /^\/profile$/,
   POST: new RegExp(`^(|/${ID}/(changes|undo|publish))$`),
   DELETE: new RegExp(`^/${ID}$`),
 };
@@ -23,4 +24,4 @@ async function pass(request: NextRequest, context: Context) {
   return forwardToLaravel(request, `/me/rezai${rest}`, { method: request.method, body });
 }
 
-export { pass as GET, pass as POST, pass as DELETE };
+export { pass as GET, pass as POST, pass as PUT, pass as DELETE };

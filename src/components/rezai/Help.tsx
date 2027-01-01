@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { AI_HOST } from "@/lib/ai-host";
 import { MAIN_ORIGIN } from "@/lib/meet-host";
 import { Flakes, inSeason } from "./Season";
+import { useSavedTheme } from "./prefs";
 import "./rezai.css";
 
 const GROUPS: { title: string; items: [string, string][] }[] = [
@@ -48,6 +49,7 @@ const never = () => () => {};
 
 /** Rezlify AI's help, in the same look as its front page. */
 export function Help() {
+  const theme = useSavedTheme();
   const [search, setSearch] = useState("");
   // On ai.rezlify.com the front page is "/"; on a developer's machine it is "/rezai".
   const home = useSyncExternalStore(never, () => (window.location.hostname === AI_HOST ? "/" : "/rezai"), () => "/");
@@ -56,7 +58,7 @@ export function Help() {
   const found = GROUPS.map((g) => ({ ...g, items: g.items.filter(([q, a]) => words.every((w) => `${q} ${a}`.toLowerCase().includes(w))) })).filter((g) => g.items.length > 0);
 
   return (
-    <div className="rzai">
+    <div className={theme === "dark" ? "rzai dark" : "rzai"}>
       <div className="help">
         <div className="helphead">
           <div className="hills" aria-hidden="true" />

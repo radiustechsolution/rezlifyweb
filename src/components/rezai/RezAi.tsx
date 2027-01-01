@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshSession, useSession, useSessionStatus } from "@/lib/session";
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { returnHref } from "@/lib/ai-host";
 import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
-import { rez, RezError, shortTitle, type RezList, type RezProject } from "@/lib/rezai";
+import { rez, RezError, shortTitle, type RezList, type RezProfile, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Front } from "./Front";
 import { Questions } from "./Questions";
 import { SignIn } from "./SignIn";
+import { Prefs, rememberTheme, useSavedTheme } from "./prefs";
+import { Setup } from "./Setup";
 import { useTabDot } from "./useTabDot";
 import { Workspace } from "./Workspace";
 import "./rezai.css";
@@ -20,7 +22,7 @@ type Problem = { message: string; code?: string } | null;
 export function RezAi() {
   const status = useSessionStatus();
   const user = useSession();
-  const [screen, setScreen] = useState<"loading" | "front" | "auth" | "ask" | "work">("loading");
+  const [screen, setScreen] = useState<"loading" | "front" | "auth" | "setup" | "ask" | "work">("loading");
   const [list, setList] = useState<RezList | null>(null);
   const [project, setProject] = useState<RezProject | null>(null);
   const [problem, setProblem] = useState<Problem>(null);
@@ -28,6 +30,10 @@ export function RezAi() {
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   // What is typed on the front page. It survives signing in, and a trip to confirm an email.
   const [text, setText] = useState("");
+
+  // Their setup choices. Null until known, and when the server has nowhere to keep them yet.
+  const [profile, setProfile] = useState<RezProfile | null>(null);
+  const fetched = useRef<Promise<RezProfile | null> | null>(null);
 
   const fail = useCallback((e: unknown) => {
     // Signed out somewhere else: find that out, and the page shows sign-in.
@@ -75,26 +81,57 @@ export function RezAi() {
     if (status === "loading") return;
     const waiting = readPending();
     if (status === "guest") {
+      fetched.current = null;
       /* eslint-disable react-hooks/set-state-in-effect */
       if (waiting) setText((now) => now || waiting);
+      setProfile(null);
       setScreen((now) => (now === "auth" ? now : "front"));
       /* eslint-enable react-hooks/set-state-in-effect */
       return;
     }
+    let left = false;
     void refreshList();
-    // Asked for before signing in: carry on with it.
-    if (waiting) {
-      setText(waiting);
-      setScreen(verified ? "ask" : "front");
-      return;
-    }
-    const wanted = new URLSearchParams(window.location.search).get("p");
-    if (wanted && /^[0-9a-z]{26}$/i.test(wanted)) {
-      rez<RezProject>(`/${wanted}`).then(open).catch(() => open(null));
-    } else {
-      setScreen("front");
-    }
+    setScreen((now) => (now === "auth" ? "loading" : now));
+    fetched.current ??= rez<RezProfile>("/profile").catch(() => null);
+    void fetched.current.then((mine) => {
+      if (left) return;
+      setProfile(mine);
+      // Asked for before signing in: carry on with it.
+      if (waiting) setText(waiting);
+      const wanted = new URLSearchParams(window.location.search).get("p");
+      // A link to one website goes straight there; someone new is asked a few things first.
+      if (wanted && !waiting && /^[0-9a-z]{26}$/i.test(wanted)) {
+        rez<RezProject>(`/${wanted}`).then(open).catch(() => open(null));
+      } else if (mine?.done === false) {
+        setScreen("setup");
+      } else {
+        setScreen(waiting && verified ? "ask" : "front");
+      }
+    });
+    return () => {
+      left = true;
+    };
   }, [status, verified, open, refreshList]);
+
+  const keep = (mine: RezProfile) => {
+    setProfile(mine);
+    fetched.current = Promise.resolve(mine);
+  };
+
+  // Shown at once; saved behind.
+  const change = (next: Partial<RezProfile>) => {
+    if (!profile) return;
+    keep({ ...profile, ...next });
+    void rez("/profile", "PUT", next).catch(fail);
+  };
+
+  // Light unless they chose dark. Remembered here so that the next visit starts in it.
+  const saved = useSavedTheme();
+  const theme = status === "guest" ? "light" : (profile?.theme ?? saved);
+  useEffect(() => {
+    if (status === "guest") rememberTheme("light");
+    else if (profile) rememberTheme(profile.theme);
+  }, [status, profile]);
 
   const ask = async () => {
     const request = text.trim();
@@ -162,92 +199,107 @@ export function RezAi() {
   );
 
   return (
-    <div className="rzai">
-      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-        <defs>
-          <linearGradient id="rzai-ill" gradientUnits="userSpaceOnUse" x1="60" y1="30" x2="260" y2="175">
-            <stop offset="0" stopColor="#3b9bf0" />
-            <stop offset=".35" stopColor="#19c3c9" />
-            <stop offset=".65" stopColor="#1dcf9f" />
-            <stop offset="1" stopColor="#9be15d" />
-          </linearGradient>
-        </defs>
-      </svg>
+    <Prefs.Provider value={profile && status === "authenticated" ? { profile, change } : null}>
+      <div className={theme === "dark" ? "rzai dark" : "rzai"}>
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+          <defs>
+            <linearGradient id="rzai-ill" gradientUnits="userSpaceOnUse" x1="60" y1="30" x2="260" y2="175">
+              <stop offset="0" stopColor="#3b9bf0" />
+              <stop offset=".35" stopColor="#19c3c9" />
+              <stop offset=".65" stopColor="#1dcf9f" />
+              <stop offset="1" stopColor="#9be15d" />
+            </linearGradient>
+          </defs>
+        </svg>
 
-      {screen === "loading" && (
-        <div className="middle">
-          <Emblem size={120} />
-        </div>
-      )}
+        {screen === "loading" && (
+          <div className="middle">
+            <Emblem size={120} />
+          </div>
+        )}
 
-      {screen === "front" && (
-        <Front
-          user={status === "authenticated" ? user : null}
-          list={list}
-          text={text}
-          onText={(v) => {
-            setText(v);
-            setProblem(null);
-            if (!v) dropPending();
-          }}
-          busy={sending}
-          note={
-            note ||
-            (user && !verified && (
-              <p className="problem">
-                <a href={returnHref("/verify-email")}>Confirm your email</a> to start building.
-              </p>
-            ))
-          }
-          onSend={ask}
-          onAuth={showAuth}
-          onOpen={open}
-          onDelete={remove}
-        />
-      )}
-      {screen === "front" && status === "guest" && <GoogleOneTap />}
-
-      {screen === "auth" && status !== "authenticated" && <SignIn mode={mode} waiting={Boolean(text.trim())} onMode={setMode} onBack={() => setScreen("front")} />}
-
-      {screen === "ask" && status === "authenticated" && (
-        <Questions
-          request={text.trim()}
-          busy={sending}
-          note={note}
-          onBack={() => {
-            dropPending();
-            setProblem(null);
-            setScreen("front");
-          }}
-          onBuild={async (request) => {
-            if (await send("", { request })) {
-              dropPending();
-              setText("");
-              void refreshList();
+        {screen === "front" && (
+          <Front
+            user={status === "authenticated" ? user : null}
+            list={list}
+            text={text}
+            onText={(v) => {
+              setText(v);
+              setProblem(null);
+              if (!v) dropPending();
+            }}
+            busy={sending}
+            note={
+              note ||
+              (user && !verified && (
+                <p className="problem">
+                  <a href={returnHref("/verify-email")}>Confirm your email</a> to start building.
+                </p>
+              ))
             }
-          }}
-        />
-      )}
+            onSend={ask}
+            onAuth={showAuth}
+            onOpen={open}
+            onDelete={remove}
+          />
+        )}
+        {screen === "front" && status === "guest" && <GoogleOneTap />}
 
-      {screen === "work" && project && (
-        <Workspace
-          key={project.id}
-          project={project}
-          user={user}
-          list={list}
-          busy={sending}
-          note={note}
-          onChange={(request) => send(`/${project.id}/changes`, { request })}
-          onUndo={() => send(`/${project.id}/undo`)}
-          onPublish={(name) => send(`/${project.id}/publish`, name ? { name } : {})}
-          onNew={() => {
-            void refreshList();
-            open(null);
-          }}
-          onOpen={open}
-          onDelete={remove}
-        />
-      )}
-    </div>
+        {screen === "auth" && status !== "authenticated" && <SignIn mode={mode} waiting={Boolean(text.trim())} onMode={setMode} onBack={() => setScreen("front")} />}
+
+        {screen === "setup" && status === "authenticated" && profile && (
+          <Setup
+            start={{ theme: profile.theme, news: profile.news, role: profile.role, team: profile.team }}
+            onTheme={(theme) => setProfile({ ...profile, theme })}
+            onDone={(choices) => {
+              keep({ ...choices, done: true });
+              // If saving fails they are simply asked again another day.
+              void rez("/profile", "PUT", choices).catch(() => {});
+              setScreen(readPending() && verified ? "ask" : "front");
+            }}
+          />
+        )}
+
+        {screen === "ask" && status === "authenticated" && (
+          <Questions
+            request={text.trim()}
+            busy={sending}
+            note={note}
+            onBack={() => {
+              dropPending();
+              setProblem(null);
+              setScreen("front");
+            }}
+            onBuild={async (request) => {
+              if (await send("", { request })) {
+                dropPending();
+                setText("");
+                void refreshList();
+              }
+            }}
+          />
+        )}
+
+        {screen === "work" && project && (
+          <Workspace
+            key={project.id}
+            project={project}
+            user={user}
+            list={list}
+            busy={sending}
+            note={note}
+            onChange={(request) => send(`/${project.id}/changes`, { request })}
+            onUndo={() => send(`/${project.id}/undo`)}
+            onPublish={(name) => send(`/${project.id}/publish`, name ? { name } : {})}
+            onNew={() => {
+              void refreshList();
+              open(null);
+            }}
+            onOpen={open}
+            onDelete={remove}
+          />
+        )}
+      </div>
+    </Prefs.Provider>
   );
 }
