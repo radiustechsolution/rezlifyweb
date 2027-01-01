@@ -198,7 +198,6 @@
 .rzai .flakes span { position: absolute; top: -30px; color: #fff; text-shadow: 0 0 3px rgba(90,130,200,.55); animation: rz-flake linear infinite; }
 @keyframes rz-flake { to { transform: translate3d(30px, 110vh, 0) rotate(260deg); } }
 .rzai .onbox { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.rzai .onbox .hat { position: absolute; left: -16px; top: -34px; width: 62px; transform: rotate(-16deg); }
 .rzai .onbox .heap { position: absolute; top: -13px; height: 17px; }
 .rzai .onbox .a { left: 38px; width: 19%; }
 .rzai .onbox .b { left: 49%; width: 11%; }
