@@ -73,7 +73,7 @@ export function Tools({ guest, text, onText, onSignIn }: { guest: boolean; text:
   const signInCard = (
     <div className="pop card" role="dialog" aria-label="Sign in for more">
       <h3>Sign in to do more</h3>
-      <p>Keep your websites, change them by chatting, and put them online at your own address.</p>
+      <p>Keep, change and publish your websites.</p>
       <button type="button" className="plain dark" onClick={onSignIn}>
         Sign in
       </button>
@@ -84,7 +84,9 @@ export function Tools({ guest, text, onText, onSignIn }: { guest: boolean; text:
     <div className="tools" ref={wrap}>
       <div className="spot">
         <button type="button" className="round" aria-label="Add" aria-expanded={open === "add"} onClick={() => toggle("add")}>
-          +
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </button>
         {open === "add" &&
           (guest ? (

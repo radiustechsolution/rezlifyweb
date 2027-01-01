@@ -30,7 +30,7 @@ export function useTabDot(active: boolean) {
       x.clearRect(0, 0, 64, 64);
       x.fillStyle = ring;
       x.beginPath();
-      x.arc(32, 32, calm ? 26 : 24 + 5 * Math.sin(t * 5), 0, Math.PI * 2);
+      x.arc(32, 32, calm ? 17 : 17 + 2 * Math.sin(t * 5), 0, Math.PI * 2);
       x.fill();
       const url = canvas.toDataURL("image/png");
       for (const link of links) {
