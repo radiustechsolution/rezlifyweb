@@ -8,6 +8,7 @@ import { Composer } from "./Composer";
 import { EditPanel, usePicked, type Edit } from "./Edit";
 import { Emblem } from "./Emblem";
 import { Icon } from "./Icon";
+import { Inbox } from "./Inbox";
 import { Tray, usePictures } from "./pictures";
 import { Answered, splitAnswers } from "./Questions";
 import { Reply } from "./Reply";
@@ -62,6 +63,9 @@ export function Workspace(props: {
   // The page being looked at in the preview.
   const [page, setPage] = useState("index.html");
   const [details, setDetails] = useState(false);
+  // Messages from the live website. Once opened, they are no longer new.
+  const [inbox, setInbox] = useState(false);
+  const [seen, setSeen] = useState(false);
   const [dialog, setDialog] = useState<"publish" | "share" | null>(null);
   const [name, setName] = useState("");
   const [copied, setCopied] = useState(false);
@@ -107,6 +111,12 @@ export function Workspace(props: {
   }, [working]);
 
   const site = project.site;
+  const fresh = seen ? 0 : (site?.new_messages ?? 0);
+  const openInbox = () => {
+    setPop(null);
+    setSeen(true);
+    setInbox(true);
+  };
   const title = shortTitle(project.title);
   const preview = project.preview_url;
   const pages = project.site_pages ?? [];
@@ -144,6 +154,12 @@ export function Workspace(props: {
                     <Icon name="open" />
                     {site.url.replace("https://", "")}
                   </a>
+                )}
+                {site && (
+                  <button onClick={openInbox}>
+                    <Icon name="chat" />
+                    Messages from your website
+                  </button>
                 )}
                 <button
                   onClick={() => {
@@ -381,6 +397,11 @@ export function Workspace(props: {
                     Get more
                   </button>
                 )}
+                {site && (
+                  <button type="button" className="ws-pill ws-inbox" onClick={openInbox}>
+                    Messages{fresh > 0 && <b aria-label={`${fresh} new`}>{fresh}</b>}
+                  </button>
+                )}
                 {publishLabel !== "Published" && (
                   <button type="button" className="ws-pill dark" disabled={props.busy} onClick={() => (site ? void props.onPublish() : setDialog("publish"))}>
                     {publishLabel}
@@ -456,6 +477,8 @@ export function Workspace(props: {
       </div>
 
       {menu && props.user && <SideMenu user={props.user} list={props.list} current={project.id} onClose={() => setMenu(false)} onNew={props.onNew} onOpen={props.onOpen} onDelete={props.onDelete} />}
+
+      {inbox && <Inbox project={project.id} onClose={() => setInbox(false)} />}
 
       {dialog === "share" && preview && (
         <div className="veil" role="dialog" aria-modal="true" aria-label="Share the preview">

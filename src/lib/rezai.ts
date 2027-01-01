@@ -17,10 +17,13 @@ export type RezProject = {
   version: number;
   can_undo: boolean;
   preview_url: string | null;
-  site: { name: string; url: string; status: "live" | "taken_down" | "removed" } | null;
+  site: { name: string; url: string; status: "live" | "taken_down" | "removed"; new_messages?: number } | null;
   unpublished_changes: boolean;
   left_today?: number;
 };
+
+/** One filled-in form from the published website. */
+export type RezEnquiry = { id: string; form: string; fields: [string, string][]; is_new: boolean; created_at: string };
 
 /** More builds for money, when the price is set. */
 export type RezOffer = { price: number; uses: number };

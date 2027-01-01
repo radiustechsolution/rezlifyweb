@@ -9,10 +9,10 @@ type Context = { params: Promise<{ path?: string[] }> };
 
 const ID = "[0-9A-Za-z]{26}";
 const ALLOWED: Record<string, RegExp> = {
-  GET: new RegExp(`^(|/profile|/${ID})$`),
+  GET: new RegExp(`^(|/profile|/${ID}(/inbox)?)$`),
   PUT: /^\/profile$/,
   POST: new RegExp(`^(|/pictures|/${ID}/(changes|build|edit|undo|stop|publish)|/top-ups|/top-ups/AI-[A-Z0-9]{12}/check)$`),
-  DELETE: new RegExp(`^/${ID}$`),
+  DELETE: new RegExp(`^/${ID}(/inbox/${ID})?$`),
 };
 
 async function pass(request: NextRequest, context: Context) {

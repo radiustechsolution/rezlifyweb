@@ -85,6 +85,22 @@
 .rzai .ws-name svg { flex: none; }
 .rzai .ws-pill { flex: none; height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 13.5px; white-space: nowrap; }
 .rzai .ws-pill.dark { background: var(--strong); border-color: var(--strong); color: var(--on-strong); }
+.rzai .ws-left:has(.ws-inbox) { flex-wrap: wrap; row-gap: 8px; }
+.rzai .ws-left:has(.ws-inbox) > span { white-space: nowrap; flex: 1 0 auto; }
+.rzai .ws-inbox b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 7px; padding: 0 5px; border-radius: 999px; background: var(--deep); color: #fff; font-size: 11.5px; vertical-align: 1px; }
+.rzai .dialog.inbox { max-width: 520px; max-height: 82vh; max-height: 82dvh; }
+.rzai .inbox ul { margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.rzai .inbox li { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; overflow-wrap: anywhere; }
+.rzai .inbox li.new { border-color: var(--deep); }
+.rzai .inbox li header { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.rzai .inbox li small { color: var(--mute); font-size: 12px; }
+.rzai .inbox dl { margin: 0; }
+.rzai .inbox dl div { margin-top: 4px; }
+.rzai .inbox dt { color: var(--mute); font-size: 12px; }
+.rzai .inbox dd { margin: 0; white-space: pre-wrap; }
+.rzai .inbox footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rzai .inbox footer > * { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 12.5px; text-decoration: none; }
+.rzai .inbox footer button { margin-left: auto; color: var(--mute); }
 .rzai .ws-pill.dark:disabled { background: var(--soft); border-color: var(--soft); color: var(--mute); }
 .rzai .ws-pop { position: absolute; top: 44px; right: 0; width: 250px; max-width: 78vw; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(10,40,60,.18); animation: rz-rise .15s both; }
 .rzai .ws-pop.left { right: auto; left: 0; }
