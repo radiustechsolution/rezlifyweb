@@ -5,12 +5,12 @@ import { signOut, type SessionUser } from "@/lib/session";
 import { aiHref, mainHref } from "@/lib/ai-host";
 import { shortTitle, type RezList, type RezProject, buildsLeft } from "@/lib/rezai";
 import { Icon } from "./Icon";
-import { Prefs } from "./prefs";
+import { OpenSettings } from "./prefs";
 
 /** The side menu of someone signed in: start, search and open websites. */
 export function SideMenu({ user, list, current, onClose, onNew, onOpen, onDelete }: { user: SessionUser; list: RezList | null; current?: string; onClose: () => void; onNew: () => void; onOpen: (p: RezProject) => void; onDelete: (p: RezProject) => void }) {
   const [search, setSearch] = useState("");
-  const prefs = useContext(Prefs);
+  const openSettings = useContext(OpenSettings);
   const projects = (list?.projects ?? []).filter((p) => `${p.title} ${p.site?.name ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   useEffect(() => {
@@ -67,18 +67,16 @@ export function SideMenu({ user, list, current, onClose, onNew, onOpen, onDelete
           {projects.length === 0 && <li className="none">{search ? "No website matches that." : "Nothing here yet."}</li>}
         </ul>
         {list && <p className="left">{buildsLeft(list)}</p>}
-        {prefs && (
-          <>
-            <label className="item switch">
-              <span>Dark mode</span>
-              <input type="checkbox" role="switch" checked={prefs.profile.theme === "dark"} onChange={(e) => prefs.change({ theme: e.target.checked ? "dark" : "light" })} />
-            </label>
-            <label className="item switch">
-              <span>Email me news</span>
-              <input type="checkbox" role="switch" checked={prefs.profile.news} onChange={(e) => prefs.change({ news: e.target.checked })} />
-            </label>
-          </>
-        )}
+        <button
+          className="item"
+          onClick={() => {
+            onClose();
+            openSettings();
+          }}
+        >
+          <Icon name="settings" />
+          Settings
+        </button>
         <a className="item" href={aiHref("/help")}>
           <Icon name="help" />
           Help

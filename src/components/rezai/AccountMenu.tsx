@@ -1,14 +1,14 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { aiHref, mainHref } from "@/lib/ai-host";
+import { aiHref } from "@/lib/ai-host";
 import { signOut, type SessionUser } from "@/lib/session";
 import { Icon } from "./Icon";
-import { Prefs } from "./prefs";
+import { OpenSettings, Prefs } from "./prefs";
 import { useAway } from "./useAway";
 
 /** Their photo from Google (or the one they uploaded), with a letter when there is none. */
-function Face({ user, size }: { user: SessionUser; size: number }) {
+export function Face({ user, size }: { user: SessionUser; size: number }) {
   const [broken, setBroken] = useState(false);
   if (user.avatarUrl && !broken) {
     // Google refuses some photo requests that say where they come from.
@@ -27,6 +27,7 @@ export function AccountMenu({ user, onWebsites, onSwitch }: { user: SessionUser;
   const [open, setOpen] = useState(false);
   const box = useAway<HTMLDivElement>(open, () => setOpen(false));
   const prefs = useContext(Prefs);
+  const openSettings = useContext(OpenSettings);
 
   return (
     <div className="account" ref={box}>
@@ -61,10 +62,15 @@ export function AccountMenu({ user, onWebsites, onSwitch }: { user: SessionUser;
             <Icon name="panel" />
             My websites
           </button>
-          <a href={mainHref("/account")}>
-            <Icon name="home" />
-            Account settings
-          </a>
+          <button
+            onClick={() => {
+              setOpen(false);
+              openSettings();
+            }}
+          >
+            <Icon name="settings" />
+            Settings
+          </button>
           <a href={aiHref("/help")}>
             <Icon name="help" />
             Help
@@ -85,7 +91,7 @@ export function AccountMenu({ user, onWebsites, onSwitch }: { user: SessionUser;
               void signOut();
             }}
           >
-            <Icon name="open" />
+            <Icon name="out" />
             Sign out
           </button>
         </div>

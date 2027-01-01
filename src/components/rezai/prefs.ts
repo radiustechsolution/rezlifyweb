@@ -4,6 +4,9 @@ import type { RezProfile } from "@/lib/rezai";
 /** The person's choices, for the side menu to show and change. Null when there are none to change. */
 export const Prefs = createContext<{ profile: RezProfile; change: (c: Partial<RezProfile>) => void } | null>(null);
 
+/** Opens the settings screen from any menu. */
+export const OpenSettings = createContext<() => void>(() => {});
+
 const KEY = "rz_ai_theme";
 
 export function rememberTheme(theme: RezProfile["theme"]) {

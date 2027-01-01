@@ -11,7 +11,8 @@ import { Front } from "./Front";
 import { confirmPayment, PayBox } from "./PayBox";
 import { Questions } from "./Questions";
 import { SignIn } from "./SignIn";
-import { Prefs, rememberTheme, useSavedTheme } from "./prefs";
+import { OpenSettings, Prefs, rememberTheme, useSavedTheme } from "./prefs";
+import { Settings } from "./Settings";
 import { Setup } from "./Setup";
 import { useTabDot } from "./useTabDot";
 import { Workspace } from "./Workspace";
@@ -23,7 +24,7 @@ type Problem = { message: string; code?: string } | null;
 export function RezAi() {
   const status = useSessionStatus();
   const user = useSession();
-  const [screen, setScreen] = useState<"loading" | "front" | "auth" | "setup" | "ask" | "work">("loading");
+  const [screen, setScreen] = useState<"loading" | "front" | "auth" | "setup" | "ask" | "work" | "settings">("loading");
   const [list, setList] = useState<RezList | null>(null);
   const [project, setProject] = useState<RezProject | null>(null);
   const [problem, setProblem] = useState<Problem>(null);
@@ -122,6 +123,8 @@ export function RezAi() {
         rez<RezProject>(`/${wanted}`).then(open).catch(() => open(null));
       } else if (mine?.done === false) {
         setScreen("setup");
+      } else if (new URLSearchParams(window.location.search).has("settings")) {
+        setScreen("settings");
       } else {
         setScreen(waiting && verified ? "ask" : "front");
       }
@@ -150,6 +153,12 @@ export function RezAi() {
     if (status === "guest") rememberTheme("light");
     else if (profile) rememberTheme(profile.theme);
   }, [status, profile]);
+
+  const openSettings = () => {
+    setProblem(null);
+    setScreen("settings");
+    window.history.replaceState(null, "", "?settings");
+  };
 
   const ask = async () => {
     const request = text.trim();
@@ -217,6 +226,7 @@ export function RezAi() {
   );
 
   return (
+    <OpenSettings.Provider value={openSettings}>
     <Prefs.Provider value={profile && status === "authenticated" ? { profile, change } : null}>
       <div className={theme === "dark" ? "rzai dark" : "rzai"}>
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
@@ -285,7 +295,9 @@ export function RezAi() {
           />
         )}
 
-        {screen === "ask" && status === "authenticated" && (
+        {screen === "settings" && status === "authenticated" && user && <Settings user={user} onBack={() => open(project)} />}
+
+      {screen === "ask" && status === "authenticated" && (
           <Questions
             request={text.trim()}
             busy={sending}
@@ -336,5 +348,6 @@ export function RezAi() {
       )}
     </div>
     </Prefs.Provider>
+    </OpenSettings.Provider>
   );
 }
