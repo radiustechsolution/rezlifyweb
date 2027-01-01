@@ -1,9 +1,11 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { SessionUser } from "@/lib/session";
 import { returnHref } from "@/lib/ai-host";
 import { buildsLeft, pageName, shortTitle, type RezList, type RezProject } from "@/lib/rezai";
+import { AskPanel, Code, Toolbar, type Note, type Tool } from "./Canvas";
 import { Composer } from "./Composer";
 import { EditPanel, usePicked, type Edit } from "./Edit";
 import { Emblem } from "./Emblem";
@@ -76,9 +78,14 @@ export function Workspace(props: {
   const [small, setSmall] = useState(false);
   const [reloads, setReloads] = useState(0);
   const log = useRef<HTMLDivElement>(null);
-  // Changing words and pictures by tapping them.
-  const [wanted, setEditing] = useState(false);
-  const editing = wanted && !working && project.version > 0;
+  // The tool in hand. "text" changes words by hand; the others point at what the AI should change.
+  const [wanted, setTool] = useState<Tool | null>(null);
+  const tool = !working && project.version > 0 ? wanted : null;
+  const editing = tool === "text";
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [sketchBox, setSketchBox] = useState<HTMLDivElement | null>(null);
+  // What fills the big side: the website, its pages or its files.
+  const [screen, setScreen] = useState<"preview" | "pages" | "code">("preview");
   const frame = useRef<HTMLIFrameElement>(null);
   const picks = usePicked(frame, editing);
   const nameBox = useAway<HTMLDivElement>(pop === "name", () => setPop(null));
@@ -123,13 +130,32 @@ export function Workspace(props: {
   const shown = pages.includes(page) ? page : "index.html";
   const address = preview ? `${preview.replace(/index\.html$/, shown)}?v=${project.version}` : "";
   // While editing, a saved change is shown in place, so the address must not move with the version.
-  const source = editing && preview ? `${preview.replace(/index\.html$/, shown)}?edit=1&r=${reloads}` : address;
+  const source = tool && preview ? `${preview.replace(/index\.html$/, shown)}?edit=1&tool=${tool}&r=${reloads}` : address;
   const tell = (message: object) => frame.current?.contentWindow?.postMessage(message, "*");
-  const edit = (on: boolean) => {
+  const take = (next: Tool | null) => {
     picks.reset();
-    setEditing(on);
+    setTool(next);
     setReloads((n) => n + 1);
-    if (on) setView("see");
+    if (next) {
+      setScreen("preview");
+      setView("see");
+    }
+  };
+  const open = (file: string) => {
+    picks.reset();
+    setPage(file);
+    setScreen("preview");
+    setReloads((n) => n + 1);
+    setView("see");
+  };
+  // A request made with a tool goes to the chat like one typed there.
+  const ask = async (request: string) => {
+    const sent = await props.onChange(request, planBody());
+    if (sent) {
+      take(null);
+      setView("chat");
+    }
+    return sent;
   };
   const lastReply = project.messages.map((m) => m.from).lastIndexOf("ai");
   const label = [...project.messages].reverse().find((m) => m.version === project.version)?.label;
@@ -186,55 +212,8 @@ export function Workspace(props: {
 
         {preview && (
           <div className="ws-group ws-mid">
-            {pages.length > 1 && (
-              <div className="ws-spot" ref={pagesBox}>
-                <button className="ws-page" aria-label="Choose a page" aria-expanded={pop === "pages"} onClick={() => setPop(pop === "pages" ? null : "pages")}>
-                  <span>{pageName(shown)}</span>
-                  <Icon name="down" />
-                </button>
-                {pop === "pages" && (
-                  <div className="ws-pop left">
-                    {pages.map((file) => (
-                      <button
-                        key={file}
-                        aria-current={file === shown ? "page" : undefined}
-                        onClick={() => {
-                          setPage(file);
-                          setReloads(reloads + 1);
-                          picks.reset();
-                          setPop(null);
-                        }}
-                      >
-                        {pageName(file)}
-                        {file === shown && <Icon name="done" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            <button className="ws-icon ws-shown" aria-label={editing ? "Stop editing" : "Edit words and pictures"} aria-pressed={editing} title="Edit words and pictures" disabled={working} onClick={() => edit(!editing)}>
-              <Icon name="pencil" />
-            </button>
-            <button className="ws-icon ws-desk" aria-label={wide ? "Show the chat" : "Hide the chat"} aria-pressed={wide} title={wide ? "Show the chat" : "Hide the chat"} onClick={() => setWide(!wide)}>
-              <Icon name="panel" />
-            </button>
-            <button className="ws-icon ws-desk" aria-label={small ? "Show computer size" : "Show phone size"} aria-pressed={small} title={small ? "Computer size" : "Phone size"} onClick={() => setSmall(!small)}>
-              <Icon name={small ? "computer" : "phone"} />
-            </button>
-            <button className="ws-icon ws-shown" aria-label="Reload the preview" title="Reload" onClick={() => { picks.reset(); setReloads(reloads + 1); }}>
-              <Icon name="reload" />
-            </button>
-            <a className="ws-icon ws-desk" aria-label="Open the preview in a new tab" title="Open in a new tab" href={address} target="_blank" rel="noreferrer">
-              <Icon name="open" />
-            </a>
-          </div>
-        )}
-
-        <div className="ws-group ws-end">
-          {project.version > 0 && (
             <div className="ws-spot" ref={versionBox}>
-              <button className="ws-icon" aria-label="Versions" title="Versions" aria-expanded={pop === "versions"} onClick={() => setPop(pop === "versions" ? null : "versions")}>
+              <button className="ws-icon ws-desk" aria-label="Versions" title="Versions" aria-expanded={pop === "versions"} onClick={() => setPop(pop === "versions" ? null : "versions")}>
                 <Icon name="history" />
               </button>
               {pop === "versions" && (
@@ -245,7 +224,7 @@ export function Workspace(props: {
                       disabled={working || props.busy}
                       onClick={() => {
                         setPop(null);
-                        edit(false);
+                        take(null);
                         props.onUndo();
                       }}
                     >
@@ -258,6 +237,75 @@ export function Workspace(props: {
                 </div>
               )}
             </div>
+            <button className="ws-icon ws-desk" aria-label={wide ? "Show the chat" : "Hide the chat"} aria-pressed={wide} title={wide ? "Show the chat" : "Hide the chat"} onClick={() => setWide(!wide)}>
+              <Icon name="panel" />
+            </button>
+            <div className="seg ws-desk" role="tablist" aria-label="What to look at">
+              {(
+                [
+                  ["preview", "globe", "Preview"],
+                  ["pages", "file", "Pages"],
+                  ["code", "code", "Code"],
+                ] as const
+              ).map(([id, icon, label]) => (
+                <button
+                  key={id}
+                  role="tab"
+                  type="button"
+                  aria-selected={screen === id}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => {
+                    if (id !== "preview") take(null);
+                    setScreen(id);
+                  }}
+                >
+                  <Icon name={icon} />
+                  {screen === id && <span>{label}</span>}
+                </button>
+              ))}
+            </div>
+            <span className="ws-gap ws-desk" />
+            <button className="ws-icon ws-desk" aria-label={small ? "Show computer size" : "Show phone size"} aria-pressed={small} title={small ? "Computer size" : "Phone size"} onClick={() => setSmall(!small)}>
+              <Icon name={small ? "phone" : "computer"} />
+            </button>
+            <div className="ws-spot addr" ref={pagesBox}>
+              <button type="button" aria-label="Reload the preview" title="Reload" onClick={() => { picks.reset(); setReloads(reloads + 1); }}>
+                <Icon name="reload" />
+              </button>
+              <button type="button" className="ws-page" aria-label="Choose a page" aria-expanded={pop === "pages"} onClick={() => setPop(pop === "pages" ? null : "pages")}>
+                <span>{shown === "index.html" ? "Homepage" : pageName(shown)}</span>
+                <Icon name="down" />
+              </button>
+              {pop === "pages" && (
+                <div className="ws-pop left">
+                  {pages.map((file) => (
+                    <button
+                      key={file}
+                      aria-current={file === shown ? "page" : undefined}
+                      onClick={() => {
+                        setPop(null);
+                        open(file);
+                      }}
+                    >
+                      {pageName(file)}
+                      {file === shown && <Icon name="done" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <a className="ws-icon ws-desk" aria-label="Open the preview in a new tab" title="Open in a new tab" href={address} target="_blank" rel="noreferrer">
+              <Icon name="open" />
+            </a>
+          </div>
+        )}
+
+        <div className="ws-group ws-end">
+          {project.can_undo && (
+            <button className="ws-icon ws-touch" aria-label="Undo the last change" title="Undo the last change" disabled={working || props.busy} onClick={() => { if (window.confirm("Undo the last change?")) { take(null); props.onUndo(); } }}>
+              <Icon name="history" />
+            </button>
           )}
           {preview && (
             <button className="ws-icon ws-touch" aria-label={view === "see" ? "Back to the chat" : "See the website"} onClick={() => setView(view === "see" ? "chat" : "see")}>
@@ -269,8 +317,14 @@ export function Workspace(props: {
               Share
             </button>
           )}
+          {preview && props.list?.offer && (
+            <button className="ws-pill ws-up ws-desk" onClick={props.onMore}>
+              <Icon name="bolt" />
+              <span>Upgrade</span>
+            </button>
+          )}
           <button
-            className="ws-pill dark"
+            className="ws-pill ws-go"
             disabled={working || props.busy || project.version < 1 || publishLabel === "Published"}
             onClick={() => (site ? void props.onPublish() : setDialog("publish"))}
           >
@@ -319,7 +373,7 @@ export function Workspace(props: {
                     onUndo={
                       i === lastReply && m.version === project.version && project.can_undo
                         ? () => {
-                            setEditing(false);
+                            take(null);
                             props.onUndo();
                           }
                         : undefined
@@ -360,7 +414,7 @@ export function Workspace(props: {
                     Details
                   </button>
                 )}
-                <button className="ws-pill" onClick={() => edit(true)}>
+                <button className="ws-pill" onClick={() => take("text")}>
                   Edit
                 </button>
                 <button className="ws-pill ws-touch" onClick={() => setView("see")}>
@@ -372,11 +426,7 @@ export function Workspace(props: {
                       <li key={file}>
                         <button
                           type="button"
-                          onClick={() => {
-                            setPage(file);
-                            setReloads(reloads + 1);
-                            setView("see");
-                          }}
+                          onClick={() => open(file)}
                         >
                           {pageName(file)}
                         </button>
@@ -403,7 +453,7 @@ export function Workspace(props: {
                   </button>
                 )}
                 {publishLabel !== "Published" && (
-                  <button type="button" className="ws-pill dark" disabled={props.busy} onClick={() => (site ? void props.onPublish() : setDialog("publish"))}>
+                  <button type="button" className="ws-pill ws-go" disabled={props.busy} onClick={() => (site ? void props.onPublish() : setDialog("publish"))}>
                     {publishLabel}
                   </button>
                 )}
@@ -441,18 +491,52 @@ export function Workspace(props: {
 
         <div className="ws-view">
           {view === "see" && props.note}
-          <div className="frame">
+          {screen === "code" && preview && <Code project={project.id} version={project.version} />}
+          {screen === "pages" && preview && (
+            <div className="sheet-view">
+              <ul>
+                {pages.map((file) => (
+                  <li key={file}>
+                    <span>
+                      <b>{pageName(file)}</b>
+                      <small>{file}</small>
+                    </span>
+                    <button type="button" className="ws-pill" onClick={() => open(file)}>
+                      Open
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className={screen === "preview" || !preview ? "frame" : "frame off"}>
             <div className={small ? "win small" : "win"}>
               {preview ? (
-                <iframe ref={frame} key={editing ? `edit-${shown}-${reloads}` : `${project.version}-${reloads}`} title="Your website" src={source} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" />
+                <iframe ref={frame} key={tool ? `${tool}-${shown}-${reloads}` : `${project.version}-${reloads}`} title="Your website" src={source} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" />
               ) : (
                 <div className="waiting">
                   <Emblem size={76} />
                   <span>{planning ? "Writing the plan" : working ? "Building your website" : project.plan_open ? "Your website is built once you approve the plan." : "Nothing built yet. Send your request again."}</span>
                 </div>
               )}
+              <div className="sketch-box" ref={setSketchBox} />
             </div>
+            {preview && !working && <Toolbar tool={tool} notes={notes.length} onTool={take} />}
           </div>
+          {tool && tool !== "text" && (
+            <AskPanel
+              key={`${tool}-${shown}`}
+              tool={tool}
+              page={shown}
+              frame={frame}
+              sketch={(canvas) => sketchBox && createPortal(canvas, sketchBox)}
+              busy={props.busy}
+              notes={notes}
+              onNotes={setNotes}
+              onSend={ask}
+              onDone={() => take(null)}
+            />
+          )}
           {editing && (
             <EditPanel
               page={shown}
@@ -470,7 +554,7 @@ export function Workspace(props: {
                 tell({ rz: "clear" });
                 picks.reset();
               }}
-              onDone={() => edit(false)}
+              onDone={() => take(null)}
             />
           )}
         </div>
