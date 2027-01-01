@@ -22,7 +22,8 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
       ["How do I change something?", "Open the website and type the change, for example “make the heading shorter” or “add a page for prices”. One change at a time works best."],
       ["I do not like the last change.", "Press Undo to go back to the version before it. Only a few earlier versions are kept."],
       ["What are the words in [brackets]?", "They are details we did not have, such as a phone number or a price. Tell us the real detail and we put it in. Check for them before you publish."],
-      ["Can I add my own photos?", "Not yet. The pages use stock photos for now."],
+      ["Can I add my own photos?", "Yes. Tap + in the message box and choose Use my photos. You can add up to 8 at a time, including your logo."],
+      ["Can it follow a design I like?", "Yes. Tap +, choose Copy a look and add a screenshot. We follow its layout, colours and style, not its name, words or photos. It will be close, not an exact copy."],
     ],
   },
   {

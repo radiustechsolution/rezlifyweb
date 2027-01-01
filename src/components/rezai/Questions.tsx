@@ -60,33 +60,36 @@ const QUESTIONS: Question[] = [
 const LIMIT = 2000;
 
 /** The request with the answers under it, as long as they fit in what the builder accepts. */
-function withAnswers(request: string, answers: string[]) {
+function withAnswers(request: string, answers: string[], asked: Question[]) {
   let full = request;
   answers.forEach((answer, i) => {
-    const line = answer.trim() && `\n${QUESTIONS[i].label}: ${answer.trim()}`;
+    const line = answer.trim() && `\n${asked[i].label}: ${answer.trim()}`;
     if (line && full.length + line.length <= LIMIT) full += line;
   });
   return full;
 }
 
 /** A few cards about the look, before a new website is built. Every one can be skipped. */
-export function Questions({ request, busy, note, onBuild, onBack }: { request: string; busy: boolean; note: React.ReactNode; onBuild: (request: string) => void; onBack: () => void }) {
+export function Questions({ request, look, added, busy, note, onBuild, onBack }: { request: string; look: boolean; added: React.ReactNode; busy: boolean; note: React.ReactNode; onBuild: (request: string) => void; onBack: () => void }) {
+  // A screenshot to follow already answers how it should look.
+  const [asked] = useState(() => (look ? QUESTIONS.slice(2) : QUESTIONS));
   const [at, setAt] = useState(0);
-  const [picked, setPicked] = useState<string[]>(() => QUESTIONS.map(() => ""));
-  const [typed, setTyped] = useState<string[]>(() => QUESTIONS.map(() => ""));
-  const q = QUESTIONS[at];
-  const last = at === QUESTIONS.length - 1;
+  const [picked, setPicked] = useState<string[]>(() => asked.map(() => ""));
+  const [typed, setTyped] = useState<string[]>(() => asked.map(() => ""));
+  const q = asked[at];
+  const last = at === asked.length - 1;
   // Their own words count before the ticked choice.
-  const answers = QUESTIONS.map((_, i) => typed[i].trim() || picked[i]);
+  const answers = asked.map((_, i) => typed[i].trim() || picked[i]);
 
   const set = (list: string[], value: string) => list.map((v, i) => (i === at ? value : v));
-  const next = () => (last ? onBuild(withAnswers(request, answers)) : setAt(at + 1));
+  const next = () => (last ? onBuild(withAnswers(request, answers, asked)) : setAt(at + 1));
 
   return (
     <section className="ask">
       <div className="hills" aria-hidden="true" />
       <div className="askin">
         <p className="yours">{request}</p>
+        {added}
 
         <form
           key={at}
@@ -99,7 +102,7 @@ export function Questions({ request, busy, note, onBuild, onBack }: { request: s
           <div className="qhead">
             <h1>{q.ask}</h1>
             <span>
-              {at + 1} of {QUESTIONS.length}
+              {at + 1} of {asked.length}
             </span>
           </div>
 
@@ -133,7 +136,7 @@ export function Questions({ request, busy, note, onBuild, onBack }: { request: s
             <button type="button" className="quiet" onClick={() => (at ? setAt(at - 1) : onBack())}>
               Back
             </button>
-            <button type="button" className="quiet push" disabled={busy} onClick={() => onBuild(withAnswers(request, answers))}>
+            <button type="button" className="quiet push" disabled={busy} onClick={() => onBuild(withAnswers(request, answers, asked))}>
               Skip the rest
             </button>
             <button className="plain dark" disabled={busy}>

@@ -4,9 +4,11 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { SessionUser } from "@/lib/session";
 import { returnHref } from "@/lib/ai-host";
 import { shortTitle, type RezList, type RezProject } from "@/lib/rezai";
+import { AddButton } from "./AddButton";
 import { Composer } from "./Composer";
 import { Emblem } from "./Emblem";
 import { Icon } from "./Icon";
+import { Tray, usePictures } from "./pictures";
 import { SideMenu } from "./SideMenu";
 import { LiveSteps, useReadyNotice, Worked } from "./Steps";
 import { useAway } from "./useAway";
@@ -18,7 +20,7 @@ export function Workspace(props: {
   list: RezList | null;
   busy: boolean;
   note: React.ReactNode;
-  onChange: (request: string) => Promise<boolean>;
+  onChange: (request: string, pictures: object) => Promise<boolean>;
   onUndo: () => void;
   onPublish: (name?: string) => Promise<boolean>;
   onNew: () => void;
@@ -31,6 +33,7 @@ export function Workspace(props: {
   const verified = props.user?.emailVerified !== false;
 
   const [text, setText] = useState("");
+  const pictures = usePictures();
   const [menu, setMenu] = useState(false);
   const [pop, setPop] = useState<"name" | "versions" | null>(null);
   const [dialog, setDialog] = useState<"publish" | "share" | null>(null);
@@ -197,10 +200,15 @@ export function Workspace(props: {
             <Composer
               value={text}
               onValue={setText}
-              disabled={working || props.busy}
-              placeholder={working ? "One moment, still building" : project.version ? "Ask for a change" : "Describe your website"}
+              disabled={working || props.busy || pictures.uploading}
+              placeholder={working ? "One moment, still building" : pictures.pictures.length ? "Say what to do with them" : project.version ? "Ask for a change" : "Describe your website"}
+              tray={<Tray pictures={pictures} />}
+              add={<AddButton pictures={pictures} disabled={working || props.busy} />}
               onSubmit={async () => {
-                if (await props.onChange(text.trim())) setText("");
+                if (await props.onChange(text.trim(), pictures.body())) {
+                  setText("");
+                  pictures.clear();
+                }
               }}
             />
           </div>

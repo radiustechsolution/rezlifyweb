@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { KINDS } from "./kinds";
+import { usePicker, type Pictures } from "./pictures";
 
 type Open = "add" | "mode" | "mic" | null;
 
@@ -23,11 +23,12 @@ function recognitionClass(): (new () => Recognition) | undefined {
 }
 
 /** The buttons under the message box. Signed out, each one offers sign-in. */
-export function Tools({ guest, text, onText, onSignIn }: { guest: boolean; text: string; onText: (v: string) => void; onSignIn: () => void }) {
+export function Tools({ guest, text, pictures, onText, onSignIn }: { guest: boolean; text: string; pictures: Pictures; onText: (v: string) => void; onSignIn: () => void }) {
   const [open, setOpen] = useState<Open>(null);
   const [listening, setListening] = useState(false);
   const recognition = useRef<Recognition | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const picker = usePicker(pictures, () => setOpen(null));
   // Voice typing is the browser's own; not every browser has it.
   const canSpeak = guest || Boolean(recognitionClass());
 
@@ -82,6 +83,7 @@ export function Tools({ guest, text, onText, onSignIn }: { guest: boolean; text:
 
   return (
     <div className="tools" ref={wrap}>
+      {picker.inputs}
       <div className="spot">
         <button type="button" className="round" aria-label="Add" aria-expanded={open === "add"} onClick={() => toggle("add")}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -92,23 +94,7 @@ export function Tools({ guest, text, onText, onSignIn }: { guest: boolean; text:
           (guest ? (
             signInCard
           ) : (
-            <div className="pop">
-              <h4>Start from</h4>
-              {KINDS.filter((k) => k.ask).map((k) => (
-                <button
-                  type="button"
-                  key={k.name}
-                  onClick={() => {
-                    onText(k.ask);
-                    setOpen(null);
-                  }}
-                >
-                  <b>{k.name}</b>
-                  <span>{k.what}</span>
-                </button>
-              ))}
-              <p className="soon">Adding your own photos and files is coming.</p>
-            </div>
+            <div className="pop">{picker.choices}</div>
           ))}
       </div>
 

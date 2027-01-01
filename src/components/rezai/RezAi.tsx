@@ -8,6 +8,7 @@ import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
 import { rez, RezError, shortTitle, type RezList, type RezOffer, type RezProfile, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Front } from "./Front";
+import { Tray, usePictures } from "./pictures";
 import { confirmPayment, PayBox } from "./PayBox";
 import { Questions } from "./Questions";
 import { SignIn } from "./SignIn";
@@ -32,6 +33,9 @@ export function RezAi() {
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   // What is typed on the front page. It survives signing in, and a trip to confirm an email.
   const [text, setText] = useState("");
+
+  // Photos and screenshots added to what is typed.
+  const pictures = usePictures();
 
   // Their setup choices. Null until known, and when the server has nowhere to keep them yet.
   const [profile, setProfile] = useState<RezProfile | null>(null);
@@ -174,7 +178,7 @@ export function RezAi() {
       window.location.assign(returnHref("/verify-email"));
     } else if (list && ((list.left_today < 1 && !list.paid_left) || list.projects.some((p) => p.status === "working"))) {
       // It cannot start now: say why at once, before any questions.
-      void send("", { request });
+      void send("", { request, ...pictures.body() });
     } else {
       savePending(request);
       setProblem(null);
@@ -251,6 +255,7 @@ export function RezAi() {
             user={status === "authenticated" ? user : null}
             list={list}
             text={text}
+            pictures={pictures}
             onText={(v) => {
               setText(v);
               setProblem(null);
@@ -272,6 +277,7 @@ export function RezAi() {
             // Google would otherwise sign the same person straight back in.
             (window.google?.accounts.id as { disableAutoSelect?: () => void } | undefined)?.disableAutoSelect?.();
             await signOut();
+            pictures.clear();
             showAuth("signin");
           }}
             onOpen={open}
@@ -300,7 +306,9 @@ export function RezAi() {
       {screen === "ask" && status === "authenticated" && (
           <Questions
             request={text.trim()}
-            busy={sending}
+            look={pictures.hasLook}
+            added={<Tray pictures={pictures} />}
+            busy={sending || pictures.uploading}
             note={note}
             onBack={() => {
               dropPending();
@@ -308,9 +316,10 @@ export function RezAi() {
               setScreen("front");
             }}
             onBuild={async (request) => {
-              if (await send("", { request })) {
+              if (await send("", { request, ...pictures.body() })) {
                 dropPending();
                 setText("");
+                pictures.clear();
                 void refreshList();
               }
             }}
@@ -325,7 +334,7 @@ export function RezAi() {
             list={list}
             busy={sending}
             note={note}
-            onChange={(request) => send(`/${project.id}/changes`, { request })}
+            onChange={(request, added) => send(`/${project.id}/changes`, { request, ...added })}
             onUndo={() => send(`/${project.id}/undo`)}
             onPublish={(name) => send(`/${project.id}/publish`, name ? { name } : {})}
             onNew={() => {

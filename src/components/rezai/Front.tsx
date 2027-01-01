@@ -6,6 +6,7 @@ import { buildsLeft, type RezList, type RezProject } from "@/lib/rezai";
 import { AccountMenu } from "./AccountMenu";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
+import { Tray, type Pictures } from "./pictures";
 import { Flakes, inSeason, OnTheBox } from "./Season";
 import { SideMenu } from "./SideMenu";
 import { Tools } from "./Tools";
@@ -55,6 +56,7 @@ export function Front(props: {
   user: SessionUser | null;
   list: RezList | null;
   text: string;
+  pictures: Pictures;
   onText: (v: string) => void;
   busy: boolean;
   note: React.ReactNode;
@@ -126,10 +128,11 @@ export function Front(props: {
           <Composer
             value={props.text}
             onValue={props.onText}
-            disabled={props.busy || !props.text.trim()}
-            placeholder={placeholder}
+            disabled={props.busy || props.pictures.uploading || !props.text.trim()}
+            placeholder={props.pictures.hasLook ? "What is this website for?" : placeholder}
             onSubmit={props.onSend}
-            tools={<Tools guest={!user} text={props.text} onText={props.onText} onSignIn={() => props.onAuth("signin")} />}
+            tray={<Tray pictures={props.pictures} />}
+            tools={<Tools guest={!user} pictures={props.pictures} text={props.text} onText={props.onText} onSignIn={() => props.onAuth("signin")} />}
           />
         </div>
         {user && (

@@ -59,6 +59,24 @@ export async function rez<T>(path = "", method = "GET", body?: unknown): Promise
   return data.data as T;
 }
 
+/** Sends one picture and returns the id to send with the next request. */
+export async function rezPicture(picture: File): Promise<string> {
+  const form = new FormData();
+  form.append("photo", picture);
+  let res: Response;
+  try {
+    res = await fetch("/api/me/rezai/pictures", { method: "POST", headers: { Accept: "application/json" }, body: form });
+  } catch {
+    throw new RezError("No internet connection. Please check and try again.", 0);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const first = Object.values((data?.errors ?? {}) as Record<string, string[]>)[0]?.[0];
+    throw new RezError(first ?? data?.message ?? "The picture could not be added. Please try again.", res.status, data?.code);
+  }
+  return data.data.id as string;
+}
+
 /** What is being written, in everyday words. */
 export function stepName(file: string): string {
   if (file === "index.html") return "Writing the home page";
