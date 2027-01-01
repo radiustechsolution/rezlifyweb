@@ -6,7 +6,9 @@ export type RezProject = {
   status: "working" | "ready" | "failed";
   step: "design" | "pages" | "photos" | null;
   pages: { file: string; done: boolean }[];
-  messages: { from: "you" | "ai"; text: string }[];
+  messages: { from: "you" | "ai"; text: string; at?: string; label?: string; version?: number }[];
+  /** Every page of the version on show, the home page first. */
+  site_pages?: string[];
   error: string | null;
   version: number;
   can_undo: boolean;
@@ -75,6 +77,12 @@ export async function rezPicture(picture: File): Promise<string> {
     throw new RezError(first ?? data?.message ?? "The picture could not be added. Please try again.", res.status, data?.code);
   }
   return data.data.id as string;
+}
+
+/** "about-us.html" as a person would say it. */
+export function pageName(file: string): string {
+  if (file === "index.html") return "Home";
+  return file.replace(/\.html$/, "").replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
 /** What is being written, in everyday words. */

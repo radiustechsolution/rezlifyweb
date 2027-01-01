@@ -343,6 +343,7 @@ export function RezAi() {
             }}
             onOpen={open}
             onDelete={remove}
+            onMore={() => list?.offer && setOffer(list.offer)}
           />
         )}
         {offer && status === "authenticated" && (

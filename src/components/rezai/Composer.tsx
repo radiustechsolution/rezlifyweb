@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** The box people write in. With `tools`, it has a second row of buttons under the text. */
-export function Composer({ value, onValue, onSubmit, disabled, placeholder, tools, tray, add }: { value: string; onValue: (v: string) => void; onSubmit: () => void; disabled: boolean; placeholder: string; tools?: React.ReactNode; tray?: React.ReactNode; add?: React.ReactNode }) {
+export function Composer({ value, onValue, onSubmit, disabled, placeholder, tools, tray }: { value: string; onValue: (v: string) => void; onSubmit: () => void; disabled: boolean; placeholder: string; tools?: React.ReactNode; tray?: React.ReactNode }) {
   const box = useRef<HTMLTextAreaElement>(null);
   // Grow with what is typed, up to a few lines.
   useEffect(() => {
@@ -21,14 +21,13 @@ export function Composer({ value, onValue, onSubmit, disabled, placeholder, tool
 
   return (
     <form
-      className={tools ? "composer tall" : add ? "composer chat" : "composer"}
+      className={tools ? "composer tall" : "composer"}
       onSubmit={(e) => {
         e.preventDefault();
         if (!disabled && value.trim()) onSubmit();
       }}
     >
       {tray}
-      {add}
       <textarea
         ref={box}
         rows={tools ? 1 : 2}

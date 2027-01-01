@@ -228,8 +228,8 @@
 
 /* message box with its buttons */
 .rzai .boxwrap { position: relative; z-index: 3; width: 100%; max-width: 680px; flex: none; }
-.rzai .front .composer.tall { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 10px 10px; }
-.rzai .front .composer.tall textarea { flex: none; padding: 2px 12px; min-height: 52px; }
+.rzai .composer.tall { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 10px 10px; }
+.rzai .composer.tall textarea { flex: none; padding: 2px 12px; min-height: 52px; }
 .rzai .bar { min-height: 46px; display: flex; align-items: center; gap: 6px; }
 .rzai .tools { flex: 1; display: flex; align-items: center; gap: 4px; }
 .rzai .tools .gap { flex: 1; }
@@ -266,12 +266,27 @@
 .rzai .pop > button.pick:not(.plain) { display: grid; grid-template-columns: 24px 1fr; column-gap: 8px; align-items: center; }
 .rzai .pop > button.pick svg { grid-row: span 2; color: var(--text); }
 .rzai .pop > button.pick span { top: 0; }
-.rzai .composer.chat { flex-wrap: wrap; padding-left: 10px; column-gap: 8px; }
-.rzai .composer.chat .tray { flex-basis: 100%; }
-.rzai .addspot { align-self: flex-end; padding-bottom: 5px; }
-.rzai .addspot .round:disabled { opacity: .4; }
-.rzai .pop.up { top: auto; bottom: 52px; }
 .rzai .ask .tray { align-self: flex-end; flex: none; padding: 0; justify-content: flex-end; }
+
+/* the builder: replies, page picker, publish bar */
+.rzai .reply { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.rzai .after { display: flex; align-items: center; gap: 2px; color: var(--mute); font-size: 12px; }
+.rzai .after button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; }
+.rzai .after button:hover:not(:disabled) { background: var(--soft); }
+.rzai .after button svg { width: 15px; height: 15px; }
+.rzai .after time { margin-left: 6px; }
+.rzai .ws-page { display: flex; align-items: center; gap: 6px; height: 34px; max-width: 170px; padding: 0 10px 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13.5px; }
+.rzai .ws-page span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rzai .ws-page svg { width: 14px; height: 14px; flex: none; }
+.rzai .ws-pop > button svg:last-child:not(:first-child) { margin-left: auto; }
+.rzai .ws-card { flex-wrap: wrap; flex: none; }
+.rzai .ws-card ul { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.rzai .ws-card li button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--soft); font-size: 13px; }
+.rzai .ws-left { width: 100%; max-width: 640px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mute); }
+.rzai .ws-left span { flex: 1; min-width: 0; }
+.rzai .ws-left .ws-pill { height: 32px; font-size: 13px; }
+.rzai .ws-dock .composer.tall textarea { min-height: 40px; }
+.rzai .ws-dock .spot .pop { top: auto; bottom: 48px; }
 
 /* Christmas */
 .rzai .flakes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

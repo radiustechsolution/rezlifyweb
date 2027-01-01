@@ -3,14 +3,15 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { SessionUser } from "@/lib/session";
 import { returnHref } from "@/lib/ai-host";
-import { shortTitle, type RezList, type RezProject } from "@/lib/rezai";
-import { AddButton } from "./AddButton";
+import { buildsLeft, pageName, shortTitle, type RezList, type RezProject } from "@/lib/rezai";
 import { Composer } from "./Composer";
 import { Emblem } from "./Emblem";
 import { Icon } from "./Icon";
 import { Tray, usePictures } from "./pictures";
+import { Reply } from "./Reply";
 import { SideMenu } from "./SideMenu";
 import { LiveSteps, useReadyNotice, Worked } from "./Steps";
+import { Tools } from "./Tools";
 import { useAway } from "./useAway";
 
 /** One website being made: a top bar, the chat beside what it looks like, and the side menu. */
@@ -26,6 +27,7 @@ export function Workspace(props: {
   onNew: () => void;
   onOpen: (p: RezProject) => void;
   onDelete: (p: RezProject) => void;
+  onMore: () => void;
 }) {
   const { project } = props;
   const working = project.status === "working";
@@ -35,7 +37,10 @@ export function Workspace(props: {
   const [text, setText] = useState("");
   const pictures = usePictures();
   const [menu, setMenu] = useState(false);
-  const [pop, setPop] = useState<"name" | "versions" | null>(null);
+  const [pop, setPop] = useState<"name" | "versions" | "pages" | null>(null);
+  // The page being looked at in the preview.
+  const [page, setPage] = useState("index.html");
+  const [details, setDetails] = useState(false);
   const [dialog, setDialog] = useState<"publish" | "share" | null>(null);
   const [name, setName] = useState("");
   const [copied, setCopied] = useState(false);
@@ -48,6 +53,7 @@ export function Workspace(props: {
   const log = useRef<HTMLDivElement>(null);
   const nameBox = useAway<HTMLDivElement>(pop === "name", () => setPop(null));
   const versionBox = useAway<HTMLDivElement>(pop === "versions", () => setPop(null));
+  const pagesBox = useAway<HTMLDivElement>(pop === "pages", () => setPop(null));
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -58,7 +64,11 @@ export function Workspace(props: {
   const site = project.site;
   const title = shortTitle(project.title);
   const preview = project.preview_url;
-  const address = preview ? `${preview}?v=${project.version}` : "";
+  const pages = project.site_pages ?? [];
+  const shown = pages.includes(page) ? page : "index.html";
+  const address = preview ? `${preview.replace(/index\.html$/, shown)}?v=${project.version}` : "";
+  const lastReply = project.messages.map((m) => m.from).lastIndexOf("ai");
+  const label = [...project.messages].reverse().find((m) => m.version === project.version)?.label;
   const publishLabel = !site ? "Publish" : project.unpublished_changes || site.status === "taken_down" ? "Update live site" : "Published";
 
   return (
@@ -106,6 +116,32 @@ export function Workspace(props: {
 
         {preview && (
           <div className="ws-group ws-mid">
+            {pages.length > 1 && (
+              <div className="ws-spot" ref={pagesBox}>
+                <button className="ws-page" aria-label="Choose a page" aria-expanded={pop === "pages"} onClick={() => setPop(pop === "pages" ? null : "pages")}>
+                  <span>{pageName(shown)}</span>
+                  <Icon name="down" />
+                </button>
+                {pop === "pages" && (
+                  <div className="ws-pop left">
+                    {pages.map((file) => (
+                      <button
+                        key={file}
+                        aria-current={file === shown ? "page" : undefined}
+                        onClick={() => {
+                          setPage(file);
+                          setReloads(reloads + 1);
+                          setPop(null);
+                        }}
+                      >
+                        {pageName(file)}
+                        {file === shown && <Icon name="done" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <button className="ws-icon ws-desk" aria-label={wide ? "Show the chat" : "Hide the chat"} aria-pressed={wide} title={wide ? "Show the chat" : "Hide the chat"} onClick={() => setWide(!wide)}>
               <Icon name="panel" />
             </button>
@@ -175,7 +211,11 @@ export function Workspace(props: {
               <Fragment key={i}>
                 {/* What was done sits just above the words that say it is done. */}
                 {project.status === "ready" && i === project.messages.length - 1 && m.from === "ai" && <Worked project={project} />}
-                <div className={m.from === "you" ? "msg me" : "msg"}>{m.text}</div>
+                {m.from === "you" ? (
+                  <div className="msg me">{m.text}</div>
+                ) : (
+                  <Reply message={m} busy={working || props.busy} onUndo={i === lastReply && m.version === project.version && project.can_undo ? props.onUndo : undefined} />
+                )}
               </Fragment>
             ))}
             {project.status === "failed" && project.error && project.messages.at(-1)?.text !== project.error && <div className="msg">{project.error}</div>}
@@ -183,27 +223,62 @@ export function Workspace(props: {
             {!working && preview && (
               <div className="ws-card">
                 <span>
-                  <b>Version {project.version}</b>
-                  <small>{title}</small>
+                  <b>{label || `Version ${project.version}`}</b>
+                  <small>{label ? `Version ${project.version}` : title}</small>
                 </span>
+                {pages.length > 0 && (
+                  <button className="ws-pill" aria-expanded={details} onClick={() => setDetails(!details)}>
+                    Details
+                  </button>
+                )}
                 <button className="ws-pill ws-touch" onClick={() => setView("see")}>
                   See it
                 </button>
-                <button className="ws-pill ws-desk" onClick={() => setDialog("share")}>
-                  Share
-                </button>
+                {details && (
+                  <ul>
+                    {pages.map((file) => (
+                      <li key={file}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPage(file);
+                            setReloads(reloads + 1);
+                            setView("see");
+                          }}
+                        >
+                          {pageName(file)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>
           <div className="ws-dock">
             {props.note}
+            {!working && project.version > 0 && props.list && (
+              <div className="ws-left">
+                <span>{buildsLeft(props.list)}</span>
+                {props.list.offer && props.list.left_today < 1 && !props.list.paid_left && (
+                  <button type="button" className="ws-pill" onClick={props.onMore}>
+                    Get more
+                  </button>
+                )}
+                {publishLabel !== "Published" && (
+                  <button type="button" className="ws-pill dark" disabled={props.busy} onClick={() => (site ? void props.onPublish() : setDialog("publish"))}>
+                    {publishLabel}
+                  </button>
+                )}
+              </div>
+            )}
             <Composer
               value={text}
               onValue={setText}
               disabled={working || props.busy || pictures.uploading}
               placeholder={working ? "One moment, still building" : pictures.pictures.length ? "Say what to do with them" : project.version ? "Ask for a change" : "Describe your website"}
               tray={<Tray pictures={pictures} />}
-              add={<AddButton pictures={pictures} disabled={working || props.busy} />}
+              tools={<Tools guest={false} text={text} pictures={pictures} onText={setText} onSignIn={() => {}} />}
               onSubmit={async () => {
                 if (await props.onChange(text.trim(), pictures.body())) {
                   setText("");
