@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { mainHref } from "@/lib/ai-host";
 import type { RezProfile } from "@/lib/rezai";
 
 const ROLES = [
@@ -22,11 +23,11 @@ const TEAMS = [
   ["200+", "200 or more"],
 ] as const;
 
-const TITLES = ["Light or dark?", "News from us", "What best describes you?", "How big is your team?"];
+const TITLES = ["Light or dark?", "Your emails", "What best describes you?", "How big is your team?"];
 
 export type Choices = Omit<RezProfile, "done">;
 
-/** Four quick screens for someone new. Each can be skipped. */
+/** Four quick screens for someone new, straight on the background. Each can be skipped. */
 export function Setup({ start, onTheme, onDone }: { start: Choices; onTheme: (theme: Choices["theme"]) => void; onDone: (choices: Choices) => void }) {
   const [at, setAt] = useState(0);
   const [choices, setChoices] = useState(start);
@@ -39,81 +40,91 @@ export function Setup({ start, onTheme, onDone }: { start: Choices; onTheme: (th
   };
 
   return (
-    <section className="ask">
-      <div className="hills" aria-hidden="true" />
-      <div className="askin">
-        <div className="qcard setup" key={at}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/rezai-mark.svg" alt="" width={44} height={44} />
-          <h1>{TITLES[at]}</h1>
+    <section className="setup">
+      <div className="setupin" key={at}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/rezai-mark.svg" alt="" width={50} height={50} />
+        <h1>{TITLES[at]}</h1>
 
-          {at === 0 && (
-            <div className="themes" role="radiogroup" aria-label="Theme">
-              {(["light", "dark"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  role="radio"
-                  aria-checked={choices.theme === t}
-                  className={`theme ${t}`}
-                  onClick={() => {
-                    setChoices({ ...choices, theme: t });
-                    onTheme(t);
-                  }}
-                >
-                  <i aria-hidden="true" />
-                  {t === "light" ? "Light" : "Dark"}
-                </button>
-              ))}
-            </div>
-          )}
+        {at === 0 && (
+          <div className="themes" role="radiogroup" aria-label="Theme">
+            {(["light", "dark"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={choices.theme === t}
+                className={`theme ${t}`}
+                onClick={() => {
+                  setChoices({ ...choices, theme: t });
+                  onTheme(t);
+                }}
+              >
+                {/* A small picture of the building screen in this style. */}
+                <span className="mini" aria-hidden="true">
+                  <span className="side">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/rezai-mark.svg" alt="" width={9} height={9} />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className="page" />
+                </span>
+                {t === "light" ? "Light" : "Dark"}
+              </button>
+            ))}
+          </div>
+        )}
 
-          {at === 1 && (
-            <div className="news">
-              <p>Now and then we send word of new things in Rezlify.</p>
-              <label>
-                <input type="checkbox" checked={!choices.news} onChange={(e) => setChoices({ ...choices, news: !e.target.checked })} />
-                <span>No thanks, only email me about my account.</span>
-              </label>
-              <p className="small">You can change this later in the menu.</p>
-            </div>
-          )}
+        {at === 1 && (
+          <div className="news">
+            <h2>News from Rezlify</h2>
+            <p>Once in a while: what is new in Rezlify and any special offers.</p>
+            <label>
+              <input type="checkbox" checked={!choices.news} onChange={(e) => setChoices({ ...choices, news: !e.target.checked })} />
+              <span>No news or offers, please.</span>
+            </label>
+            <p>Messages about your account, such as sign-in codes and payment receipts, will still reach you. Change this any time from the menu.</p>
+            <p>
+              Read our{" "}
+              <a href={mainHref("/privacy")} target="_blank" rel="noreferrer">
+                Privacy Policy
+              </a>{" "}
+              <span aria-hidden="true">↗</span>
+            </p>
+          </div>
+        )}
 
-          {at === 2 && (
-            <div className="tiles">
-              {ROLES.map(([value, name]) => (
-                <button key={value} type="button" aria-pressed={choices.role === value} onClick={() => go({ role: value })}>
-                  {name}
-                </button>
-              ))}
-            </div>
-          )}
+        {at === 2 && (
+          <div className="tiles">
+            {ROLES.map(([value, name]) => (
+              <button key={value} type="button" aria-pressed={choices.role === value} onClick={() => go({ role: value })}>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
 
-          {at === 3 && (
-            <div className="tiles">
-              {TEAMS.map(([value, name]) => (
-                <button key={value} type="button" aria-pressed={choices.team === value} onClick={() => go({ team: value })}>
-                  {name}
-                </button>
-              ))}
-            </div>
-          )}
+        {at === 3 && (
+          <div className="tiles">
+            {TEAMS.map(([value, name]) => (
+              <button key={value} type="button" aria-pressed={choices.team === value} onClick={() => go({ team: value })}>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
 
-          {at < 2 ? (
-            <button type="button" className="go" onClick={() => go()}>
-              Next
-            </button>
-          ) : (
-            <button type="button" className="quiet" onClick={() => go()}>
-              Skip
-            </button>
-          )}
-        </div>
-        <div className="steps" aria-label={`Step ${at + 1} of ${TITLES.length}`}>
-          {TITLES.map((t, i) => (
-            <i key={t} className={i === at ? "on" : undefined} />
-          ))}
-        </div>
+        {at < 2 ? (
+          <button type="button" className="go" onClick={() => go()}>
+            Next
+          </button>
+        ) : (
+          <button type="button" className="quiet" onClick={() => go()}>
+            Skip
+          </button>
+        )}
       </div>
     </section>
   );
