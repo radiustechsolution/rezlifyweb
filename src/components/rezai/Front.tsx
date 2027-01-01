@@ -6,6 +6,9 @@ import { mainHref } from "@/lib/ai-host";
 import type { RezList, RezProject } from "@/lib/rezai";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
+import { Flakes, inSeason, OnTheBox } from "./Season";
+import { Tools } from "./Tools";
+import { FOR, products, TopMenu } from "./TopMenu";
 
 const IDEAS = [
   "I need a website for my tech company…",
@@ -62,6 +65,8 @@ export function Front(props: {
   const { user } = props;
   const [menu, setMenu] = useState(false);
   const placeholder = useTypedIdeas();
+  // This page only draws in the browser, so today's date is the visitor's own.
+  const [festive] = useState(() => inSeason());
   const projects = props.list?.projects ?? [];
 
   useEffect(() => {
@@ -82,19 +87,18 @@ export function Front(props: {
   return (
     <section className="front">
       <div className="hills" aria-hidden="true" />
-      <div className="snow" aria-hidden="true" />
+      {festive ? <Flakes /> : <div className="snow" aria-hidden="true" />}
 
       <nav className="top">
         <div className="side">
-          {user && (
-            <button className="icon" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
+          <button className={user ? "icon" : "icon narrow"} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h16" />
               </svg>
             </button>
-          )}
           {brand}
         </div>
+        <TopMenu onPick={props.onText} />
         <div className="side">
           {user ? (
             <span className="avatar" title={user.name}>
@@ -117,7 +121,17 @@ export function Front(props: {
         <h1>Say it. See your website.</h1>
         <p>Tell us about your business, church or idea. We write the pages.</p>
         {props.note}
-        <Composer value={props.text} onValue={props.onText} disabled={props.busy || !props.text.trim()} placeholder={placeholder} onSubmit={props.onSend} />
+        <div className="boxwrap">
+          {festive && <OnTheBox />}
+          <Composer
+            value={props.text}
+            onValue={props.onText}
+            disabled={props.busy || !props.text.trim()}
+            placeholder={placeholder}
+            onSubmit={props.onSend}
+            tools={<Tools guest={!user} text={props.text} onText={props.onText} onSignIn={() => props.onAuth("signin")} />}
+          />
+        </div>
         {user && (
           <>
             <div className="chips">
@@ -132,11 +146,36 @@ export function Front(props: {
         )}
       </div>
 
-      {user && menu && (
+      {menu && (
         <>
           <div className="scrim" onClick={() => setMenu(false)} />
           <nav className="drawer" aria-label="Menu">
             {brand}
+            {!user && (
+              <div className="scroll">
+                <h2>Made for</h2>
+                {FOR.map(([name, , ask]) => (
+                  <button
+                    key={name}
+                    className="item"
+                    onClick={() => {
+                      setMenu(false);
+                      props.onText(ask);
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+                <h2>More from Rezlify</h2>
+                {products().map(([name, , href]) => (
+                  <a key={name} className="item" href={href}>
+                    {name}
+                  </a>
+                ))}
+              </div>
+            )}
+            {user && (
+              <>
             <button
               className="item"
               onClick={() => {
@@ -173,6 +212,8 @@ export function Front(props: {
             >
               Sign out
             </button>
+              </>
+            )}
           </nav>
         </>
       )}

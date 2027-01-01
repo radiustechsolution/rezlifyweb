@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-/** The box people write in. */
-export function Composer({ value, onValue, onSubmit, disabled, placeholder }: { value: string; onValue: (v: string) => void; onSubmit: () => void; disabled: boolean; placeholder: string }) {
+/** The box people write in. With `tools`, it has a second row of buttons under the text. */
+export function Composer({ value, onValue, onSubmit, disabled, placeholder, tools }: { value: string; onValue: (v: string) => void; onSubmit: () => void; disabled: boolean; placeholder: string; tools?: React.ReactNode }) {
   const box = useRef<HTMLTextAreaElement>(null);
   // Grow with what is typed, up to a few lines.
   useEffect(() => {
@@ -13,9 +13,15 @@ export function Composer({ value, onValue, onSubmit, disabled, placeholder }: { 
     if (value) el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
   }, [value]);
 
+  const send = (
+    <button className="send" aria-label="Send" disabled={disabled}>
+      &#8593;
+    </button>
+  );
+
   return (
     <form
-      className="composer"
+      className={tools ? "composer tall" : "composer"}
       onSubmit={(e) => {
         e.preventDefault();
         if (!disabled && value.trim()) onSubmit();
@@ -23,7 +29,7 @@ export function Composer({ value, onValue, onSubmit, disabled, placeholder }: { 
     >
       <textarea
         ref={box}
-        rows={2}
+        rows={tools ? 1 : 2}
         maxLength={2000}
         aria-label="Your request"
         placeholder={placeholder}
@@ -36,9 +42,14 @@ export function Composer({ value, onValue, onSubmit, disabled, placeholder }: { 
           }
         }}
       />
-      <button className="send" aria-label="Send" disabled={disabled}>
-        &#8593;
-      </button>
+      {tools ? (
+        <div className="bar">
+          {tools}
+          {send}
+        </div>
+      ) : (
+        send
+      )}
     </form>
   );
 }
