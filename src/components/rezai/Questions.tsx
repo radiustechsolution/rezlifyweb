@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Composer } from "./Composer";
 import { Tools } from "./Tools";
+import { usePlanFirst } from "./plan";
 import { Tray, type Pictures } from "./pictures";
 
 type Question = {
@@ -119,6 +120,7 @@ export function Questions({
   const [text, setText] = useState("");
   const [extra, setExtra] = useState<string[]>([]);
   const log = useRef<HTMLDivElement>(null);
+  const plan = usePlanFirst();
   const q = asked[at];
   const last = at === asked.length - 1;
   // Their own words count before the ticked choice.
@@ -207,7 +209,7 @@ export function Questions({
                   Skip the rest
                 </button>
                 <button className="plain dark" disabled={busy}>
-                  {last ? (busy ? "Starting…" : "Build my website") : "Next"}
+                  {last ? (busy ? "Starting…" : plan ? "Show me the plan" : "Build my website") : "Next"}
                 </button>
               </div>
             </form>

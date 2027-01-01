@@ -14,6 +14,7 @@ import { Reply } from "./Reply";
 import { SideMenu } from "./SideMenu";
 import { LiveSteps, NotifyCard, useReadyNotice, Worked } from "./Steps";
 import { Tools } from "./Tools";
+import { planBody, usePlanFirst } from "./plan";
 import { useAway } from "./useAway";
 
 /** The pictures used on the website, shown in the chat as they arrive. */
@@ -40,6 +41,7 @@ export function Workspace(props: {
   onUndo: () => void;
   onStop: () => Promise<boolean>;
   onEdit: (edit: Edit) => Promise<boolean>;
+  onBuildPlan: () => Promise<boolean>;
   onPublish: (name?: string) => Promise<boolean>;
   onNew: () => void;
   onOpen: (p: RezProject) => void;
@@ -48,6 +50,8 @@ export function Workspace(props: {
 }) {
   const { project } = props;
   const working = project.status === "working";
+  const planning = working && project.step === "plan";
+  const planMode = usePlanFirst();
   const domain = props.list?.domain ?? "sites.rezlify.com";
   const verified = props.user?.emailVerified !== false;
 
@@ -277,6 +281,19 @@ export function Workspace(props: {
                   <div className="msg me">{m.text}</div>
                 ) : m.kind === "plan" ? (
                   <div className="msg">{m.text}</div>
+                ) : m.kind === "proposal" ? (
+                  <div className="proposal">
+                    <b>The plan</b>
+                    <p>{m.text}</p>
+                    {project.plan_open && i === project.messages.map((x) => x.kind).lastIndexOf("proposal") && (
+                      <div>
+                        <button type="button" className="ws-pill dark" disabled={props.busy} onClick={() => void props.onBuildPlan()}>
+                          Build this
+                        </button>
+                        <small>{planMode ? "Or type what to change." : "Or type, and it is built with your note."}</small>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <>
                     {i === lastReply && !working && <Photos urls={project.photos} />}
@@ -371,7 +388,7 @@ export function Workspace(props: {
                 )}
               </div>
             )}
-            {working && <NotifyCard />}
+            {working && !planning && <NotifyCard />}
             <Composer
               value={text}
               onValue={setText}
@@ -379,20 +396,20 @@ export function Workspace(props: {
               onStop={
                 working
                   ? () => {
-                      if (window.confirm("Stop this build? If it has already started, it still counts as one of your builds.")) void props.onStop();
+                      if (planning || window.confirm("Stop this build? If it has already started, it still counts as one of your builds.")) void props.onStop();
                     }
                   : undefined
               }
-              placeholder={working ? "Send a follow-up" : pictures.pictures.length ? "Say what to do with them" : project.version ? "Ask for a change" : "Describe your website"}
+              placeholder={working ? "Send a follow-up" : project.plan_open && planMode ? "Say what to change in the plan" : pictures.pictures.length ? "Say what to do with them" : project.version ? "Ask for a change" : "Describe your website"}
               tray={<Tray pictures={pictures} />}
               tools={<Tools guest={false} text={text} pictures={pictures} onText={setText} onSignIn={() => {}} />}
               onSubmit={async () => {
                 if (working) {
-                  setQueued({ text: text.trim(), body: pictures.body() });
+                  setQueued({ text: text.trim(), body: { ...planBody(), ...pictures.body() } });
                   setText("");
                   return;
                 }
-                if (await props.onChange(text.trim(), pictures.body())) {
+                if (await props.onChange(text.trim(), { ...planBody(), ...pictures.body() })) {
                   setText("");
                   pictures.clear();
                 }
@@ -410,7 +427,7 @@ export function Workspace(props: {
               ) : (
                 <div className="waiting">
                   <Emblem size={76} />
-                  <span>{working ? "Building your website" : "Nothing built yet. Send your request again."}</span>
+                  <span>{planning ? "Writing the plan" : working ? "Building your website" : project.plan_open ? "Your website is built once you approve the plan." : "Nothing built yet. Send your request again."}</span>
                 </div>
               )}
             </div>

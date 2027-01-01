@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePicker, type Pictures } from "./pictures";
+import { setPlanFirst, usePlanFirst } from "./plan";
 
 type Open = "add" | "mode" | "mic" | null;
 
@@ -29,6 +30,7 @@ export function Tools({ guest, text, pictures, onText, onSignIn }: { guest: bool
   const recognition = useRef<Recognition | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const picker = usePicker(pictures, () => setOpen(null));
+  const plan = usePlanFirst();
   // Voice typing is the browser's own; not every browser has it.
   const canSpeak = guest || Boolean(recognitionClass());
 
@@ -102,21 +104,34 @@ export function Tools({ guest, text, pictures, onText, onSignIn }: { guest: bool
 
       <div className="spot end">
         <button type="button" className="quiet" aria-expanded={open === "mode"} onClick={() => toggle("mode")}>
-          Build <i aria-hidden="true">&#8964;</i>
+          {plan && !guest ? "Plan" : "Build"} <i aria-hidden="true">&#8964;</i>
         </button>
         {open === "mode" &&
           (guest ? (
             signInCard
           ) : (
             <div className="pop">
-              <button type="button" onClick={() => setOpen(null)}>
-                <b>Build &#10003;</b>
-                <span>Makes your website right away</span>
-              </button>
-              <button type="button" disabled>
-                <b>Plan first</b>
-                <span>Coming soon</span>
-              </button>
+              {(
+                [
+                  [false, "Build", "Makes your website right away"],
+                  [true, "Plan first", "Shows you the plan, builds when you say so"],
+                ] as const
+              ).map(([value, name, about]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={plan === value}
+                  onClick={() => {
+                    setPlanFirst(value);
+                    setOpen(null);
+                  }}
+                >
+                  <b>
+                    {name} {plan === value && <>&#10003;</>}
+                  </b>
+                  <span>{about}</span>
+                </button>
+              ))}
             </div>
           ))}
       </div>

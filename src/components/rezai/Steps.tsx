@@ -18,6 +18,17 @@ function Did({ title, detail }: { title: string; detail: string }) {
 /** What is happening while a website is being built: finished steps, then the one going on. Every step comes from the server. */
 export function LiveSteps({ project }: { project: RezProject }) {
   const first = project.version === 0;
+  if (project.step === "plan") {
+    return (
+      <>
+        <div className="now" role="status">
+          <i aria-hidden="true" />
+          <span>Writing the plan…</span>
+        </div>
+        <p className="wait">This takes a moment. Nothing is built until you say so.</p>
+      </>
+    );
+  }
   const verb = first ? "Wrote" : "Updated";
   const current = project.pages.find((p) => !p.done);
   const now =
@@ -117,11 +128,11 @@ export function useReadyNotice(project: RezProject) {
       if (!sessionStorage.getItem(KEY)) return;
       sessionStorage.removeItem(KEY);
       if (document.hidden && canNotify() && Notification.permission === "granted") {
-        const notice = new Notification(project.status === "ready" ? "Your website is ready" : "Your website could not be built", { body: project.title, icon: "/rezai-mark.svg" });
+        const notice = new Notification(project.status !== "ready" ? "Your website could not be built" : project.plan_open ? "Your plan is ready" : "Your website is ready", { body: project.title, icon: "/rezai-mark.svg" });
         notice.onclick = () => window.focus();
       }
     } catch {
       // A browser that will not show it: the page itself still says so.
     }
-  }, [project.status, project.title]);
+  }, [project.status, project.title, project.plan_open]);
 }

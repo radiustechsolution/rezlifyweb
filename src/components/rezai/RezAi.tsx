@@ -9,6 +9,7 @@ import { rez, RezError, shortTitle, type RezList, type RezOffer, type RezProfile
 import { Emblem } from "./Emblem";
 import { Front } from "./Front";
 import { usePictures } from "./pictures";
+import { planBody, planFirst } from "./plan";
 import { confirmPayment, PayBox } from "./PayBox";
 import { Questions } from "./Questions";
 import { SignIn } from "./SignIn";
@@ -176,9 +177,9 @@ export function RezAi() {
     } else if (!verified) {
       savePending(request);
       window.location.assign(returnHref("/verify-email"));
-    } else if (list && ((list.left_today < 1 && !list.paid_left) || list.projects.some((p) => p.status === "working"))) {
+    } else if (list && ((!planFirst() && list.left_today < 1 && !list.paid_left) || list.projects.some((p) => p.status === "working"))) {
       // It cannot start now: say why at once, before any questions.
-      void send("", { request, ...pictures.body() });
+      void send("", { request, ...pictures.body(), ...planBody() });
     } else {
       savePending(request);
       setProblem(null);
@@ -315,7 +316,7 @@ export function RezAi() {
               setScreen("front");
             }}
             onBuild={async (request) => {
-              if (await send("", { request, ...pictures.body() })) {
+              if (await send("", { request, ...pictures.body(), ...planBody() })) {
                 dropPending();
                 setText("");
                 pictures.clear();
@@ -334,6 +335,7 @@ export function RezAi() {
             busy={sending}
             note={note}
             onChange={(request, added) => send(`/${project.id}/changes`, { request, ...added })}
+            onBuildPlan={() => send(`/${project.id}/build`)}
             onUndo={() => send(`/${project.id}/undo`)}
             onStop={() => send(`/${project.id}/stop`)}
             onEdit={(edit) => send(`/${project.id}/edit`, edit)}
