@@ -16,13 +16,24 @@ export type RezProject = {
   left_today?: number;
 };
 
-export type RezList = { projects: RezProject[]; left_today: number; domain: string };
+/** More builds for money, when the price is set. */
+export type RezOffer = { price: number; uses: number };
+
+export type RezList = { projects: RezProject[]; left_today: number; paid_left?: number; offer?: RezOffer | null; domain: string };
+
+/** How many builds they still have, in words. */
+export function buildsLeft(list: RezList): string {
+  const paid = list.paid_left ?? 0;
+  if (list.left_today > 0 || paid === 0) return `${list.left_today} free builds left today`;
+  return `${paid} paid ${paid === 1 ? "build" : "builds"} left`;
+}
 
 export class RezError extends Error {
   constructor(
     message: string,
     public status: number,
     public code?: string,
+    public offer?: RezOffer,
   ) {
     super(message);
   }
@@ -43,7 +54,7 @@ export async function rez<T>(path = "", method = "GET", body?: unknown): Promise
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const first = Object.values((data?.errors ?? {}) as Record<string, string[]>)[0]?.[0];
-    throw new RezError(first ?? data?.message ?? "Something went wrong. Please try again.", res.status, data?.code);
+    throw new RezError(first ?? data?.message ?? "Something went wrong. Please try again.", res.status, data?.code, data?.top_up);
   }
   return data.data as T;
 }

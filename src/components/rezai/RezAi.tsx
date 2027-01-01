@@ -5,9 +5,10 @@ import { refreshSession, useSession, useSessionStatus, signOut } from "@/lib/ses
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { returnHref } from "@/lib/ai-host";
 import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
-import { rez, RezError, shortTitle, type RezList, type RezProfile, type RezProject } from "@/lib/rezai";
+import { rez, RezError, shortTitle, type RezList, type RezOffer, type RezProfile, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Front } from "./Front";
+import { confirmPayment, PayBox } from "./PayBox";
 import { Questions } from "./Questions";
 import { SignIn } from "./SignIn";
 import { Prefs, rememberTheme, useSavedTheme } from "./prefs";
@@ -35,7 +36,11 @@ export function RezAi() {
   const [profile, setProfile] = useState<RezProfile | null>(null);
   const fetched = useRef<Promise<RezProfile | null> | null>(null);
 
+  // Set while the "get more builds" box is open.
+  const [offer, setOffer] = useState<RezOffer | null>(null);
+
   const fail = useCallback((e: unknown) => {
+    if (e instanceof RezError && e.offer) setOffer(e.offer);
     // Signed out somewhere else: find that out, and the page shows sign-in.
     if (e instanceof RezError && e.status === 401) void refreshSession();
     setProblem(e instanceof RezError ? { message: e.message, code: e.code } : { message: "Something went wrong. Please try again." });
@@ -50,6 +55,19 @@ export function RezAi() {
   }, []);
 
   const refreshList = useCallback(() => rez<RezList>().then(setList).catch(fail), [fail]);
+
+  // Back from Paystack's own page, used when the pay window could not open here.
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const reference = new URLSearchParams(window.location.search).get("aitopup");
+    if (!reference || !/^AI-[A-Z0-9]{12}$/.test(reference)) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    void confirmPayment(reference)
+      .then((r) => {
+        if (r.paid) void refreshList();
+      })
+      .catch(fail);
+  }, [status, refreshList, fail]);
 
   const showAuth = useCallback((next: "signin" | "signup") => {
     setMode(next);
@@ -145,7 +163,7 @@ export function RezAi() {
     } else if (!verified) {
       savePending(request);
       window.location.assign(returnHref("/verify-email"));
-    } else if (list && (list.left_today < 1 || list.projects.some((p) => p.status === "working"))) {
+    } else if (list && ((list.left_today < 1 && !list.paid_left) || list.projects.some((p) => p.status === "working"))) {
       // It cannot start now: say why at once, before any questions.
       void send("", { request });
     } else {
@@ -239,6 +257,7 @@ export function RezAi() {
             }
             onSend={ask}
             onAuth={showAuth}
+          onMore={() => list?.offer && setOffer(list.offer)}
           onSwitch={async () => {
             // Google would otherwise sign the same person straight back in.
             (window.google?.accounts.id as { disableAutoSelect?: () => void } | undefined)?.disableAutoSelect?.();
@@ -305,7 +324,17 @@ export function RezAi() {
             onDelete={remove}
           />
         )}
-      </div>
+        {offer && status === "authenticated" && (
+        <PayBox
+          offer={offer}
+          onPaid={() => {
+            setProblem(null);
+            void refreshList();
+          }}
+          onClose={() => setOffer(null)}
+        />
+      )}
+    </div>
     </Prefs.Provider>
   );
 }

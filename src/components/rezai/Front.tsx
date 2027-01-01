@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { SessionUser } from "@/lib/session";
-import type { RezList, RezProject } from "@/lib/rezai";
+import { buildsLeft, type RezList, type RezProject } from "@/lib/rezai";
 import { AccountMenu } from "./AccountMenu";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
@@ -61,6 +61,7 @@ export function Front(props: {
   onSend: () => void;
   onAuth: (mode: "signin" | "signup") => void;
   onSwitch: () => void;
+  onMore: () => void;
   onOpen: (p: RezProject) => void;
   onDelete: (p: RezProject) => void;
 }) {
@@ -140,7 +141,16 @@ export function Front(props: {
                 </button>
               ))}
             </div>
-            {props.list && <p className="free">{props.list.left_today} free builds left today</p>}
+            {props.list && (
+              <p className="free">
+                {buildsLeft(props.list)}
+                {props.list.offer && props.list.left_today < 1 && !props.list.paid_left && (
+                  <button type="button" onClick={props.onMore}>
+                    Get more
+                  </button>
+                )}
+              </p>
+            )}
           </>
         )}
       </div>
