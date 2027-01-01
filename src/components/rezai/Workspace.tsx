@@ -5,6 +5,7 @@ import type { SessionUser } from "@/lib/session";
 import { returnHref } from "@/lib/ai-host";
 import { buildsLeft, pageName, shortTitle, type RezList, type RezProject } from "@/lib/rezai";
 import { Composer } from "./Composer";
+import { EditPanel, usePicked, type Edit } from "./Edit";
 import { Emblem } from "./Emblem";
 import { Icon } from "./Icon";
 import { Tray, usePictures } from "./pictures";
@@ -38,6 +39,7 @@ export function Workspace(props: {
   onChange: (request: string, pictures: object) => Promise<boolean>;
   onUndo: () => void;
   onStop: () => Promise<boolean>;
+  onEdit: (edit: Edit) => Promise<boolean>;
   onPublish: (name?: string) => Promise<boolean>;
   onNew: () => void;
   onOpen: (p: RezProject) => void;
@@ -66,6 +68,11 @@ export function Workspace(props: {
   const [small, setSmall] = useState(false);
   const [reloads, setReloads] = useState(0);
   const log = useRef<HTMLDivElement>(null);
+  // Changing words and pictures by tapping them.
+  const [wanted, setEditing] = useState(false);
+  const editing = wanted && !working && project.version > 0;
+  const frame = useRef<HTMLIFrameElement>(null);
+  const picks = usePicked(frame, editing);
   const nameBox = useAway<HTMLDivElement>(pop === "name", () => setPop(null));
   const versionBox = useAway<HTMLDivElement>(pop === "versions", () => setPop(null));
   const pagesBox = useAway<HTMLDivElement>(pop === "pages", () => setPop(null));
@@ -101,6 +108,15 @@ export function Workspace(props: {
   const pages = project.site_pages ?? [];
   const shown = pages.includes(page) ? page : "index.html";
   const address = preview ? `${preview.replace(/index\.html$/, shown)}?v=${project.version}` : "";
+  // While editing, a saved change is shown in place, so the address must not move with the version.
+  const source = editing && preview ? `${preview.replace(/index\.html$/, shown)}?edit=1&r=${reloads}` : address;
+  const tell = (message: object) => frame.current?.contentWindow?.postMessage(message, "*");
+  const edit = (on: boolean) => {
+    picks.reset();
+    setEditing(on);
+    setReloads((n) => n + 1);
+    if (on) setView("see");
+  };
   const lastReply = project.messages.map((m) => m.from).lastIndexOf("ai");
   const label = [...project.messages].reverse().find((m) => m.version === project.version)?.label;
   const publishLabel = !site ? "Publish" : project.unpublished_changes || site.status === "taken_down" ? "Update live site" : "Published";
@@ -165,6 +181,7 @@ export function Workspace(props: {
                         onClick={() => {
                           setPage(file);
                           setReloads(reloads + 1);
+                          picks.reset();
                           setPop(null);
                         }}
                       >
@@ -176,16 +193,19 @@ export function Workspace(props: {
                 )}
               </div>
             )}
+            <button className="ws-icon ws-shown" aria-label={editing ? "Stop editing" : "Edit words and pictures"} aria-pressed={editing} title="Edit words and pictures" disabled={working} onClick={() => edit(!editing)}>
+              <Icon name="pencil" />
+            </button>
             <button className="ws-icon ws-desk" aria-label={wide ? "Show the chat" : "Hide the chat"} aria-pressed={wide} title={wide ? "Show the chat" : "Hide the chat"} onClick={() => setWide(!wide)}>
               <Icon name="panel" />
             </button>
             <button className="ws-icon ws-desk" aria-label={small ? "Show computer size" : "Show phone size"} aria-pressed={small} title={small ? "Computer size" : "Phone size"} onClick={() => setSmall(!small)}>
               <Icon name={small ? "computer" : "phone"} />
             </button>
-            <button className="ws-icon ws-shown" aria-label="Reload the preview" title="Reload" onClick={() => setReloads(reloads + 1)}>
+            <button className="ws-icon ws-shown" aria-label="Reload the preview" title="Reload" onClick={() => { picks.reset(); setReloads(reloads + 1); }}>
               <Icon name="reload" />
             </button>
-            <a className="ws-icon ws-shown" aria-label="Open the preview in a new tab" title="Open in a new tab" href={address} target="_blank" rel="noreferrer">
+            <a className="ws-icon ws-desk" aria-label="Open the preview in a new tab" title="Open in a new tab" href={address} target="_blank" rel="noreferrer">
               <Icon name="open" />
             </a>
           </div>
@@ -205,6 +225,7 @@ export function Workspace(props: {
                       disabled={working || props.busy}
                       onClick={() => {
                         setPop(null);
+                        edit(false);
                         props.onUndo();
                       }}
                     >
@@ -259,7 +280,18 @@ export function Workspace(props: {
                 ) : (
                   <>
                     {i === lastReply && !working && <Photos urls={project.photos} />}
-                  <Reply message={m} busy={working || props.busy} onUndo={i === lastReply && m.version === project.version && project.can_undo ? props.onUndo : undefined} />
+                  <Reply
+                    message={m}
+                    busy={working || props.busy}
+                    onUndo={
+                      i === lastReply && m.version === project.version && project.can_undo
+                        ? () => {
+                            setEditing(false);
+                            props.onUndo();
+                          }
+                        : undefined
+                    }
+                  />
                   </>
                 )}
               </Fragment>
@@ -295,6 +327,9 @@ export function Workspace(props: {
                     Details
                   </button>
                 )}
+                <button className="ws-pill" onClick={() => edit(true)}>
+                  Edit
+                </button>
                 <button className="ws-pill ws-touch" onClick={() => setView("see")}>
                   See it
                 </button>
@@ -371,7 +406,7 @@ export function Workspace(props: {
           <div className="frame">
             <div className={small ? "win small" : "win"}>
               {preview ? (
-                <iframe key={`${project.version}-${reloads}`} title="Your website" src={address} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" />
+                <iframe ref={frame} key={editing ? `edit-${shown}-${reloads}` : `${project.version}-${reloads}`} title="Your website" src={source} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" />
               ) : (
                 <div className="waiting">
                   <Emblem size={76} />
@@ -380,6 +415,26 @@ export function Workspace(props: {
               )}
             </div>
           </div>
+          {editing && (
+            <EditPanel
+              page={shown}
+              pages={pages.length}
+              picked={picks.picked}
+              missed={picks.missed}
+              busy={props.busy}
+              onSave={async (change, value) => {
+                if (!(await props.onEdit(change))) return false;
+                tell({ rz: "set", kind: change.kind, index: change.index, value });
+                picks.reset();
+                return true;
+              }}
+              onCancel={() => {
+                tell({ rz: "clear" });
+                picks.reset();
+              }}
+              onDone={() => edit(false)}
+            />
+          )}
         </div>
       </div>
 

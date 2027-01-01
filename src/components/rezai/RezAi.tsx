@@ -336,6 +336,7 @@ export function RezAi() {
             onChange={(request, added) => send(`/${project.id}/changes`, { request, ...added })}
             onUndo={() => send(`/${project.id}/undo`)}
             onStop={() => send(`/${project.id}/stop`)}
+            onEdit={(edit) => send(`/${project.id}/edit`, edit)}
             onPublish={(name) => send(`/${project.id}/publish`, name ? { name } : {})}
             onNew={() => {
               void refreshList();

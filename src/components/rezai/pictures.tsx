@@ -13,7 +13,7 @@ const MOST: Record<Role, number> = { photo: 8, look: 2 };
 const LONGEST = 1600;
 
 /** Made smaller before it is sent, so that it goes quickly on mobile data. */
-async function shrink(file: File, role: Role): Promise<File> {
+export async function shrink(file: File, role: Role): Promise<File> {
   const image = await createImageBitmap(file, { imageOrientation: "from-image" });
   // A logo keeps its see-through background.
   const type = role === "photo" && file.type === "image/png" ? "image/png" : "image/jpeg";

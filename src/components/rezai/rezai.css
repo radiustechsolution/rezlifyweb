@@ -125,6 +125,8 @@
   .rzai .ws.see .ws-mid { margin-right: auto; }
 }
 @media (max-width: 400px) { .rzai .ws-pill { padding: 0 12px; font-size: 13px; } }
+@media (max-width: 400px) { .rzai .ws.see .ws-bar .ws-icon { width: 34px; } }
+@media (max-width: 340px) { .rzai .ws.see .ws-mid .ws-shown[aria-label="Reload the preview"] { display: none; } }
 
 /* front page */
 .rzai .front { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg2); }
@@ -311,6 +313,16 @@
 .rzai .queued small { font-size: 12px; color: var(--mute); }
 .rzai .queued button { border: 0; background: none; padding: 0; text-decoration: underline; color: inherit; font-size: 12px; }
 @media (max-height: 640px) { .rzai .ask .ws-dock { display: none; } }
+
+/* Editing by hand: the panel under the preview. */
+.rzai .edit-panel { flex: none; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; font-size: 14px; animation: rz-rise .15s both; }
+.rzai .edit-panel.hint { flex-direction: row; align-items: center; justify-content: space-between; color: var(--text2); }
+.rzai .edit-panel textarea { width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: inherit; font: inherit; font-size: 16px; }
+.rzai .edit-panel .every { display: flex; align-items: center; gap: 8px; color: var(--text2); font-size: 13px; }
+.rzai .edit-panel .row { display: flex; justify-content: flex-end; gap: 8px; }
+.rzai .edit-panel .ws-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.rzai .edit-panel .problem { margin: 0; }
+@media (max-width: 760px) { .rzai .ws.see .ws-view .edit-panel { max-width: none; } }
 
 /* Christmas */
 .rzai .flakes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
