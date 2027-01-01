@@ -485,9 +485,20 @@
 
 /* paying for more builds */
 .rzai .veil.pay { z-index: 20; }
-.rzai .dialog .price { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px; background: var(--soft); }
-.rzai .dialog .price b { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
-.rzai .dialog .price span, .rzai .dialog small { font-size: 12.5px; color: var(--mute); }
+.rzai .veil.pay .dialog { max-height: calc(100dvh - 24px); overflow: auto; }
+.rzai .dialog .packs { display: flex; flex-direction: column; gap: 8px; }
+.rzai .dialog .packs button { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; padding: 11px 14px; border: 1px solid var(--line); border-radius: 14px; background: none; text-align: left; white-space: normal; }
+.rzai .dialog .packs button[aria-checked="true"] { border-color: var(--strong); box-shadow: 0 0 0 1px var(--strong); background: var(--soft); }
+.rzai .dialog .packs span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rzai .dialog .packs small { text-align: left; }
+.rzai .dialog .packs b { font-size: 14.5px; font-weight: 600; }
+.rzai .dialog .packs em { font-style: normal; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.rzai .dialog .onplan { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 11px 14px; border-radius: 14px; background: var(--soft); font-size: 13px; }
+.rzai .dialog .onplan span { display: flex; flex-direction: column; gap: 2px; }
+.rzai .dialog .onplan button { padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; text-decoration: underline; }
+.rzai .ws-credits { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rzai .notify.out b { font-weight: 600; }
+.rzai .dialog small { font-size: 12.5px; color: var(--mute); }
 .rzai .dialog small { text-align: center; }
 .rzai .centre > p.free button { margin-left: 8px; padding: 0; border: 0; background: none; font-size: inherit; font-weight: 600; text-decoration: underline; }
 

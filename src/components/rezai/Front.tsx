@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { SessionUser } from "@/lib/session";
-import { buildsLeft, type RezList, type RezProject } from "@/lib/rezai";
+import { creditsLeft, type RezList, type RezProject } from "@/lib/rezai";
 import { AccountMenu } from "./AccountMenu";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
@@ -141,10 +141,10 @@ export function Front(props: {
             </div>
             {props.list && (
               <p className="free">
-                {buildsLeft(props.list)}
-                {props.list.offer && props.list.left_today < 1 && !props.list.paid_left && (
+                {creditsLeft(props.list)}
+                {(props.list.offer || props.list.plan) && (
                   <button type="button" onClick={props.onMore}>
-                    Get more
+                    Add credits
                   </button>
                 )}
               </p>

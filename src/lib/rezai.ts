@@ -25,16 +25,36 @@ export type RezProject = {
 /** One filled-in form from the published website. */
 export type RezEnquiry = { id: string; form: string; fields: [string, string][]; is_new: boolean; created_at: string };
 
-/** More builds for money, when the price is set. */
-export type RezOffer = { price: number; uses: number };
+/** Credits for money: packs, and a monthly plan. Null or missing when nothing is on sale. */
+export type RezPack = { id: "small" | "medium" | "large"; price: number; credits: number };
+export type RezOffer = { packs: RezPack[]; plan: { price: number; credits: number } | null };
 
-export type RezList = { projects: RezProject[]; left_today: number; paid_left?: number; offer?: RezOffer | null; domain: string };
+/** Their monthly plan. `renews` is true when a saved card is charged each month. */
+export type RezPlan = { price: number; credits: number; renews: boolean; until: string };
 
-/** How many builds they still have, in words. */
-export function buildsLeft(list: RezList): string {
+export type RezList = {
+  projects: RezProject[];
+  /** Free credits that can be used today. */
+  left_today: number;
+  /** Credits paid for, from the plan and packs. */
+  paid_left?: number;
+  costs?: { new: number; change: number };
+  offer?: RezOffer | null;
+  plan?: RezPlan | null;
+  free_returns?: "tomorrow" | "next month" | null;
+  domain: string;
+};
+
+export const creditCount = (n: number) => `${n} ${n === 1 ? "credit" : "credits"}`;
+
+/** Everything they can build with right now. */
+export const creditsNow = (list: RezList) => list.left_today + (list.paid_left ?? 0);
+
+/** What they have, in words. */
+export function creditsLeft(list: RezList): string {
   const paid = list.paid_left ?? 0;
-  if (list.left_today > 0 || paid === 0) return `${list.left_today} free builds left today`;
-  return `${paid} paid ${paid === 1 ? "build" : "builds"} left`;
+  if (paid === 0) return list.left_today > 0 ? `${list.left_today} free ${list.left_today === 1 ? "credit" : "credits"} today` : "No credits left";
+  return `${creditCount(creditsNow(list))} left`;
 }
 
 export class RezError extends Error {

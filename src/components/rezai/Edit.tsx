@@ -79,7 +79,7 @@ export function EditPanel(props: {
   if (!picked) {
     return (
       <div className="edit-panel hint">
-        <span role="status">{props.missed ? "That part can't be changed by hand. Ask for it in the chat." : "Tap any word or picture to change it. This uses no builds."}</span>
+        <span role="status">{props.missed ? "That part can't be changed by hand. Ask for it in the chat." : "Tap any word or picture to change it. This uses no credits."}</span>
         <button type="button" className="ws-pill" onClick={props.onDone}>
           Done
         </button>

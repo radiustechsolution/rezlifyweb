@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SessionUser } from "@/lib/session";
 import { returnHref } from "@/lib/ai-host";
-import { buildsLeft, pageName, shortTitle, type RezList, type RezProject } from "@/lib/rezai";
+import { creditsLeft, creditsNow, pageName, shortTitle, type RezList, type RezProject } from "@/lib/rezai";
 import { AskPanel, Code, Toolbar, type Note, type Tool } from "./Canvas";
 import { Composer } from "./Composer";
 import { EditPanel, usePicked, type Edit } from "./Edit";
@@ -320,7 +320,7 @@ export function Workspace(props: {
           {preview && props.list?.offer && (
             <button className="ws-pill ws-up ws-desk" onClick={props.onMore}>
               <Icon name="bolt" />
-              <span>Upgrade</span>
+              <span>Credits</span>
             </button>
           )}
           <button
@@ -441,12 +441,15 @@ export function Workspace(props: {
             {props.note}
             {!working && project.version > 0 && props.list && (
               <div className="ws-left">
-                <span>{buildsLeft(props.list)}</span>
-                {props.list.offer && props.list.left_today < 1 && !props.list.paid_left && (
-                  <button type="button" className="ws-pill" onClick={props.onMore}>
-                    Get more
-                  </button>
-                )}
+                <span>
+                  {props.list.offer || props.list.plan ? (
+                    <button type="button" className="ws-credits" onClick={props.onMore}>
+                      {creditsLeft(props.list)}
+                    </button>
+                  ) : (
+                    creditsLeft(props.list)
+                  )}
+                </span>
                 {site && (
                   <button type="button" className="ws-pill ws-inbox" onClick={openInbox}>
                     Messages{fresh > 0 && <b aria-label={`${fresh} new`}>{fresh}</b>}
@@ -459,6 +462,23 @@ export function Workspace(props: {
                 )}
               </div>
             )}
+            {!working && props.list && creditsNow(props.list) < ((project.version > 0 ? props.list.costs?.change : props.list.costs?.new) ?? 1) && (
+              <div className="notify out" role="status">
+                <b>{creditsNow(props.list) ? "Not enough credits" : "You are out of credits"}</b>
+                <span>
+                  Your work is saved.
+                  {props.list.free_returns ? ` Free credits come back ${props.list.free_returns}.` : ""}
+                  {project.version > 0 ? " Changing words and photos by hand is still free." : ""}
+                </span>
+                {props.list.offer && (
+                  <div>
+                    <button type="button" className="ws-pill ws-go" onClick={props.onMore}>
+                      Add credits
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             {working && !planning && <NotifyCard />}
             <Composer
               value={text}
@@ -467,7 +487,7 @@ export function Workspace(props: {
               onStop={
                 working
                   ? () => {
-                      if (planning || window.confirm("Stop this build? If it has already started, it still counts as one of your builds.")) void props.onStop();
+                      if (planning || window.confirm("Stop this build? If it has already started, its credits are used.")) void props.onStop();
                     }
                   : undefined
               }

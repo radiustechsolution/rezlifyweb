@@ -5,7 +5,7 @@ import { refreshSession, useSession, useSessionStatus, signOut } from "@/lib/ses
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { returnHref } from "@/lib/ai-host";
 import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
-import { rez, RezError, shortTitle, type RezList, type RezOffer, type RezProfile, type RezProject } from "@/lib/rezai";
+import { creditsNow, rez, RezError, shortTitle, type RezList, type RezProfile, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
 import { Front } from "./Front";
 import { usePictures } from "./pictures";
@@ -42,11 +42,11 @@ export function RezAi() {
   const [profile, setProfile] = useState<RezProfile | null>(null);
   const fetched = useRef<Promise<RezProfile | null> | null>(null);
 
-  // Set while the "get more builds" box is open.
-  const [offer, setOffer] = useState<RezOffer | null>(null);
+  // Set while the "add credits" box is open.
+  const [buying, setBuying] = useState(false);
 
   const fail = useCallback((e: unknown) => {
-    if (e instanceof RezError && e.offer) setOffer(e.offer);
+    if (e instanceof RezError && e.offer) setBuying(true);
     // Signed out somewhere else: find that out, and the page shows sign-in.
     if (e instanceof RezError && e.status === 401) void refreshSession();
     setProblem(e instanceof RezError ? { message: e.message, code: e.code } : { message: "Something went wrong. Please try again." });
@@ -177,7 +177,7 @@ export function RezAi() {
     } else if (!verified) {
       savePending(request);
       window.location.assign(returnHref("/verify-email"));
-    } else if (list && ((!planFirst() && list.left_today < 1 && !list.paid_left) || list.projects.some((p) => p.status === "working"))) {
+    } else if (list && ((!planFirst() && creditsNow(list) < (list.costs?.new ?? 1)) || list.projects.some((p) => p.status === "working"))) {
       // It cannot start now: say why at once, before any questions.
       void send("", { request, ...pictures.body(), ...planBody() });
     } else {
@@ -273,7 +273,7 @@ export function RezAi() {
             }
             onSend={ask}
             onAuth={showAuth}
-          onMore={() => list?.offer && setOffer(list.offer)}
+          onMore={() => setBuying(true)}
           onSwitch={async () => {
             // Google would otherwise sign the same person straight back in.
             (window.google?.accounts.id as { disableAutoSelect?: () => void } | undefined)?.disableAutoSelect?.();
@@ -346,17 +346,17 @@ export function RezAi() {
             }}
             onOpen={open}
             onDelete={remove}
-            onMore={() => list?.offer && setOffer(list.offer)}
+            onMore={() => setBuying(true)}
           />
         )}
-        {offer && status === "authenticated" && (
+        {buying && status === "authenticated" && list && (list.offer || list.plan) && (
         <PayBox
-          offer={offer}
-          onPaid={() => {
+          list={list}
+          onChanged={() => {
             setProblem(null);
             void refreshList();
           }}
-          onClose={() => setOffer(null)}
+          onClose={() => setBuying(false)}
         />
       )}
     </div>

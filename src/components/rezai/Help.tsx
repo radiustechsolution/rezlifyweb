@@ -38,7 +38,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
   {
     title: "Limits and safety",
     items: [
-      ["Is it free?", "You get a set number of free builds and changes each day, and the front page shows how many you have left. When they are used up you can wait for the next day, or pay in naira for more where that is offered."],
+      ["Is it free?", "You get some free credits each day, up to a limit each month. A new website uses more credits than a change, and changing words and photos by hand is free. When the free ones are used up you can wait, or buy credits in naira: a pack that lasts 12 months, or a monthly plan you can cancel."],
       ["Why was my request refused?", "We do not build pages that pretend to be another person or company, collect passwords or card details, or break the law."],
       ["Should I check what it writes?", "Yes. It can get things wrong. Read every page before you publish, and remove anything that is not true."],
     ],
@@ -151,7 +151,7 @@ export function Help() {
                 <div className="trio">
                   {[
                     ["Publishing", "Put it online at your own address and keep it up to date.", "#publishing"],
-                    ["Free builds", "You get some free each day, and can pay for more when they run out.", "#limits-and-safety"],
+                    ["Credits", "Some are free each day. Buy a pack or a monthly plan when you need more.", "#limits-and-safety"],
                     ["Safety", "What we will not build, and what to check before you publish.", "#limits-and-safety"],
                   ].map(([name, line, to]) => (
                     <a key={name} href={to}>

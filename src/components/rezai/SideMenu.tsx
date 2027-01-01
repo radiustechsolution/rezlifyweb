@@ -3,7 +3,7 @@
 import { useContext, useEffect, useState } from "react";
 import { signOut, type SessionUser } from "@/lib/session";
 import { aiHref, mainHref } from "@/lib/ai-host";
-import { shortTitle, type RezList, type RezProject, buildsLeft } from "@/lib/rezai";
+import { shortTitle, type RezList, type RezProject, creditsLeft } from "@/lib/rezai";
 import { Icon } from "./Icon";
 import { OpenSettings } from "./prefs";
 
@@ -66,7 +66,7 @@ export function SideMenu({ user, list, current, onClose, onNew, onOpen, onDelete
           ))}
           {projects.length === 0 && <li className="none">{search ? "No website matches that." : "Nothing here yet."}</li>}
         </ul>
-        {list && <p className="left">{buildsLeft(list)}</p>}
+        {list && <p className="left">{creditsLeft(list)}</p>}
         <button
           className="item"
           onClick={() => {
