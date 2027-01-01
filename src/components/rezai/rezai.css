@@ -139,8 +139,6 @@
   radial-gradient(52% 46% at 12% 78%, #3b9bf0 20%, rgba(59,155,240,0) 100%),
   radial-gradient(52% 46% at 90% 78%, #3b9bf0 20%, rgba(59,155,240,0) 100%); }
 @keyframes rz-sway { 50% { transform: translate3d(0,-22px,0) scale(1.04); } }
-@keyframes rz-fall { to { background-position: 40px 420px, -30px 560px, 20px 700px; } }
-.rzai .snow { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgba(255,255,255,.95) 2.5px, transparent 3.5px), radial-gradient(circle, rgba(255,255,255,.8) 1.8px, transparent 2.6px), radial-gradient(circle, rgba(255,255,255,.65) 1.2px, transparent 2px); background-size: 210px 210px, 140px 140px, 90px 90px; background-position: 0 0, 70px 40px, 30px 80px; animation: rz-fall 22s linear infinite; }
 .rzai .top { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px clamp(14px, 6vw, 90px); }
 .rzai .top .side { display: flex; align-items: center; gap: 8px; }
 .rzai .brandname { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 16px; white-space: nowrap; }
@@ -324,15 +322,6 @@
 .rzai .edit-panel .problem { margin: 0; }
 @media (max-width: 760px) { .rzai .ws.see .ws-view .edit-panel { max-width: none; } }
 
-/* Christmas */
-.rzai .flakes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.rzai .flakes span { position: absolute; top: -30px; color: #fff; text-shadow: 0 0 3px rgba(90,130,200,.55); animation: rz-flake linear infinite; }
-@keyframes rz-flake { to { transform: translate3d(30px, 110vh, 0) rotate(260deg); } }
-.rzai .onbox { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.rzai .onbox .heap { position: absolute; top: -13px; height: 17px; }
-.rzai .onbox .a { left: 38px; width: 19%; }
-.rzai .onbox .b { left: 49%; width: 11%; }
-.rzai .onbox .c { right: 14px; width: 17%; }
 .rzai .drawer .scroll { flex: 1; min-height: 0; overflow: auto; }
 @media (max-width: 820px) { .rzai .links { display: none; } .rzai .icon.narrow { display: grid; } }
 @media (max-width: 420px) { .rzai .top { padding-left: 8px; padding-right: 10px; gap: 4px; } .rzai .plain { padding: 0 12px; font-size: 13px; } .rzai .brandname { font-size: 14.5px; } }
@@ -400,7 +389,6 @@
 /* dark mode, for those who choose it */
 .rzai.dark { --panel: #171c1c; --line: #2a3232; --text: #eef2f2; --mute: #98a3a3; --card: #171c1c; --bg: #0e1111; --bg2: #0e1111; --soft: #232a2a; --edge: #353f3f; --text2: #c3cccc; --strong: #eef2f2; --on-strong: #101313; --bad: #ff8f86; --deep: #4fe0b4; --veil-card: rgba(23,28,28,.9); color-scheme: dark; }
 .rzai.dark .hills { opacity: .45; }
-.rzai.dark .onbox { opacity: .85; }
 .rzai.dark .setup { --bg: #050606; }
 .rzai.dark .drawer .open i { background: #12332a; }
 
@@ -520,4 +508,4 @@
   .rzai .help .hfoot img { grid-column: 1 / -1; }
 }
 
-@media (prefers-reduced-motion: reduce) { .rzai *, .rzai *::before, .rzai *::after { animation: none !important; transition: none !important; } .rzai .flakes { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rzai *, .rzai *::before, .rzai *::after { animation: none !important; transition: none !important; } }

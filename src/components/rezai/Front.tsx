@@ -7,7 +7,6 @@ import { AccountMenu } from "./AccountMenu";
 import { Composer } from "./Composer";
 import { KINDS } from "./kinds";
 import { Tray, type Pictures } from "./pictures";
-import { Flakes, inSeason, OnTheBox } from "./Season";
 import { SideMenu } from "./SideMenu";
 import { Tools } from "./Tools";
 import { FOR, products, TopMenu } from "./TopMenu";
@@ -70,8 +69,6 @@ export function Front(props: {
   const { user } = props;
   const [menu, setMenu] = useState(false);
   const placeholder = useTypedIdeas();
-  // This page only draws in the browser, so today's date is the visitor's own.
-  const [festive] = useState(() => inSeason());
 
   useEffect(() => {
     if (!menu) return;
@@ -91,7 +88,6 @@ export function Front(props: {
   return (
     <section className="front">
       <div className="hills" aria-hidden="true" />
-      {festive ? <Flakes /> : <div className="snow" aria-hidden="true" />}
 
       <nav className="top">
         <div className="side">
@@ -124,7 +120,6 @@ export function Front(props: {
         <p>Tell us about your business, church or idea. We write the pages.</p>
         {props.note}
         <div className="boxwrap">
-          {festive && <OnTheBox />}
           <Composer
             value={props.text}
             onValue={props.onText}
