@@ -1,66 +1,123 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSession, useSessionStatus } from "@/lib/session";
+import { refreshSession, useSession, useSessionStatus } from "@/lib/session";
+import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { mainHref, returnHref } from "@/lib/ai-host";
+import { dropPending, readPending, savePending } from "@/lib/rezai-pending";
 import { rez, RezError, stepName, type RezList, type RezProject } from "@/lib/rezai";
 import { Emblem } from "./Emblem";
-import { Illustration, KINDS } from "./kinds";
+import { Composer } from "./Composer";
+import { Front } from "./Front";
+import { SignIn } from "./SignIn";
 import { useTabDot } from "./useTabDot";
 import "./rezai.css";
 
-const SEEN = "rzai_welcomed";
-
 type Problem = { message: string; code?: string } | null;
 
-/** Rezlify AI: welcome, say what you are building, then watch it being built and change it by asking. */
+/** Rezlify AI: say what you want, sign in if you have not, then watch it being built and change it by asking. */
 export function RezAi() {
   const status = useSessionStatus();
   const user = useSession();
-  const [screen, setScreen] = useState<"loading" | "welcome" | "choose" | "work">("loading");
+  const [screen, setScreen] = useState<"loading" | "front" | "auth" | "work">("loading");
   const [list, setList] = useState<RezList | null>(null);
   const [project, setProject] = useState<RezProject | null>(null);
   const [problem, setProblem] = useState<Problem>(null);
   const [sending, setSending] = useState(false);
+  const [mode, setMode] = useState<"signin" | "signup">("signup");
+  // What is typed on the front page. It survives signing in, and a trip to confirm an email.
+  const [text, setText] = useState("");
+  const started = useRef(false);
 
   const fail = useCallback((e: unknown) => {
-    if (e instanceof RezError && e.status === 401) {
-      window.location.assign(returnHref("/login"));
-      return;
-    }
+    // Signed out somewhere else: find that out, and the page shows sign-in.
+    if (e instanceof RezError && e.status === 401) void refreshSession();
     setProblem(e instanceof RezError ? { message: e.message, code: e.code } : { message: "Something went wrong. Please try again." });
   }, []);
 
   const open = useCallback((next: RezProject | null) => {
     setProject(next);
     setProblem(null);
-    setScreen(next ? "work" : "choose");
+    setScreen(next ? "work" : "front");
     // Reloading the page comes back to the same website.
     window.history.replaceState(null, "", next ? `?p=${next.id}` : window.location.pathname);
   }, []);
 
   const refreshList = useCallback(() => rez<RezList>().then(setList).catch(fail), [fail]);
 
+  const showAuth = useCallback((next: "signin" | "signup") => {
+    setMode(next);
+    setProblem(null);
+    setScreen("auth");
+  }, []);
+
+  const send = useCallback(
+    async (path: string, body?: unknown) => {
+      setSending(true);
+      setProblem(null);
+      try {
+        const next = await rez<RezProject>(path, "POST", body);
+        open(next);
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      } finally {
+        setSending(false);
+      }
+    },
+    [open, fail],
+  );
+
   // Where to start, once we know who this is.
+  const verified = user?.emailVerified !== false;
   useEffect(() => {
     if (status === "loading") return;
-    let seen = false;
-    try {
-      seen = localStorage.getItem(SEEN) === "1";
-    } catch {}
+    const waiting = readPending();
     if (status === "guest") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setScreen("welcome");
+      /* eslint-disable react-hooks/set-state-in-effect */
+      if (waiting) setText((now) => now || waiting);
+      setScreen((now) => (now === "auth" ? now : "front"));
+      /* eslint-enable react-hooks/set-state-in-effect */
       return;
     }
     void refreshList();
+    // Asked for before signing in: start it now.
+    if (waiting) {
+      setText(waiting);
+      setScreen("front");
+      if (verified && !started.current) {
+        started.current = true;
+        dropPending();
+        void send("", { request: waiting }).then((ok) => ok && setText(""));
+      }
+      return;
+    }
     const wanted = new URLSearchParams(window.location.search).get("p");
     if (wanted && /^[0-9a-z]{26}$/i.test(wanted)) {
       rez<RezProject>(`/${wanted}`).then(open).catch(() => open(null));
     } else {
-      setScreen(seen ? "choose" : "welcome");
+      setScreen("front");
     }
-  }, [status, open, refreshList]);
+  }, [status, verified, open, refreshList, send]);
+
+  const ask = async () => {
+    const request = text.trim();
+    if (request.length < 8) {
+      setProblem({ message: "Tell us a little more about the website you want." });
+      return;
+    }
+    if (status !== "authenticated") {
+      savePending(request);
+      showAuth("signup");
+    } else if (!verified) {
+      savePending(request);
+      window.location.assign(returnHref("/verify-email"));
+    } else if (await send("", { request })) {
+      dropPending();
+      setText("");
+    }
+  };
 
   // While a website is being built, ask how far it has got.
   const working = project?.status === "working";
@@ -87,29 +144,6 @@ export function RezAi() {
       window.clearTimeout(timer);
     };
   }, [working, id, refreshList]);
-
-  const start = () => {
-    try {
-      localStorage.setItem(SEEN, "1");
-    } catch {}
-    if (status !== "authenticated") window.location.assign(returnHref("/login"));
-    else setScreen("choose");
-  };
-
-  const send = async (path: string, body?: unknown) => {
-    setSending(true);
-    setProblem(null);
-    try {
-      const next = await rez<RezProject>(path, "POST", body);
-      open(next);
-      return true;
-    } catch (e) {
-      fail(e);
-      return false;
-    } finally {
-      setSending(false);
-    }
-  };
 
   const remove = async (target: RezProject) => {
     if (!window.confirm(`Delete "${target.title}" from Rezlify AI? A published website stays online.`)) return;
@@ -146,19 +180,34 @@ export function RezAi() {
         </div>
       )}
 
-      {screen === "welcome" && <Welcome onStart={start} />}
-
-      {screen === "choose" && (
-        <Choose
+      {screen === "front" && (
+        <Front
+          user={status === "authenticated" ? user : null}
           list={list}
+          text={text}
+          onText={(v) => {
+            setText(v);
+            setProblem(null);
+            if (!v) dropPending();
+          }}
           busy={sending}
-          note={note}
-          onSend={(request) => send("", { request })}
+          note={
+            note ||
+            (user && !verified && (
+              <p className="problem">
+                <a href={returnHref("/verify-email")}>Confirm your email</a> to start building.
+              </p>
+            ))
+          }
+          onSend={ask}
+          onAuth={showAuth}
           onOpen={open}
           onDelete={remove}
-          onBack={() => setScreen("welcome")}
         />
       )}
+      {screen === "front" && status === "guest" && <GoogleOneTap />}
+
+      {screen === "auth" && status !== "authenticated" && <SignIn mode={mode} waiting={Boolean(text.trim())} onMode={setMode} onBack={() => setScreen("front")} />}
 
       {screen === "work" && project && (
         <Workspace
@@ -178,164 +227,6 @@ export function RezAi() {
         />
       )}
     </div>
-  );
-}
-
-function Welcome({ onStart }: { onStart: () => void }) {
-  return (
-    <section className="screen">
-      <div className="split">
-        <div className="words">
-          <h1 className="r">
-            Welcome to <span className="grad">Rezlify AI</span>
-          </h1>
-          <p className="r sub" style={{ animationDelay: ".1s" }}>
-            Say what you need. Get a real website.
-          </p>
-          {[
-            ["Just describe it", "One sentence is enough to start. Change anything by asking."],
-            ["Whole websites, not one page", "Home, services, gallery, contact, all matching."],
-            ["Live when you say so", "Publish to your own address when you are happy."],
-          ].map(([title, text], i) => (
-            <div className="r point" key={title} style={{ animationDelay: `${0.2 + i * 0.15}s` }}>
-              <b>{title}</b>
-              <span>{text}</span>
-            </div>
-          ))}
-          <div className="r" style={{ animationDelay: ".65s" }}>
-            <button className="pill wide" onClick={onStart}>
-              Get started
-            </button>
-            <p className="terms">
-              By continuing you accept Rezlify&apos;s <a href="https://rezlify.com/terms">Terms</a> and <a href="https://rezlify.com/privacy">Privacy Policy</a>.
-            </p>
-          </div>
-        </div>
-        <div className="hero">
-          <Emblem size={230} opening />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Composer({ value, onValue, onSubmit, disabled, placeholder }: { value: string; onValue: (v: string) => void; onSubmit: () => void; disabled: boolean; placeholder: string }) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  // Grow with what is typed, up to a few lines.
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
-  }, [value]);
-
-  return (
-    <form
-      className="composer"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!disabled && value.trim()) onSubmit();
-      }}
-    >
-      <textarea
-        ref={box}
-        rows={2}
-        maxLength={2000}
-        aria-label="Your request"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
-      <button className="send" aria-label="Send" disabled={disabled}>
-        &#8593;
-      </button>
-    </form>
-  );
-}
-
-function Choose(props: {
-  list: RezList | null;
-  busy: boolean;
-  note: React.ReactNode;
-  onSend: (request: string) => void;
-  onOpen: (p: RezProject) => void;
-  onDelete: (p: RezProject) => void;
-  onBack: () => void;
-}) {
-  const [text, setText] = useState("");
-  const [picked, setPicked] = useState(-1);
-  const [mine, setMine] = useState(false);
-  const projects = props.list?.projects ?? [];
-
-  return (
-    <section className="screen column">
-      <div className="bar">
-        <button className="quiet" onClick={props.onBack}>
-          Back
-        </button>
-        {projects.length > 0 && (
-          <button className="quiet" aria-expanded={mine} onClick={() => setMine(!mine)}>
-            My websites ({projects.length})
-          </button>
-        )}
-      </div>
-
-      <div className="pick">
-        {mine ? (
-          <ul className="mine">
-            {projects.map((p) => (
-              <li key={p.id}>
-                <button className="open" onClick={() => props.onOpen(p)}>
-                  <b>{p.title}</b>
-                  <span>{p.status === "working" ? "Being built" : p.site ? p.site.url.replace("https://", "") : "Not published"}</span>
-                </button>
-                <button className="quiet" onClick={() => props.onDelete(p)}>
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/rezai-mark.svg" alt="" width={34} height={34} />
-            <h1>What are you building?</h1>
-            <div className="kinds">
-              {KINDS.map((k, i) => (
-                <button
-                  key={k.name}
-                  type="button"
-                  className="opt"
-                  aria-pressed={picked === i}
-                  onClick={() => {
-                    setPicked(i);
-                    setText(k.ask);
-                  }}
-                >
-                  <span className="pic">
-                    <Illustration art={k.art} />
-                  </span>
-                  <b>{k.name}</b>
-                  <span className="what">{k.what}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="foot">
-        {props.note}
-        <Composer value={text} onValue={setText} disabled={props.busy} placeholder="Describe your website" onSubmit={() => props.onSend(text.trim())} />
-        {props.list && <p className="left">{props.list.left_today} free builds left today</p>}
-      </div>
-    </section>
   );
 }
 

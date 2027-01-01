@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#171717", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f6f8f8", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RezAiPage() {
   return <RezAi />;
